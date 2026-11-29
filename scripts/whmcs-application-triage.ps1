@@ -1695,6 +1695,136 @@ function Get-WhmcsClientDetails {
 # does not pass it (Clarke, 2026-11-13).
 . (Join-Path $PSScriptRoot 'charity-lane-completeness.ps1')
 
+# The application's desired-domain answer: pid 33 'desired-domain', labelled
+# "Your website domain (your current site, or the domain you want)". Anchored
+# at the start of the name on purpose: 232's looser pattern also matches
+# "Current public website or page, if any (even without your own domain)",
+# whose answer is a page URL (a canva.site link, say), never the repo name.
+$script:AcceptDesiredDomainPattern = '(?i)^\s*(desired-domain\b|your website domain|desired domain|requested domain)'
+
+function ConvertTo-AcceptDomain {
+    # A desired-domain answer reduced to a bare lowercase hostname, or '' when it
+    # does not parse as one (same rules as 232's ConvertTo-LaneDomain). Pure.
+    [OutputType([string])]
+    param([string]$Value)
+    $v = Get-HrefOrRaw -Value $Value
+    if ([string]::IsNullOrWhiteSpace($v)) { return '' }
+    $v = $v.Trim().ToLowerInvariant()
+    if ($v.Contains('@')) { return '' }
+    $v = $v -replace '^[a-z][a-z0-9+.-]*://', ''
+    $v = $v -replace '[/?#].*$', ''
+    $v = $v -replace ':\d+$', ''
+    $v = $v.TrimEnd('.')
+    if ($v.StartsWith('www.')) { $v = $v.Substring(4) }
+    if ($v.Length -lt 4 -or $v.Length -gt 253) { return '' }
+    if ($v -notmatch '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$') { return '' }
+    return $v
+}
+
+function Get-AcceptProvisionRequest {
+    <#
+    .SYNOPSIS
+        The 701 (Website - Provision) inputs for one just-accepted order. Pure.
+    .DESCRIPTION
+        "We build by automation" (Clarke, 2026-11-29): an accepted application
+        starts its own site build. 226 approve calls this for every order it
+        accepted and the workflow dispatches 701 with the result.
+
+        Every value comes from the application, read exactly as 234 / the
+        completeness review read it (Resolve-LaneApplicationSiteFields), so only
+        allowlisted, validated, publishable fields can appear. The applicant's
+        GitHub username (the "technical contact GitHub username (your website
+        maintainer)" answer) becomes technical_poc_github_username, which 701
+        grants `maintain` on the new repo and greets in its first issue.
+
+        Fixed choices, never taken from the application:
+          - dry_run = false (the accept is the decision; 701 still waits at its
+            github-prod gate);
+          - skip_dns = true (an unattended build never touches DNS; a cutover
+            stays its own reviewed step).
+
+        Returns @{ ok; reason; domain; inputs }. ok=$false with a reason code
+        when no build can start (no usable desired domain), so the run reports
+        it instead of guessing a repo name.
+    #>
+    param(
+        [Parameter()]$Fields,
+        [Parameter(Mandatory = $true)][int]$ProductPid,
+        [Parameter()][string]$CharityName,
+        [Parameter()]$Config
+    )
+    $domain = ConvertTo-AcceptDomain -Value (Get-FieldValue -Fields $Fields -Pattern $script:AcceptDesiredDomainPattern)
+    if (-not $domain) {
+        return [ordered]@{ ok = $false; reason = 'NO_DESIRED_DOMAIN'; domain = ''; inputs = $null }
+    }
+    $doc = Resolve-LaneApplicationSiteFields -Fields $Fields -ProductPid $ProductPid -Config $Config
+    $f = $doc.fields
+    $get = { param($k) if ($f.Contains($k)) { [string]$f[$k] } else { '' } }
+
+    $inputs = [ordered]@{
+        domain   = $domain
+        dry_run  = 'false'
+        skip_dns = 'true'
+    }
+    $name = & $get 'charityName'
+    if (-not $name) { $name = [string]$CharityName }
+    if ($name) { $inputs.charity_name = $name.Trim() }
+
+    $template = & $get 'templateChoice'
+    if ($template -match '(?i)single') { $inputs.template_repo = 'FreeForCharity/FFC-IN-FFC_Single_Page_Template' }
+
+    foreach ($pair in @(
+            @('publicEmail', 'footer_email'),
+            @('publicPhone', 'footer_phone'),
+            @('ein', 'footer_ein'),
+            @('mission', 'mission'),
+            @('donationUrl', 'donation_url'),
+            @('volunteerUrl', 'volunteer_url'),
+            @('currentWebsiteUrl', 'current_website_url')
+        )) {
+        $v = & $get $pair[0]
+        if ($v) { $inputs[$pair[1]] = $v }
+    }
+
+    # Footer address (Clarke, 2026-11-12): City, State always; the street line
+    # only when the applicant typed it into the public street-address field.
+    $location = & $get 'footerLocation'
+    $street = & $get 'footerStreetAddress'
+    if ($location -and $street) { $inputs.footer_address = "$street, $location" }
+    elseif ($location) { $inputs.footer_address = $location }
+
+    # IRS status: pid 16 is the pre-501(c)(3) track. pid 33 is a 501(c)(3), and
+    # 701 then requires both Candid links; without one the status is left
+    # unset rather than failing the build.
+    $candid = & $get 'candidProfileUrl'
+    if ($ProductPid -eq 16) {
+        $inputs.irs_status = 'Not yet / pending (pre-501(c)(3))'
+    }
+    elseif ($candid) {
+        $inputs.irs_status = '501(c)(3) (approved)'
+        $inputs.guidestar_profile_url = $candid
+        $inputs.guidestar_direct_profile_url = $candid
+    }
+
+    $social = [System.Collections.Generic.List[string]]::new()
+    foreach ($pair in @(
+            @('facebookUrl', 'facebook'),
+            @('linkedinUrl', 'linkedin'),
+            @('instagramUrl', 'instagram'),
+            @('xUrl', 'x'),
+            @('youtubeUrl', 'youtube')
+        )) {
+        $v = & $get $pair[0]
+        if ($v -match '^https://') { $social.Add("$($pair[1]): $v") }
+    }
+    if ($social.Count -gt 0) { $inputs.social_links = ($social -join "`n") }
+
+    $gh = (& $get 'maintainerGithub').Trim().TrimStart('@')
+    if ($gh) { $inputs.technical_poc_github_username = $gh }
+
+    return [ordered]@{ ok = $true; reason = ''; domain = $domain; inputs = $inputs }
+}
+
 # When dot-sourced (unit tests), stop here: only the functions are needed.
 if ($MyInvocation.InvocationName -eq '.') { return }
 
@@ -2160,6 +2290,7 @@ try {
     Write-Summary "### Acceptance (approve mode)"
     Write-Summary ''
     $accepted = [System.Collections.Generic.List[object]]::new()
+    $provisionRequests = [System.Collections.Generic.List[object]]::new()
     $reviewLinkCache = @{}; $reviewGithubCache = @{}
     $adjudicated = Get-LaneAdjudicatedOrders -Path $AdjudicatedOrdersPath
     foreach ($id in $ids) {
@@ -2273,8 +2404,28 @@ try {
             $entry | Add-Member -NotePropertyName ticketTemplate -NotePropertyValue 'onboarding_accepted_gaps'
             $entry | Add-Member -NotePropertyName decision -NotePropertyValue ([string]$adjudication.decision)
         }
+        # "We build by automation" (Clarke, 2026-11-29): the accept starts the
+        # site build. The workflow dispatches 701 from provision-requests.json;
+        # only the domain (public) goes into the uploaded accept results.
+        $build = Get-AcceptProvisionRequest -Fields $rawApp.fields -ProductPid ([int]$rawApp.pid) -CharityName $summaryItem.charityName
+        if ($build.ok) {
+            $provisionRequests.Add([ordered]@{ orderid = $id; domain = $build.domain; inputs = $build.inputs })
+            $entry | Add-Member -NotePropertyName buildDomain -NotePropertyValue $build.domain
+            Write-Summary "  - BUILD: site build queued for $($build.domain) (701, skip_dns=true, maintainer: $(if ($build.inputs.Contains('technical_poc_github_username')) { '@' + $build.inputs.technical_poc_github_username } else { 'none on the application' }))."
+        }
+        else {
+            $entry | Add-Member -NotePropertyName buildBlocked -NotePropertyValue $build.reason
+            Write-Summary "  - BUILD NOT STARTED: order $id has no usable desired domain ($($build.reason)). Find the charity's domain (pipeline Gate 3 step 2) or send onboarding_need_info; do not guess a repo name."
+            Write-Output "::warning::Order $id was accepted but its site build was not started: $($build.reason)."
+        }
         $accepted.Add($entry)
     }
+
+    # Outside the uploaded artifact's glob on purpose: these are the footer
+    # inputs, kept in the job only.
+    $provisionFile = Join-Path (Split-Path -Parent $OutputFile) 'provision-requests.json'
+    ConvertTo-Json -InputObject @($provisionRequests) -Depth 6 | Out-File -FilePath $provisionFile -Encoding utf8
+    Write-Host "Provision requests written: $provisionFile ($($provisionRequests.Count))"
 
     $acceptFile = ($OutputFile -replace '\.json$', '') + '.accept-results.json'
     $accepted | ConvertTo-Json -Depth 6 | Out-File -FilePath $acceptFile -Encoding utf8

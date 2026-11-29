@@ -51,6 +51,9 @@ concurrency:
 permissions:
   contents: read
   id-token: write
+  # approve mode dispatches 701 for each accepted order (the build starts from
+  # the accept). workflow_dispatch is the one event a GITHUB_TOKEN may start.
+  actions: write
 
 jobs:
   application_triage:
@@ -94,6 +97,49 @@ jobs:
             -OrderIds $env:TRIAGE_ORDERIDS `
             -OutputFile 'artifacts/whmcs/whmcs_application_triage.json'
           if ($LASTEXITCODE -ne 0) { throw "Application triage failed (exit $LASTEXITCODE)." }
+
+      # "We build by automation" (Clarke, 2026-11-29): every order this run
+      # accepted starts its own site build. 701 is dispatched on main with the
+      # application's own fields, skip_dns=true and the applicant's GitHub
+      # username as maintainer; it still waits at its github-prod gate. Runs
+      # even when another listed order was refused (that fails the step above),
+      # so one incomplete application never holds back a complete one's build.
+      - name: Start the site build for each accepted order (701)
+        if: ${{ !cancelled() && inputs.mode == 'approve' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = 'artifacts/whmcs/provision-requests.json'
+          if (-not (Test-Path -LiteralPath $file)) {
+            Write-Output '::warning::No provision-requests.json: the accept step did not reach its results, so no build was started.'
+            exit 0
+          }
+          $requests = @(Get-Content -Raw -LiteralPath $file | ConvertFrom-Json)
+          $failed = 0
+          foreach ($r in $requests) {
+            if (-not $r -or -not $r.domain) { continue }
+            $target = "FreeForCharity/FFC-EX-$($r.domain)"
+            gh api "repos/$target" --silent 2>$null
+            if ($LASTEXITCODE -eq 0) {
+              "- order $($r.orderid): ``$target`` already exists; build not re-run." | Out-File -Append -FilePath $env:GITHUB_STEP_SUMMARY
+              continue
+            }
+            $ghArgs = @('workflow', 'run', '701-website-provision.yml', '--repo', $env:REPO, '--ref', 'main')
+            foreach ($p in $r.inputs.PSObject.Properties) {
+              $ghArgs += @('-f', "$($p.Name)=$([string]$p.Value)")
+            }
+            & gh @ghArgs
+            if ($LASTEXITCODE -ne 0) {
+              $failed++
+              Write-Output "::error::Could not start the site build for order $($r.orderid) ($($r.domain))."
+              continue
+            }
+            "- order $($r.orderid): site build started for ``$($r.domain)`` (701; approve its github-prod gate)." | Out-File -Append -FilePath $env:GITHUB_STEP_SUMMARY
+          }
+          if ($failed -gt 0) { exit 1 }
 
       - name: Upload triage report artifact
         uses: actions/upload-artifact@v7

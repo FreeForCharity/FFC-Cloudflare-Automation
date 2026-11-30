@@ -440,6 +440,19 @@ def test_753_refuses_non_main_refs_and_pins_its_schedules():
     assert "${{" not in run_body, "753's Broker step must read inputs from env, not interpolate them into the script"
 
 
+def test_753_manual_runs_are_locked_to_clarkemoyer():
+    text = (REPO_ROOT / ".github" / "workflows" / "753-charity-lane-gate-broker.yml").read_text(encoding="utf-8")
+    assert "- name: Refuse manual runs not started by clarkemoyer" in text
+    step = text.split("- name: Refuse manual runs not started by clarkemoyer", 1)[1].split("\n      - ", 1)[0]
+    assert 'ALLOWED="clarkemoyer"' in step
+    assert "TRIGGERING_ACTOR: ${{ github.triggering_actor }}" in step, "re-runs must be checked by who re-ran them"
+    assert 'if [ "$EVENT" = "schedule" ]' in step
+    run_body = step.split("run: |", 1)[1]
+    assert "${{" not in run_body, "the actor check must read from env, not interpolate into the script"
+    # the lock runs before anything loads the PAT
+    assert text.index("Refuse manual runs not started by clarkemoyer") < text.index("Azure login (OIDC)")
+
+
 def main():
     failed = 0
     for name, fn in sorted(globals().items()):

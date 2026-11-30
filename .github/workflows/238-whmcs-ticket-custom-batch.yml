@@ -1,0 +1,126 @@
+name: '238. WHMCS - Open Custom Tickets (batch, one approval) [WHMCS]'
+# Fixed text on purpose: run-name is public and rendered before validation.
+run-name: 'WHMCS Custom Ticket Batch (dry_run=${{ inputs.dry_run }})'
+
+# Opens one NEW WHMCS ticket per entry, each with its own subject and message,
+# in ONE run behind ONE whmcs-prod approval (Clarke, 2026-11-15: "approve
+# multiple tickets in one time versus chaining them one after another").
+#
+# 205 takes the same free text but serializes on one concurrency group: one run
+# waits at the gate, one more queues, and GitHub cancels every other pending run
+# in the group, so a burst of 205 dispatches silently loses tickets. 236 batches,
+# but only from allowlisted templates and 232 gap codes, so it cannot carry a
+# hand-written, record-checked reply.
+#
+# `plan` (no environment, no WHMCS credential) validates `tickets_json` with
+# scripts/whmcs_custom_ticket_batch.py and writes every ticket verbatim to the run
+# summary, so the approver reads the exact text before approving. `send`
+# (whmcs-prod) opens them one by one from that plan and records each ticket
+# number. One failure does not stop the rest; the job fails if any failed.
+#
+# Deliberately NOT in config/charity-lane-gate-policy.json: free text is never
+# approved by the broker (753) or the Onboarding Conductor, only by a human.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tickets_json:
+        description:
+          'JSON array of {"client_id","subject","message"} (at most 25). No emails or phone numbers
+          other than 520-222-8104.'
+        required: true
+        type: string
+      dry_run:
+        description: 'Plan only: render every ticket, open none'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 238-whmcs-ticket-custom-batch
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Validate and render every ticket
+        id: plan
+        env:
+          TICKETS_JSON: ${{ inputs.tickets_json }}
+        run: |
+          set -euo pipefail
+          python3 scripts/whmcs_custom_ticket_batch.py --plan-out ticket-plan.json --summary "$GITHUB_STEP_SUMMARY"
+          count=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' ticket-plan.json)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ticket-plan
+          path: ticket-plan.json
+          retention-days: 14
+
+  send:
+    needs: plan
+    if: inputs.dry_run == false
+    runs-on: windows-latest
+    environment: whmcs-prod
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ticket-plan
+          path: plan
+
+      # WHMCS credential from Key Vault at runtime via OIDC (single source of truth).
+      - uses: ./.github/actions/whmcs-secrets-from-kv
+        with:
+          azure-client-id: ${{ vars.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.WR_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Open every ticket
+        shell: pwsh
+        env:
+          WHMCS_API_URL: 'https://apim-ffc-gateway-prod.azure-api.net/whmcs/api.php'
+          EXPECTED_COUNT: ${{ needs.plan.outputs.count }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $plan = @(Get-Content -LiteralPath plan/ticket-plan.json -Raw -Encoding utf8 | ConvertFrom-Json)
+          if ($plan.Count -ne [int]$env:EXPECTED_COUNT) {
+            Write-Output "::error::plan holds $($plan.Count) tickets but the plan job rendered $($env:EXPECTED_COUNT); refusing to send a different set than the one approved."
+            exit 1
+          }
+          $rows = [System.Collections.Generic.List[string]]::new()
+          $failed = 0
+          foreach ($p in $plan) {
+            $n = [string]$p.n; $cid = [string]$p.client_id
+            try {
+              if ($cid -notmatch '^[1-9][0-9]{0,8}$') { throw "client id '$cid' is not numeric" }
+              $out = & pwsh -NoProfile -File .\scripts\whmcs-ticket-open.ps1 -DeptId '1' -Subject ([string]$p.subject) -Message ([string]$p.message) -Priority 'Medium' -ClientId $cid
+              if ($LASTEXITCODE -ne 0) { throw "whmcs-ticket-open.ps1 exited $LASTEXITCODE" }
+              $res = ($out | Out-String) | ConvertFrom-Json
+              if (-not $res.tid) { throw 'WHMCS returned no ticket number' }
+              Write-Output "SENT ${n} (client ${cid}): ticket #$($res.tid)"
+              $rows.Add("| $n | $cid | #$($res.tid) | sent |")
+            } catch {
+              $failed++
+              Write-Output "::error::FAILED ${n} (client ${cid}): $($_.Exception.Message)"
+              $rows.Add("| $n | $cid | | FAILED |")
+            }
+          }
+          $md = @("### Tickets opened", '', '| # | client | ticket | result |', '| --- | --- | --- | --- |') + $rows
+          $md -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($failed -gt 0) { Write-Output "::error::$failed of $($plan.Count) tickets failed."; exit 1 }

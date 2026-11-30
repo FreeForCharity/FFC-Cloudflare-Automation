@@ -33,10 +33,17 @@ MAX_MESSAGE = 6000
 FFC_PHONE = "520-222-8104"
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+\s*(?:@|\(at\)|\[at\])\s*[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}", re.I)
-# Any run of 7+ digits once common separators are allowed between them
-# (catches 9145550123, 914 5550123, +44 20 7946 0958, (914) 555-0123).
-PHONE_RE = re.compile(r"\+?\d(?:[\s().-]*\d){6,}")
-CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+# Phone-shaped numbers only: a North American number written with at most one
+# separator between groups (9145550123, 914 5550123, (914) 555-0123,
+# +1 914-555-0123), or an international number with a leading +. Digits after
+# "#", "/", "=" or inside a longer digit run (ticket, order and run ids, URLs,
+# ISO dates, EINs) are not phone-shaped and pass.
+PHONE_RE = re.compile(
+    r"(?<![\w#/=.+-])(?:\+?1[ .-]?)?(?:\(\d{3}\) ?|\d{3}[ .-]?)\d{3}[ .-]?\d{4}(?![\w/-])"
+    r"|(?<![\w#/=])\+\d{1,3}(?:[ .-]?\d){6,14}(?!\d)"
+)
+CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]")
+DASHES = "-\u2013\u2014\u2015"
 
 
 class PlanError(ValueError):
@@ -45,11 +52,11 @@ class PlanError(ValueError):
 
 def _check_text(label: str, text: str) -> None:
     if EMAIL_RE.search(text):
-        raise PlanError(f"{label} contains an email address; the run log is public")
+        raise PlanError(f"{label} contains an email address at character {EMAIL_RE.search(text).start()}; the run log is public")
     for m in PHONE_RE.finditer(text):
         digits = re.sub(r"\D", "", m.group(0))
         if digits not in (FFC_PHONE.replace("-", ""), "1" + FFC_PHONE.replace("-", "")):
-            raise PlanError(f"{label} contains a phone number other than {FFC_PHONE}")
+            raise PlanError(f"{label} contains a phone number other than {FFC_PHONE} at character {m.start()}")
 
 
 def build_plan(raw: str) -> list[dict]:
@@ -83,8 +90,8 @@ def build_plan(raw: str) -> list[dict]:
         if not message or len(message) > MAX_MESSAGE:
             raise PlanError(f"entry {i}: message must be 1-{MAX_MESSAGE} characters")
         if CONTROL_RE.search(message.replace("\r", "")) or "\r" in message:
-            raise PlanError(f"entry {i}: message contains control characters")
-        if subject.startswith("-") or message.startswith("-"):
+            raise PlanError(f"entry {i}: message contains control or invisible formatting characters")
+        if subject[0] in DASHES or message[0] in DASHES:
             raise PlanError(f"entry {i}: subject and message must not start with '-' (pwsh would read it as a parameter)")
         _check_text(f"entry {i} subject", subject)
         _check_text(f"entry {i} message", message)

@@ -74,7 +74,21 @@ def test_pii_in_a_public_log_refuses():
         except mod.PlanError:
             continue
         raise AssertionError(f"accepted {leak!r}")
-    for ok in ["text (520) 222-8104", "text 5202228104", "ticket #214107, through February 18, 2027"]:
+    for leak in ["(914) 555-0123", "+1 914-555-0123", "914.555.0123"]:
+        try:
+            mod.build_plan(json.dumps([{**GOOD[0], "message": f"call {leak}"}]))
+        except mod.PlanError as exc:
+            assert "at character" in str(exc)
+            continue
+        raise AssertionError(f"accepted {leak!r}")
+    for ok in [
+        "text (520) 222-8104", "text 5202228104", "ticket #214107, through February 18, 2027",
+        "Ticket #214107.\n\n1. Reply here", "Text 520-222-8104.\n\n1. Confirm the domain",
+        "Text Clarke at 520-222-8104 (24/7)", "Renewal due 2026-11-30.", "Fiscal year 2026-2027",
+        "order 873 placed 2026 11 30", "EIN 12-3456789", "Your invoice #1234567",
+        "https://example.org/?id=12345678", "https://github.com/x/y/actions/runs/19876543210",
+        "+1 (520) 222-8104", "1-520-222-8104", "$1,234.56",
+    ]:
         mod.build_plan(json.dumps([{**GOOD[0], "message": ok}]))
 
 
@@ -82,8 +96,10 @@ def test_nulls_control_characters_and_leading_dashes_refuse():
     refuses([{**GOOD[0], "subject": None}], "subject must be a string")
     refuses([{**GOOD[0], "message": None}], "message must be a string")
     refuses([{**GOOD[0], "subject": "a\rb"}], "subject must be one line")
-    refuses([{**GOOD[0], "message": "a\x07b"}], "control characters")
+    refuses([{**GOOD[0], "message": "a\x07b"}], "control or invisible")
     refuses([{**GOOD[0], "message": "- a bullet first"}], "must not start with '-'")
+    refuses([{**GOOD[0], "message": "\u2013 an en dash first"}], "must not start with '-'")
+    refuses([{**GOOD[0], "message": "a \u202eevil"}], "invisible formatting")
 
 
 def test_backticks_cannot_close_the_summary_fence():

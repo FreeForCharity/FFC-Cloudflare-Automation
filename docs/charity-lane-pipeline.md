@@ -136,8 +136,17 @@ flowchart TD
      missing items (rule `205-templated`), at most once per order per week. The order stays Pending
      and is re-checked next run.
    - **ESCALATE:** a `DECISION NEEDED` line. Cancels and fraud marks stay Tier 2.
-3. Acceptance turns the service **Active**. ffcadmin's `WHMCS Intake` sync (daily 08:00 UTC) opens
-   the `kind:intake` work order, which carries the Gate 3 checklist.
+3. Acceptance turns the service **Active**, and **the accept starts the site build** (Clarke,
+   2026-11-29: "We build by automation"). For every order it accepted, `226 approve` dispatches
+   `701` on `main` with the application's own website fields (read exactly as `234` reads them),
+   `skip_dns=true`, and the applicant's GitHub username as `technical_poc_github_username`, which
+   701 grants `maintain` on the new repo and greets in its first issue. 701 still waits at its
+   `github-prod` gate. An order with no usable desired-domain answer is accepted but not built; the
+   run warns and the domain is found per Gate 3 step 2. A repo that already exists is not rebuilt.
+   ffcadmin's `WHMCS Intake` sync (daily 08:00 UTC) still opens the `kind:intake` work order, which
+   carries the Gate 3 checklist. ffcadmin's volunteer-assignment hand-off (`verify-assignment` →
+   `trigger-provisioning`) never started a build: it has no token configured, no work order is
+   assigned, and the work order body carries no domain.
 
 ### Gate 2: website order (pid 40)
 

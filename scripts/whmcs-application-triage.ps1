@@ -1731,18 +1731,30 @@ $script:AcceptPlatformHosts = @(
     'facebook.com', 'fb.com', 'instagram.com', 'linkedin.com', 'x.com', 'twitter.com', 'youtube.com',
     'tiktok.com', 'wixsite.com', 'wix.com', 'squarespace.com', 'canva.site', 'godaddysites.com',
     'weebly.com', 'wordpress.com', 'google.com', 'carrd.co', 'linktr.ee', 'github.io', 'zeffy.com',
-    'idealist.org', 'guidestar.org', 'candid.org', 'gofundme.com', 'blogspot.com', 'webflow.io'
+    'idealist.org', 'guidestar.org', 'candid.org', 'gofundme.com', 'blogspot.com', 'webflow.io',
+    'square.site', 'business.site', 'netlify.app', 'vercel.app', 'mystrikingly.com', 'jimdosite.com'
 )
 
-# 701's own footer rules (isValidUsPhone / normalizeFooterAddress): a value
-# 234 accepts but 701 rejects would fail the whole build, so it is dropped
-# here and the summary names the field instead.
-$script:AcceptUsStates = @(
-    'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA',
-    'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK',
-    'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY', 'DC', 'PR', 'GU', 'VI',
-    'AS', 'MP'
-)
+# 701's own footer rules (isValidUsPhone / splitCityState in
+# 701-website-provision.yml): a value 234 accepts but 701 rejects would fail the
+# whole build, so it is dropped here and the summary names the field instead.
+# Keep these in step with 701.
+$script:AcceptUsStates = [ordered]@{
+    AL = 'Alabama'; AK = 'Alaska'; AZ = 'Arizona'; AR = 'Arkansas'; CA = 'California'; CO = 'Colorado'
+    CT = 'Connecticut'; DE = 'Delaware'; DC = 'District of Columbia'; FL = 'Florida'; GA = 'Georgia'
+    HI = 'Hawaii'; ID = 'Idaho'; IL = 'Illinois'; IN = 'Indiana'; IA = 'Iowa'; KS = 'Kansas'; KY = 'Kentucky'
+    LA = 'Louisiana'; ME = 'Maine'; MD = 'Maryland'; MA = 'Massachusetts'; MI = 'Michigan'; MN = 'Minnesota'
+    MS = 'Mississippi'; MO = 'Missouri'; MT = 'Montana'; NE = 'Nebraska'; NV = 'Nevada'; NH = 'New Hampshire'
+    NJ = 'New Jersey'; NM = 'New Mexico'; NY = 'New York'; NC = 'North Carolina'; ND = 'North Dakota'
+    OH = 'Ohio'; OK = 'Oklahoma'; OR = 'Oregon'; PA = 'Pennsylvania'; RI = 'Rhode Island'
+    SC = 'South Carolina'; SD = 'South Dakota'; TN = 'Tennessee'; TX = 'Texas'; UT = 'Utah'; VT = 'Vermont'
+    VA = 'Virginia'; WA = 'Washington'; WV = 'West Virginia'; WI = 'Wisconsin'; WY = 'Wyoming'
+    PR = 'Puerto Rico'; GU = 'Guam'; VI = 'U.S. Virgin Islands'; AS = 'American Samoa'
+    MP = 'Northern Mariana Islands'
+}
+$script:AcceptStateNames = @($script:AcceptUsStates.Values | ForEach-Object { $_.ToLowerInvariant().Replace('.', '') } |
+        Sort-Object -Property Length -Descending)
+$script:AcceptCityPattern = '^[A-Za-z][A-Za-z .''-]*$'
 
 function Test-AcceptUsPhone {
     [OutputType([bool])]
@@ -1751,14 +1763,37 @@ function Test-AcceptUsPhone {
     return ($d.Length -eq 10 -or ($d.Length -eq 11 -and $d.StartsWith('1')))
 }
 
-function Test-AcceptFooterLocation {
-    # "City, ST" with a real US state / territory code, or anything ending in a US ZIP.
+function Test-AcceptUsState {
     [OutputType([bool])]
     param([string]$Value)
-    $v = ([string]$Value).Trim()
-    if ($v -match '\b\d{5}(-\d{4})?$') { return $true }
-    $m = [regex]::Match($v, '^.+,\s*([A-Za-z]{2})\.?$')
-    return ($m.Success -and $script:AcceptUsStates -contains $m.Groups[1].Value.ToUpperInvariant())
+    $v = (([string]$Value).Trim().Replace('.', '') -replace '\s+', ' ')
+    if ($v -cmatch '^[A-Za-z]{2}$') { return $script:AcceptUsStates.Contains($v.ToUpperInvariant()) }
+    return ($script:AcceptStateNames -contains $v.ToLowerInvariant())
+}
+
+function Test-AcceptFooterLocation {
+    # 701's splitCityState, plus its US-ZIP pass: "City, ST", "City, State",
+    # "City ST", "City State", or anything carrying a US ZIP. Case-sensitive
+    # city pattern on purpose, as in 701 (ASCII letters, space, . ' -).
+    [OutputType([bool])]
+    param([string]$Value)
+    $v = (([string]$Value).Trim() -replace '\s+', ' ')
+    if (-not $v) { return $false }
+    if ($v -match '\b\d{5}(-\d{4})?\b') { return $true }
+    $comma = [regex]::Match($v, '^([^,]+),\s*([^,]+)$')
+    if ($comma.Success) {
+        return (($comma.Groups[1].Value.Trim() -cmatch $script:AcceptCityPattern) -and (Test-AcceptUsState $comma.Groups[2].Value))
+    }
+    $code = [regex]::Match($v, '^(.+?)\s+([A-Za-z]{2}|[A-Za-z]\.[A-Za-z]\.)$')
+    if ($code.Success -and ($code.Groups[1].Value -cmatch $script:AcceptCityPattern) -and (Test-AcceptUsState $code.Groups[2].Value)) { return $true }
+    $lower = $v.ToLowerInvariant()
+    foreach ($name in $script:AcceptStateNames) {
+        if ($lower.EndsWith(" $name")) {
+            $city = $v.Substring(0, $v.Length - $name.Length).Trim()
+            if ($city -cmatch $script:AcceptCityPattern) { return $true }
+        }
+    }
+    return $false
 }
 
 function Get-AcceptProvisionRequest {

@@ -86,9 +86,23 @@ Describe 'Get-AcceptProvisionRequest' {
         @($r.dropped).Count | Should -Be 0
     }
 
+    It 'keeps a footer location 701 accepts' -ForEach @(
+        @{ v = 'Riverbend, OH' }
+        @{ v = 'Riverbend, Ohio' }
+        @{ v = 'Riverbend OH' }
+        @{ v = 'Saint Louis, MO 63101' }
+    ) {
+        $r = Get-AcceptProvisionRequest -Fields (New-AppFields -Override @{ 'City &amp; state to show in your website footer' = $v }) -ProductPid 33
+        $r.inputs.footer_address | Should -Be $v
+        @($r.dropped).Count | Should -Be 0
+    }
+
     It 'drops a footer location 701 would reject' -ForEach @(
         @{ v = 'Riverbend' }
         @{ v = 'Toronto, Ontario' }
+        @{ v = 'Riverbend (Lake County), OH' }
+        @{ v = 'Riverbend, Lake County, OH' }
+        @{ v = 'Saint-Jérôme, PR' }
     ) {
         $r = Get-AcceptProvisionRequest -Fields (New-AppFields -Override @{ 'City &amp; state to show in your website footer' = $v }) -ProductPid 33
         $r.inputs.Contains('footer_address') | Should -BeFalse

@@ -98,6 +98,27 @@ jobs:
             exit 1
           fi
 
+      # The PAT approves gates AS clarkemoyer, so only he (or an agent acting
+      # with his credentials) may start a manual run. Write access to the repo
+      # is not enough: other collaborators must ask him. Schedules are exempt.
+      # The allowlist lives here, on main, so changing it is a reviewed change.
+      - name: Refuse manual runs not started by clarkemoyer
+        env:
+          EVENT: ${{ github.event_name }}
+          ACTOR: ${{ github.actor }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: |
+          ALLOWED="clarkemoyer"
+          if [ "$EVENT" = "schedule" ]; then
+            exit 0
+          fi
+          for who in "$ACTOR" "$TRIGGERING_ACTOR"; do
+            if [ "$who" != "$ALLOWED" ]; then
+              echo "::error::753 manual runs may be started only by $ALLOWED (actor=$ACTOR, triggering_actor=$TRIGGERING_ACTOR). Nothing was dispatched."
+              exit 1
+            fi
+          done
+
       - uses: actions/checkout@v7.0.1
         with:
           ref: main

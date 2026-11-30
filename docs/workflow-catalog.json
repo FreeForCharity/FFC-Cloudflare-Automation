@@ -1300,6 +1300,26 @@
       "categoryCode": "WHMCS"
     },
     {
+      "number": 238,
+      "title": "WHMCS - Open Custom Tickets (batch, one approval)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "238-whmcs-ticket-custom-batch.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Opens one NEW WHMCS ticket per entry, each with its own subject and message, in ONE run behind ONE whmcs-prod approval (Clarke, 2026-11-15: \"approve multiple tickets in one time versus chaining them one after another\").  205 takes the same free text but serializes on one concurrency group: one run waits at the gate, one more queues, and GitHub cancels every other pending run in the group, so a burst of 205 dispatches silently loses tickets. 236 batches, but only from allowlisted templates and 232 gap codes, so it cannot carry a hand-written, record-checked reply.  `plan` (no environment, no WHMCS credential) validates `tickets_json` with scripts/whmcs_custom_ticket_batch.py and writes every ticket verbatim to the run summary, so the approver reads the exact text before approving. `send` (whmcs-prod) opens them one by one from that plan and records each ticket number. One failure does not stop the rest; the job fails if any failed.  Deliberately NOT in config/charity-lane-gate-policy.json: free text is never approved by the broker (753) or the Onboarding Conductor, only by a human.",
+      "safetyLevel": "Writes (gated)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "`dry_run` (default true); one run opens one custom-subject, custom-message ticket per `tickets_json` entry (at most 25) for record-checked hand-written replies; the ungated `plan` job validates with `scripts/whmcs_custom_ticket_batch.py` (refuses emails and any phone number but 520-222-8104, since the log is public) and writes every ticket verbatim to the run summary before the single approval; never in the gate-broker policy",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
       "number": 301,
       "title": "M365 (FFC Tenant) - Domain Preflight (Read-only)",
       "apis": [

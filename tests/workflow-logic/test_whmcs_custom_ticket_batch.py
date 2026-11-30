@@ -77,7 +77,7 @@ def test_pii_in_a_public_log_refuses():
     for leak in ["(914) 555-0123", "+1 914-555-0123", "914.555.0123", "914\u00a0555\u00a00123",
                  "914\u2013555\u20130123", "914\u2011555\u20110123", "914\u00b7555\u00b70123",
                  "914 - 555 - 0123", "914  555  0123", "( 914 ) 555-0123", "914/555-0123",
-                 "914-555-0123x12", "+44 (0)20 7946 0958", "0044 20 7946 0958", "555-0123"]:
+                 "914-555-0123x12", "she said 9145550123 works", "paid 9145550123", "+44 (0)20 7946 0958", "0044 20 7946 0958", "555-0123"]:
         try:
             mod.build_plan(json.dumps([{**GOOD[0], "message": f"call {leak}"}]))
         except mod.PlanError as exc:
@@ -91,7 +91,8 @@ def test_pii_in_a_public_log_refuses():
         "order 873 placed 2026 11 30", "EIN 12-3456789", "Your invoice #1234567",
         "https://example.org/?id=12345678", "https://github.com/x/y/actions/runs/19876543210",
         "+1 (520) 222-8104", "1-520-222-8104", "$1,234.56", "run 19876543210",
-        "order 12345678901", "invoice 1234567890",
+        "order 12345678901", "invoice 1234567890", "Donations of $250-1000 are typical",
+        "budget $500 - 2500", "We expect 100 - 1500 visitors", "See pages 120-1450", "Order 123-4567",
     ]:
         mod.build_plan(json.dumps([{**GOOD[0], "message": ok}]))
 

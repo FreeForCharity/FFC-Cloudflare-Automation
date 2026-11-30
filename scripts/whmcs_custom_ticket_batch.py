@@ -44,11 +44,11 @@ EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+\s*(?:@|\(at\)|\[at\])\s*[A-Za-z0-9-]+(
 # spelled out or spaced digit by digit is the dispatcher's to catch.
 _SEP = r"\s*[.\-/]?\s*"
 PHONE_RE = re.compile(
-    r"(?<![\w#/=.+-])(?:\+?1" + _SEP + r")?(?:\(\s*\d{3}\s*\)\s*|\d{3}" + _SEP + r")\d{3}" + _SEP + r"\d{4}(?!\d)"
-    r"|(?<![\w#/=.+-])\d{3}\s*[.-]\s*\d{4}(?![\d-])"
+    r"(?<![\w#/=.+$-])(?:\+?1" + _SEP + r")?(?:\(\s*\d{3}\s*\)\s*|\d{3}" + _SEP + r")\d{3}" + _SEP + r"\d{4}(?!\d)"
+    r"|(?<![\w#/=.+$-])\d{3}[.-]\d{4}(?![\d-])"
     r"|(?<![\w#/=])(?:\+|00)\d{1,3}(?:\s*\(0\))?(?:" + _SEP + r"\d){6,14}(?!\d)"
 )
-ID_WORDS = re.compile(r"(?:run|runs|order|invoice|ticket|txn|transaction|account|id|ein|since)\s*[:#]?\s*$", re.I)
+ID_WORDS = re.compile(r"\b(?:run|runs|order|orders|invoice|ticket|txn|transaction|account|id|ein|since|page|pages)\s*[:#]?\s*$", re.I)
 _NORMALIZE = str.maketrans({c: " " for c in "\u00a0\u2007\u2009\u202f"} | {c: "-" for c in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212"} | {"\u00b7": "."})
 CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]")
 DASHES = "-\u2013\u2014\u2015"
@@ -63,7 +63,7 @@ def _check_text(label: str, text: str) -> None:
         raise PlanError(f"{label} contains an email address at character {EMAIL_RE.search(text).start()}; the run log is public")
     norm = text.translate(_NORMALIZE)
     for m in PHONE_RE.finditer(norm):
-        if ID_WORDS.search(norm[: m.start()]) and re.fullmatch(r"\d+", m.group(0)):
+        if ID_WORDS.search(norm[: m.start()]) and re.fullmatch(r"\d+(?:[.-]\d+)?", m.group(0)):
             continue
         digits = re.sub(r"\D", "", m.group(0))
         if digits not in (FFC_PHONE.replace("-", ""), "1" + FFC_PHONE.replace("-", "")):

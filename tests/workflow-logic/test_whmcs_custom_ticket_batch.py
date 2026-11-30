@@ -74,7 +74,10 @@ def test_pii_in_a_public_log_refuses():
         except mod.PlanError:
             continue
         raise AssertionError(f"accepted {leak!r}")
-    for leak in ["(914) 555-0123", "+1 914-555-0123", "914.555.0123"]:
+    for leak in ["(914) 555-0123", "+1 914-555-0123", "914.555.0123", "914\u00a0555\u00a00123",
+                 "914\u2013555\u20130123", "914\u2011555\u20110123", "914\u00b7555\u00b70123",
+                 "914 - 555 - 0123", "914  555  0123", "( 914 ) 555-0123", "914/555-0123",
+                 "914-555-0123x12", "+44 (0)20 7946 0958", "0044 20 7946 0958", "555-0123"]:
         try:
             mod.build_plan(json.dumps([{**GOOD[0], "message": f"call {leak}"}]))
         except mod.PlanError as exc:
@@ -87,7 +90,8 @@ def test_pii_in_a_public_log_refuses():
         "Text Clarke at 520-222-8104 (24/7)", "Renewal due 2026-11-30.", "Fiscal year 2026-2027",
         "order 873 placed 2026 11 30", "EIN 12-3456789", "Your invoice #1234567",
         "https://example.org/?id=12345678", "https://github.com/x/y/actions/runs/19876543210",
-        "+1 (520) 222-8104", "1-520-222-8104", "$1,234.56",
+        "+1 (520) 222-8104", "1-520-222-8104", "$1,234.56", "run 19876543210",
+        "order 12345678901", "invoice 1234567890",
     ]:
         mod.build_plan(json.dumps([{**GOOD[0], "message": ok}]))
 
@@ -157,8 +161,8 @@ if __name__ == "__main__":
     for t in TESTS:
         try:
             t()
-            print(f"PASS {t.__name__}")
+            print(f"  PASS {t.__name__}")
         except Exception as exc:  # noqa: BLE001
             failed += 1
-            print(f"FAIL {t.__name__}: {exc}")
+            print(f"  FAIL {t.__name__}: {exc}")
     sys.exit(1 if failed else 0)

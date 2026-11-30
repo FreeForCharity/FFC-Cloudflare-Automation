@@ -33,15 +33,23 @@ MAX_MESSAGE = 6000
 FFC_PHONE = "520-222-8104"
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+\s*(?:@|\(at\)|\[at\])\s*[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}", re.I)
-# Phone-shaped numbers only: a North American number written with at most one
-# separator between groups (9145550123, 914 5550123, (914) 555-0123,
-# +1 914-555-0123), or an international number with a leading +. Digits after
-# "#", "/", "=" or inside a longer digit run (ticket, order and run ids, URLs,
-# ISO dates, EINs) are not phone-shaped and pass.
+# Phone-shaped numbers. Text is first normalized (no-break spaces, Unicode
+# dashes and middle dots become ASCII) so copy-pasted numbers cannot slip past.
+# Matched: North American numbers with or without area code and with spaces,
+# dots, dashes or a slash between groups (9145550123, 914 - 555 - 0123,
+# (914) 555-0123, 914/555-0123x12, 555-0123), and international numbers
+# starting with + or 00. Not matched: digits right after "#", "/", "=" or a
+# letter (ticket numbers, URLs), ISO dates, EINs, and a bare digit run that
+# follows a word such as "run", "order" or "invoice". Best effort: a number
+# spelled out or spaced digit by digit is the dispatcher's to catch.
+_SEP = r"\s*[.\-/]?\s*"
 PHONE_RE = re.compile(
-    r"(?<![\w#/=.+-])(?:\+?1[ .-]?)?(?:\(\d{3}\) ?|\d{3}[ .-]?)\d{3}[ .-]?\d{4}(?![\w/-])"
-    r"|(?<![\w#/=])\+\d{1,3}(?:[ .-]?\d){6,14}(?!\d)"
+    r"(?<![\w#/=.+-])(?:\+?1" + _SEP + r")?(?:\(\s*\d{3}\s*\)\s*|\d{3}" + _SEP + r")\d{3}" + _SEP + r"\d{4}(?!\d)"
+    r"|(?<![\w#/=.+-])\d{3}\s*[.-]\s*\d{4}(?![\d-])"
+    r"|(?<![\w#/=])(?:\+|00)\d{1,3}(?:\s*\(0\))?(?:" + _SEP + r"\d){6,14}(?!\d)"
 )
+ID_WORDS = re.compile(r"(?:run|runs|order|invoice|ticket|txn|transaction|account|id|ein|since)\s*[:#]?\s*$", re.I)
+_NORMALIZE = str.maketrans({c: " " for c in "\u00a0\u2007\u2009\u202f"} | {c: "-" for c in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212"} | {"\u00b7": "."})
 CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]")
 DASHES = "-\u2013\u2014\u2015"
 
@@ -53,7 +61,10 @@ class PlanError(ValueError):
 def _check_text(label: str, text: str) -> None:
     if EMAIL_RE.search(text):
         raise PlanError(f"{label} contains an email address at character {EMAIL_RE.search(text).start()}; the run log is public")
-    for m in PHONE_RE.finditer(text):
+    norm = text.translate(_NORMALIZE)
+    for m in PHONE_RE.finditer(norm):
+        if ID_WORDS.search(norm[: m.start()]) and re.fullmatch(r"\d+", m.group(0)):
+            continue
         digits = re.sub(r"\D", "", m.group(0))
         if digits not in (FFC_PHONE.replace("-", ""), "1" + FFC_PHONE.replace("-", "")):
             raise PlanError(f"{label} contains a phone number other than {FFC_PHONE} at character {m.start()}")

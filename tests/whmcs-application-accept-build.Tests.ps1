@@ -56,6 +56,43 @@ Describe 'Get-AcceptProvisionRequest' {
     It "makes the applicant's GitHub account the site maintainer" {
         $r = Get-AcceptProvisionRequest -Fields (New-AppFields) -ProductPid 33
         $r.inputs.technical_poc_github_username | Should -Be 'riverbend-web'
+        $r.inputs.requester_github_username | Should -Be 'riverbend-web'
+    }
+
+    It 'never builds a repo named after a platform host' -ForEach @(
+        @{ v = 'https://www.facebook.com/riverbendpantry' }
+        @{ v = 'riverbend.wixsite.com/home' }
+        @{ v = 'https://riverbend-pantry.my.canva.site/' }
+        @{ v = 'linktr.ee/riverbend' }
+    ) {
+        $r = Get-AcceptProvisionRequest -Fields (New-AppFields -Override @{ 'Your website domain (your current site, or the domain you want)' = $v }) -ProductPid 33
+        $r.ok | Should -BeFalse
+        $r.reason | Should -Be 'NO_DESIRED_DOMAIN'
+    }
+
+    It 'drops a phone 701 would reject instead of failing the build' -ForEach @(
+        @{ v = '555-0102' }
+        @{ v = '+44 20 7946 0958' }
+    ) {
+        $r = Get-AcceptProvisionRequest -Fields (New-AppFields -Override @{ 'Public phone number for your website footer' = $v }) -ProductPid 33
+        $r.ok | Should -BeTrue
+        $r.inputs.Contains('footer_phone') | Should -BeFalse
+        $r.dropped | Should -Contain 'footer_phone'
+    }
+
+    It 'keeps a US phone' {
+        $r = Get-AcceptProvisionRequest -Fields (New-AppFields) -ProductPid 33
+        $r.inputs.footer_phone | Should -Be '(555) 010-2030'
+        @($r.dropped).Count | Should -Be 0
+    }
+
+    It 'drops a footer location 701 would reject' -ForEach @(
+        @{ v = 'Riverbend' }
+        @{ v = 'Toronto, Ontario' }
+    ) {
+        $r = Get-AcceptProvisionRequest -Fields (New-AppFields -Override @{ 'City &amp; state to show in your website footer' = $v }) -ProductPid 33
+        $r.inputs.Contains('footer_address') | Should -BeFalse
+        $r.dropped | Should -Contain 'footer_address'
     }
 
     It 'never takes the domain from the current-website answer' {
@@ -91,7 +128,8 @@ Describe 'Get-AcceptProvisionRequest' {
     It 'uses only names 701 accepts as inputs' {
         $allowed = @('domain', 'dry_run', 'skip_dns', 'template_repo', 'charity_name', 'footer_email', 'footer_phone',
             'footer_address', 'footer_ein', 'irs_status', 'guidestar_profile_url', 'guidestar_direct_profile_url',
-            'current_website_url', 'technical_poc_github_username', 'social_links', 'mission', 'donation_url', 'volunteer_url')
+            'current_website_url', 'technical_poc_github_username', 'requester_github_username', 'social_links', 'mission',
+            'donation_url', 'volunteer_url')
         $r = Get-AcceptProvisionRequest -Fields (New-AppFields) -ProductPid 33
         foreach ($k in $r.inputs.Keys) { $allowed | Should -Contain $k }
     }

@@ -122,9 +122,16 @@ jobs:
           foreach ($r in $requests) {
             if (-not $r -or -not $r.domain) { continue }
             $target = "FreeForCharity/FFC-EX-$($r.domain)"
-            gh api "repos/$target" --silent 2>$null
+            # Dispatch only on a definite 404. Any other failure (rate limit,
+            # 5xx, a repo this token cannot see) must not start a second build.
+            $probe = (gh api "repos/$target" --silent 2>&1 | Out-String)
             if ($LASTEXITCODE -eq 0) {
               "- order $($r.orderid): ``$target`` already exists; build not re-run." | Out-File -Append -FilePath $env:GITHUB_STEP_SUMMARY
+              continue
+            }
+            if ($probe -notmatch 'HTTP 404') {
+              $failed++
+              Write-Output "::error::Could not tell whether $target exists, so its build was not started: $($probe.Trim())"
               continue
             }
             $ghArgs = @('workflow', 'run', '701-website-provision.yml', '--repo', $env:REPO, '--ref', 'main')

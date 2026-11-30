@@ -1718,7 +1718,47 @@ function ConvertTo-AcceptDomain {
     if ($v.StartsWith('www.')) { $v = $v.Substring(4) }
     if ($v.Length -lt 4 -or $v.Length -gt 253) { return '' }
     if ($v -notmatch '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$') { return '' }
+    # The label invites "your current site", so a platform page (Facebook, a
+    # wixsite / canva.site page) is an expected answer. Its host is never the
+    # charity's own domain: FFC-EX-facebook.com must never be created.
+    foreach ($h in $script:AcceptPlatformHosts) {
+        if ($v -eq $h -or $v.EndsWith(".$h")) { return '' }
+    }
     return $v
+}
+
+$script:AcceptPlatformHosts = @(
+    'facebook.com', 'fb.com', 'instagram.com', 'linkedin.com', 'x.com', 'twitter.com', 'youtube.com',
+    'tiktok.com', 'wixsite.com', 'wix.com', 'squarespace.com', 'canva.site', 'godaddysites.com',
+    'weebly.com', 'wordpress.com', 'google.com', 'carrd.co', 'linktr.ee', 'github.io', 'zeffy.com',
+    'idealist.org', 'guidestar.org', 'candid.org', 'gofundme.com', 'blogspot.com', 'webflow.io'
+)
+
+# 701's own footer rules (isValidUsPhone / normalizeFooterAddress): a value
+# 234 accepts but 701 rejects would fail the whole build, so it is dropped
+# here and the summary names the field instead.
+$script:AcceptUsStates = @(
+    'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA',
+    'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK',
+    'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY', 'DC', 'PR', 'GU', 'VI',
+    'AS', 'MP'
+)
+
+function Test-AcceptUsPhone {
+    [OutputType([bool])]
+    param([string]$Value)
+    $d = ($Value -replace '\D', '')
+    return ($d.Length -eq 10 -or ($d.Length -eq 11 -and $d.StartsWith('1')))
+}
+
+function Test-AcceptFooterLocation {
+    # "City, ST" with a real US state / territory code, or anything ending in a US ZIP.
+    [OutputType([bool])]
+    param([string]$Value)
+    $v = ([string]$Value).Trim()
+    if ($v -match '\b\d{5}(-\d{4})?$') { return $true }
+    $m = [regex]::Match($v, '^.+,\s*([A-Za-z]{2})\.?$')
+    return ($m.Success -and $script:AcceptUsStates -contains $m.Groups[1].Value.ToUpperInvariant())
 }
 
 function Get-AcceptProvisionRequest {
@@ -1753,9 +1793,13 @@ function Get-AcceptProvisionRequest {
         [Parameter()][string]$CharityName,
         [Parameter()]$Config
     )
-    $domain = ConvertTo-AcceptDomain -Value (Get-FieldValue -Fields $Fields -Pattern $script:AcceptDesiredDomainPattern)
+    $domain = ''
+    foreach ($candidate in @(Get-FieldValues -Fields $Fields -Pattern $script:AcceptDesiredDomainPattern)) {
+        $domain = ConvertTo-AcceptDomain -Value $candidate
+        if ($domain) { break }
+    }
     if (-not $domain) {
-        return [ordered]@{ ok = $false; reason = 'NO_DESIRED_DOMAIN'; domain = ''; inputs = $null }
+        return [ordered]@{ ok = $false; reason = 'NO_DESIRED_DOMAIN'; domain = ''; inputs = $null; dropped = @() }
     }
     $doc = Resolve-LaneApplicationSiteFields -Fields $Fields -ProductPid $ProductPid -Config $Config
     $f = $doc.fields
@@ -1773,9 +1817,13 @@ function Get-AcceptProvisionRequest {
     $template = & $get 'templateChoice'
     if ($template -match '(?i)single') { $inputs.template_repo = 'FreeForCharity/FFC-IN-FFC_Single_Page_Template' }
 
+    $dropped = [System.Collections.Generic.List[string]]::new()
+    $phone = & $get 'publicPhone'
+    if ($phone -and (Test-AcceptUsPhone -Value $phone)) { $inputs.footer_phone = $phone }
+    elseif ($phone) { $dropped.Add('footer_phone') }
+
     foreach ($pair in @(
             @('publicEmail', 'footer_email'),
-            @('publicPhone', 'footer_phone'),
             @('ein', 'footer_ein'),
             @('mission', 'mission'),
             @('donationUrl', 'donation_url'),
@@ -1790,7 +1838,10 @@ function Get-AcceptProvisionRequest {
     # only when the applicant typed it into the public street-address field.
     $location = & $get 'footerLocation'
     $street = & $get 'footerStreetAddress'
-    if ($location -and $street) { $inputs.footer_address = "$street, $location" }
+    if ($location -and -not (Test-AcceptFooterLocation -Value $location)) {
+        $dropped.Add('footer_address')
+    }
+    elseif ($location -and $street) { $inputs.footer_address = "$street, $location" }
     elseif ($location) { $inputs.footer_address = $location }
 
     # IRS status: pid 16 is the pre-501(c)(3) track. pid 33 is a 501(c)(3), and
@@ -1820,9 +1871,14 @@ function Get-AcceptProvisionRequest {
     if ($social.Count -gt 0) { $inputs.social_links = ($social -join "`n") }
 
     $gh = (& $get 'maintainerGithub').Trim().TrimStart('@')
-    if ($gh) { $inputs.technical_poc_github_username = $gh }
+    if ($gh) {
+        $inputs.technical_poc_github_username = $gh
+        # Set explicitly: left blank, 701 defaults the requester to the run's
+        # actor, which for a GITHUB_TOKEN dispatch is the bot.
+        $inputs.requester_github_username = $gh
+    }
 
-    return [ordered]@{ ok = $true; reason = ''; domain = $domain; inputs = $inputs }
+    return [ordered]@{ ok = $true; reason = ''; domain = $domain; inputs = $inputs; dropped = $dropped.ToArray() }
 }
 
 # When dot-sourced (unit tests), stop here: only the functions are needed.
@@ -2291,6 +2347,11 @@ try {
     Write-Summary ''
     $accepted = [System.Collections.Generic.List[object]]::new()
     $provisionRequests = [System.Collections.Generic.List[object]]::new()
+    # Outside the uploaded artifact's glob on purpose: these are the footer
+    # inputs, kept in the job only.
+    $provisionFile = Join-Path (Split-Path -Parent $OutputFile) 'provision-requests.json'
+    New-DirectoryForFile -Path $provisionFile
+    '[]' | Out-File -FilePath $provisionFile -Encoding utf8
     $reviewLinkCache = @{}; $reviewGithubCache = @{}
     $adjudicated = Get-LaneAdjudicatedOrders -Path $AdjudicatedOrdersPath
     foreach ($id in $ids) {
@@ -2410,7 +2471,13 @@ try {
         $build = Get-AcceptProvisionRequest -Fields $rawApp.fields -ProductPid ([int]$rawApp.pid) -CharityName $summaryItem.charityName
         if ($build.ok) {
             $provisionRequests.Add([ordered]@{ orderid = $id; domain = $build.domain; inputs = $build.inputs })
+            # Rewritten after every accept: a later order's failed AcceptOrder
+            # rethrows, and the orders already accepted must still get built.
+            ConvertTo-Json -InputObject @($provisionRequests) -Depth 6 | Out-File -FilePath $provisionFile -Encoding utf8
             $entry | Add-Member -NotePropertyName buildDomain -NotePropertyValue $build.domain
+            if (@($build.dropped).Count -gt 0) {
+                Write-Summary "  - BUILD NOTE: left out of the footer because 701 would reject them: $(@($build.dropped) -join ', '). Fix them in the repo's site config."
+            }
             Write-Summary "  - BUILD: site build queued for $($build.domain) (701, skip_dns=true, maintainer: $(if ($build.inputs.Contains('technical_poc_github_username')) { '@' + $build.inputs.technical_poc_github_username } else { 'none on the application' }))."
         }
         else {
@@ -2421,9 +2488,6 @@ try {
         $accepted.Add($entry)
     }
 
-    # Outside the uploaded artifact's glob on purpose: these are the footer
-    # inputs, kept in the job only.
-    $provisionFile = Join-Path (Split-Path -Parent $OutputFile) 'provision-requests.json'
     ConvertTo-Json -InputObject @($provisionRequests) -Depth 6 | Out-File -FilePath $provisionFile -Encoding utf8
     Write-Host "Provision requests written: $provisionFile ($($provisionRequests.Count))"
 

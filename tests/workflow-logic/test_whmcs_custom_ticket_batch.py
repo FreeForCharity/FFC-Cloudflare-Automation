@@ -68,7 +68,30 @@ def test_pii_in_a_public_log_refuses():
     refuses([{**GOOD[0], "message": "write to someone@example.org"}], "email address")
     refuses([{**GOOD[0], "message": "call 914-555-0123"}], "phone number other than")
     refuses([{**GOOD[0], "subject": "(212) 555-0199"}], "phone number other than")
-    mod.build_plan(json.dumps([{**GOOD[0], "message": "text (520) 222-8104"}]))
+    for leak in ["9145550123", "914 5550123", "+44 20 7946 0958", "someone (at) example.com"]:
+        try:
+            mod.build_plan(json.dumps([{**GOOD[0], "message": f"reach {leak} today"}]))
+        except mod.PlanError:
+            continue
+        raise AssertionError(f"accepted {leak!r}")
+    for ok in ["text (520) 222-8104", "text 5202228104", "ticket #214107, through February 18, 2027"]:
+        mod.build_plan(json.dumps([{**GOOD[0], "message": ok}]))
+
+
+def test_nulls_control_characters_and_leading_dashes_refuse():
+    refuses([{**GOOD[0], "subject": None}], "subject must be a string")
+    refuses([{**GOOD[0], "message": None}], "message must be a string")
+    refuses([{**GOOD[0], "subject": "a\rb"}], "subject must be one line")
+    refuses([{**GOOD[0], "message": "a\x07b"}], "control characters")
+    refuses([{**GOOD[0], "message": "- a bullet first"}], "must not start with '-'")
+
+
+def test_backticks_cannot_close_the_summary_fence():
+    sneaky = "Hello,\n```\n<!--\nhidden text\n-->\n````"
+    text = mod.summary(mod.build_plan(json.dumps([{**GOOD[0], "message": sneaky, "subject": "<!-- hide"}])))
+    fence = "`````"
+    assert f"{fence}text\n{sneaky}\n{fence}" in text, text
+    assert "```text\n<!-- hide\n```" in text
 
 
 def test_cli_writes_the_plan_and_fails_closed():
@@ -107,6 +130,8 @@ TESTS = [
     test_the_summary_shows_every_message,
     test_malformed_batches_refuse,
     test_pii_in_a_public_log_refuses,
+    test_nulls_control_characters_and_leading_dashes_refuse,
+    test_backticks_cannot_close_the_summary_fence,
     test_cli_writes_the_plan_and_fails_closed,
     test_the_workflow_gates_send_and_stays_out_of_the_broker_policy,
 ]

@@ -32,9 +32,11 @@ MAX_SUBJECT = 200
 MAX_MESSAGE = 6000
 FFC_PHONE = "520-222-8104"
 
-EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-# Ten-digit North American numbers in the common spellings.
-PHONE_RE = re.compile(r"\(?\b\d{3}\)?[-. ]?\d{3}[-. ]\d{4}\b")
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+\s*(?:@|\(at\)|\[at\])\s*[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}", re.I)
+# Any run of 7+ digits once common separators are allowed between them
+# (catches 9145550123, 914 5550123, +44 20 7946 0958, (914) 555-0123).
+PHONE_RE = re.compile(r"\+?\d(?:[\s().-]*\d){6,}")
+CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 
 
 class PlanError(ValueError):
@@ -46,7 +48,7 @@ def _check_text(label: str, text: str) -> None:
         raise PlanError(f"{label} contains an email address; the run log is public")
     for m in PHONE_RE.finditer(text):
         digits = re.sub(r"\D", "", m.group(0))
-        if digits != FFC_PHONE.replace("-", ""):
+        if digits not in (FFC_PHONE.replace("-", ""), "1" + FFC_PHONE.replace("-", "")):
             raise PlanError(f"{label} contains a phone number other than {FFC_PHONE}")
 
 
@@ -66,15 +68,24 @@ def build_plan(raw: str) -> list[dict]:
         extra = set(entry) - {"client_id", "subject", "message"}
         if extra:
             raise PlanError(f"entry {i} has unknown keys: {sorted(extra)}")
+        for k in ("subject", "message"):
+            if not isinstance(entry.get(k), str):
+                raise PlanError(f"entry {i}: {k} must be a string")
         cid = str(entry.get("client_id", "")).strip()
-        subject = str(entry.get("subject", "")).strip()
-        message = str(entry.get("message", "")).strip()
+        subject = entry["subject"].strip()
+        message = entry["message"].replace("\r\n", "\n").strip()
         if not re.fullmatch(r"[1-9][0-9]{0,8}", cid):
             raise PlanError(f"entry {i}: client_id must be digits")
         if not subject or len(subject) > MAX_SUBJECT or "\n" in subject:
             raise PlanError(f"entry {i}: subject must be one line of 1-{MAX_SUBJECT} characters")
+        if CONTROL_RE.search(subject) or "\r" in subject:
+            raise PlanError(f"entry {i}: subject must be one line of 1-{MAX_SUBJECT} characters")
         if not message or len(message) > MAX_MESSAGE:
             raise PlanError(f"entry {i}: message must be 1-{MAX_MESSAGE} characters")
+        if CONTROL_RE.search(message.replace("\r", "")) or "\r" in message:
+            raise PlanError(f"entry {i}: message contains control characters")
+        if subject.startswith("-") or message.startswith("-"):
+            raise PlanError(f"entry {i}: subject and message must not start with '-' (pwsh would read it as a parameter)")
         _check_text(f"entry {i} subject", subject)
         _check_text(f"entry {i} message", message)
         key = (cid, subject)
@@ -85,10 +96,23 @@ def build_plan(raw: str) -> list[dict]:
     return plan
 
 
+def _fence(text: str) -> str:
+    longest = max((len(m) for m in re.findall(r"`+", text)), default=0)
+    return "`" * max(3, longest + 1)
+
+
 def summary(plan: list[dict]) -> str:
-    out = [f"### {len(plan)} ticket(s) to open", ""]
+    """Every ticket verbatim. Subject and message sit in fences longer than any
+    backtick run they contain, so neither can close its fence or hide text."""
+    out = [
+        f"### {len(plan)} ticket(s) to open",
+        "",
+        "Re-running this run after a send opens every ticket in it again; check the table at the end first.",
+        "",
+    ]
     for p in plan:
-        out += [f"#### {p['n']}. client {p['client_id']}: {p['subject']}", "", "```text", p["message"], "```", ""]
+        sf, mf = _fence(p["subject"]), _fence(p["message"])
+        out += [f"#### {p['n']}. client {p['client_id']}", "", f"{sf}text", p["subject"], sf, "", f"{mf}text", p["message"], mf, ""]
     return "\n".join(out)
 
 

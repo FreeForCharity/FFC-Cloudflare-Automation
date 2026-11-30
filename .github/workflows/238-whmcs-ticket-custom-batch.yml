@@ -111,7 +111,12 @@ jobs:
               if ($cid -notmatch '^[1-9][0-9]{0,8}$') { throw "client id '$cid' is not numeric" }
               $out = & pwsh -NoProfile -File .\scripts\whmcs-ticket-open.ps1 -DeptId '1' -Subject ([string]$p.subject) -Message ([string]$p.message) -Priority 'Medium' -ClientId $cid
               if ($LASTEXITCODE -ne 0) { throw "whmcs-ticket-open.ps1 exited $LASTEXITCODE" }
-              $res = ($out | Out-String) | ConvertFrom-Json
+              # Only the trailing JSON object: a transient-retry Write-Warning in the
+              # child can precede it, and parsing the whole stream would report a
+              # ticket that WAS opened as FAILED.
+              $m = [regex]::Match(($out | Out-String), '(?s)\{\s*"action".*\}\s*$')
+              if (-not $m.Success) { throw 'no JSON result from whmcs-ticket-open.ps1 (the ticket may still have been opened; check WHMCS before re-running)' }
+              $res = $m.Value | ConvertFrom-Json
               if (-not $res.tid) { throw 'WHMCS returned no ticket number' }
               Write-Output "SENT ${n} (client ${cid}): ticket #$($res.tid)"
               $rows.Add("| $n | $cid | #$($res.tid) | sent |")

@@ -62,8 +62,10 @@ to ledger #1608. A run the broker did not dispatch is never approved.
 - **Bounded harm.** At most 3 accepts per day during the testing period; one broker at a time
   (concurrency group); inputs reach the script through `env`, never interpolated into shell.
 
-**Residual risk.** Anyone who can dispatch workflows in this repo (Clarke, and agents acting as him)
-can ask 753 for any action the policy allows, within its input limits. That is the set the Conductor
+**Residual risk.** Only Clarke, and agents acting with his credentials, can start 753 by hand: its
+first steps refuse a manual run (or re-run) whose `actor` or `triggering_actor` is anyone else, even a
+collaborator with write access. Schedules are exempt. That caller can ask 753 for any action the
+policy allows, within its input limits. That is the set the Conductor
 already held on 2026-10-11, now with a GitHub-side audit trail. The worst a prompt-injected agent
 can do is send a templated ticket or provision a Pages repo; it cannot spend money, move live
 traffic, or approve anything outside the list.

@@ -1183,11 +1183,57 @@ GIT_SEPARATE_ARG_OPT = (
 #     an unknown option. It never pushes, so blocking it was the error.
 # Both are pinned as ALLOW cases below, so this is a decided behaviour rather
 # than a side effect nobody measured.
+# Two more quoting constructs, both found by Copilot on this PR after the first
+# shell-word pass, and both measured with the shell's own word-splitting:
+#
+# ANSI-C quoting. `$'...'` is NOT `$` followed by an ordinary single-quoted
+# span: inside it a backslash IS an escape, so `\'` is a literal quote and does
+# not close the word. Reading it the ordinary way split the word early and made
+# the guard WEAKER THAN `main` -- the one direction this PR must never move:
+#   git -C $'/tmp/it\'s' push --force origin main
+#       argv: [-C] [/tmp/it's] [push] [--force] [origin] [main]
+#       a real force-push to `main`; `main` BLOCKS it, this pattern allowed it
+#   git -c $'a.b=x \' push --force origin main' status
+#       argv: [-c] [a.b=x ' push --force origin main] [status] -- runs STATUS
+# So the ANSI-C atom is listed FIRST, before the bare-character atom can take
+# the `$` and leave `'...'` to be read as an ordinary quoted span.
+#
+# Command substitution. `$(...)` carries its OWN quoting context, so a `"`
+# inside it does not close an enclosing double-quoted span:
+#   git -c "a.b=$(printf '" push --force origin main "')" status
+#       argv: [-c] [a.b=" push --force origin main "] [status] -- runs STATUS
+# The substitution therefore has to be an atom INSIDE the double-quoted branch
+# as well as at top level; adding it only at top level leaves the inner `"`
+# closing the outer word and the quoted `push` reading as the verb.
+#
+# Consuming a substitution as part of a WORD is right rather than a blind spot:
+# a substitution is a separate command, and `_split_statements` / `_pipe_stages`
+# already analyse its contents on their own -- which is what catches
+# `git push --force $(cd /repo; git remote) main`, documented above.
+# Listing those atoms FIRST is not enough, and that is the subtlety worth
+# keeping: ordered alternation picks the first atom that matches, but the engine
+# BACKTRACKS when the overall match fails afterwards, and then happily reparses
+# `$'...'` as a bare `$` plus an ordinary single-quoted span -- splitting the
+# word early and reading the quoted `push` as the verb. Exactly the mechanism
+# that made the `\S+` fallback unsafe, one construct over.
+#
+# So the ordinary-character atoms EXCLUDE the `$` forms rather than merely
+# sitting after them: a bare `$` matches only when it does not open `$'` or
+# `$(`. Barring the alternative parse structurally is what makes these atoms
+# load-bearing instead of merely preferred -- the same reason the separate-arg
+# options are barred from the generic option alternative further up.
+_CMD_SUB = r"\$\([^)]*\)"
+# Inside a double-quoted span a `$(` likewise must not be read character by
+# character, or the substitution's own `"` closes the outer word.
+_DQ_INNER = rf"(?:{_CMD_SUB}|\\.|\$(?!\()|[^\"\\$])"
 _SHELL_WORD = (
-    r'(?:"(?:\\.|[^"\\])*"'  # complete double-quoted span, escape-aware
-    r"|'[^']*'"  # complete single-quoted span (no escapes inside)
-    r"|\\."  # an escaped character
-    r"|[^\s\"'\\])+"  # an ordinary bare character
+    rf"(?:\$'(?:\\.|[^'\\])*'"  # ANSI-C span: here `\'` IS an escape
+    rf"|{_CMD_SUB}"  # a substitution, its own quoting context
+    rf'|"{_DQ_INNER}*"'  # double-quoted span, escape- and substitution-aware
+    rf"|'[^']*'"  # complete single-quoted span (no escapes inside)
+    rf"|\\."  # an escaped character
+    rf"|\$(?![('])"  # a bare `$` that opens neither `$'` nor `$(`
+    rf"|[^\s\"'\\$])+"  # any other ordinary bare character
 )
 # Only reachable when the quote it opens is never closed -- see above.
 _UNCLOSED_QUOTE_WORD = r"(?:\"(?![^\"]*\")|'(?![^']*'))\S*"
@@ -1246,6 +1292,62 @@ def _pipe_stages(stmt):
     return parts
 
 
+_QUOTED_LITERAL_RE = re.compile(
+    rf"\$'(?:\\.|[^'\\])*'|\"{_DQ_INNER}*\"|'[^']*'"
+)
+
+
+def _blank_global_option_literals(stage, verb_end):
+    """Blank quoted LITERALS in the `git ... push` prefix, keeping substitutions.
+
+    Rule 2 asks three questions of one stage: is there a `git push`, a force
+    flag, and a protected branch name. Once the verb scan reads quoted option
+    values correctly -- which is the whole point of `_SHELL_WORD` -- those
+    values become text the OTHER two questions can be answered from, and they
+    are data git never executes. Measured (Copilot on #1816):
+
+        git -c "alias.publish=push --force origin main" push origin feature-x
+            argv: [-c] [alias.publish=push --force origin main] [push] [origin]
+                  [feature-x]  -- pushes FEATURE-X, and `main` allows it
+
+    The alias value supplied both the force flag and the protected name, so a
+    benign feature push was refused. Only the prefix up to and including the
+    verb is blanked, which is what keeps that safe in the one direction that
+    matters: a push's own flags and refspec always follow the subcommand, so
+    nothing a real force-push depends on can live in the blanked span. Checked
+    against `git -C "main" push --force origin main`, which still blocks on the
+    unquoted `main` after `origin`.
+
+    A quoted span containing a command SUBSTITUTION is blanked too, and the
+    first draft of this exempted them on the theory that `$(...)` is executable
+    rather than data. A mutation proved that exemption both untested and
+    WRONG -- blanking substitutions as well passed the whole suite, so nothing
+    covered it, and the cases that do discriminate all want the blanking.
+    Verified by argv, since the force flag and the branch name are decided by
+    what git receives:
+
+        git -C "$(echo --force)" push origin main
+            argv: [-C] [--force] [push] [origin] [main]
+            `--force` is -C's PATH, not a flag -- git says `cannot change to
+            '--force'` -- so this is an ordinary push and must be ALLOWED
+        git -c "a.b=$(echo main)" push --force origin HEAD
+            argv: [-c] [a.b=main] [push] [--force] [origin] [HEAD]
+            force-pushes HEAD, not the protected name, so ALLOWED by this rule
+
+    The exemption blocked all four such cases. Nothing is lost by dropping it:
+    a force-push written INSIDE a substitution is still caught, because
+    `_split_statements` / `_pipe_stages` analyse the substitution's contents as
+    their own statements -- `git -C "$(git push --force origin main)" status`
+    blocks either way, measured.
+
+    Replacement preserves length so the two searches see the original offsets.
+    """
+    prefix = stage[:verb_end]
+    return _QUOTED_LITERAL_RE.sub(
+        lambda m: " " * len(m.group(0)), prefix
+    ) + stage[verb_end:]
+
+
 def force_push_violation(cmd):
     """`git push --force origin main` -- history rewritten on a protected branch.
 
@@ -1284,11 +1386,13 @@ def force_push_violation(cmd):
     """
     for seg in _echo_segments(cmd):
         for stage in _pipe_stages(seg):
-            if not GIT_PUSH_RE.search(stage):
+            verb = GIT_PUSH_RE.search(stage)
+            if not verb:
                 continue
-            if not (FORCE_LONG_RE.search(stage) or FORCE_SHORT_RE.search(stage)):
+            scan = _blank_global_option_literals(stage, verb.end())
+            if not (FORCE_LONG_RE.search(scan) or FORCE_SHORT_RE.search(scan)):
                 continue
-            if PROTECTED_BRANCH_RE.search(stage):
+            if PROTECTED_BRANCH_RE.search(scan):
                 return "Force-push to a protected branch (main/master) is not allowed."
     return None
 

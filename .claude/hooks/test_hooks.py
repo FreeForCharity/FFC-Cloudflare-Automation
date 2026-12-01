@@ -712,6 +712,60 @@ RULES = [
         # holding a backslash is still consumed whole.
         ("a single-quoted value holding a backslash, then a force-push",
          "git -C '/my \\odd dir' push --force origin main", BLOCK),
+        # ANSI-C quoting. `$'...'` is NOT `$` plus an ordinary single-quoted
+        # span: inside it `\'` is an escape and does not close the word. Reading
+        # it the ordinary way made the guard WEAKER THAN `main`, the one
+        # direction this PR must never move. Copilot on #1816 round 3; argv
+        # printed by the shell, so these are facts about git's input:
+        #   [-C] [/tmp/it's] [push] [--force] [origin] [main]   -- real push
+        ("ANSI-C quoted path with an escaped quote, then a force-push",
+         "git -C $'/tmp/it\\'s' push --force origin main", BLOCK),
+        #   [-c] [a.b=x ' push --force origin main] [status]    -- runs status
+        ("ANSI-C quoted value holding a quoted push, subcommand is status",
+         "git -c $'a.b=x \\' push --force origin main' status", ALLOW),
+        # A command substitution carries its OWN quoting context, so a `"`
+        # inside it does not close the enclosing double-quoted word:
+        #   [-c] [a.b=" push --force origin main "] [status]    -- runs status
+        ("command substitution inside a quoted value, subcommand is status",
+         'git -c "a.b=$(printf \'" push --force origin main "\')" status', ALLOW),
+        # Once the verb scan reads quoted values correctly, those values become
+        # text the force-flag and protected-name questions can be answered
+        # from -- and they are data git never executes:
+        #   [-c] [alias.publish=push --force origin main] [push] [origin]
+        #   [feature-x]  -- pushes FEATURE-X
+        ("a quoted alias mentioning a force-push, while pushing a feature",
+         'git -c "alias.publish=push --force origin main" push origin feature-x', ALLOW),
+        # ...and the blanking must not reach anything a REAL force-push needs.
+        # A push's flags and refspec always follow the subcommand, so only the
+        # prefix up to the verb is blanked. These pin that boundary.
+        ("a quoted directory literally named main still force-pushes",
+         'git -C "main" push --force origin main', BLOCK),
+        ("a quoted refspec after push is not in the blanked prefix",
+         'git -c "a.b=c" push --force origin "main"', BLOCK),
+        # A quoted span holding a SUBSTITUTION is blanked too. The first draft
+        # exempted them -- and this row, as first written
+        # (`git -C "$(echo /some dir)" push --force origin main`), could not
+        # tell: the real `--force origin main` after the verb keeps it BLOCK
+        # either way, so the mutation that blanked substitutions as well passed
+        # the entire suite. These four DO discriminate, and every one of them
+        # wants the blanking. Verified by argv:
+        #   [-C] [--force] [push] [origin] [main]   -- `--force` is -C's PATH
+        #   (`cannot change to '--force'`), so this is an ordinary push
+        ("a substitution supplying -C's path looks like a force flag",
+         'git -C "$(echo --force)" push origin main', ALLOW),
+        ("a substitution supplying a config value looks like a force flag",
+         'git -c "a.b=$(echo --force)" push origin main', ALLOW),
+        #   [-C] [main] [push] [--force] [origin] [HEAD]  -- force-pushes HEAD,
+        #   not the protected name, so it is allowed by this rule's own scope
+        ("a substitution naming main while the push targets HEAD",
+         'git -C "$(echo main)" push --force origin HEAD', ALLOW),
+        ("a config substitution naming main while the push targets HEAD",
+         'git -c "a.b=$(echo main)" push --force origin HEAD', ALLOW),
+        # ...and nothing is lost: a force-push written INSIDE a substitution is
+        # still caught, because the statement splitters analyse the
+        # substitution's contents as statements of their own.
+        ("a force-push inside a substitution is still caught",
+         'git -C "$(git push --force origin main)" status', BLOCK),
     ]),
 
     Rule("echo-secret-var", 'Refusing to echo/print a secret value', BLOCK_TIER, [

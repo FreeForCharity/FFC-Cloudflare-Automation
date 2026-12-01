@@ -17,6 +17,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import load_workflow, step_github_script
+from wf_report import harden_report_streams
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 LIB = REPO_ROOT / "scripts" / "process-health-metrics-lib.js"
@@ -1479,6 +1480,7 @@ def test_the_silence_callout_names_the_format_the_log_actually_uses():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

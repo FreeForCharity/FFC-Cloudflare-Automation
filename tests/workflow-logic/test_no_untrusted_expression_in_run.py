@@ -64,6 +64,7 @@ import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import WORKFLOWS
+from wf_report import harden_report_streams
 
 # Events whose payload is authored outside the repo's write-access set. An issue
 # body, an issue title, a comment, a fork's PR — all of it is typed by whoever
@@ -359,6 +360,7 @@ def test_the_dispatch_only_carve_out_is_not_a_hole():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

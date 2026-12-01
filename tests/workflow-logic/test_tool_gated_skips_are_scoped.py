@@ -103,6 +103,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 HERE = pathlib.Path(__file__).resolve().parent
 
 # Attribute names that start a child process. `os.system` / `os.popen` are
@@ -1161,6 +1164,7 @@ def test_static():
 TESTS = [test_static]
 
 if __name__ == "__main__":
+    harden_report_streams()
     if shutil.which("pwsh") is None:
         print("  SKIP all (pwsh not installed)")
         sys.exit(0)

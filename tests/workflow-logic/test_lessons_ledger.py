@@ -42,6 +42,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import REPO_ROOT, WORKFLOWS, hashes_a_shell_value
+from wf_report import harden_report_streams
 
 LEDGER = REPO_ROOT / "docs" / "lessons-ledger.md"
 HERE = pathlib.Path(__file__).resolve().parent
@@ -2449,6 +2450,7 @@ def test_the_balance_guard_leaves_a_correctly_spanned_row_alone():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

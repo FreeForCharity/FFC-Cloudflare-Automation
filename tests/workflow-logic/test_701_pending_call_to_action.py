@@ -19,6 +19,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import child_env, load_workflow  # noqa: E402
+from wf_report import harden_report_streams  # noqa: E402
 
 WF = load_workflow("701-website-provision.yml")
 STEP = next(s for s in WF["jobs"]["content"]["steps"] if s.get("id") == "apply")
@@ -210,6 +211,7 @@ NEEDS_PWSH = {
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     have_pwsh = shutil.which("pwsh") is not None
     failures = 0
     for t in TESTS:

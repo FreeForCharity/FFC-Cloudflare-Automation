@@ -89,6 +89,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import child_env, find_step, load_workflow  # noqa: E402
+from wf_report import harden_report_streams  # noqa: E402
 
 _GUARD_PATH = (
     pathlib.Path(__file__).resolve().parents[2]
@@ -881,6 +882,7 @@ NEEDS_PWSH = {
 }
 
 if __name__ == "__main__":
+    harden_report_streams()
     have_pwsh = shutil.which("pwsh") is not None
     failures = 0
     for t in TESTS:

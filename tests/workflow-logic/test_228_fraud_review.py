@@ -16,6 +16,9 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 COMMON = REPO_ROOT / "scripts" / "fraudlabspro-api-common.ps1"
 
@@ -85,6 +88,7 @@ def test_non_fraud_status_is_no_action():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     if shutil.which("pwsh") is None:
         print("  SKIP all (pwsh not installed in this environment; runs in CI)")
         sys.exit(0)

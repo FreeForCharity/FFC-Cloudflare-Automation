@@ -21,6 +21,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import child_env
+from wf_report import harden_report_streams
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "Apply-WebsiteReactTemplate.ps1"
@@ -1095,6 +1096,7 @@ def test_a_second_run_over_the_same_repo_succeeds():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     if shutil.which("pwsh") is None:
         print("  SKIP all (pwsh not installed; runs in CI)")
         sys.exit(0)

@@ -52,6 +52,7 @@ import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import REPO_ROOT, WORKFLOWS  # noqa: E402
+from wf_report import harden_report_streams  # noqa: E402
 
 # The six fixed in #980, plus 744 — the one that already selected safely AND
 # closes, so it matches the shape this guard looks for — plus 739 since #1269.
@@ -566,6 +567,7 @@ def test_unparseable_yaml_is_not_silently_skipped():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

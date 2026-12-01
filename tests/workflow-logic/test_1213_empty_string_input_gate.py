@@ -45,6 +45,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import REPO_ROOT  # noqa: E402
+from wf_report import harden_report_streams  # noqa: E402
 
 CHECKER = REPO_ROOT / "scripts" / "check-workflow-empty-string-input-gate.py"
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
@@ -620,6 +621,7 @@ NEEDS_PWSH = {
 }
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         if t.__name__ in NEEDS_PWSH and not HAVE_PWSH:

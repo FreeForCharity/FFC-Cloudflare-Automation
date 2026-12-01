@@ -22,6 +22,7 @@ import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import WORKFLOWS
+from wf_report import harden_report_streams
 
 # secret name -> the only environment(s) where it is defined
 ENV_SCOPED_SECRETS = {
@@ -68,6 +69,7 @@ def test_env_scoped_secrets_only_in_gated_jobs():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

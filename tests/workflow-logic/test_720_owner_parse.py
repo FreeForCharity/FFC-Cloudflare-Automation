@@ -14,6 +14,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import child_env, find_step, load_workflow
+from wf_report import harden_report_streams
 
 HARNESS_DIR = pathlib.Path(__file__).resolve().parent / "harness"
 
@@ -82,6 +83,7 @@ def test_qualified_own_org_name_is_parsed():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     if shutil.which("pwsh") is None:
         print("  SKIP all (pwsh not installed in this environment; runs in CI)")
         sys.exit(0)

@@ -15,6 +15,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import child_env, step_github_script
+from wf_report import harden_report_streams
 
 HARNESS = pathlib.Path(__file__).resolve().parent / "harness" / "github_script_shim.mjs"
 
@@ -546,6 +547,7 @@ def test_an_invalid_maintainer_username_fails_instead_of_dropping_the_maintainer
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

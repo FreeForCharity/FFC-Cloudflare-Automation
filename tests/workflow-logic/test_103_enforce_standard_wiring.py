@@ -97,6 +97,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import child_env, find_step, load_workflow, step_github_script
+from wf_report import harden_report_streams
 
 WORKFLOW = "103-enforce-domain-standard.yml"
 
@@ -1469,6 +1470,7 @@ def test_the_tool_case_lists_name_tests_that_exist():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     absent = {tool for tool in TOOL_CASES if shutil.which(tool) is None}
     failures = 0
     for t in TESTS:

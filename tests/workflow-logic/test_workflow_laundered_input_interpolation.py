@@ -42,6 +42,7 @@ import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import REPO_ROOT  # noqa: E402
+from wf_report import harden_report_streams  # noqa: E402
 
 CHECKER = REPO_ROOT / "scripts" / "check-workflow-laundered-input-interpolation.py"
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
@@ -915,6 +916,7 @@ def test_mutation_each_sink_kind_is_detected_independently():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

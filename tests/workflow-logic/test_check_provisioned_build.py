@@ -13,6 +13,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
 from check_provisioned_build import findings  # noqa: E402
 from test_sample_charities import load  # noqa: E402
 
@@ -123,6 +124,7 @@ def test_an_empty_export_is_a_finding_not_a_pass():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

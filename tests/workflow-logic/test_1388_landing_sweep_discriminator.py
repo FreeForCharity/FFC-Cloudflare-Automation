@@ -44,6 +44,9 @@ import sys
 import tempfile
 import urllib.parse
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams, run_module_tests
+
 HERE = pathlib.Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
 AGENTS = REPO_ROOT / "AGENTS.md"
@@ -678,29 +681,8 @@ def test_the_worked_example_names_the_cohort_and_the_lane_it_lost_to():
     )
 
 
-def run_module_tests(tests):
-    """Run every test, report each, and return the failure count.
-
-    `SystemExit` is not an `Exception`, so `except Exception` would let one test
-    end the module and leave the rest unnamed -- the truncated-roster shape
-    (L194)."""
-    failures = 0
-    for t in tests:
-        try:
-            t()
-            print(f"  PASS {t.__name__}")
-        except AssertionError as e:
-            failures += 1
-            print(f"  FAIL {t.__name__}: {str(e)[:2000]}")
-        except KeyboardInterrupt:
-            raise
-        except BaseException as e:  # SystemExit is not an Exception
-            failures += 1
-            print(f"  FAIL {t.__name__}: unexpected {type(e).__name__}: {str(e)[:2000]}")
-    return failures
-
-
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     sys.exit(1 if run_module_tests(TESTS) else 0)

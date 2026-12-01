@@ -3171,11 +3171,32 @@ def test_post_bash_secret_backstop():
     # 6. The scope limit is NAMED rather than silently absent. A write outside
     #    every repository the hook reads is a real gap, and an agent told
     #    nothing would read the silence as "scanned and clean".
-    case("pb-outside-" + uniq,
-         "gh api user > /var/tmp/ffc-post-bash-probe.json",
-         [("notes.md", "# clean\n")], False,
-         "a write target outside every scanned repo is reported",
-         in_stdout="NOT COVERED")
+    #    Second review of #1830: a NAMED target outside every repository is
+    #    now read directly rather than only reported, and a named target that
+    #    does not exist (nothing was written) produces no output at all.
+    import tempfile as _tf6
+    outside = _tf6.mkdtemp()
+    try:
+        leak = os.path.join(outside, "tok.json")
+        with open(leak, "w", encoding="utf-8") as fh:
+            fh.write(FAKE_PAT)
+        case("pb-outside-" + uniq, f"curl -s https://x -o {leak}",
+             [("notes.md", "# clean\n")], True,
+             "a secret in a NAMED target outside every repo is caught",
+             needle="tok.json")
+        case("pb-outside-none-" + uniq,
+             f"gh api user > {os.path.join(outside, 'never-written.json')}",
+             [("notes.md", "# clean\n")], False,
+             "a named target that does not exist stays silent")
+    finally:
+        shutil.rmtree(outside, ignore_errors=True)
+    for label, cmd in [("bundled curl -sLo", "curl -sLo .env https://x"),
+                       ("wget -qO", "wget -qO .env https://x"),
+                       ("tee", "az keyvault secret show | tee .env")]:
+        case("pb-flag-" + label.replace(" ", "") + "-" + uniq, cmd,
+             [(".gitignore", ".env\n"), (".env", FAKE_PAT + "\n")], True,
+             f"a secret written to an ignored path via {label} is caught",
+             needle=".env")
 
     # 7. git's DEFAULT status output collapses a wholly untracked directory
     #    into one entry -- `?? captured/` -- and a directory is not a file, so

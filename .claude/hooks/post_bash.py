@@ -382,17 +382,22 @@ def scan_file(abs_path, max_bytes=MAX_FILE_BYTES):
 
 # --- Writes this hook cannot see --------------------------------------------
 
-# Write targets a command states explicitly. Deliberately conservative: `>` /
-# `>>` redirects and `-o` / `--output` only. It does not model `tee`, `cp`,
-# `mv`, or what a script the command invokes writes, because an over-eager
-# parse would name files the command never touched -- and an advisory that
-# cries wolf is one the next agent learns to skip past. The cases it does catch
-# are the ones #1292 names: output capture whose command text is clean.
+# Write targets a command states explicitly: `>` / `>>` redirects, `-o` (also
+# bundled, as in `curl -sLo`), wget's `-O` (also `-qO`) / `--output-document`, `--output`,
+# and `tee`. A named target that EXISTS is scanned directly, wherever it is and
+# whether or not git lists it, so an over-eager parse costs only a read of a
+# file that is there anyway -- `grep -o foo` names `foo`, which is scanned if
+# it exists and ignored if not. Nothing is reported for a target that does not
+# exist, which is what made the old out-of-repo advisory cry wolf
+# (`print(1 > 0)` named a file `0`). Writes by an invoked script, or after a
+# `cd` inside the command, are still not recovered.
 _WRITE_TARGET = re.compile(
     r"""(?:
           \d?>>?
-        | (?<![\w-])-o\s
-        | (?<![\w-])--output[\s=]
+        | (?<![\w-])-[A-Za-z]*o\s
+        | (?<![\w-])-[A-Za-z]*O\s
+        | (?<![\w-])--output(?:-document)?[\s=]
+        | (?<![\w-])tee(?:\s+-[a-z]+)*\s
     )
     \s*
     (?P<t> "[^"]+" | '[^']+' | [^\s;&|<>()]+ )
@@ -435,20 +440,21 @@ def uncovered_targets(command, cwd, roots):
     ]
 
 
-def ignored_targets(command, cwd, roots, listed):
-    """Stated write targets INSIDE a root that `git status` did not list.
+def named_targets(command, cwd, roots, listed):
+    """Stated write targets that exist and `git status` did not list.
 
     `git status --porcelain` omits git-ignored files, so `... > .env` or
     `... -o build/token.json` landed inside the clone and was scanned by
     nothing (review of #1818). A target the command names is scanned directly
-    whether or not git would show it. Files an invoked script writes into an
-    ignored path are still not seen; only a stated target is recoverable.
+    whether or not git would show it -- and so is one OUTSIDE every scanned
+    repository, such as a sibling clone or `~/x` (second review of #1830: a
+    named sibling target used to be reported as NOT COVERED and never read).
+    Files an invoked script writes are still not seen; only a stated target is
+    recoverable.
     """
     return [
         t for t in stated_targets(command, cwd, roots)
-        if any(within(t, root) for root in roots)
-        and t not in listed
-        and os.path.lexists(t)
+        if t not in listed and os.path.lexists(t)
     ]
 
 
@@ -529,7 +535,7 @@ def main():
         for rel in changed_paths(root):
             candidates.append((rel, os.path.abspath(os.path.join(root, rel))))
     listed = {abs_path for _, abs_path in candidates}
-    for target in ignored_targets(command, cwd, roots, listed):
+    for target in named_targets(command, cwd, roots, listed):
         candidates.append((os.path.basename(target), target))
 
     unreadable = []
@@ -574,8 +580,10 @@ def main():
             scanned.pop(abs_path, None)
             scanned[abs_path] = now
 
-    uncovered = [p for p in uncovered_targets(command, cwd, roots) if p not in noted]
-    save_state(state, scanned, noted + uncovered + once,
+    # Every named target that exists was scanned above, so nothing is left to
+    # report as uncovered; `uncovered_targets` stays as the scope helper.
+    uncovered = []
+    save_state(state, scanned, noted + once,
                keep={abs_path for _, abs_path in candidates})
 
     notes = advisories(capped, partial, uncovered, unscannable, unreadable, binary)

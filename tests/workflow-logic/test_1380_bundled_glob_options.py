@@ -195,6 +195,50 @@ def test_the_real_tree_reports_every_ref_against_an_empty_measured_set():
     )
 
 
+def test_the_census_holds_only_selectors_that_read_a_free_text_input():
+    """The census is reported, so a widened one is a wrong answer, not a safe one.
+
+    An `upload-artifact` step whose `path:` is a literal carries no injection
+    hazard: its ref is not load-bearing for the GLOB class, and listing it would
+    make the check demand a measurement for a site that does not need one — and
+    would print that site in the run's OK line as though it did.
+    """
+    workflow = """
+on:
+  workflow_dispatch:
+    inputs:
+      output_file: {type: string}
+jobs:
+  j:
+    steps:
+      - name: Export
+        env:
+          IN_OUTPUT_FILE: ${{ inputs.output_file }}
+        run: echo hi
+      - name: Upload the input-named artifact
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ inputs.output_file }}
+      - name: Upload a fixed artifact
+        uses: actions/upload-artifact@v7
+        with:
+          path: artifacts/fixed.csv
+"""
+    with tempfile.TemporaryDirectory() as tmp:
+        target = pathlib.Path(tmp) / "998-two-uploads.yml"
+        target.write_text(workflow, encoding="utf-8")
+        refs, unreadable = guard.artifact_action_refs([target])
+    assert not unreadable, f"the fixture would not parse: {unreadable}"
+    listed = [site for sites in refs.values() for site in sites]
+    assert len(listed) == 1, (
+        f"the census must hold only the selector that reads the free-text "
+        f"input; got {listed}"
+    )
+    assert "Upload the input-named artifact" in listed[0], (
+        f"the wrong step was collected: {listed}"
+    )
+
+
 def test_collect_job_records_the_ref_and_tolerates_an_unpinned_uses():
     """The parse, unit-tested: the ref travels with the selector it justifies."""
     job = {

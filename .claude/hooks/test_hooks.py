@@ -766,6 +766,18 @@ RULES = [
         # substitution's contents as statements of their own.
         ("a force-push inside a substitution is still caught",
          'git -C "$(git push --force origin main)" status', BLOCK),
+        # A substitution's body is quote-aware and may nest once. Both rows
+        # were ALLOWED before the fix; the second was a regression against
+        # `main`. Argv for each: [-C] [<dir>] ... [push] [--force] [origin]
+        # [main] -- real force-pushes to main.
+        ("a nested substitution supplying -C's path, then a force-push",
+         'git -C "$(dirname "$(pwd)")" push --force origin main', BLOCK),
+        ("a quoted close-paren inside a substitution, then a force-push",
+         'git -C " push " -C "$(echo ")")" push --force origin main', BLOCK),
+        ("a nested substitution path pushing a feature stays allowed",
+         'git -C "$(dirname "$(pwd)")" push origin feature-x', ALLOW),
+        ("a bare paren group inside a substitution, then a force-push",
+         'git -C "$( (pwd) )" push --force origin main', BLOCK),
     ]),
 
     Rule("echo-secret-var", 'Refusing to echo/print a secret value', BLOCK_TIER, [

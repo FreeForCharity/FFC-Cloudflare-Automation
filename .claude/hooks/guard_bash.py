@@ -1222,7 +1222,24 @@ GIT_SEPARATE_ARG_OPT = (
 # `$(`. Barring the alternative parse structurally is what makes these atoms
 # load-bearing instead of merely preferred -- the same reason the separate-arg
 # options are barred from the generic option alternative further up.
-_CMD_SUB = r"\$\([^)]*\)"
+#
+# The body of a substitution is itself quote-aware and allows ONE level of
+# nesting. `[^)]*` stopped at the first `)`, which broke two real spellings
+# (independent review of #1816, both verified by argv):
+#   git -C "$(dirname "$(pwd)")" push --force origin main   -- nested
+#   git -C " push " -C "$(echo ")")" push --force origin main  -- quoted `)`
+# The second was a REGRESSION against `main`: the early close re-paired the
+# quotes so a quoted ` push ` read as the verb. A bare `(...)` group is kept
+# so `$( (a) )` still closes at its own paren.
+_SUB_ATOM = r"(?:\"(?:\\.|[^\"\\])*\"|'[^']*'|\\.|\([^()]*\)|[^()\"'\\])"
+_CMD_SUB_FLAT = rf"\$\({_SUB_ATOM}*\)"
+_CMD_SUB = (
+    r"\$\((?:"
+    rf"{_CMD_SUB_FLAT}"
+    rf"|\"(?:{_CMD_SUB_FLAT}|\\.|[^\"\\])*\""
+    rf"|{_SUB_ATOM}"
+    r")*\)"
+)
 # Inside a double-quoted span a `$(` likewise must not be read character by
 # character, or the substitution's own `"` closes the outer word.
 _DQ_INNER = rf"(?:{_CMD_SUB}|\\.|\$(?!\()|[^\"\\$])"

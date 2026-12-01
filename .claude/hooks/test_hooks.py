@@ -3188,6 +3188,43 @@ def test_post_bash_secret_backstop():
          "a secret in a brand-new untracked DIRECTORY is caught",
          needle="token.json")
 
+    # 7a. A git-IGNORED stated target. `git status` never lists it, so before
+    #     the fix `... > .env` inside the clone was scanned by nothing and not
+    #     reported either -- it is inside a root, so no NOT COVERED advisory.
+    case("pb-ignored-" + uniq,
+         "az keyvault secret show --name x --query value -o tsv > secrets/out.txt",
+         [(".gitignore", "secrets/\n"), ("secrets/out.txt", FAKE_PAT + "\n")], True,
+         "a secret redirected into a git-IGNORED path is caught",
+         needle="out.txt")
+    case("pb-ignored-clean-" + uniq, "echo hi > build/log.txt",
+         [(".gitignore", "build/\n"), ("build/log.txt", "hi\n")], False,
+         "a clean write into an ignored path stays silent")
+
+    # 7b. A FIFO in the work tree. `open()` on a FIFO with no writer blocks, so
+    #     the hook hung after every command until the runner killed it. It
+    #     must be reported and skipped, and still scan the real file beside it.
+    if hasattr(os, "mkfifo"):
+        root = _pb_fixture(src, common_src)
+        try:
+            # git status does not list a bare FIFO, but it does list a SYMLINK
+            # to one, and a stated `> pipe` target is now read directly.
+            os.mkfifo(os.path.join(root, "pipe"))
+            os.symlink("pipe", os.path.join(root, "link"))
+            _pb_plant(root, "captured.json", FAKE_PAT)
+            started = time.time()
+            proc = _pb_invoke(root, "pb-fifo-" + uniq,
+                              "gh api x > captured.json; echo y > pipe")
+            verdict("a FIFO is skipped, not opened, and its neighbour still scanned",
+                    proc, True, needle="captured.json")
+            elapsed = time.time() - started
+            ok_fast = (elapsed < 30 and "/link" in proc.stderr
+                       and "/pipe" in proc.stderr and "FIFO" in proc.stderr)
+            PASS, FAIL = (PASS + 1, FAIL) if ok_fast else (PASS, FAIL + 1)
+            print(f"  [{'ok  ' if ok_fast else 'FAIL'}] the FIFO is named as not "
+                  f"scanned and the hook returns promptly ({elapsed:.1f}s)")
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
     # 8. The scan cache is the cost control -- without it a dirty
     #    `docs/lessons-ledger.md` charges ~480ms to every Bash command in the
     #    session. All four directions are asserted, because the cheap one is
@@ -3389,7 +3426,7 @@ def test_post_bash_pure_rules():
     # silently drops files is the defect, not the cap.
     notes = post_bash.advisories([], [], [], ["somedir/"])
     ok("advisories name a non-file entry rather than dropping it",
-       any("somedir/" in n and "not a readable file" in n for n in notes), notes)
+       any("somedir/" in n and "not a regular file" in n for n in notes), notes)
 
     notes = post_bash.advisories(["a.md"], ["big.md"], ["/var/tmp/x"])
     ok("advisories name a capped file", any("a.md" in n and "NOT SCANNED" in n for n in notes), notes)

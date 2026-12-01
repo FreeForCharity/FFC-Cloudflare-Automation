@@ -93,6 +93,7 @@ CONTRACT
 import json
 import os
 import re
+import stat as stat_mod
 import subprocess
 import sys
 import tempfile
@@ -321,6 +322,7 @@ def needs_scan(abs_path, scanned, stat=os.stat):
 
 SKIP_BINARY = "binary"
 READ_PARTIAL = "truncated"
+SKIP_SPECIAL = "special"
 
 
 def scan_file(abs_path, max_bytes=MAX_FILE_BYTES):
@@ -332,7 +334,19 @@ def scan_file(abs_path, max_bytes=MAX_FILE_BYTES):
     with NUL bytes in its head is treated as binary and skipped -- the repo
     tracks ~6 MiB of webfonts and minified bundles, and spending the byte budget
     on them would starve the text file that actually changed.
+
+    Only a REGULAR file is opened. A path git reports can be a FIFO, a socket,
+    a device, or a symlink to one, and `open()` on a FIFO with no writer blocks
+    forever -- after every Bash command, until the hook runner times out
+    (review of #1818: `mkfifo pipe` in the clone hung the hook). Such a path
+    returns SKIP_SPECIAL and is reported, never read. `os.stat` follows a
+    symlink, so a link to `/dev/zero` is judged by its target.
     """
+    try:
+        if not stat_mod.S_ISREG(os.stat(abs_path).st_mode):
+            return [], 0, SKIP_SPECIAL
+    except Exception:
+        return [], 0, None
     try:
         with open(abs_path, "rb") as fh:
             chunk = fh.read(max_bytes + 1)
@@ -372,8 +386,8 @@ def within(path, root):
     return p == r or p.startswith(r + "/")
 
 
-def uncovered_targets(command, cwd, roots):
-    """Stated write targets that land outside every scanned root."""
+def stated_targets(command, cwd, roots):
+    """Absolute paths of the write targets a command states explicitly."""
     base = cwd if cwd and os.path.isdir(cwd) else (roots[0] if roots else os.getcwd())
     out = []
     for match in _WRITE_TARGET.finditer(command or ""):
@@ -387,11 +401,34 @@ def uncovered_targets(command, cwd, roots):
         if raw.startswith("/dev/") or raw.startswith("/proc/"):
             continue
         abs_t = os.path.abspath(os.path.join(base, raw))
-        if any(within(abs_t, root) for root in roots):
-            continue
         if abs_t not in out:
             out.append(abs_t)
     return out
+
+
+def uncovered_targets(command, cwd, roots):
+    """Stated write targets that land outside every scanned root."""
+    return [
+        t for t in stated_targets(command, cwd, roots)
+        if not any(within(t, root) for root in roots)
+    ]
+
+
+def ignored_targets(command, cwd, roots, listed):
+    """Stated write targets INSIDE a root that `git status` did not list.
+
+    `git status --porcelain` omits git-ignored files, so `... > .env` or
+    `... -o build/token.json` landed inside the clone and was scanned by
+    nothing (review of #1818). A target the command names is scanned directly
+    whether or not git would show it. Files an invoked script writes into an
+    ignored path are still not seen; only a stated target is recoverable.
+    """
+    return [
+        t for t in stated_targets(command, cwd, roots)
+        if any(within(t, root) for root in roots)
+        and t not in listed
+        and os.path.lexists(t)
+    ]
 
 
 def advisories(capped, partial, uncovered, unscannable=()):
@@ -411,7 +448,10 @@ def advisories(capped, partial, uncovered, unscannable=()):
     if len(partial) > MAX_LISTED:
         notes.append(f"SCANNED ONLY IN PART: {len(partial) - MAX_LISTED} further file(s)")
     for path in list(unscannable)[:MAX_LISTED]:
-        notes.append(f"NOT SCANNED (not a readable file -- directory or submodule): {path}")
+        notes.append(
+            "NOT SCANNED (not a regular file -- directory, submodule, FIFO "
+            f"or device): {path}"
+        )
     if len(list(unscannable)) > MAX_LISTED:
         notes.append(
             f"NOT SCANNED: {len(list(unscannable)) - MAX_LISTED} further non-file entr(ies)"
@@ -455,32 +495,41 @@ def main():
     files_scanned = 0
     bytes_read = 0
 
+    candidates = []
     for root in roots:
         for rel in changed_paths(root):
-            abs_path = os.path.join(root, rel)
-            display = abs_path.replace("\\", "/")
-            if rel.endswith("/") or os.path.isdir(abs_path):
-                unscannable.append(display)
-                continue
-            if not needs_scan(abs_path, scanned):
-                continue
-            if files_scanned >= MAX_FILES or bytes_read >= MAX_TOTAL_BYTES:
-                capped.append(display)
-                continue
-            hits, read, note = scan_file(abs_path)
-            files_scanned += 1
-            bytes_read += read
-            if note == READ_PARTIAL:
-                partial.append(display)
-            if hits:
-                findings.append((display, hits))
-            # Record the stamp AFTER reading, so a file still being written
-            # when this ran is re-scanned next time rather than cleared on a
-            # half-written copy.
-            now = stamp(abs_path)
-            if now is not None:
-                scanned.pop(abs_path, None)
-                scanned[abs_path] = now
+            candidates.append((rel, os.path.abspath(os.path.join(root, rel))))
+    listed = {abs_path for _, abs_path in candidates}
+    for target in ignored_targets(command, cwd, roots, listed):
+        candidates.append((os.path.basename(target), target))
+
+    for rel, abs_path in candidates:
+        display = abs_path.replace("\\", "/")
+        if rel.endswith("/") or os.path.isdir(abs_path):
+            unscannable.append(display)
+            continue
+        if not needs_scan(abs_path, scanned):
+            continue
+        if files_scanned >= MAX_FILES or bytes_read >= MAX_TOTAL_BYTES:
+            capped.append(display)
+            continue
+        hits, read, note = scan_file(abs_path)
+        if note == SKIP_SPECIAL:
+            unscannable.append(display)
+            continue
+        files_scanned += 1
+        bytes_read += read
+        if note == READ_PARTIAL:
+            partial.append(display)
+        if hits:
+            findings.append((display, hits))
+        # Record the stamp AFTER reading, so a file still being written
+        # when this ran is re-scanned next time rather than cleared on a
+        # half-written copy.
+        now = stamp(abs_path)
+        if now is not None:
+            scanned.pop(abs_path, None)
+            scanned[abs_path] = now
 
     uncovered = [p for p in uncovered_targets(command, cwd, roots) if p not in noted]
     save_state(state, scanned, noted + uncovered)

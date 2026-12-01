@@ -784,6 +784,18 @@ RULES = [
          'git -c "remote.origin.push=HEAD:main" push --force origin', BLOCK),
         ("a push refspec config key is matched case-insensitively",
          "git -c 'Remote.Origin.Push=HEAD:main' push --force origin", BLOCK),
+        # Partly quoted spellings: each reaches git as one remote.origin.push=HEAD:main
+        # argument (second review of #1829, verified by argv).
+        ('a push refspec with only its value quoted is still seen',
+         "git -c remote.origin.push='HEAD:main' push --force origin", BLOCK),
+        ('a push refspec with only the branch quoted is still seen',
+         'git -c remote.origin.push=HEAD:"main" push --force origin', BLOCK),
+        ('a push refspec as an ANSI-C value is still seen',
+         "git -c remote.origin.push=$'HEAD:main' push --force origin", BLOCK),
+        ('a push refspec quoted from mid-key is still seen',
+         'git -c remote."origin.push=HEAD:main" push --force origin', BLOCK),
+        ('a push refspec with the key split across quotes is still seen',
+         'git -c "remote.origin.p""ush=HEAD:main" push --force origin', BLOCK),
         ("a push refspec config to a feature branch stays allowed",
          'git -c "remote.origin.push=HEAD:feature-x" push --force origin', ALLOW),
         # Exponential backtracking in the first draft: 44s at this length, and

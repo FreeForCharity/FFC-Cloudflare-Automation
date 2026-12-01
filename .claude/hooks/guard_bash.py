@@ -1371,9 +1371,11 @@ def _blank_global_option_literals(stage, verb_end):
     Replacement preserves length so the two searches see the original offsets.
     """
     prefix = stage[:verb_end]
-    return _QUOTED_LITERAL_RE.sub(_blank_unless_push_config, prefix) + stage[
-        verb_end:
-    ]
+    if _PUSH_REFSPEC_CONFIG_RE.search(_QUOTE_CHARS_RE.sub("", prefix)):
+        return stage
+    return _QUOTED_LITERAL_RE.sub(
+        lambda m: " " * len(m.group(0)), prefix
+    ) + stage[verb_end:]
 
 
 # `remote.<name>.push` is the one config key whose value IS a push refspec, so
@@ -1383,15 +1385,18 @@ def _blank_global_option_literals(stage, verb_end):
 #         argv: [-c] [remote.origin.push=HEAD:main] [push] [--force] [origin]
 #         -> `+ ... HEAD -> main (forced update)`
 # Blanking that value hid `main` and let it through, where `main` blocks it.
+#
+# The test runs on the WHOLE prefix with quote characters removed, and when it
+# matches nothing is blanked (the pre-#1816 behaviour). Testing each quoted
+# literal on its own was the first fix, and a second review broke it six ways
+# by quoting only part of the word -- `remote.origin.push='HEAD:main'`,
+# `remote."origin.push=HEAD:main"`, `"remote.origin.p""ush=HEAD:main"` -- each
+# of which reaches git as one `remote.origin.push=HEAD:main` argument. Removing
+# every quote and backslash approximates what the shell hands git, and erring
+# toward a match only costs the benign-alias allowance, never a block.
 # Git config keys are case-insensitive, hence re.I.
+_QUOTE_CHARS_RE = re.compile(r"[\"'\\]|\$(?=')")
 _PUSH_REFSPEC_CONFIG_RE = re.compile(r"remote\.\S*?\.push\b", re.IGNORECASE)
-
-
-def _blank_unless_push_config(m):
-    text = m.group(0)
-    if _PUSH_REFSPEC_CONFIG_RE.search(text):
-        return text
-    return " " * len(text)
 
 
 def force_push_violation(cmd):

@@ -301,7 +301,6 @@ RUNNER = '''
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
-    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:
@@ -491,6 +490,7 @@ def test_the_platform_tag_does_not_displace_the_canonical_last_line():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

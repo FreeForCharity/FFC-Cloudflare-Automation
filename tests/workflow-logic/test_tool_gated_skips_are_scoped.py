@@ -1164,7 +1164,6 @@ def test_static():
 TESTS = [test_static]
 
 if __name__ == "__main__":
-    harden_report_streams()
     if shutil.which("pwsh") is None:
         print("  SKIP all (pwsh not installed)")
         sys.exit(0)
@@ -1677,6 +1676,7 @@ def test_103_runs_its_static_cases_with_no_pwsh_on_path():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

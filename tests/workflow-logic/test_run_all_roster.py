@@ -62,7 +62,6 @@ RUNNER = '''
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
-    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:
@@ -858,6 +857,7 @@ def test_the_globals_sub_check_is_what_narrows_listcomp_rosters():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

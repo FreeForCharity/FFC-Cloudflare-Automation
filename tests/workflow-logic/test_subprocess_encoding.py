@@ -29,10 +29,10 @@ applied to a second scanner.
 
 from __future__ import annotations
 
+import ast
 import io
 import os
 import pathlib
-import re
 import subprocess
 import sys
 import tempfile
@@ -407,6 +407,29 @@ def test_the_guard_is_wired_into_ci():
 # --------------------------------------------------------------------------
 
 
+def _real_main_block(tree: ast.Module) -> ast.If | None:
+    """The module's own top-level `if __name__ == "__main__":`, not a fixture's."""
+    for node in tree.body:
+        if not isinstance(node, ast.If):
+            continue
+        test = node.test
+        if (
+            isinstance(test, ast.Compare)
+            and isinstance(test.left, ast.Name)
+            and test.left.id == "__name__"
+        ):
+            return node
+    return None
+
+
+def _is_harden_call(node: ast.stmt) -> bool:
+    return (
+        isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Call)
+        and getattr(node.value.func, "id", None) == "harden_report_streams"
+    )
+
+
 def _reporting_fixture(harden: bool) -> str:
     """A module in this suite's shared reporting shape, with one failing test.
 
@@ -541,8 +564,18 @@ def test_every_reporting_module_hardens_its_streams_before_it_reports():
 
     The call must be the FIRST statement of the `__main__` block: a module that
     hardens after its loop has hardened nothing.
+
+    Read with `ast`, never a line regex, and the reason is a measured bug rather
+    than a preference. Three modules here embed a FIXTURE module's source as a
+    string literal, and that fixture contains its own `if __name__ ==
+    "__main__":`. A regex matches the one inside the string first, so it both
+    checks the wrong block and -- when the same regex drives an edit -- injects
+    the call into the fixture text, where it runs in a child that never imported
+    it and dies with `NameError` while the real module goes unhardened. That is
+    how test_run_all_roster.py, test_1290_failure_classification.py and
+    test_tool_gated_skips_are_scoped.py broke, and the regex form of this guard
+    passed all three.
     """
-    main_guard = re.compile(r"^if __name__ == [\"']__main__[\"']:[ \t]*\n(?P<body>.*)\Z", re.M | re.S)
     checked = 0
     offenders = []
     for path in sorted(HERE.glob("*.py")):
@@ -555,15 +588,15 @@ def test_every_reporting_module_hardens_its_streams_before_it_reports():
         if "from wf_report import" not in src:
             offenders.append(f"{path.name}: does not import wf_report")
             continue
-        match = main_guard.search(src)
-        if not match:
+        block = _real_main_block(ast.parse(src))
+        if block is None or not block.body:
             offenders.append(f"{path.name}: prints a FAIL line but has no __main__ block")
             continue
-        body = [line for line in match.group("body").splitlines() if line.strip()]
-        if not body or body[0].strip() != "harden_report_streams()":
-            got = body[0].strip() if body else "<empty __main__>"
+        first = block.body[0]
+        if not _is_harden_call(first):
+            got = ast.dump(first)[:120]
             offenders.append(
-                f"{path.name}: first statement of __main__ is {got!r}, "
+                f"{path.name}: first statement of __main__ is {got}, "
                 f"not harden_report_streams()"
             )
     assert not offenders, (
@@ -581,6 +614,48 @@ def test_every_reporting_module_hardens_its_streams_before_it_reports():
         f"only {checked} reporting modules were examined; the suite has well "
         f"over 100, so the marker test has stopped matching and this guard is "
         f"no longer checking anything"
+    )
+
+
+def test_the_reach_guard_reads_the_real_main_block_not_a_fixture_string():
+    """Why the guard above uses `ast`, pinned so the regex cannot come back.
+
+    This is the bug that was actually made, not a hypothetical. Three modules
+    embed a fixture module's source as a string literal; a line regex finds the
+    fixture's `if __name__ == "__main__":` FIRST. Driving the rollout from that
+    regex injected the call into the fixture text -- where it ran in a child
+    that had never imported it, raising `NameError` -- while leaving the real
+    module unhardened. The regex form of the reach guard then reported all three
+    as compliant, because it was reading the same wrong block.
+
+    The fixture below is that exact shape: the call is present in a string and
+    absent from the real block.
+    """
+    src = (
+        "RUNNER = '''\n"
+        'if __name__ == "__main__":\n'
+        "    harden_report_streams()\n"
+        "'''\n"
+        "\n"
+        'if __name__ == "__main__":\n'
+        "    failures = 0\n"
+    )
+    block = _real_main_block(ast.parse(src))
+    assert block is not None, "the module's own __main__ block must be found"
+    assert not _is_harden_call(block.body[0]), (
+        "the guard must read the module's OWN __main__ block -- a fixture "
+        "string's copy of the call satisfied the regex form and hid three "
+        "genuinely unhardened modules"
+    )
+    # And the positive control, so this is not merely asserting a negative.
+    hardened = src.replace(
+        'if __name__ == "__main__":\n    failures = 0\n',
+        'if __name__ == "__main__":\n    harden_report_streams()\n    failures = 0\n',
+    )
+    block = _real_main_block(ast.parse(hardened))
+    assert _is_harden_call(block.body[0]), (
+        "the same reading must ACCEPT a module whose real block does harden, or "
+        "it rejects everything and proves nothing"
     )
 
 

@@ -778,6 +778,21 @@ RULES = [
          'git -C "$(dirname "$(pwd)")" push origin feature-x', ALLOW),
         ("a bare paren group inside a substitution, then a force-push",
          'git -C "$( (pwd) )" push --force origin main', BLOCK),
+        # remote.<name>.push carries a refspec, so its quoted value is not blanked
+        # (independent review of #1829; real force-push verified on a bare remote).
+        ("a push refspec in a quoted -c value is still seen",
+         'git -c "remote.origin.push=HEAD:main" push --force origin', BLOCK),
+        ("a push refspec config key is matched case-insensitively",
+         "git -c 'Remote.Origin.Push=HEAD:main' push --force origin", BLOCK),
+        ("a push refspec config to a feature branch stays allowed",
+         'git -c "remote.origin.push=HEAD:feature-x" push --force origin', ALLOW),
+        # Exponential backtracking in the first draft: 44s at this length, and
+        # doubling every two repeats. Must return at once; a hang fails the suite.
+        # Bash rejects the unclosed `$(` as a syntax error, so nothing runs.
+        ("an unclosed substitution of quote runs returns promptly",
+         'git -C $(' + "\"'\" " * 1250 + " push --force origin main", ALLOW),
+        ("a closed substitution of quote runs, then a force-push",
+         'git -C $(' + "\"'\" " * 1250 + ") push --force origin main", BLOCK),
     ]),
 
     Rule("echo-secret-var", 'Refusing to echo/print a secret value', BLOCK_TIER, [

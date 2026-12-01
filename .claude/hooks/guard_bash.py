@@ -1231,13 +1231,24 @@ GIT_SEPARATE_ARG_OPT = (
 # The second was a REGRESSION against `main`: the early close re-paired the
 # quotes so a quoted ` push ` read as the verb. A bare `(...)` group is kept
 # so `$( (a) )` still closes at its own paren.
+#
+# Every alternative below must be DISJOINT from its siblings, or the engine can
+# split one input many ways and backtracks exponentially when the overall match
+# fails (an unclosed `$(` followed by `"'" ` repeated ~50 times took 44s in
+# the first draft of this pattern). So the outer level has exactly one
+# double-quoted alternative, and a bare `$` matches only when it does not open
+# `$(`, so `$(x)` cannot also parse as `$` + `(x)`.
 _SUB_ATOM = r"(?:\"(?:\\.|[^\"\\])*\"|'[^']*'|\\.|\([^()]*\)|[^()\"'\\])"
 _CMD_SUB_FLAT = rf"\$\({_SUB_ATOM}*\)"
 _CMD_SUB = (
     r"\$\((?:"
     rf"{_CMD_SUB_FLAT}"
-    rf"|\"(?:{_CMD_SUB_FLAT}|\\.|[^\"\\])*\""
-    rf"|{_SUB_ATOM}"
+    rf"|\"(?:{_CMD_SUB_FLAT}|\\.|\$(?!\()|[^\"\\$])*\""
+    r"|'[^']*'"
+    r"|\\."
+    r"|\([^()]*\)"
+    r"|\$(?!\()"
+    r"|[^()\"'\\$]"
     r")*\)"
 )
 # Inside a double-quoted span a `$(` likewise must not be read character by
@@ -1360,9 +1371,27 @@ def _blank_global_option_literals(stage, verb_end):
     Replacement preserves length so the two searches see the original offsets.
     """
     prefix = stage[:verb_end]
-    return _QUOTED_LITERAL_RE.sub(
-        lambda m: " " * len(m.group(0)), prefix
-    ) + stage[verb_end:]
+    return _QUOTED_LITERAL_RE.sub(_blank_unless_push_config, prefix) + stage[
+        verb_end:
+    ]
+
+
+# `remote.<name>.push` is the one config key whose value IS a push refspec, so
+# the "refspec always follows the verb" premise above does not hold for it.
+# Independent review of #1829, verified against a real bare remote:
+#     git -c "remote.origin.push=HEAD:main" push --force origin
+#         argv: [-c] [remote.origin.push=HEAD:main] [push] [--force] [origin]
+#         -> `+ ... HEAD -> main (forced update)`
+# Blanking that value hid `main` and let it through, where `main` blocks it.
+# Git config keys are case-insensitive, hence re.I.
+_PUSH_REFSPEC_CONFIG_RE = re.compile(r"remote\.\S*?\.push\b", re.IGNORECASE)
+
+
+def _blank_unless_push_config(m):
+    text = m.group(0)
+    if _PUSH_REFSPEC_CONFIG_RE.search(text):
+        return text
+    return " " * len(text)
 
 
 def force_push_violation(cmd):

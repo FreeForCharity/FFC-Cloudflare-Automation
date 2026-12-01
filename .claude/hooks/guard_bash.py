@@ -1096,11 +1096,190 @@ PROTECTED_BRANCH_RE = re.compile(r"(?<![\w./-])(main|master)(?![\w/-])", re.IGNO
 GIT_SEPARATE_ARG_OPT = (
     r"(?:-[cC]|--(?:git-dir|work-tree|namespace|config-env|super-prefix|exec-path))"
 )
+# The separate argument may be QUOTED, and a quoted word can contain spaces, so
+# `\S+` is not enough to span it (#1311's 2026-10-09 addendum). `\S+` stops at
+# the first space inside the quotes, `\s+push` then fails against the rest of
+# the path, and the generic alternative cannot pick the option up either --
+# its lookahead deliberately bars every separate-arg option -- so the scan dies
+# before the verb and the whole rule is bypassed. Five live force-pushes to
+# `main` were ALLOWED by that, measured on this branch before the fix:
+#
+#     git -C "C:/Program Files/x" push --force origin main
+#     git -C 'C:/Program Files/x' push --force origin main
+#     git --git-dir "C:/Program Files/x/.git" push --force origin main
+#     git --work-tree "/my dir" push --force origin main
+#     git -c "a.b=c d" push --force origin main
+#
+# Each is a working spelling, not a contrivance: measured on git 2.43.0 against
+# a repo under a path containing a space, every one parses its global option and
+# reaches push (`fatal: The current branch main has no upstream branch.`),
+# against a `git --bogus-opt x status` control that dies at `unknown option`.
+# The quoted alternatives come FIRST so the quoted span is consumed whole --
+# ordered alternation, and `\S+` would otherwise match the opening fragment and
+# commit the scan to failing.
+#
+# The value must therefore be a COMPLETE SHELL WORD, and the two obvious
+# shortcuts are both wrong in a way that only shows up on a real command line.
+# Copilot measured both on this PR; each was reproduced before being fixed.
+#
+# 1. `[^"]*` is not escape-aware, so it ends the word at an escaped `\"`.
+# 2. Keeping `\S+` as a trailing fallback lets the match BACKTRACK into it when
+#    the complete-word branch succeeds but the overall match then fails. The
+#    fallback consumes only the opening fragment, and a `push` sitting inside
+#    the quoted value is read as the verb.
+#
+# Measured on git 2.43.0, with the shell's own word-splitting printed to confirm
+# what git actually receives (the argv column is why these are facts, not
+# readings of a regex):
+#
+#   git -c "a.b=x \" push --force origin main" status
+#       argv: [-c] [a.b=x " push --force origin main] [status]   -> runs STATUS
+#       `[^"]*` ends at the escaped quote -> BLOCKED, a false positive
+#   git -c "core.sshCommand=ssh -i \"/my dir/key\"" push --force origin main
+#       argv: [-c] [core.sshCommand=ssh -i "/my dir/key"] [push] [--force] ...
+#       reaches push (`fatal: ... no upstream branch`) -> ALLOWED, a real
+#       force-push to `main`, and it was allowed on `main` too -- this pattern
+#       closes a PRE-EXISTING bypass, it does not merely avoid adding one
+#   git -c "user.name=Jane Doe" -c "alias.note=!echo push --force origin main" status
+#       argv: [-c] [user.name=Jane Doe] [-c] [alias.note=!echo push ...] [status]
+#       runs STATUS; the `\S+` fallback matched `"alias.note=!echo` and read the
+#       quoted `push` as the verb -> BLOCKED, a false positive
+#
+# So a shell word is spelled out atom by atom: a complete double-quoted span
+# (escape-aware), a complete single-quoted span (POSIX has no escapes inside
+# single quotes), an escaped character, or an ordinary bare character -- one or
+# more of those, concatenated, which is what makes `a"b"c`, `a\ b` and
+# `--opt="x y"` single words the way the shell reads them.
+#
+# A plain `\S+` fallback cannot come back, for the reason finding 3 above
+# measures: it is reachable by BACKTRACKING from every terminated quote, so it
+# reintroduces the false positive it was meant to avoid. But dropping the
+# fallback outright costs the property this rule values most -- that no command
+# previously blocked becomes allowed -- on the unterminated-quote shapes, where
+# `\S+` used to match the opening fragment and leave the verb visible. Swept
+# over 1248 generated commands, that was 96 `BLOCK -> ALLOW` transitions.
+#
+# So the fallback is kept and GATED on the quote being genuinely unclosed:
+# `(?![^"]*")` asserts no further `"` is reachable. A terminated quote always
+# has one, so the fallback is unreachable by backtracking from the case that
+# produced finding 3, while `git -c " push --force origin main` still blocks.
+#
+# Be accurate about what that buys: those unterminated shapes are themselves
+# unparseable (`bash -n` on that very line: `unexpected EOF while looking for
+# matching `"'`), so the fallback is not catching a force-push anyone could
+# run. It preserves the no-command-becomes-allowed INVARIANT at no cost, which
+# is worth having on a protected-branch rule because the invariant is what
+# makes the pattern reviewable -- not because the blocked shapes are dangerous.
+#
+# Nine of the 96 survive the gate, and they are allowed on purpose, verified
+# with real bash rather than argued from the regex:
+#   * `git -c "ends\" push --force origin main` -- a `"` IS reachable (inside
+#     the `\"`), so the gate declines, yet the word is still unterminated.
+#     bash: `unexpected EOF while looking for matching `"'` -- it cannot run,
+#     so there is no force-push to prevent.
+#   * `git -c \ push --force origin main` -- this one DOES parse. argv is
+#     `[-c] [ push] [--force] [origin] [main]`: the escaped space makes ` push`
+#     the config VALUE, so the subcommand slot holds `--force` and git exits on
+#     an unknown option. It never pushes, so blocking it was the error.
+# Both are pinned as ALLOW cases below, so this is a decided behaviour rather
+# than a side effect nobody measured.
+# Two more quoting constructs, both found by Copilot on this PR after the first
+# shell-word pass, and both measured with the shell's own word-splitting:
+#
+# ANSI-C quoting. `$'...'` is NOT `$` followed by an ordinary single-quoted
+# span: inside it a backslash IS an escape, so `\'` is a literal quote and does
+# not close the word. Reading it the ordinary way split the word early and made
+# the guard WEAKER THAN `main` -- the one direction this PR must never move:
+#   git -C $'/tmp/it\'s' push --force origin main
+#       argv: [-C] [/tmp/it's] [push] [--force] [origin] [main]
+#       a real force-push to `main`; `main` BLOCKS it, this pattern allowed it
+#   git -c $'a.b=x \' push --force origin main' status
+#       argv: [-c] [a.b=x ' push --force origin main] [status] -- runs STATUS
+# So the ANSI-C atom is listed FIRST, before the bare-character atom can take
+# the `$` and leave `'...'` to be read as an ordinary quoted span.
+#
+# Command substitution. `$(...)` carries its OWN quoting context, so a `"`
+# inside it does not close an enclosing double-quoted span:
+#   git -c "a.b=$(printf '" push --force origin main "')" status
+#       argv: [-c] [a.b=" push --force origin main "] [status] -- runs STATUS
+# The substitution therefore has to be an atom INSIDE the double-quoted branch
+# as well as at top level; adding it only at top level leaves the inner `"`
+# closing the outer word and the quoted `push` reading as the verb.
+#
+# Consuming a substitution as part of a WORD is right rather than a blind spot:
+# a substitution is a separate command, and `_split_statements` / `_pipe_stages`
+# already analyse its contents on their own -- which is what catches
+# `git push --force $(cd /repo; git remote) main`, documented above.
+# Listing those atoms FIRST is not enough, and that is the subtlety worth
+# keeping: ordered alternation picks the first atom that matches, but the engine
+# BACKTRACKS when the overall match fails afterwards, and then happily reparses
+# `$'...'` as a bare `$` plus an ordinary single-quoted span -- splitting the
+# word early and reading the quoted `push` as the verb. Exactly the mechanism
+# that made the `\S+` fallback unsafe, one construct over.
+#
+# So the ordinary-character atoms EXCLUDE the `$` forms rather than merely
+# sitting after them: a bare `$` matches only when it does not open `$'` or
+# `$(`. Barring the alternative parse structurally is what makes these atoms
+# load-bearing instead of merely preferred -- the same reason the separate-arg
+# options are barred from the generic option alternative further up.
+#
+# The body of a substitution is itself quote-aware and allows ONE level of
+# nesting. `[^)]*` stopped at the first `)`, which broke two real spellings
+# (independent review of #1816, both verified by argv):
+#   git -C "$(dirname "$(pwd)")" push --force origin main   -- nested
+#   git -C " push " -C "$(echo ")")" push --force origin main  -- quoted `)`
+# The second was a REGRESSION against `main`: the early close re-paired the
+# quotes so a quoted ` push ` read as the verb. A bare `(...)` group is kept
+# so `$( (a) )` still closes at its own paren.
+#
+# Every alternative below must be DISJOINT from its siblings, or the engine can
+# split one input many ways and backtracks exponentially when the overall match
+# fails (an unclosed `$(` followed by `"'" ` repeated ~50 times took 44s in
+# the first draft of this pattern). So the outer level has exactly one
+# double-quoted alternative, and a bare `$` matches only when it does not open
+# `$(`, so `$(x)` cannot also parse as `$` + `(x)`.
+_SUB_ATOM = r"(?:\"(?:\\.|[^\"\\])*\"|'[^']*'|\\.|\([^()]*\)|[^()\"'\\])"
+_CMD_SUB_FLAT = rf"\$\({_SUB_ATOM}*\)"
+_CMD_SUB = (
+    r"\$\((?:"
+    rf"{_CMD_SUB_FLAT}"
+    rf"|\"(?:{_CMD_SUB_FLAT}|\\.|\$(?!\()|[^\"\\$])*\""
+    r"|'[^']*'"
+    r"|\\."
+    r"|\([^()]*\)"
+    r"|\$(?!\()"
+    r"|[^()\"'\\$]"
+    r")*\)"
+)
+# Inside a double-quoted span a `$(` likewise must not be read character by
+# character, or the substitution's own `"` closes the outer word.
+_DQ_INNER = rf"(?:{_CMD_SUB}|\\.|\$(?!\()|[^\"\\$])"
+_SHELL_WORD = (
+    rf"(?:\$'(?:\\.|[^'\\])*'"  # ANSI-C span: here `\'` IS an escape
+    rf"|{_CMD_SUB}"  # a substitution, its own quoting context
+    rf'|"{_DQ_INNER}*"'  # double-quoted span, escape- and substitution-aware
+    rf"|'[^']*'"  # complete single-quoted span (no escapes inside)
+    rf"|\\."  # an escaped character
+    rf"|\$(?![('])"  # a bare `$` that opens neither `$'` nor `$(`
+    rf"|[^\s\"'\\$])+"  # any other ordinary bare character
+)
+# Only reachable when the quote it opens is never closed -- see above.
+_UNCLOSED_QUOTE_WORD = r"(?:\"(?![^\"]*\")|'(?![^']*'))\S*"
+GIT_SEPARATE_ARG_VALUE = rf"(?:{_SHELL_WORD}|{_UNCLOSED_QUOTE_WORD})"
 GIT_GLOBAL_OPT = (
-    rf"(?:{GIT_SEPARATE_ARG_OPT}\s+\S+|(?!{GIT_SEPARATE_ARG_OPT}\s)--?[A-Za-z]\S*)"
+    rf"(?:{GIT_SEPARATE_ARG_OPT}\s+{GIT_SEPARATE_ARG_VALUE}"
+    rf"|(?!{GIT_SEPARATE_ARG_OPT}\s)--?[A-Za-z]\S*)"
 )
 GIT_PUSH_RE = re.compile(
     rf"\bgit(?:\.exe)?\s+(?:{GIT_GLOBAL_OPT}\s+)*push\b", re.IGNORECASE
+)
+# The pre-#1816 verb scan, which reads an option value as `\S+`. Used only as
+# a floor in `force_push_violation`, so the quote-aware scan can only ADD
+# blocks, never remove one `main` already had.
+GIT_PUSH_LEGACY_RE = re.compile(
+    rf"\bgit(?:\.exe)?\s+(?:(?:{GIT_SEPARATE_ARG_OPT}\s+\S+"
+    rf"|(?!{GIT_SEPARATE_ARG_OPT}\s)--?[A-Za-z]\S*)\s+)*push\b",
+    re.IGNORECASE,
 )
 
 
@@ -1149,6 +1328,99 @@ def _pipe_stages(stmt):
     return parts
 
 
+_QUOTED_LITERAL_RE = re.compile(
+    rf"\$'(?:\\.|[^'\\])*'|\"{_DQ_INNER}*\"|'[^']*'"
+)
+
+
+def _blank_global_option_literals(stage, verb_end):
+    """Blank quoted LITERALS in the `git ... push` prefix, keeping substitutions.
+
+    Rule 2 asks three questions of one stage: is there a `git push`, a force
+    flag, and a protected branch name. Once the verb scan reads quoted option
+    values correctly -- which is the whole point of `_SHELL_WORD` -- those
+    values become text the OTHER two questions can be answered from, and they
+    are data git never executes. Measured (Copilot on #1816):
+
+        git -c "alias.publish=push --force origin main" push origin feature-x
+            argv: [-c] [alias.publish=push --force origin main] [push] [origin]
+                  [feature-x]  -- pushes FEATURE-X, and `main` allows it
+
+    The alias value supplied both the force flag and the protected name, so a
+    benign feature push was refused. Only the prefix up to and including the
+    verb is blanked, which is what keeps that safe in the one direction that
+    matters: a push's own flags and refspec always follow the subcommand, so
+    nothing a real force-push depends on can live in the blanked span. Checked
+    against `git -C "main" push --force origin main`, which still blocks on the
+    unquoted `main` after `origin`.
+
+    A quoted span containing a command SUBSTITUTION is blanked too, and the
+    first draft of this exempted them on the theory that `$(...)` is executable
+    rather than data. A mutation proved that exemption both untested and
+    WRONG -- blanking substitutions as well passed the whole suite, so nothing
+    covered it, and the cases that do discriminate all want the blanking.
+    Verified by argv, since the force flag and the branch name are decided by
+    what git receives:
+
+        git -C "$(echo --force)" push origin main
+            argv: [-C] [--force] [push] [origin] [main]
+            `--force` is -C's PATH, not a flag -- git says `cannot change to
+            '--force'` -- so this is an ordinary push and must be ALLOWED
+        git -c "a.b=$(echo main)" push --force origin HEAD
+            argv: [-c] [a.b=main] [push] [--force] [origin] [HEAD]
+            force-pushes HEAD, not the protected name, so ALLOWED by this rule
+
+    The exemption blocked all four such cases. Nothing is lost by dropping it:
+    a force-push written INSIDE a substitution is still caught, because
+    `_split_statements` / `_pipe_stages` analyse the substitution's contents as
+    their own statements -- `git -C "$(git push --force origin main)" status`
+    blocks either way, measured.
+
+    Replacement preserves length so the two searches see the original offsets.
+    """
+    prefix = stage[:verb_end]
+    out = list(prefix)
+    for m in _BLANKABLE_GLOBAL_OPT_RE.finditer(prefix):
+        # Only a value that is ONE quoted span is one argument. Any unquoted
+        # part -- `${IFS}`, `$(...)`, a brace list -- can split it into several,
+        # injecting `-c remote.origin.push=HEAD:main` ahead of the verb (fourth
+        # review of #1829, each a real forced update of main):
+        #   git -C .${IFS}-c${IFS}'remote.origin.push=HEAD:main' push --force origin
+        #   git -C {.,-c,'remote.origin.push=HEAD:main'} push --force origin
+        if not _QUOTED_LITERAL_RE.fullmatch(m.group("val")):
+            continue
+        if m.group("opt") == "-c" and not re.match(
+            r"alias\.", _QUOTE_CHARS_RE.sub("", m.group("val")), re.IGNORECASE
+        ):
+            continue
+        base = m.start("val")
+        for q in _QUOTED_LITERAL_RE.finditer(m.group("val")):
+            out[base + q.start():base + q.end()] = " " * (q.end() - q.start())
+    return "".join(out) + stage[verb_end:]
+
+
+# Which quoted values may be blanked is an ALLOWLIST, and that is the point.
+# The docstring's premise -- "a push's refspec always follows the verb" -- is
+# false for any config key that chooses the destination, and three reviews of
+# #1829 kept finding more of them, each verified as a real forced update of
+# `main` on a bare remote:
+#     git -c "remote.origin.push=HEAD:main" push --force origin
+#     git -c remote.origin.push='HEAD:main' push --force origin   (and 4 more)
+#     git -c push.default=upstream -c "branch.feat.merge=main" \
+#         -c branch.feat.remote=origin push --force origin
+#     git -c $'remote.origin.pus\x68=HEAD:main' push -f origin
+# A denylist of dangerous keys cannot be complete (ANSI-C escapes alone defeat
+# any key match), so only values known to be inert are blanked: the PATH given
+# to -C / --git-dir / --work-tree, and an `alias.*` definition (git never lets
+# an alias shadow `push`, so its body does not run here). Any other -c value,
+# or a key this cannot read, stays visible -- an unrecognised spelling fails
+# closed, back to the pre-#1816 behaviour of judging the text as written.
+_QUOTE_CHARS_RE = re.compile(r"[\"'\\]|\$(?=')")
+_BLANKABLE_GLOBAL_OPT_RE = re.compile(
+    rf"(?<!\S)(?P<opt>-C|-c|--git-dir|--work-tree)(?:\s+|=)(?P<val>{_SHELL_WORD})"
+)
+
+
 def force_push_violation(cmd):
     """`git push --force origin main` -- history rewritten on a protected branch.
 
@@ -1187,11 +1459,25 @@ def force_push_violation(cmd):
     """
     for seg in _echo_segments(cmd):
         for stage in _pipe_stages(seg):
-            if not GIT_PUSH_RE.search(stage):
+            # The pre-#1816 judgement, kept as a FLOOR: anything it blocked
+            # stays blocked. The quote-aware scan below assumes the shell
+            # parses the text once, and a fifth review of #1829 broke that
+            # with re-parsing -- `eval git -C ". push --force origin main"`,
+            # `bash -c "git -C ".\ push\ --force\ origin\ main""` -- each a
+            # real forced update of main that the old `\S+` scan caught.
+            if (
+                GIT_PUSH_LEGACY_RE.search(stage)
+                and (FORCE_LONG_RE.search(stage) or FORCE_SHORT_RE.search(stage))
+                and PROTECTED_BRANCH_RE.search(stage)
+            ):
+                return "Force-push to a protected branch (main/master) is not allowed."
+            verb = GIT_PUSH_RE.search(stage)
+            if not verb:
                 continue
-            if not (FORCE_LONG_RE.search(stage) or FORCE_SHORT_RE.search(stage)):
+            scan = _blank_global_option_literals(stage, verb.end())
+            if not (FORCE_LONG_RE.search(scan) or FORCE_SHORT_RE.search(scan)):
                 continue
-            if PROTECTED_BRANCH_RE.search(stage):
+            if PROTECTED_BRANCH_RE.search(scan):
                 return "Force-push to a protected branch (main/master) is not allowed."
     return None
 

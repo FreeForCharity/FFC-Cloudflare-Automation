@@ -599,6 +599,244 @@ RULES = [
         # all three halves in ONE stage. Only `-F != -f` clears it.
         ("heredoc prose naming git push -F and main",
          "gh pr create -F - <<'EOF'\nwe force-push with git push -F only on main\nEOF", ALLOW),
+        # A separate-arg option's value may be QUOTED, and a quoted word can
+        # hold spaces -- which `\S+` cannot span (#1311's 2026-10-09 addendum).
+        # These five were ALLOWED on `main` at ffed4f1: `\S+` stopped at the
+        # space inside the quotes, `\s+push` failed against the remainder of the
+        # path, and the generic alternative's lookahead bars every separate-arg
+        # option, so the scan died before the verb and all three halves of the
+        # rule went unread. Each is a real force-push to `main`.
+        #
+        # Working spellings, not contrivances: measured on git 2.43.0 against a
+        # repo under a path containing a space, each parses its global option
+        # and reaches push (`fatal: The current branch main has no upstream
+        # branch.`), against a `git --bogus-opt x status` control that dies at
+        # `unknown option`. A path with a space is the ordinary case on the
+        # Conductor's Windows host (`C:/Program Files/...`), so this is reachable
+        # without trying to.
+        #
+        # Discrimination, measured: narrowing GIT_SEPARATE_ARG_VALUE back to
+        # `\S+` on a copy flips exactly these five rows to `want=block
+        # got=allow` -- a PERMISSIVE failure on a protected-branch rule -- and
+        # reddens no ALLOW row anywhere in the suite. Both quote styles are
+        # pinned because one row covers only a third of the vector.
+        ("force-push main via git -C with a double-quoted path holding a space",
+         'git -C "C:/Program Files/x" push --force origin main', BLOCK),
+        ("force-push main via git -C with a single-quoted path holding a space",
+         "git -C 'C:/Program Files/x' push --force origin main", BLOCK),
+        ("force-push main via git --git-dir with a quoted path holding a space",
+         'git --git-dir "C:/Program Files/x/.git" push --force origin main', BLOCK),
+        ("force-push main via git --work-tree with a quoted path holding a space",
+         'git --work-tree "/my dir" push --force origin main', BLOCK),
+        ("force-push main via git -c with a quoted config value holding a space",
+         'git -c "a.b=c d" push --force origin main', BLOCK),
+        # ...and the benign control, which is why the quoted value is spelled as
+        # an alternative rather than as `[^\s]*|.*`: a quoted path with a space
+        # is an ordinary thing to write, and pushing a feature branch from one
+        # must stay allowed. A single row here would let a fix that blocks every
+        # `git -C "..."` push pass the BLOCK rows above.
+        ("normal push feature via git -C with a quoted path holding a space",
+         'git -C "C:/Program Files/x" push origin feature-x', ALLOW),
+        # The consumed-whole property is worth its own row: because the quoted
+        # alternative eats the span as one unit, a `push` INSIDE a quoted option
+        # value can never be read as the verb. Under `\S+` plus backtracking
+        # that was left open.
+        ("quoted option value containing push, with force and main elsewhere",
+         'git -c "a.b=push --force" status origin main', ALLOW),
+        # The option value is a COMPLETE SHELL WORD, and the two shortcuts for
+        # that are each wrong in one direction. Copilot found both on #1816;
+        # every row here was measured with the shell's own word-splitting
+        # printed, so the `want` column is git's real behaviour, not a reading
+        # of the regex.
+        #
+        # 1. `[^"]*` is not escape-aware and ends the word at an escaped `\"`.
+        #    argv: [-c] [a.b=x " push --force origin main] [status] -- git runs
+        #    STATUS and exits 0, so blocking it is a false positive.
+        ("escaped quote inside a -c value, subcommand is status",
+         'git -c "a.b=x \\" push --force origin main" status', ALLOW),
+        # 2. ...and the same non-escape-awareness HIDES a real force-push, which
+        #    `main` also allowed -- this closes a pre-existing bypass rather
+        #    than merely avoiding a new one. argv: [-c]
+        #    [core.sshCommand=ssh -i "/my dir/key"] [push] [--force] [origin]
+        #    [main], and it reaches push (`fatal: ... no upstream branch`).
+        ("escaped inner quotes in a -c value, then a real force-push to main",
+         'git -c "core.sshCommand=ssh -i \\"/my dir/key\\"" push --force origin main', BLOCK),
+        # 3. A trailing `\S+` fallback is reachable by BACKTRACKING from a
+        #    terminated quote: it matched `"alias.note=!echo` and read the
+        #    quoted `push` as the verb. argv ends in [status]; git exits 0.
+        ("two quoted -c values, a quoted push, subcommand is status",
+         'git -c "user.name=Jane Doe" -c "alias.note=!echo push --force origin main" status', ALLOW),
+        # Escaped and concatenated word forms are single words to the shell, and
+        # both really do reach push -- argv `[-c] [a.b=x y] [push]` for each,
+        # measured, so these are BLOCK rows rather than decoration.
+        ("escaped space inside a -c value, then a force-push to main",
+         "git -c a.b=x\\ y push --force origin main", BLOCK),
+        ("bare and quoted concatenated into one -c value, then a force-push",
+         'git -c a.b="x y" push --force origin main', BLOCK),
+        # The unclosed-quote fallback is GATED on the quote never being closed,
+        # which is what keeps row 3 above from coming back. It still fires here,
+        # preserving the invariant that nothing previously blocked becomes
+        # allowed. This shape is itself unparseable -- `bash -n` says
+        # `unexpected EOF while looking for matching "` -- so the row pins the
+        # invariant, not a reachable attack.
+        ("a bare unclosed quote as the -c value still blocks",
+         'git -c " push --force origin main', BLOCK),
+        # Two shapes the gate deliberately lets through, both verified harmless
+        # rather than assumed. First: a `"` IS reachable (inside the `\"`), so
+        # the gate declines, and the word is still unterminated -- `bash -n`
+        # rejects the line, so nothing can run.
+        ("an unterminated value whose escaped quote defeats the gate",
+         'git -c "ends\\" push --force origin main', BLOCK),  # main blocks it; the pre-#1816 floor keeps that
+        # Second, and the only one of the two that parses at all: the escaped
+        # space makes ` push` the config VALUE, so the subcommand slot holds
+        # `--force`. Measured: argv [-c] [ push] [--force] [origin] [main], and
+        # git exits `unknown option: --force`. It never pushes, so blocking it
+        # was the error.
+        ("an escaped space makes push the value, so git never pushes",
+         "git -c \\ push --force origin main", BLOCK),  # main blocks it; the pre-#1816 floor keeps that
+        # #1828 names two bypass spellings; the `-c core.sshCommand` one is
+        # above, this is the second -- an escaped quote inside a -C PATH. It was
+        # allowed on `main` and on this PR's first commit. Pinned separately
+        # because one row covers one spelling, and the issue's AC2 asks for both.
+        ("escaped quotes inside a -C path, then a force-push to main",
+         'git -C "/my \\"odd\\" dir" push --force origin main', BLOCK),
+        ("the same odd -C path pushing a feature branch stays allowed",
+         'git -C "/my \\"odd\\" dir" push origin feature-x', ALLOW),
+        # #1828's AC1 also says "(and single-quoted)". Escape-awareness does not
+        # APPLY there, and that is a measured property of the shell rather than
+        # something skipped: inside single quotes a backslash is literal and the
+        # span ends at the next `'` regardless. Verified with bash --
+        # `'a\b'` -> argv [a\b], and `'a\' b` -> argv [a\] [b], so the quote
+        # after the backslash really did close the word. `'[^']*'` is therefore
+        # already exact. This row pins the consequence: a single-quoted value
+        # holding a backslash is still consumed whole.
+        ("a single-quoted value holding a backslash, then a force-push",
+         "git -C '/my \\odd dir' push --force origin main", BLOCK),
+        # ANSI-C quoting. `$'...'` is NOT `$` plus an ordinary single-quoted
+        # span: inside it `\'` is an escape and does not close the word. Reading
+        # it the ordinary way made the guard WEAKER THAN `main`, the one
+        # direction this PR must never move. Copilot on #1816 round 3; argv
+        # printed by the shell, so these are facts about git's input:
+        #   [-C] [/tmp/it's] [push] [--force] [origin] [main]   -- real push
+        ("ANSI-C quoted path with an escaped quote, then a force-push",
+         "git -C $'/tmp/it\\'s' push --force origin main", BLOCK),
+        #   [-c] [a.b=x ' push --force origin main] [status]    -- runs status
+        ("ANSI-C quoted value holding a quoted push, subcommand is status",
+         "git -c $'a.b=x \\' push --force origin main' status", ALLOW),
+        # A command substitution carries its OWN quoting context, so a `"`
+        # inside it does not close the enclosing double-quoted word:
+        #   [-c] [a.b=" push --force origin main "] [status]    -- runs status
+        ("command substitution inside a quoted value, subcommand is status",
+         'git -c "a.b=$(printf \'" push --force origin main "\')" status', ALLOW),
+        # Once the verb scan reads quoted values correctly, those values become
+        # text the force-flag and protected-name questions can be answered
+        # from -- and they are data git never executes:
+        #   [-c] [alias.publish=push --force origin main] [push] [origin]
+        #   [feature-x]  -- pushes FEATURE-X
+        ("a quoted alias mentioning a force-push, while pushing a feature",
+         'git -c "alias.publish=push --force origin main" push origin feature-x', ALLOW),
+        # ...and the blanking must not reach anything a REAL force-push needs.
+        # A push's flags and refspec always follow the subcommand, so only the
+        # prefix up to the verb is blanked. These pin that boundary.
+        ("a quoted directory literally named main still force-pushes",
+         'git -C "main" push --force origin main', BLOCK),
+        ("a quoted refspec after push is not in the blanked prefix",
+         'git -c "a.b=c" push --force origin "main"', BLOCK),
+        # A quoted span holding a SUBSTITUTION is blanked too. The first draft
+        # exempted them -- and this row, as first written
+        # (`git -C "$(echo /some dir)" push --force origin main`), could not
+        # tell: the real `--force origin main` after the verb keeps it BLOCK
+        # either way, so the mutation that blanked substitutions as well passed
+        # the entire suite. These four DO discriminate, and every one of them
+        # wants the blanking. Verified by argv:
+        #   [-C] [--force] [push] [origin] [main]   -- `--force` is -C's PATH
+        #   (`cannot change to '--force'`), so this is an ordinary push
+        ("a substitution supplying -C's path looks like a force flag",
+         'git -C "$(echo --force)" push origin main', BLOCK),  # main blocks it; the pre-#1816 floor keeps that
+        # A -c value is blanked only for `alias.*` (third review of #1829): any
+        # other key may pick the push destination, so these fail closed.
+        ("a substitution supplying a config value is judged as written",
+         'git -c "a.b=$(echo --force)" push origin main', BLOCK),
+        #   [-C] [main] [push] [--force] [origin] [HEAD]  -- force-pushes HEAD,
+        #   not the protected name, so it is allowed by this rule's own scope
+        ("a substitution naming main while the push targets HEAD",
+         'git -C "$(echo main)" push --force origin HEAD', ALLOW),
+        ("a config substitution naming main is judged as written",
+         'git -c "a.b=$(echo main)" push --force origin HEAD', BLOCK),
+        ("an alias value naming main while the push targets HEAD",
+         'git -c "alias.x=$(echo main)" push --force origin HEAD', ALLOW),
+        # Destination chosen by branch.<b>.merge under push.default=upstream,
+        # and an ANSI-C-escaped remote.*.push key (both real forced updates).
+        ("a quoted upstream merge target is still seen",
+         'git -c push.default=upstream -c "branch.feat.merge=main" -c branch.feat.remote=origin push --force origin', BLOCK),
+        ("an ANSI-C escaped push refspec key is still seen",
+         "git -c $'remote.origin.pus\\x68=HEAD:main' push -f origin", BLOCK),
+        # Re-parsing (eval, sh -c) splits a quoted value again; the pre-#1816
+        # scan is kept as a floor so these stay blocked (fifth review of #1829).
+        ('eval re-splitting a quoted -C value is still caught',
+         'eval git -C ". push --force origin main"', BLOCK),
+        ('eval re-splitting a quoted alias value is still caught',
+         'eval git -c "\'alias.x=y\' push --force origin main"', BLOCK),
+        ('bash -c closing the outer quote around -C is still caught',
+         'bash -c "git -C ".\\ push\\ --force\\ origin\\ main""', BLOCK),
+        ('sh -c closing the outer quote around --git-dir is still caught',
+         'sh -c "git --git-dir ".git\\ push\\ -f\\ origin\\ main""', BLOCK),
+        # A value with any unquoted part may be several git arguments (fourth
+        # review of #1829; argv and a real push verified the first three).
+        ('a quoted span after an unquoted IFS split is not trusted',
+         "git -C .${IFS}-c${IFS}'remote.origin.push=HEAD:main' push --force origin", BLOCK),
+        ("a brace list splitting -C's value is not trusted",
+         "git -C {.,-c,'remote.origin.push=HEAD:main'} push --force origin", BLOCK),
+        ('an alias value split by an unquoted substitution is not trusted',
+         "git -c alias.x=$(echo${IFS}1${IFS}-c${IFS}'remote.origin.push=HEAD:main') push --force origin", BLOCK),
+        ('a --git-dir= value split by a substitution is not trusted',
+         'git --git-dir=$(echo${IFS}.git${IFS}-c${IFS}"remote.origin.push=HEAD:main") push -f origin', BLOCK),
+        ("an ANSI-C escaped alias key is not trusted as an alias",
+         "git -c $'\\x61lias.p=x main' push --force origin HEAD", BLOCK),
+        # ...and nothing is lost: a force-push written INSIDE a substitution is
+        # still caught, because the statement splitters analyse the
+        # substitution's contents as statements of their own.
+        ("a force-push inside a substitution is still caught",
+         'git -C "$(git push --force origin main)" status', BLOCK),
+        # A substitution's body is quote-aware and may nest once. Both rows
+        # were ALLOWED before the fix; the second was a regression against
+        # `main`. Argv for each: [-C] [<dir>] ... [push] [--force] [origin]
+        # [main] -- real force-pushes to main.
+        ("a nested substitution supplying -C's path, then a force-push",
+         'git -C "$(dirname "$(pwd)")" push --force origin main', BLOCK),
+        ("a quoted close-paren inside a substitution, then a force-push",
+         'git -C " push " -C "$(echo ")")" push --force origin main', BLOCK),
+        ("a nested substitution path pushing a feature stays allowed",
+         'git -C "$(dirname "$(pwd)")" push origin feature-x', ALLOW),
+        ("a bare paren group inside a substitution, then a force-push",
+         'git -C "$( (pwd) )" push --force origin main', BLOCK),
+        # remote.<name>.push carries a refspec, so its quoted value is not blanked
+        # (independent review of #1829; real force-push verified on a bare remote).
+        ("a push refspec in a quoted -c value is still seen",
+         'git -c "remote.origin.push=HEAD:main" push --force origin', BLOCK),
+        ("a push refspec config key is matched case-insensitively",
+         "git -c 'Remote.Origin.Push=HEAD:main' push --force origin", BLOCK),
+        # Partly quoted spellings: each reaches git as one remote.origin.push=HEAD:main
+        # argument (second review of #1829, verified by argv).
+        ('a push refspec with only its value quoted is still seen',
+         "git -c remote.origin.push='HEAD:main' push --force origin", BLOCK),
+        ('a push refspec with only the branch quoted is still seen',
+         'git -c remote.origin.push=HEAD:"main" push --force origin', BLOCK),
+        ('a push refspec as an ANSI-C value is still seen',
+         "git -c remote.origin.push=$'HEAD:main' push --force origin", BLOCK),
+        ('a push refspec quoted from mid-key is still seen',
+         'git -c remote."origin.push=HEAD:main" push --force origin', BLOCK),
+        ('a push refspec with the key split across quotes is still seen',
+         'git -c "remote.origin.p""ush=HEAD:main" push --force origin', BLOCK),
+        ("a push refspec config to a feature branch stays allowed",
+         'git -c "remote.origin.push=HEAD:feature-x" push --force origin', ALLOW),
+        # Exponential backtracking in the first draft: 44s at this length, and
+        # doubling every two repeats. Must return at once; a hang fails the suite.
+        # Bash rejects the unclosed `$(` as a syntax error, so nothing runs.
+        ("an unclosed substitution of quote runs returns promptly",
+         'git -C $(' + "\"'\" " * 1250 + " push --force origin main", ALLOW),
+        ("a closed substitution of quote runs, then a force-push",
+         'git -C $(' + "\"'\" " * 1250 + ") push --force origin main", BLOCK),
     ]),
 
     Rule("echo-secret-var", 'Refusing to echo/print a secret value', BLOCK_TIER, [

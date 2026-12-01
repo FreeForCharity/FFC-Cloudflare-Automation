@@ -694,6 +694,24 @@ RULES = [
         # was the error.
         ("an escaped space makes push the value, so git never pushes",
          "git -c \\ push --force origin main", ALLOW),
+        # #1828 names two bypass spellings; the `-c core.sshCommand` one is
+        # above, this is the second -- an escaped quote inside a -C PATH. It was
+        # allowed on `main` and on this PR's first commit. Pinned separately
+        # because one row covers one spelling, and the issue's AC2 asks for both.
+        ("escaped quotes inside a -C path, then a force-push to main",
+         'git -C "/my \\"odd\\" dir" push --force origin main', BLOCK),
+        ("the same odd -C path pushing a feature branch stays allowed",
+         'git -C "/my \\"odd\\" dir" push origin feature-x', ALLOW),
+        # #1828's AC1 also says "(and single-quoted)". Escape-awareness does not
+        # APPLY there, and that is a measured property of the shell rather than
+        # something skipped: inside single quotes a backslash is literal and the
+        # span ends at the next `'` regardless. Verified with bash --
+        # `'a\b'` -> argv [a\b], and `'a\' b` -> argv [a\] [b], so the quote
+        # after the backslash really did close the word. `'[^']*'` is therefore
+        # already exact. This row pins the consequence: a single-quoted value
+        # holding a backslash is still consumed whole.
+        ("a single-quoted value holding a backslash, then a force-push",
+         "git -C '/my \\odd dir' push --force origin main", BLOCK),
     ]),
 
     Rule("echo-secret-var", 'Refusing to echo/print a secret value', BLOCK_TIER, [

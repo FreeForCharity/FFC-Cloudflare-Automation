@@ -753,14 +753,26 @@ RULES = [
         #   (`cannot change to '--force'`), so this is an ordinary push
         ("a substitution supplying -C's path looks like a force flag",
          'git -C "$(echo --force)" push origin main', ALLOW),
-        ("a substitution supplying a config value looks like a force flag",
-         'git -c "a.b=$(echo --force)" push origin main', ALLOW),
+        # A -c value is blanked only for `alias.*` (third review of #1829): any
+        # other key may pick the push destination, so these fail closed.
+        ("a substitution supplying a config value is judged as written",
+         'git -c "a.b=$(echo --force)" push origin main', BLOCK),
         #   [-C] [main] [push] [--force] [origin] [HEAD]  -- force-pushes HEAD,
         #   not the protected name, so it is allowed by this rule's own scope
         ("a substitution naming main while the push targets HEAD",
          'git -C "$(echo main)" push --force origin HEAD', ALLOW),
-        ("a config substitution naming main while the push targets HEAD",
-         'git -c "a.b=$(echo main)" push --force origin HEAD', ALLOW),
+        ("a config substitution naming main is judged as written",
+         'git -c "a.b=$(echo main)" push --force origin HEAD', BLOCK),
+        ("an alias value naming main while the push targets HEAD",
+         'git -c "alias.x=$(echo main)" push --force origin HEAD', ALLOW),
+        # Destination chosen by branch.<b>.merge under push.default=upstream,
+        # and an ANSI-C-escaped remote.*.push key (both real forced updates).
+        ("a quoted upstream merge target is still seen",
+         'git -c push.default=upstream -c "branch.feat.merge=main" -c branch.feat.remote=origin push --force origin', BLOCK),
+        ("an ANSI-C escaped push refspec key is still seen",
+         "git -c $'remote.origin.pus\\x68=HEAD:main' push -f origin", BLOCK),
+        ("an ANSI-C escaped alias key is not trusted as an alias",
+         "git -c $'\\x61lias.p=x main' push --force origin HEAD", BLOCK),
         # ...and nothing is lost: a force-push written INSIDE a substitution is
         # still caught, because the statement splitters analyse the
         # substitution's contents as statements of their own.

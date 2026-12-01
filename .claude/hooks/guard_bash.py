@@ -1371,32 +1371,38 @@ def _blank_global_option_literals(stage, verb_end):
     Replacement preserves length so the two searches see the original offsets.
     """
     prefix = stage[:verb_end]
-    if _PUSH_REFSPEC_CONFIG_RE.search(_QUOTE_CHARS_RE.sub("", prefix)):
-        return stage
-    return _QUOTED_LITERAL_RE.sub(
-        lambda m: " " * len(m.group(0)), prefix
-    ) + stage[verb_end:]
+    out = list(prefix)
+    for m in _BLANKABLE_GLOBAL_OPT_RE.finditer(prefix):
+        if m.group("opt") == "-c" and not re.match(
+            r"alias\.", _QUOTE_CHARS_RE.sub("", m.group("val")), re.IGNORECASE
+        ):
+            continue
+        base = m.start("val")
+        for q in _QUOTED_LITERAL_RE.finditer(m.group("val")):
+            out[base + q.start():base + q.end()] = " " * (q.end() - q.start())
+    return "".join(out) + stage[verb_end:]
 
 
-# `remote.<name>.push` is the one config key whose value IS a push refspec, so
-# the "refspec always follows the verb" premise above does not hold for it.
-# Independent review of #1829, verified against a real bare remote:
+# Which quoted values may be blanked is an ALLOWLIST, and that is the point.
+# The docstring's premise -- "a push's refspec always follows the verb" -- is
+# false for any config key that chooses the destination, and three reviews of
+# #1829 kept finding more of them, each verified as a real forced update of
+# `main` on a bare remote:
 #     git -c "remote.origin.push=HEAD:main" push --force origin
-#         argv: [-c] [remote.origin.push=HEAD:main] [push] [--force] [origin]
-#         -> `+ ... HEAD -> main (forced update)`
-# Blanking that value hid `main` and let it through, where `main` blocks it.
-#
-# The test runs on the WHOLE prefix with quote characters removed, and when it
-# matches nothing is blanked (the pre-#1816 behaviour). Testing each quoted
-# literal on its own was the first fix, and a second review broke it six ways
-# by quoting only part of the word -- `remote.origin.push='HEAD:main'`,
-# `remote."origin.push=HEAD:main"`, `"remote.origin.p""ush=HEAD:main"` -- each
-# of which reaches git as one `remote.origin.push=HEAD:main` argument. Removing
-# every quote and backslash approximates what the shell hands git, and erring
-# toward a match only costs the benign-alias allowance, never a block.
-# Git config keys are case-insensitive, hence re.I.
+#     git -c remote.origin.push='HEAD:main' push --force origin   (and 4 more)
+#     git -c push.default=upstream -c "branch.feat.merge=main" \
+#         -c branch.feat.remote=origin push --force origin
+#     git -c $'remote.origin.pus\x68=HEAD:main' push -f origin
+# A denylist of dangerous keys cannot be complete (ANSI-C escapes alone defeat
+# any key match), so only values known to be inert are blanked: the PATH given
+# to -C / --git-dir / --work-tree, and an `alias.*` definition (git never lets
+# an alias shadow `push`, so its body does not run here). Any other -c value,
+# or a key this cannot read, stays visible -- an unrecognised spelling fails
+# closed, back to the pre-#1816 behaviour of judging the text as written.
 _QUOTE_CHARS_RE = re.compile(r"[\"'\\]|\$(?=')")
-_PUSH_REFSPEC_CONFIG_RE = re.compile(r"remote\.\S*?\.push\b", re.IGNORECASE)
+_BLANKABLE_GLOBAL_OPT_RE = re.compile(
+    rf"(?<!\S)(?P<opt>-C|-c|--git-dir|--work-tree)(?:\s+|=)(?P<val>{_SHELL_WORD})"
+)
 
 
 def force_push_violation(cmd):

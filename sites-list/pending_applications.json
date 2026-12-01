@@ -1,10 +1,10 @@
 {
   "schema": "pending-applications/v1",
-  "generated_at": "2026-11-23T22:25:13.768Z",
+  "generated_at": "2026-11-30T08:33:11.773Z",
   "source": {
     "workflow": "232",
-    "generated_at": "2026-11-23T22:22:47Z",
-    "run_url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/45278242296"
+    "generated_at": "2026-11-30T08:30:39Z",
+    "run_url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/46381536623"
   },
   "completeness_review": true,
   "scoring_note": "Score = checklist items done out of the items required for the track. An item is done when the gate (workflow 232) raised none of its reason codes. Missing lists exactly the items not done. Ranking: FFC priority (food, water or shelter; then veterans; then all others), then score, then order number.",
@@ -59,10 +59,10 @@
     ]
   },
   "counts": {
-    "total": 44,
-    "ready": 2,
-    "waiting_on_charity": 35,
-    "under_review": 7
+    "total": 43,
+    "ready": 0,
+    "waiting_on_charity": 37,
+    "under_review": 6
   },
   "applications": [
     {
@@ -203,42 +203,6 @@
     },
     {
       "rank": 5,
-      "order_id": 886,
-      "charity": "Ritual Azteca Inc",
-      "domain": "ritualaztecainc.org",
-      "track": "501(c)(3)",
-      "category": "Not yet classified",
-      "priority": 3,
-      "status": "Ready for FFC review",
-      "items_done": 24,
-      "items_total": 24,
-      "score": "24 of 24",
-      "coverage_percent": 100,
-      "missing": [],
-      "ffc_repo": "",
-      "days_waiting": null,
-      "note": ""
-    },
-    {
-      "rank": 6,
-      "order_id": 888,
-      "charity": "Collabortive Advocacy and Recreation for Exceptional Students",
-      "domain": "caresus.org",
-      "track": "Pre-501(c)(3)",
-      "category": "Not yet classified",
-      "priority": 3,
-      "status": "Ready for FFC review",
-      "items_done": 20,
-      "items_total": 20,
-      "score": "20 of 20",
-      "coverage_percent": 100,
-      "missing": [],
-      "ffc_repo": "",
-      "days_waiting": null,
-      "note": ""
-    },
-    {
-      "rank": 7,
       "order_id": 887,
       "charity": "The Network of Opportunity Voices and Access Project",
       "domain": "jointhenovaproject.org",
@@ -259,7 +223,28 @@
       "note": ""
     },
     {
-      "rank": 8,
+      "rank": 6,
+      "order_id": 892,
+      "charity": "Mt Zion Rehoboth Ministries Inc.",
+      "domain": "mzrmi.org",
+      "track": "Pre-501(c)(3)",
+      "category": "Not yet classified",
+      "priority": 3,
+      "status": "Waiting on the charity",
+      "items_done": 18,
+      "items_total": 20,
+      "score": "18 of 20",
+      "coverage_percent": 90,
+      "missing": [
+        "LinkedIn Page",
+        "Officer LinkedIn profiles"
+      ],
+      "ffc_repo": "",
+      "days_waiting": null,
+      "note": ""
+    },
+    {
+      "rank": 7,
       "order_id": 818,
       "charity": "(name not given)",
       "domain": "bbbbfoundation.org",
@@ -289,7 +274,7 @@
       "note": ""
     },
     {
-      "rank": 9,
+      "rank": 8,
       "order_id": 831,
       "charity": "Autism Birthday Club",
       "domain": "autismbirthdayclub.org",
@@ -319,7 +304,7 @@
       "note": ""
     },
     {
-      "rank": 10,
+      "rank": 9,
       "order_id": 840,
       "charity": "(name not given)",
       "domain": "thelubbocklocker.org",
@@ -349,7 +334,7 @@
       "note": "Existing site thelubbocklocker.org"
     },
     {
-      "rank": 11,
+      "rank": 10,
       "order_id": 851,
       "charity": "(name not given)",
       "domain": "brushycemeteryassociation.org",
@@ -379,7 +364,7 @@
       "note": "Existing site brushycemeteryassociation.org"
     },
     {
-      "rank": 12,
+      "rank": 11,
       "order_id": 858,
       "charity": "(name not given)",
       "domain": "adoptagrandparentutah.org",
@@ -409,7 +394,7 @@
       "note": ""
     },
     {
-      "rank": 13,
+      "rank": 12,
       "order_id": 802,
       "charity": "(name not given)",
       "domain": "",
@@ -442,7 +427,7 @@
       "note": ""
     },
     {
-      "rank": 14,
+      "rank": 13,
       "order_id": 807,
       "charity": "(name not given)",
       "domain": "",
@@ -475,7 +460,7 @@
       "note": ""
     },
     {
-      "rank": 15,
+      "rank": 14,
       "order_id": 829,
       "charity": "Safe Minds, Strong Hearts",
       "domain": "",
@@ -508,14 +493,14 @@
       "note": ""
     },
     {
-      "rank": 16,
+      "rank": 15,
       "order_id": 844,
       "charity": "(name not given)",
       "domain": "",
       "track": "501(c)(3)",
       "category": "Not yet classified",
       "priority": 3,
-      "status": "Under FFC review",
+      "status": "Waiting on the charity",
       "items_done": 10,
       "items_total": 24,
       "score": "10 of 24",
@@ -541,7 +526,7 @@
       "note": ""
     },
     {
-      "rank": 17,
+      "rank": 16,
       "order_id": 856,
       "charity": "ResQ Global Foundation",
       "domain": "",
@@ -574,7 +559,7 @@
       "note": ""
     },
     {
-      "rank": 18,
+      "rank": 17,
       "order_id": 799,
       "charity": "Self Care is Health Care, Inc.",
       "domain": "selfcarehealthcare.org",
@@ -605,7 +590,7 @@
       "note": ""
     },
     {
-      "rank": 19,
+      "rank": 18,
       "order_id": 804,
       "charity": "ELEVATE2INNOVATE",
       "domain": "elevate2empower.org",
@@ -636,7 +621,7 @@
       "note": ""
     },
     {
-      "rank": 20,
+      "rank": 19,
       "order_id": 826,
       "charity": "Jam Dee Investments LLC",
       "domain": "independentscholarsproject.org",
@@ -667,7 +652,7 @@
       "note": ""
     },
     {
-      "rank": 21,
+      "rank": 20,
       "order_id": 846,
       "charity": "(name not given)",
       "domain": "afterlightfoundation.org",
@@ -698,7 +683,7 @@
       "note": ""
     },
     {
-      "rank": 22,
+      "rank": 21,
       "order_id": 808,
       "charity": "(name not given)",
       "domain": "",
@@ -732,7 +717,7 @@
       "note": ""
     },
     {
-      "rank": 23,
+      "rank": 22,
       "order_id": 853,
       "charity": "402 NonPAWfit",
       "domain": "",
@@ -766,7 +751,7 @@
       "note": ""
     },
     {
-      "rank": 24,
+      "rank": 23,
       "order_id": 867,
       "charity": "(name withheld)",
       "domain": "",
@@ -800,7 +785,7 @@
       "note": ""
     },
     {
-      "rank": 25,
+      "rank": 24,
       "order_id": 860,
       "charity": "(name not given)",
       "domain": "pinkribbonjewelry.org",
@@ -832,7 +817,7 @@
       "note": ""
     },
     {
-      "rank": 26,
+      "rank": 25,
       "order_id": 849,
       "charity": "(name not given)",
       "domain": "",
@@ -867,7 +852,7 @@
       "note": ""
     },
     {
-      "rank": 27,
+      "rank": 26,
       "order_id": 854,
       "charity": "DAVNOVA LLC",
       "domain": "",
@@ -902,7 +887,7 @@
       "note": ""
     },
     {
-      "rank": 28,
+      "rank": 27,
       "order_id": 812,
       "charity": "(name not given)",
       "domain": "embracethegoodfoundation.org",
@@ -935,7 +920,7 @@
       "note": ""
     },
     {
-      "rank": 29,
+      "rank": 28,
       "order_id": 864,
       "charity": "(name not given)",
       "domain": "east56block.org",
@@ -968,7 +953,7 @@
       "note": ""
     },
     {
-      "rank": 30,
+      "rank": 29,
       "order_id": 688,
       "charity": "(name withheld)",
       "domain": "",
@@ -1007,7 +992,7 @@
       "note": ""
     },
     {
-      "rank": 31,
+      "rank": 30,
       "order_id": 672,
       "charity": "(name withheld)",
       "domain": "wildflowerchapel.org",
@@ -1043,7 +1028,7 @@
       "note": ""
     },
     {
-      "rank": 32,
+      "rank": 31,
       "order_id": 683,
       "charity": "All for Venezuela",
       "domain": "allforvenezuela.org",
@@ -1079,7 +1064,7 @@
       "note": "Existing site allforvenezuela.com; foreign-activity review in progress"
     },
     {
-      "rank": 33,
+      "rank": 32,
       "order_id": 703,
       "charity": "(name not given)",
       "domain": "xcavision.org",
@@ -1115,7 +1100,7 @@
       "note": ""
     },
     {
-      "rank": 34,
+      "rank": 33,
       "order_id": 731,
       "charity": "(name withheld)",
       "domain": "xeniarights.org",
@@ -1151,7 +1136,7 @@
       "note": "Existing site xeniarights.org"
     },
     {
-      "rank": 35,
+      "rank": 34,
       "order_id": 732,
       "charity": "IntelGuard",
       "domain": "intelguard.org",
@@ -1187,7 +1172,7 @@
       "note": ""
     },
     {
-      "rank": 36,
+      "rank": 35,
       "order_id": 734,
       "charity": "(name not given)",
       "domain": "ndcmc.org",
@@ -1223,7 +1208,7 @@
       "note": "Existing site ndcmc.org"
     },
     {
-      "rank": 37,
+      "rank": 36,
       "order_id": 674,
       "charity": "Wenatchee Valley Islamic Center",
       "domain": "",
@@ -1263,7 +1248,7 @@
       "note": ""
     },
     {
-      "rank": 38,
+      "rank": 37,
       "order_id": 675,
       "charity": "(name not given)",
       "domain": "kmxfoundation.org",
@@ -1300,7 +1285,7 @@
       "note": ""
     },
     {
-      "rank": 39,
+      "rank": 38,
       "order_id": 678,
       "charity": "Stay another day inc",
       "domain": "stayanotherdayinc.org",
@@ -1337,7 +1322,7 @@
       "note": ""
     },
     {
-      "rank": 40,
+      "rank": 39,
       "order_id": 701,
       "charity": "(name not given)",
       "domain": "planetstartup.org",
@@ -1374,7 +1359,7 @@
       "note": "Existing site planetstartup.org"
     },
     {
-      "rank": 41,
+      "rank": 40,
       "order_id": 679,
       "charity": "DFF",
       "domain": "",
@@ -1415,7 +1400,7 @@
       "note": ""
     },
     {
-      "rank": 42,
+      "rank": 41,
       "order_id": 705,
       "charity": "Unidos for Hope",
       "domain": "",
@@ -1456,7 +1441,7 @@
       "note": ""
     },
     {
-      "rank": 43,
+      "rank": 42,
       "order_id": 697,
       "charity": "Speech and Scholars Project Inc",
       "domain": "speechandscholars.org",
@@ -1494,7 +1479,7 @@
       "note": ""
     },
     {
-      "rank": 44,
+      "rank": 43,
       "order_id": 701,
       "charity": "(name not given)",
       "domain": "",

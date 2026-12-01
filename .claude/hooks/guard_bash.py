@@ -1273,6 +1273,14 @@ GIT_GLOBAL_OPT = (
 GIT_PUSH_RE = re.compile(
     rf"\bgit(?:\.exe)?\s+(?:{GIT_GLOBAL_OPT}\s+)*push\b", re.IGNORECASE
 )
+# The pre-#1816 verb scan, which reads an option value as `\S+`. Used only as
+# a floor in `force_push_violation`, so the quote-aware scan can only ADD
+# blocks, never remove one `main` already had.
+GIT_PUSH_LEGACY_RE = re.compile(
+    rf"\bgit(?:\.exe)?\s+(?:(?:{GIT_SEPARATE_ARG_OPT}\s+\S+"
+    rf"|(?!{GIT_SEPARATE_ARG_OPT}\s)--?[A-Za-z]\S*)\s+)*push\b",
+    re.IGNORECASE,
+)
 
 
 def _pipe_stages(stmt):
@@ -1451,6 +1459,18 @@ def force_push_violation(cmd):
     """
     for seg in _echo_segments(cmd):
         for stage in _pipe_stages(seg):
+            # The pre-#1816 judgement, kept as a FLOOR: anything it blocked
+            # stays blocked. The quote-aware scan below assumes the shell
+            # parses the text once, and a fifth review of #1829 broke that
+            # with re-parsing -- `eval git -C ". push --force origin main"`,
+            # `bash -c "git -C ".\ push\ --force\ origin\ main""` -- each a
+            # real forced update of main that the old `\S+` scan caught.
+            if (
+                GIT_PUSH_LEGACY_RE.search(stage)
+                and (FORCE_LONG_RE.search(stage) or FORCE_SHORT_RE.search(stage))
+                and PROTECTED_BRANCH_RE.search(stage)
+            ):
+                return "Force-push to a protected branch (main/master) is not allowed."
             verb = GIT_PUSH_RE.search(stage)
             if not verb:
                 continue

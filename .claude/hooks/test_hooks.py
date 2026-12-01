@@ -686,14 +686,14 @@ RULES = [
         # the gate declines, and the word is still unterminated -- `bash -n`
         # rejects the line, so nothing can run.
         ("an unterminated value whose escaped quote defeats the gate",
-         'git -c "ends\\" push --force origin main', ALLOW),
+         'git -c "ends\\" push --force origin main', BLOCK),  # main blocks it; the pre-#1816 floor keeps that
         # Second, and the only one of the two that parses at all: the escaped
         # space makes ` push` the config VALUE, so the subcommand slot holds
         # `--force`. Measured: argv [-c] [ push] [--force] [origin] [main], and
         # git exits `unknown option: --force`. It never pushes, so blocking it
         # was the error.
         ("an escaped space makes push the value, so git never pushes",
-         "git -c \\ push --force origin main", ALLOW),
+         "git -c \\ push --force origin main", BLOCK),  # main blocks it; the pre-#1816 floor keeps that
         # #1828 names two bypass spellings; the `-c core.sshCommand` one is
         # above, this is the second -- an escaped quote inside a -C PATH. It was
         # allowed on `main` and on this PR's first commit. Pinned separately
@@ -752,7 +752,7 @@ RULES = [
         #   [-C] [--force] [push] [origin] [main]   -- `--force` is -C's PATH
         #   (`cannot change to '--force'`), so this is an ordinary push
         ("a substitution supplying -C's path looks like a force flag",
-         'git -C "$(echo --force)" push origin main', ALLOW),
+         'git -C "$(echo --force)" push origin main', BLOCK),  # main blocks it; the pre-#1816 floor keeps that
         # A -c value is blanked only for `alias.*` (third review of #1829): any
         # other key may pick the push destination, so these fail closed.
         ("a substitution supplying a config value is judged as written",
@@ -771,6 +771,16 @@ RULES = [
          'git -c push.default=upstream -c "branch.feat.merge=main" -c branch.feat.remote=origin push --force origin', BLOCK),
         ("an ANSI-C escaped push refspec key is still seen",
          "git -c $'remote.origin.pus\\x68=HEAD:main' push -f origin", BLOCK),
+        # Re-parsing (eval, sh -c) splits a quoted value again; the pre-#1816
+        # scan is kept as a floor so these stay blocked (fifth review of #1829).
+        ('eval re-splitting a quoted -C value is still caught',
+         'eval git -C ". push --force origin main"', BLOCK),
+        ('eval re-splitting a quoted alias value is still caught',
+         'eval git -c "\'alias.x=y\' push --force origin main"', BLOCK),
+        ('bash -c closing the outer quote around -C is still caught',
+         'bash -c "git -C ".\\ push\\ --force\\ origin\\ main""', BLOCK),
+        ('sh -c closing the outer quote around --git-dir is still caught',
+         'sh -c "git --git-dir ".git\\ push\\ -f\\ origin\\ main""', BLOCK),
         # A value with any unquoted part may be several git arguments (fourth
         # review of #1829; argv and a real push verified the first three).
         ('a quoted span after an unquoted IFS split is not trusted',

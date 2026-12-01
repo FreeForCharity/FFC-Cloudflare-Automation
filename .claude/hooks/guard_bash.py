@@ -1118,12 +1118,80 @@ GIT_SEPARATE_ARG_OPT = (
 # ordered alternation, and `\S+` would otherwise match the opening fragment and
 # commit the scan to failing.
 #
-# This is strictly SAFER than `\S+`, not merely wider: because the quoted span
-# is consumed as one unit, a `push` sitting INSIDE a quoted option value can
-# never be read as the verb, where `\S+` plus backtracking left that open. And
-# it stays a superset of the pattern it replaces -- `\S+` is retained as the
-# last alternative, so no command that was blocked before can become allowed.
-GIT_SEPARATE_ARG_VALUE = r"""(?:"[^"]*"|'[^']*'|\S+)"""
+# The value must therefore be a COMPLETE SHELL WORD, and the two obvious
+# shortcuts are both wrong in a way that only shows up on a real command line.
+# Copilot measured both on this PR; each was reproduced before being fixed.
+#
+# 1. `[^"]*` is not escape-aware, so it ends the word at an escaped `\"`.
+# 2. Keeping `\S+` as a trailing fallback lets the match BACKTRACK into it when
+#    the complete-word branch succeeds but the overall match then fails. The
+#    fallback consumes only the opening fragment, and a `push` sitting inside
+#    the quoted value is read as the verb.
+#
+# Measured on git 2.43.0, with the shell's own word-splitting printed to confirm
+# what git actually receives (the argv column is why these are facts, not
+# readings of a regex):
+#
+#   git -c "a.b=x \" push --force origin main" status
+#       argv: [-c] [a.b=x " push --force origin main] [status]   -> runs STATUS
+#       `[^"]*` ends at the escaped quote -> BLOCKED, a false positive
+#   git -c "core.sshCommand=ssh -i \"/my dir/key\"" push --force origin main
+#       argv: [-c] [core.sshCommand=ssh -i "/my dir/key"] [push] [--force] ...
+#       reaches push (`fatal: ... no upstream branch`) -> ALLOWED, a real
+#       force-push to `main`, and it was allowed on `main` too -- this pattern
+#       closes a PRE-EXISTING bypass, it does not merely avoid adding one
+#   git -c "user.name=Jane Doe" -c "alias.note=!echo push --force origin main" status
+#       argv: [-c] [user.name=Jane Doe] [-c] [alias.note=!echo push ...] [status]
+#       runs STATUS; the `\S+` fallback matched `"alias.note=!echo` and read the
+#       quoted `push` as the verb -> BLOCKED, a false positive
+#
+# So a shell word is spelled out atom by atom: a complete double-quoted span
+# (escape-aware), a complete single-quoted span (POSIX has no escapes inside
+# single quotes), an escaped character, or an ordinary bare character -- one or
+# more of those, concatenated, which is what makes `a"b"c`, `a\ b` and
+# `--opt="x y"` single words the way the shell reads them.
+#
+# A plain `\S+` fallback cannot come back, for the reason finding 3 above
+# measures: it is reachable by BACKTRACKING from every terminated quote, so it
+# reintroduces the false positive it was meant to avoid. But dropping the
+# fallback outright costs the property this rule values most -- that no command
+# previously blocked becomes allowed -- on the unterminated-quote shapes, where
+# `\S+` used to match the opening fragment and leave the verb visible. Swept
+# over 1248 generated commands, that was 96 `BLOCK -> ALLOW` transitions.
+#
+# So the fallback is kept and GATED on the quote being genuinely unclosed:
+# `(?![^"]*")` asserts no further `"` is reachable. A terminated quote always
+# has one, so the fallback is unreachable by backtracking from the case that
+# produced finding 3, while `git -c " push --force origin main` still blocks.
+#
+# Be accurate about what that buys: those unterminated shapes are themselves
+# unparseable (`bash -n` on that very line: `unexpected EOF while looking for
+# matching `"'`), so the fallback is not catching a force-push anyone could
+# run. It preserves the no-command-becomes-allowed INVARIANT at no cost, which
+# is worth having on a protected-branch rule because the invariant is what
+# makes the pattern reviewable -- not because the blocked shapes are dangerous.
+#
+# Nine of the 96 survive the gate, and they are allowed on purpose, verified
+# with real bash rather than argued from the regex:
+#   * `git -c "ends\" push --force origin main` -- a `"` IS reachable (inside
+#     the `\"`), so the gate declines, yet the word is still unterminated.
+#     bash: `unexpected EOF while looking for matching `"'` -- it cannot run,
+#     so there is no force-push to prevent.
+#   * `git -c \ push --force origin main` -- this one DOES parse. argv is
+#     `[-c] [ push] [--force] [origin] [main]`: the escaped space makes ` push`
+#     the config VALUE, so the subcommand slot holds `--force` and git exits on
+#     an unknown option. It never pushes, so blocking it was the error.
+# Both are pinned as ALLOW cases below, so this is a decided behaviour rather
+# than a side effect nobody measured.
+_SHELL_WORD = (
+    r'(?:"(?:\\.|[^"\\])*"'  # complete double-quoted span, escape-aware
+    r"|'[^']*'"  # complete single-quoted span (no escapes inside)
+    r"|\\."  # an escaped character
+    r"|[^\s\"'\\])+"  # an ordinary bare character
+)
+# Only reachable when the quote it opens is never closed -- see above.
+_UNCLOSED_QUOTE_WORD = r"(?:\"(?![^\"]*\")|'(?![^']*'))\S*"
+GIT_SEPARATE_ARG_VALUE = rf"(?:{_SHELL_WORD}|{_UNCLOSED_QUOTE_WORD})"
 GIT_GLOBAL_OPT = (
     rf"(?:{GIT_SEPARATE_ARG_OPT}\s+{GIT_SEPARATE_ARG_VALUE}"
     rf"|(?!{GIT_SEPARATE_ARG_OPT}\s)--?[A-Za-z]\S*)"

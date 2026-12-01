@@ -643,6 +643,57 @@ RULES = [
         # that was left open.
         ("quoted option value containing push, with force and main elsewhere",
          'git -c "a.b=push --force" status origin main', ALLOW),
+        # The option value is a COMPLETE SHELL WORD, and the two shortcuts for
+        # that are each wrong in one direction. Copilot found both on #1816;
+        # every row here was measured with the shell's own word-splitting
+        # printed, so the `want` column is git's real behaviour, not a reading
+        # of the regex.
+        #
+        # 1. `[^"]*` is not escape-aware and ends the word at an escaped `\"`.
+        #    argv: [-c] [a.b=x " push --force origin main] [status] -- git runs
+        #    STATUS and exits 0, so blocking it is a false positive.
+        ("escaped quote inside a -c value, subcommand is status",
+         'git -c "a.b=x \\" push --force origin main" status', ALLOW),
+        # 2. ...and the same non-escape-awareness HIDES a real force-push, which
+        #    `main` also allowed -- this closes a pre-existing bypass rather
+        #    than merely avoiding a new one. argv: [-c]
+        #    [core.sshCommand=ssh -i "/my dir/key"] [push] [--force] [origin]
+        #    [main], and it reaches push (`fatal: ... no upstream branch`).
+        ("escaped inner quotes in a -c value, then a real force-push to main",
+         'git -c "core.sshCommand=ssh -i \\"/my dir/key\\"" push --force origin main', BLOCK),
+        # 3. A trailing `\S+` fallback is reachable by BACKTRACKING from a
+        #    terminated quote: it matched `"alias.note=!echo` and read the
+        #    quoted `push` as the verb. argv ends in [status]; git exits 0.
+        ("two quoted -c values, a quoted push, subcommand is status",
+         'git -c "user.name=Jane Doe" -c "alias.note=!echo push --force origin main" status', ALLOW),
+        # Escaped and concatenated word forms are single words to the shell, and
+        # both really do reach push -- argv `[-c] [a.b=x y] [push]` for each,
+        # measured, so these are BLOCK rows rather than decoration.
+        ("escaped space inside a -c value, then a force-push to main",
+         "git -c a.b=x\\ y push --force origin main", BLOCK),
+        ("bare and quoted concatenated into one -c value, then a force-push",
+         'git -c a.b="x y" push --force origin main', BLOCK),
+        # The unclosed-quote fallback is GATED on the quote never being closed,
+        # which is what keeps row 3 above from coming back. It still fires here,
+        # preserving the invariant that nothing previously blocked becomes
+        # allowed. This shape is itself unparseable -- `bash -n` says
+        # `unexpected EOF while looking for matching "` -- so the row pins the
+        # invariant, not a reachable attack.
+        ("a bare unclosed quote as the -c value still blocks",
+         'git -c " push --force origin main', BLOCK),
+        # Two shapes the gate deliberately lets through, both verified harmless
+        # rather than assumed. First: a `"` IS reachable (inside the `\"`), so
+        # the gate declines, and the word is still unterminated -- `bash -n`
+        # rejects the line, so nothing can run.
+        ("an unterminated value whose escaped quote defeats the gate",
+         'git -c "ends\\" push --force origin main', ALLOW),
+        # Second, and the only one of the two that parses at all: the escaped
+        # space makes ` push` the config VALUE, so the subcommand slot holds
+        # `--force`. Measured: argv [-c] [ push] [--force] [origin] [main], and
+        # git exits `unknown option: --force`. It never pushes, so blocking it
+        # was the error.
+        ("an escaped space makes push the value, so git never pushes",
+         "git -c \\ push --force origin main", ALLOW),
     ]),
 
     Rule("echo-secret-var", 'Refusing to echo/print a secret value', BLOCK_TIER, [

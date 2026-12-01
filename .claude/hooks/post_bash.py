@@ -277,9 +277,20 @@ def load_state(path):
         return {}, []
 
 
-def save_state(path, scanned, noted):
+def save_state(path, scanned, noted, keep=()):
+    """Persist the cache. Entries for paths in `keep` are never evicted.
+
+    `keep` is the set of paths this command saw. Evicting by age alone dropped
+    the entries git lists FIRST, so with more dirty files than the cap holds
+    every command re-scanned the same head of the list and never reached the
+    tail -- a secret in the 2001st file was never scanned (review of #1830).
+    """
     try:
-        trimmed = list(scanned.items())[-MAX_SCANNED_PATHS:]
+        keep = set(keep)
+        kept = [(k, v) for k, v in scanned.items() if k in keep]
+        rest = [(k, v) for k, v in scanned.items() if k not in keep]
+        room = max(0, MAX_SCANNED_PATHS - len(kept))
+        trimmed = (rest[-room:] if room else []) + kept
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
             json.dump(
                 {
@@ -323,6 +334,7 @@ def needs_scan(abs_path, scanned, stat=os.stat):
 SKIP_BINARY = "binary"
 READ_PARTIAL = "truncated"
 SKIP_SPECIAL = "special"
+READ_FAILED = "unreadable"
 
 
 def scan_file(abs_path, max_bytes=MAX_FILE_BYTES):
@@ -345,15 +357,24 @@ def scan_file(abs_path, max_bytes=MAX_FILE_BYTES):
     try:
         if not stat_mod.S_ISREG(os.stat(abs_path).st_mode):
             return [], 0, SKIP_SPECIAL
+    except FileNotFoundError:
+        return [], 0, None  # gone since `git status` ran: nothing to read
     except Exception:
-        return [], 0, None
+        return [], 0, READ_FAILED
     try:
         with open(abs_path, "rb") as fh:
             chunk = fh.read(max_bytes + 1)
     except Exception:
-        return [], 0, None
+        # Reported and NOT cached, so it is tried again on the next command
+        # (review of #1830: a file unreadable once was cleared for good).
+        return [], 0, READ_FAILED
     note = READ_PARTIAL if len(chunk) > max_bytes else None
     chunk = chunk[:max_bytes]
+    # A UTF-16 file (Windows PowerShell's `>` default) is full of NULs and
+    # would read as binary; decode it by its BOM instead (review of #1830).
+    if chunk[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        text = chunk.decode("utf-16", "replace")
+        return common.find_secrets(text), len(chunk), note
     if b"\0" in chunk[:8192]:
         return [], len(chunk), SKIP_BINARY
     return common.find_secrets(chunk.decode("utf-8", "replace")), len(chunk), note
@@ -400,7 +421,7 @@ def stated_targets(command, cwd, roots):
             continue
         if raw.startswith("/dev/") or raw.startswith("/proc/"):
             continue
-        abs_t = os.path.abspath(os.path.join(base, raw))
+        abs_t = os.path.abspath(os.path.join(base, os.path.expanduser(raw)))
         if abs_t not in out:
             out.append(abs_t)
     return out
@@ -431,9 +452,17 @@ def ignored_targets(command, cwd, roots, listed):
     ]
 
 
-def advisories(capped, partial, uncovered, unscannable=()):
+def advisories(capped, partial, uncovered, unscannable=(), unreadable=(), binary=()):
     """The lines naming everything the scan did not fully cover."""
     notes = []
+    for path in list(unreadable)[:MAX_LISTED]:
+        notes.append(f"NOT SCANNED (could not be read; will retry): {path}")
+    if len(list(unreadable)) > MAX_LISTED:
+        notes.append(f"NOT SCANNED: {len(list(unreadable)) - MAX_LISTED} further unreadable file(s)")
+    for path in list(binary)[:MAX_LISTED]:
+        notes.append(f"NOT SCANNED (binary -- NUL bytes in its first 8 KiB): {path}")
+    if len(list(binary)) > MAX_LISTED:
+        notes.append(f"NOT SCANNED: {len(list(binary)) - MAX_LISTED} further binary file(s)")
     for path in capped[:MAX_LISTED]:
         notes.append(
             f"NOT SCANNED (cap: {MAX_FILES} files / "
@@ -503,10 +532,17 @@ def main():
     for target in ignored_targets(command, cwd, roots, listed):
         candidates.append((os.path.basename(target), target))
 
+    unreadable = []
+    binary = []
+    once = []
     for rel, abs_path in candidates:
         display = abs_path.replace("\\", "/")
         if rel.endswith("/") or os.path.isdir(abs_path):
-            unscannable.append(display)
+            # Named once per session, not on every command (review of #1830:
+            # an untracked symlink to a directory repeated forever).
+            if display not in noted:
+                unscannable.append(display)
+                once.append(display)
             continue
         if not needs_scan(abs_path, scanned):
             continue
@@ -515,9 +551,16 @@ def main():
             continue
         hits, read, note = scan_file(abs_path)
         if note == SKIP_SPECIAL:
-            unscannable.append(display)
+            if display not in noted:
+                unscannable.append(display)
+                once.append(display)
+            continue
+        if note == READ_FAILED:
+            unreadable.append(display)
             continue
         files_scanned += 1
+        if note == SKIP_BINARY:
+            binary.append(display)
         bytes_read += read
         if note == READ_PARTIAL:
             partial.append(display)
@@ -532,9 +575,10 @@ def main():
             scanned[abs_path] = now
 
     uncovered = [p for p in uncovered_targets(command, cwd, roots) if p not in noted]
-    save_state(state, scanned, noted + uncovered)
+    save_state(state, scanned, noted + uncovered + once,
+               keep={abs_path for _, abs_path in candidates})
 
-    notes = advisories(capped, partial, uncovered, unscannable)
+    notes = advisories(capped, partial, uncovered, unscannable, unreadable, binary)
 
     if findings:
         lines = [

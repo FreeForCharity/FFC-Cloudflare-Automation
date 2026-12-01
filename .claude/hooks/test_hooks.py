@@ -3225,6 +3225,19 @@ def test_post_bash_secret_backstop():
         finally:
             shutil.rmtree(root, ignore_errors=True)
 
+    # 7c. A non-file entry is named once per session, not on every command
+    #     (review of #1830: an untracked symlink to a directory repeated).
+    root = _pb_fixture(src, common_src)
+    try:
+        os.symlink("/usr", os.path.join(root, "lnk"))
+        first = _pb_invoke(root, "pb-once-" + uniq, "ls")
+        second = _pb_invoke(root, "pb-once-" + uniq, "ls")
+        cond = "lnk" in first.stdout and "lnk" not in second.stdout
+        PASS, FAIL = (PASS + 1, FAIL) if cond else (PASS, FAIL + 1)
+        print(f"  [{'ok  ' if cond else 'FAIL'}] a non-file entry is named once per session")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
     # 8. The scan cache is the cost control -- without it a dirty
     #    `docs/lessons-ledger.md` charges ~480ms to every Bash command in the
     #    session. All four directions are asserted, because the cheap one is
@@ -3383,6 +3396,45 @@ def test_post_bash_pure_rules():
         ok("scan_file on a missing path fails open",
            hits == [] and read == 0 and note is None)
 
+        # Review of #1830. A UTF-16 file (PowerShell's `>` default) is full of
+        # NULs and read as binary, so its secret was never seen.
+        u16 = os.path.join(d, "u16.txt")
+        with open(u16, "wb") as fh:
+            fh.write(("token: " + FAKE_PAT + "\n").encode("utf-16"))
+        hits, _, note = post_bash.scan_file(u16)
+        ok("scan_file decodes a UTF-16 file by its BOM", bool(hits), f"{hits} {note}")
+
+        # An open() that fails must be REPORTED and must not be cached as
+        # clean; before the fix it returned note None and was cleared for good.
+        real_open = post_bash.__dict__.get("open")
+        def _deny(*a, **k):
+            raise PermissionError("denied")
+        post_bash.open = _deny
+        try:
+            hits, read, note = post_bash.scan_file(text)
+        finally:
+            if real_open is None:
+                del post_bash.open
+            else:
+                post_bash.open = real_open
+        ok("scan_file reports a file it could not read",
+           note == post_bash.READ_FAILED and hits == [], note)
+        ok("advisories name an unreadable and a binary file",
+           any("could not be read" in n for n in post_bash.advisories([], [], [], (), ["u"], []))
+           and any("binary" in n for n in post_bash.advisories([], [], [], (), [], ["b"])))
+
+        # Cache eviction must never drop a path the current command saw: by
+        # age alone the head of git's list was evicted and re-scanned on every
+        # command, so the tail past the cap was never reached.
+        st = os.path.join(d, "state.json")
+        cap = post_bash.MAX_SCANNED_PATHS
+        big = {f"/r/f{i:06d}": (1.0, 1) for i in range(cap + 50)}
+        post_bash.save_state(st, big, [], keep={"/r/f000000", "/r/f000001"})
+        loaded, _ = post_bash.load_state(st)
+        ok("save_state keeps the paths this command saw past the cap",
+           "/r/f000000" in loaded and "/r/f000001" in loaded and len(loaded) <= cap,
+           len(loaded))
+
         # needs_scan is the cost control, so its three answers are pinned
         # directly: the end-to-end cases cannot tell "cached" from "scanned and
         # clean", because both exit 0 in silence.
@@ -3424,6 +3476,10 @@ def test_post_bash_pure_rules():
 
     # Everything the caps and the scope excluded must be NAMED. A cap that
     # silently drops files is the defect, not the cap.
+    home_t = post_bash.uncovered_targets("gh api x > ~/leak.json", "/repo", ["/repo"])
+    ok("a ~ target is expanded and reported as outside the repo",
+       home_t == [os.path.join(os.path.expanduser("~"), "leak.json")], home_t)
+
     notes = post_bash.advisories([], [], [], ["somedir/"])
     ok("advisories name a non-file entry rather than dropping it",
        any("somedir/" in n and "not a regular file" in n for n in notes), notes)

@@ -438,11 +438,21 @@ def _jobs_with_free_text(paths, unreadable):
 
     Shared by `scan` and `artifact_action_refs` so the two answers -- which
     sites are unguarded, and which action version their selector runs under --
-    are derived from ONE walk of the tree and cannot disagree about which sites
-    exist. `unreadable` is appended to in place: a workflow that will not parse
-    is a finding for both callers, never a skip.
+    come out of ONE extractor and cannot disagree about which sites exist. Each
+    caller drives it separately, so the tree really is parsed twice (which is
+    why `main` unions the two `unreadable` lists rather than reading one); what
+    is shared is the code path, not the walk. `unreadable` is appended to in
+    place: a workflow that will not parse is a finding for both callers, never a
+    skip.
+
+    `paths is None` means "the whole tree"; an explicitly EMPTY `paths` means
+    the caller selected nothing and must get nothing. Testing it for falsiness
+    conflates the two, and the result is not a safe default here: an empty
+    census makes `unmeasured_refs` return no findings, which is exactly the
+    vacuous pass `artifact_action_refs` exists to make impossible (L302 -- a
+    check that silently measured the wrong file set and printed a clean pass).
     """
-    for path in paths or workflow_paths():
+    for path in workflow_paths() if paths is None else paths:
         try:
             doc = yaml.safe_load(path.read_text(encoding="utf-8"))
         except Exception as exc:  # a parse failure is a finding, never a skip

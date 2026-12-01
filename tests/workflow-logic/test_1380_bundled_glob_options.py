@@ -279,6 +279,66 @@ def test_an_unreadable_workflow_is_a_finding_for_the_ref_walk_too():
     )
 
 
+def test_an_explicitly_empty_paths_selects_nothing_not_the_whole_tree():
+    """`paths=[]` must mean "nothing", and the old `paths or ...` meant "everything".
+
+    `_jobs_with_free_text` tested `paths` for FALSINESS, so an explicitly empty
+    selection fell through to `workflow_paths()` and walked all 105 workflows.
+    That is not a harmless default in this function: an empty census makes
+    `unmeasured_refs` return no findings, so the caller reads a clean pass — the
+    exact vacuous pass `artifact_action_refs` was added to make impossible, and
+    this repo's own documented shape (L302: a check that silently measured the
+    wrong file set and printed a clean pass).
+
+    Asserted in BOTH directions, because a fix that returns nothing for every
+    input would satisfy the first half alone.
+    """
+    refs_empty, unreadable_empty = guard.artifact_action_refs([])
+    assert refs_empty == {} and unreadable_empty == [], (
+        f"an empty `paths` collected {refs_empty} / {unreadable_empty} — it "
+        f"fell through to the whole tree, so a caller that selected no files "
+        f"reads `unmeasured_refs` -> [] as a clean pass"
+    )
+    assert guard.unmeasured_refs(refs_empty) == [], (
+        "sanity: an empty census yields no findings, which is why the census "
+        "itself has to be the assertion"
+    )
+
+    # The other direction: the default must still walk the tree, or this fix
+    # would have turned the real check off.
+    refs_all, _ = guard.artifact_action_refs()
+    assert set(refs_all) == {MEASURED_REF}, (
+        f"`paths=None` must still mean the whole tree; got {refs_all}"
+    )
+
+    # Neither caller may consult `workflow_paths()` for an empty selection.
+    # `scan` cannot be discriminated by its result here — the tree has no
+    # unguarded site today, so it returns [] either way — so the mechanism is
+    # asserted directly.
+    original = guard.workflow_paths
+    consulted: list[str] = []
+
+    def spy():
+        consulted.append("called")
+        return original()
+
+    guard.workflow_paths = spy
+    try:
+        guard.artifact_action_refs([])
+        guard.scan([])
+        assert consulted == [], (
+            f"an empty `paths` consulted workflow_paths() {len(consulted)} "
+            f"time(s); it must select nothing instead"
+        )
+        guard.artifact_action_refs()
+        assert consulted == ["called"], (
+            f"`paths=None` must consult workflow_paths() exactly once; "
+            f"calls={consulted}"
+        )
+    finally:
+        guard.workflow_paths = original
+
+
 def test_a_real_lane_bumped_to_an_unmeasured_ref_is_reported():
     """The end-to-end control, derived from SHIPPED text rather than a fixture.
 

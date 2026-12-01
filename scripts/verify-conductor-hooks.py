@@ -117,6 +117,12 @@ import sys
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 TEMPLATE_REL = pathlib.Path(".claude") / "conductor" / "settings.template.json"
+
+# The marker `.claude/hooks/post_bash.py` declares about itself. Checked
+# instead of a filename so a renamed or wrapped equivalent can opt in, while a
+# stub that merely borrows the name cannot.
+POST_BASH_CONTRACT = "ffc-post-bash-v1"
+POST_BASH_READ_LIMIT = 256 * 1024
 PLACEHOLDER = "__HUB_CLONE__"
 
 # Claude Code reads both, `settings.local.json` last (it overrides).
@@ -348,6 +354,29 @@ def script_paths(command: str) -> list[str]:
     if quoted:
         return quoted
     return _BARE_PY.findall(command)
+
+
+def declares_post_bash_contract(path: pathlib.Path) -> bool:
+    """Whether `path` is the Bash secret backstop rather than a file that exists.
+
+    Presence alone was not enough and the gap was not hypothetical: a
+    PostToolUse Bash entry pointing at `post_edit.py` satisfied a presence
+    check and scanned NOTHING, because that hook reads
+    `tool_input.file_path` and a Bash payload carries none. Measured on #1818
+    before this check -- `HOOKS: wired`, exit 0, for a session with no
+    post-write scan on the path these sessions are told to prefer. That is an
+    L218-shaped false green inside the script written to make L218 false
+    greens impossible, which is exactly why it is checked here and not left to
+    a reader.
+
+    Read-only and bounded. An unreadable file fails CLOSED: "we could not
+    look" must never render as "wired" (#993).
+    """
+    try:
+        with path.open("r", encoding="utf-8", errors="replace") as fh:
+            return POST_BASH_CONTRACT in fh.read(POST_BASH_READ_LIMIT)
+    except Exception:
+        return False
 
 
 def iter_hook_commands(settings: dict):
@@ -599,6 +628,13 @@ def verify(workspace: pathlib.Path, *, source: str) -> dict:
         report["problems"].append(
             "no PostToolUse hook matching Bash -- the secret backstop for files "
             "written by a shell command is not wired (#1292)"
+        )
+    elif not declares_post_bash_contract(post_bash):
+        report["problems"].append(
+            f"the PostToolUse Bash hook at {post_bash} does not declare "
+            f"`{POST_BASH_CONTRACT}` -- any script that merely exists satisfies a "
+            "presence check, and `post_edit.py` in that slot scans nothing "
+            "because a Bash payload carries no `file_path` (#1292)"
         )
     else:
         report["post_bash"] = str(post_bash)

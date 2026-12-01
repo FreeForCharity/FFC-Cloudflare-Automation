@@ -32,6 +32,14 @@ WHAT IT SCANS, AND WHY NOT MORE
     multi-repo worker whose five clones sit side by side, so reading only the
     first would miss the sibling a command just wrote to.
 
+    `--untracked-files=all` is NOT optional (review of #1818). git's default
+    collapses a wholly untracked directory to one entry -- `?? captured/` --
+    and a directory is not a file, so `captured/token.json` was reported by
+    nothing, scanned by nothing, and produced no advisory either. Measured
+    before the flag: a secret written into a new directory exited 0. Any
+    directory-shaped entry that still arrives (a submodule, say) is REPORTED
+    rather than quietly dropped, because quietly dropping one is the defect.
+
     Deleted entries are skipped -- there is nothing left to read, and counting
     them against the caps would spend budget on nothing.
 
@@ -51,12 +59,24 @@ COST
     The caps alone would not make this cheap. `docs/lessons-ledger.md` is
     ~1.8 MiB and a full `find_secrets` pass over it costs ~480 ms measured on
     this repo -- and it is dirty for most of the life of a typical branch, so a
-    cap-only design charges half a second to every command in the session. The
-    freshness filter is what keeps the common case cheap: a dirty file is
-    re-scanned only while its mtime is at or after the watermark this hook wrote
-    on its previous run in the same session. The ledger is therefore scanned
-    when it is written and not on each of the next fifty commands. The first run
-    of a session has no watermark and scans the whole dirty set under the caps.
+    cap-only design charges half a second to every command in the session.
+
+    So a per-session cache records, for each path scanned, its (mtime, size),
+    and a path is re-scanned only when that pair has changed. The ledger is
+    therefore scanned when it is written and not on each of the next fifty
+    commands.
+
+    An UNSEEN path is always scanned, whatever its mtime. This is the point of
+    caching per path rather than against one session-wide timestamp: `cp -p`,
+    or a move within a filesystem, introduces a file whose mtime predates the
+    session, and a timestamp watermark skipped it forever. Measured before this
+    change: a `cp -p` of a secret-bearing file into the clone exited 0.
+
+    Residual, stated rather than discovered: the cache is keyed on (mtime,
+    size), so a rewrite that preserves BOTH -- same length, mtime restored --
+    is not re-scanned. Closing that needs a content hash, which is the whole
+    read this cache exists to avoid; `guard_bash.py` still sees such a
+    command's text, and any NEW path is scanned regardless.
 
     Consequence worth knowing rather than discovering: a finding is reported
     once per write, exactly as `post_edit.py` reports once per edit -- not once
@@ -76,7 +96,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common  # noqa: E402
@@ -85,6 +104,18 @@ HOOK_DIR = os.path.dirname(os.path.abspath(__file__))
 # .claude/hooks/post_bash.py -> .claude/hooks -> .claude -> repo root
 OWN_REPO = os.path.dirname(os.path.dirname(HOOK_DIR))
 
+# Declared so `scripts/verify-conductor-hooks.py` can tell this hook from any
+# other Python file that merely EXISTS at the configured path. Presence alone
+# was not enough and the gap was not hypothetical: pointing the PostToolUse
+# Bash slot at `post_edit.py` passed a presence check and scanned nothing,
+# because that hook reads `tool_input.file_path` and a Bash payload has none.
+# Measured, rc=0 and `HOOKS: wired` -- an L218-shaped false green inside the
+# script written to make L218 false greens impossible (review of #1818).
+#
+# A marker rather than a filename, so a renamed or wrapped equivalent can opt
+# in while a stub that merely borrows the name cannot.
+FFC_POST_BASH_CONTRACT = "ffc-post-bash-v1"
+
 # --- Caps. Stated here because the hook runs after every Bash command. -------
 MAX_FILES = 64
 MAX_FILE_BYTES = 2 * 1024 * 1024
@@ -92,10 +123,9 @@ MAX_TOTAL_BYTES = 8 * 1024 * 1024
 # How many out-of-clone paths one session's state file remembers, so the
 # advisory is not repeated and the file cannot grow without bound.
 MAX_NOTED_PATHS = 200
-# Recorded watermark is backdated by this much. mtime granularity and the gap
-# between a write and this hook running are both real, and re-scanning one
-# extra second of writes is cheaper than missing one.
-WATERMARK_SLACK_SECONDS = 1.0
+# How many (path -> mtime, size) entries the scan cache keeps. Eviction costs a
+# re-scan, which is the safe direction.
+MAX_SCANNED_PATHS = 2000
 # How many entries of each advisory kind to name before summarising.
 MAX_LISTED = 5
 
@@ -135,6 +165,11 @@ def parse_status(porcelain):
       * an unusual path is C-quoted (see `_unquote`);
       * `D` on either side means the file is gone, and `!!` is an ignored entry
         nobody asked about.
+
+    A directory-shaped entry (trailing `/`) is RETAINED and left for the caller
+    to report. Dropping it here is what let `?? captured/` pass as nothing at
+    all; `changed_paths` asks for `--untracked-files=all` so it should not
+    arise, and if it does the honest answer is an advisory, not silence.
     """
     paths = []
     for line in (porcelain or "").splitlines():
@@ -190,9 +225,14 @@ def scan_roots(cwd, own_repo=None):
 
 
 def changed_paths(root):
-    """Repo-relative changed paths in `root`. Fails open to an empty list."""
+    """Repo-relative changed paths in `root`. Fails open to an empty list.
+
+    `--untracked-files=all` lists each untracked FILE. Without it git collapses
+    a wholly untracked directory into a single `?? dir/` entry, which is not a
+    file and so was scanned by nothing and reported by nothing.
+    """
     try:
-        proc = _git(["status", "--porcelain"], root)
+        proc = _git(["status", "--porcelain", "--untracked-files=all"], root)
     except Exception:
         return []
     if proc.returncode != 0:
@@ -200,7 +240,7 @@ def changed_paths(root):
     return parse_status(proc.stdout)
 
 
-# --- Per-session freshness state --------------------------------------------
+# --- Per-session scan cache -------------------------------------------------
 
 
 def state_file(session_id, tmpdir=None):
@@ -209,51 +249,72 @@ def state_file(session_id, tmpdir=None):
 
 
 def load_state(path):
-    """(watermark, noted_paths). Any problem reads as "no state".
+    """(scanned, noted). Any problem reads as "no state".
 
-    Fails toward MORE scanning on purpose: the opposite default would let an
-    unreadable or truncated temp file silently retire the backstop, which is
-    the failure shape this whole issue is about.
+    `scanned` maps an absolute path to its [mtime, size] as of the scan that
+    cleared it. Fails toward MORE scanning on purpose: the opposite default
+    would let an unreadable or truncated temp file silently retire the
+    backstop, which is the failure shape this whole issue is about.
     """
     try:
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
         if not isinstance(data, dict):
-            return 0.0, []
-        watermark = float(data.get("watermark") or 0.0)
+            return {}, []
+        raw = data.get("scanned")
+        scanned = {}
+        if isinstance(raw, dict):
+            for key, val in raw.items():
+                if (isinstance(key, str) and isinstance(val, list) and len(val) == 2):
+                    try:
+                        scanned[key] = (float(val[0]), int(val[1]))
+                    except Exception:
+                        continue
         noted = [p for p in (data.get("noted") or []) if isinstance(p, str)]
-        return watermark, noted
+        return scanned, noted
     except Exception:
-        return 0.0, []
+        return {}, []
 
 
-def save_state(path, watermark, noted):
+def save_state(path, scanned, noted):
     try:
+        trimmed = list(scanned.items())[-MAX_SCANNED_PATHS:]
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
             json.dump(
-                {"watermark": watermark, "noted": noted[-MAX_NOTED_PATHS:]}, fh
+                {
+                    "scanned": {k: [v[0], v[1]] for k, v in trimmed},
+                    "noted": noted[-MAX_NOTED_PATHS:],
+                },
+                fh,
             )
     except Exception:
         pass
 
 
-def fresh(root, rel_paths, watermark, getmtime=os.path.getmtime):
-    """Paths whose mtime is at or after `watermark`; all of them when it is 0.
+def stamp(abs_path, stat=os.stat):
+    """(mtime, size) for `abs_path`, or None when it cannot be read."""
+    try:
+        st = stat(abs_path)
+        return (st.st_mtime, st.st_size)
+    except Exception:
+        return None
 
-    An unreadable mtime scans the file rather than skipping it. A path that
-    cannot be stat'd is the one a scan should look at, not the one it should
-    assume is old.
+
+def needs_scan(abs_path, scanned, stat=os.stat):
+    """Whether `abs_path` must be read again.
+
+    An unseen path ALWAYS scans, whatever its mtime: `cp -p` and a move within
+    a filesystem both introduce a file older than the session, and a
+    session-wide timestamp watermark skipped those forever. A seen path scans
+    when its (mtime, size) differs from the pair recorded when it was cleared.
+    An unreadable stat scans -- a path that cannot be measured is the one to
+    look at, not the one to assume is unchanged.
     """
-    if not watermark:
-        return list(rel_paths)
-    out = []
-    for rel in rel_paths:
-        try:
-            if getmtime(os.path.join(root, rel)) >= watermark:
-                out.append(rel)
-        except Exception:
-            out.append(rel)
-    return out
+    now = stamp(abs_path, stat)
+    if now is None:
+        return True
+    previous = scanned.get(abs_path)
+    return previous is None or previous != now
 
 
 # --- Scanning ---------------------------------------------------------------
@@ -333,7 +394,7 @@ def uncovered_targets(command, cwd, roots):
     return out
 
 
-def advisories(capped, partial, uncovered):
+def advisories(capped, partial, uncovered, unscannable=()):
     """The lines naming everything the scan did not fully cover."""
     notes = []
     for path in capped[:MAX_LISTED]:
@@ -349,6 +410,12 @@ def advisories(capped, partial, uncovered):
         )
     if len(partial) > MAX_LISTED:
         notes.append(f"SCANNED ONLY IN PART: {len(partial) - MAX_LISTED} further file(s)")
+    for path in list(unscannable)[:MAX_LISTED]:
+        notes.append(f"NOT SCANNED (not a readable file -- directory or submodule): {path}")
+    if len(list(unscannable)) > MAX_LISTED:
+        notes.append(
+            f"NOT SCANNED: {len(list(unscannable)) - MAX_LISTED} further non-file entr(ies)"
+        )
     for path in uncovered[:MAX_LISTED]:
         notes.append(
             f"NOT COVERED (outside every repository this hook scans): {path}"
@@ -379,33 +446,46 @@ def main():
         sys.exit(0)
 
     state = state_file(data.get("session_id"))
-    watermark, noted = load_state(state)
-    started = time.time()
+    scanned, noted = load_state(state)
 
     findings = []
     capped = []
     partial = []
+    unscannable = []
     files_scanned = 0
     bytes_read = 0
 
     for root in roots:
-        for rel in fresh(root, changed_paths(root), watermark):
-            display = os.path.join(root, rel).replace("\\", "/")
+        for rel in changed_paths(root):
+            abs_path = os.path.join(root, rel)
+            display = abs_path.replace("\\", "/")
+            if rel.endswith("/") or os.path.isdir(abs_path):
+                unscannable.append(display)
+                continue
+            if not needs_scan(abs_path, scanned):
+                continue
             if files_scanned >= MAX_FILES or bytes_read >= MAX_TOTAL_BYTES:
                 capped.append(display)
                 continue
-            hits, read, note = scan_file(os.path.join(root, rel))
+            hits, read, note = scan_file(abs_path)
             files_scanned += 1
             bytes_read += read
             if note == READ_PARTIAL:
                 partial.append(display)
             if hits:
                 findings.append((display, hits))
+            # Record the stamp AFTER reading, so a file still being written
+            # when this ran is re-scanned next time rather than cleared on a
+            # half-written copy.
+            now = stamp(abs_path)
+            if now is not None:
+                scanned.pop(abs_path, None)
+                scanned[abs_path] = now
 
     uncovered = [p for p in uncovered_targets(command, cwd, roots) if p not in noted]
-    save_state(state, started - WATERMARK_SLACK_SECONDS, noted + uncovered)
+    save_state(state, scanned, noted + uncovered)
 
-    notes = advisories(capped, partial, uncovered)
+    notes = advisories(capped, partial, uncovered, unscannable)
 
     if findings:
         lines = [

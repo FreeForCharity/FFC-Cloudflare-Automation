@@ -123,7 +123,23 @@ def _vch():
     return module
 
 
+# Every stub below carries the Bash-backstop contract marker, because
+# `guard_config` points both the Pre and Post slots at one file and the
+# verifier now requires the Post one to declare itself. Which file it is
+# changes no assertion in the guard-probe tests; the identity rule is pinned by
+# its own three cases (`..._post_hook_that_is_not_the_backstop...`,
+# `..._pointing_at_post_edit...`, `..._a_distinct_declared_post_hook...`).
+CONTRACT_LINE = "# ffc-post-bash-v1\n"
+
+
 def stub(tmp: pathlib.Path, name: str, code: int) -> str:
+    path = tmp / f"{name}.py"
+    path.write_text(CONTRACT_LINE + f"import sys; sys.exit({code})\n", encoding="utf-8")
+    return str(path)
+
+
+def bare_stub(tmp: pathlib.Path, name: str, code: int) -> str:
+    """A stub that exists and declares NOTHING -- the false-green shape."""
     path = tmp / f"{name}.py"
     path.write_text(f"import sys; sys.exit({code})\n", encoding="utf-8")
     return str(path)
@@ -139,7 +155,12 @@ def behaving_guard(path: pathlib.Path) -> None:
     green verdict.
     """
     path.write_text(
-        "import json, sys\n"
+        # Carries CONTRACT_LINE for the same reason `stub` does: `guard_config`
+        # names one file for both the Pre and Post slots, and the Post slot now
+        # has to declare itself. It is a comment, so it changes nothing about
+        # how this stub answers either probe.
+        CONTRACT_LINE
+        + "import json, sys\n"
         "payload = json.load(sys.stdin)\n"
         "command = payload['tool_input']['command']\n"
         "sys.exit(2 if 'tail -45' in command else 0)\n",
@@ -304,6 +325,84 @@ def test_a_relative_hook_path_in_the_workspace_is_still_found():
         assert proc.returncode == 0, proc.stdout
 
 
+def test_a_post_hook_that_declares_nothing_is_not_wired():
+    """#1292 review: presence is not identity.
+
+    A PostToolUse Bash entry naming any script that happens to exist passed
+    before this. The slot has to be the backstop, not a file.
+    """
+    with tempfile.TemporaryDirectory() as td:
+        ws = pathlib.Path(td)
+        behaving_guard(ws / "guard_bash.py")
+        write_settings(
+            ws,
+            guard_config(str(ws / "guard_bash.py"), bare_stub(ws, "whatever", 0)),
+        )
+        proc = run("--workspace", str(ws), "--json")
+        report = json.loads(proc.stdout)
+        assert proc.returncode == 1, proc.stdout
+        assert not report["wired"], report
+        assert any("does not declare" in p for p in report["problems"]), report["problems"]
+
+
+def test_a_post_hook_pointing_at_post_edit_is_not_wired():
+    """The measured false green, pinned to the file that produced it.
+
+    `post_edit.py` is a real hook, in the real hooks directory, and it exits 0
+    for a Bash payload having scanned nothing -- so it is the most plausible
+    wrong answer anyone would configure, not a contrived one. Before this check
+    the verifier printed `HOOKS: wired` and exited 0 for exactly this config.
+    """
+    with tempfile.TemporaryDirectory() as td:
+        ws = pathlib.Path(td)
+        behaving_guard(ws / "guard_bash.py")
+        real_post_edit = str(REPO_ROOT / ".claude" / "hooks" / "post_edit.py")
+        write_settings(
+            ws, guard_config(str(ws / "guard_bash.py"), real_post_edit)
+        )
+        proc = run("--workspace", str(ws), "--json")
+        report = json.loads(proc.stdout)
+        assert proc.returncode == 1, proc.stdout
+        assert not report["wired"], report
+        assert any("does not declare" in p for p in report["problems"]), report["problems"]
+
+
+def test_a_distinct_declared_post_hook_is_wired():
+    """The other side of the line, or the rule above could be "always refuse".
+
+    A post-hook that is a DIFFERENT file from the guard and declares the
+    contract must pass -- that is the real layout, where the two slots name
+    `guard_bash.py` and `post_bash.py`.
+    """
+    with tempfile.TemporaryDirectory() as td:
+        ws = pathlib.Path(td)
+        behaving_guard(ws / "guard_bash.py")
+        write_settings(
+            ws, guard_config(str(ws / "guard_bash.py"), stub(ws, "post_bash", 0))
+        )
+        proc = run("--workspace", str(ws), "--json")
+        report = json.loads(proc.stdout)
+        assert proc.returncode == 0, proc.stdout
+        assert report["wired"], report
+        assert report["post_bash"].endswith("post_bash.py"), report
+
+
+def test_the_real_post_bash_hook_declares_the_contract():
+    """The tracked hook must satisfy the rule the verifier enforces.
+
+    Without this, the marker could be renamed on one side only and every test
+    above would still pass against its own fixtures while the real wiring
+    reported NOT WIRED.
+    """
+    vch = _vch()
+    real = REPO_ROOT / ".claude" / "hooks" / "post_bash.py"
+    assert real.is_file(), real
+    assert vch.declares_post_bash_contract(real), real
+    assert not vch.declares_post_bash_contract(
+        REPO_ROOT / ".claude" / "hooks" / "post_edit.py"
+    )
+
+
 def test_a_bash_guard_without_the_bash_post_hook_is_not_wired():
     """#1292: the pre-write guard alone leaves the post-write scan unwired.
 
@@ -340,8 +439,16 @@ def test_a_bash_guard_without_the_bash_post_hook_is_not_wired():
         # The REASON, not just the verdict: a config this incomplete would also
         # fail for "no settings" or a missing path, and an assertion on `wired`
         # alone passes for any of them.
+        # The MISSING-hook wording specifically, not merely "something
+        # mentioning #1292". With `report["problems"]` matched loosely, deleting
+        # this rule still passed: `declares_post_bash_contract(None)` raises, is
+        # caught, returns False, and the identity branch then reports a
+        # different problem carrying both of the strings a loose assertion looks
+        # for (mutation M14). The PR is unwired either way -- but a case that
+        # cannot tell the two rules apart cannot see one of them die.
         assert any(
-            "PostToolUse" in p and "#1292" in p for p in report["problems"]
+            "is not wired (#1292)" in p and "no PostToolUse hook" in p
+            for p in report["problems"]
         ), report["problems"]
 
 
@@ -601,7 +708,9 @@ def worker_layout(td: str, *, ship_hooks: bool = True) -> tuple[pathlib.Path, pa
         for name in sorted(set(re.findall(r"/([A-Za-z_]+\.py)", TEMPLATE.read_text(encoding="utf-8")))):
             target = hooks / name
             if not target.exists():
-                target.write_text("import sys; sys.exit(0)\n", encoding="utf-8")
+                target.write_text(
+                    CONTRACT_LINE + "import sys; sys.exit(0)\n", encoding="utf-8"
+                )
         write_settings(
             hub,
             guard_config("$CLAUDE_PROJECT_DIR/.claude/hooks/guard_bash.py"),

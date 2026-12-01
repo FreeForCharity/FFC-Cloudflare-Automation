@@ -2939,24 +2939,49 @@ def test_post_bash_secret_backstop():
          "a write target outside every scanned repo is reported",
          in_stdout="NOT COVERED")
 
-    # 7. The freshness filter is the cost control -- without it a dirty
+    # 7. git's DEFAULT status output collapses a wholly untracked directory
+    #    into one entry -- `?? captured/` -- and a directory is not a file, so
+    #    a secret written into a new directory was scanned by nothing and
+    #    reported by nothing. Measured rc=0 on #1818 before
+    #    `--untracked-files=all` (Copilot review, high severity).
+    case("pb-newdir-" + uniq,
+         "gh api repos/o/r/actions/secrets > captured/token.json",
+         [("captured/token.json", FAKE_PAT)], True,
+         "a secret in a brand-new untracked DIRECTORY is caught",
+         needle="token.json")
+
+    # 8. The scan cache is the cost control -- without it a dirty
     #    `docs/lessons-ledger.md` charges ~480ms to every Bash command in the
-    #    session. Both halves are asserted because the cheap direction is the
-    #    dangerous one: a filter that skipped a FRESH write would be a coverage
-    #    hole wearing the same green as a correct one.
+    #    session. All four directions are asserted, because the cheap one is
+    #    the dangerous one: a cache that skipped a fresh write, a rewrite, or a
+    #    path it had never seen is a coverage hole wearing a correct one's
+    #    green.
     root = _pb_fixture(src, common_src)
     try:
-        session = "pb-fresh-" + uniq
+        session = "pb-cache-" + uniq
         _pb_plant(root, "captured.json", FAKE_PAT)
         verdict("a freshly written secret is scanned",
                 _pb_invoke(root, session, "gh api x > captured.json"), True,
                 needle="captured.json")
-        # Backdate it well past the watermark the run above recorded. Nothing
-        # touched the file since, so re-reading it would be waste.
-        old = time.time() - 3600
-        os.utime(os.path.join(root, "captured.json"), (old, old))
         verdict("the same file, untouched since, is not re-scanned",
                 _pb_invoke(root, session, "ls -la"), False)
+        # Same path, different content: the (mtime, size) pair moves, so the
+        # cache entry must not hold.
+        _pb_plant(root, "captured.json", "token: " + FAKE_PAT + " trailing\n")
+        verdict("a rewritten file is scanned again",
+                _pb_invoke(root, session, "gh api x > captured.json"), True,
+                needle="captured.json")
+        # A path the cache has NEVER seen, carrying an mtime from before the
+        # session. This is exactly what `cp -p` and a same-filesystem `mv`
+        # produce, and a session-wide timestamp watermark skipped it forever --
+        # measured rc=0 on #1818 before the cache was keyed per path (Copilot
+        # review). An unseen path must scan whatever its mtime says.
+        imported = _pb_plant(root, "imported.txt", FAKE_PAT)
+        old = time.time() - 86400
+        os.utime(imported, (old, old))
+        verdict("a secret imported with a PRESERVED old mtime is still scanned",
+                _pb_invoke(root, session, "cp -p /elsewhere/x imported.txt"), True,
+                needle="imported.txt")
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
@@ -2997,6 +3022,11 @@ def test_post_bash_pure_rules():
         ("R  old.md -> new.md", ["new.md"], "a rename reports the NEW name"),
         ("C  src.md -> copy.md", ["copy.md"], "a copy reports the new name"),
         ('?? "a b.txt"', ["a b.txt"], "a quoted path is unquoted"),
+        # RETAINED, not dropped. `changed_paths` asks for `--untracked-files=all`
+        # so this should not arise, but a submodule can still produce it and the
+        # honest answer to "not a file" is an advisory, never silence -- that
+        # silence is what hid `?? captured/`.
+        ("?? captured/", ["captured/"], "a directory-shaped entry is retained"),
         ("", [], "empty output"),
         ("garbage", [], "a line too short to be a status row"),
     ]
@@ -3077,11 +3107,52 @@ def test_post_bash_pure_rules():
         hits, read, note = post_bash.scan_file(os.path.join(d, "absent.txt"))
         ok("scan_file on a missing path fails open",
            hits == [] and read == 0 and note is None)
+
+        # needs_scan is the cost control, so its three answers are pinned
+        # directly: the end-to-end cases cannot tell "cached" from "scanned and
+        # clean", because both exit 0 in silence.
+        stampable = os.path.join(d, "t.txt")
+        now = post_bash.stamp(stampable)
+        ok("stamp reads (mtime, size)", now is not None and len(now) == 2, now)
+        ok("needs_scan: an UNSEEN path always scans, whatever its mtime",
+           post_bash.needs_scan(stampable, {}))
+        ok("needs_scan: a seen path with an unchanged stamp is skipped",
+           not post_bash.needs_scan(stampable, {stampable: now}))
+        ok("needs_scan: a seen path whose stamp moved is scanned again",
+           post_bash.needs_scan(stampable, {stampable: (now[0] - 10, now[1])}))
+        # Asserted against the FILE, not against a perturbed `stamp()`
+        # result. Deriving the expectation from `stamp()` and then adding 1 to
+        # whatever it returned made this case pass even with `st_size` dropped
+        # from the pair entirely (mutation M5): the comparison stayed
+        # self-consistent, so it measured "a differing pair invalidates the
+        # cache" and not "size is part of the pair".
+        before = post_bash.stamp(stampable)
+        with open(stampable, "a", encoding="utf-8", newline="\n") as fh:
+            fh.write("appended")
+        os.utime(stampable, (before[0], before[0]))
+        after = post_bash.stamp(stampable)
+        ok("stamp distinguishes a size-only change (mtime held fixed)",
+           before != after, f"{before} -> {after}")
+        ok("needs_scan: a size-only change is enough",
+           post_bash.needs_scan(stampable, {stampable: before}))
+        # The same claim without depending on the mtime round trip. The case
+        # above restores mtime through `os.utime` and compares floats, which is
+        # exact on this filesystem (measured) and need not be on another; there
+        # it could pass because mtime moved rather than because size counted.
+        ok("stamp's second element IS the file size",
+           post_bash.stamp(stampable)[1] == os.path.getsize(stampable),
+           f"{post_bash.stamp(stampable)} vs {os.path.getsize(stampable)}")
+        ok("needs_scan: an unstattable path scans rather than being assumed old",
+           post_bash.needs_scan(os.path.join(d, "absent.txt"), {}))
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
     # Everything the caps and the scope excluded must be NAMED. A cap that
     # silently drops files is the defect, not the cap.
+    notes = post_bash.advisories([], [], [], ["somedir/"])
+    ok("advisories name a non-file entry rather than dropping it",
+       any("somedir/" in n and "not a readable file" in n for n in notes), notes)
+
     notes = post_bash.advisories(["a.md"], ["big.md"], ["/var/tmp/x"])
     ok("advisories name a capped file", any("a.md" in n and "NOT SCANNED" in n for n in notes), notes)
     ok("advisories name a partially read file",

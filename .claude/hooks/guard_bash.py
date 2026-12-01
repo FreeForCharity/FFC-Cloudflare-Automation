@@ -1373,6 +1373,14 @@ def _blank_global_option_literals(stage, verb_end):
     prefix = stage[:verb_end]
     out = list(prefix)
     for m in _BLANKABLE_GLOBAL_OPT_RE.finditer(prefix):
+        # Only a value that is ONE quoted span is one argument. Any unquoted
+        # part -- `${IFS}`, `$(...)`, a brace list -- can split it into several,
+        # injecting `-c remote.origin.push=HEAD:main` ahead of the verb (fourth
+        # review of #1829, each a real forced update of main):
+        #   git -C .${IFS}-c${IFS}'remote.origin.push=HEAD:main' push --force origin
+        #   git -C {.,-c,'remote.origin.push=HEAD:main'} push --force origin
+        if not _QUOTED_LITERAL_RE.fullmatch(m.group("val")):
+            continue
         if m.group("opt") == "-c" and not re.match(
             r"alias\.", _QUOTE_CHARS_RE.sub("", m.group("val")), re.IGNORECASE
         ):

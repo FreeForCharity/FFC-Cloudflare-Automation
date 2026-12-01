@@ -771,6 +771,16 @@ RULES = [
          'git -c push.default=upstream -c "branch.feat.merge=main" -c branch.feat.remote=origin push --force origin', BLOCK),
         ("an ANSI-C escaped push refspec key is still seen",
          "git -c $'remote.origin.pus\\x68=HEAD:main' push -f origin", BLOCK),
+        # A value with any unquoted part may be several git arguments (fourth
+        # review of #1829; argv and a real push verified the first three).
+        ('a quoted span after an unquoted IFS split is not trusted',
+         "git -C .${IFS}-c${IFS}'remote.origin.push=HEAD:main' push --force origin", BLOCK),
+        ("a brace list splitting -C's value is not trusted",
+         "git -C {.,-c,'remote.origin.push=HEAD:main'} push --force origin", BLOCK),
+        ('an alias value split by an unquoted substitution is not trusted',
+         "git -c alias.x=$(echo${IFS}1${IFS}-c${IFS}'remote.origin.push=HEAD:main') push --force origin", BLOCK),
+        ('a --git-dir= value split by a substitution is not trusted',
+         'git --git-dir=$(echo${IFS}.git${IFS}-c${IFS}"remote.origin.push=HEAD:main") push -f origin', BLOCK),
         ("an ANSI-C escaped alias key is not trusted as an alias",
          "git -c $'\\x61lias.p=x main' push --force origin HEAD", BLOCK),
         # ...and nothing is lost: a force-push written INSIDE a substitution is

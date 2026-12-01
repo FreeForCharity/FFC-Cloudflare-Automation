@@ -56,6 +56,56 @@ WHAT COUNTS AS CONSTRAINED — SIX HAZARD CLASSES, NOT ONE SPELLING
     it is `\A`-anchored, and it is NOT credited for the `..` class: `..` is made
     only of characters the allowlist permits, so it needs its own test.
 
+WHY THE GLOB CLASS STOPS AT `* ? [ ]` -- AND WHAT WOULD CHANGE IT (#1380 AC2)
+    The GLOB class rejects exactly `*`, `?`, `[` and `]`. That set is correct
+    because the globber reading `path:` has brace expansion and extglobs
+    DISABLED -- a fact about a third-party package, which is why #1380 asked for
+    it to be written beside the guard rather than left to be re-derived by every
+    reviewer who sees `{a,b}` and `!(x)` missing from the list.
+
+    #1380 AC1 wrote it down; AC2 recorded that the evidence was the standalone
+    `@actions/glob@0.7.0`, NOT the compiled copy `actions/upload-artifact`
+    actually ships, and asked for that gap to be closed. Measured in the shipped
+    bytes of `actions/upload-artifact@v7` (package version 7.0.2,
+    `dist/upload/index.js`, 4,452,820 bytes, sha256 `c0e58b24...`):
+
+      * The whole 4.4 MB bundle contains EXACTLY ONE `nobrace: true` and ONE
+        `noext: true`, both in the concatenated
+        `@actions/glob/lib/internal-pattern.js` `minimatchOptions`, alongside
+        `dot: true`, `nocomment: true` and `nonegate: true`.
+      * The raw input reaches that globber unsplit and unvalidated:
+        `getInput(Inputs.Path, {required: true})` -> `searchPath` ->
+        `findFilesToUpload(searchPath, ...)` -> `create(searchPath, ...)`.
+      * That bundle pins `@actions/glob` at `^0.6.1`, a DIFFERENT version line
+        from the 0.7.0 both prior measurements used. Re-probed on 0.6.1 with
+        upload-artifact v7's own `getDefaultGlobOptions()`: braces and extglobs
+        expand to nothing (`{csv,secret}` 0 hits, `!(nope).csv` 0,
+        `@(a|name).csv` 0) while both controls hit, and a character class
+        (`[m]sal_token_cache.json`) and a newline-smuggled second pattern each
+        return the planted file. So the guard set is right, and right for the
+        version that runs.
+
+    Two of v7's defaults differ from what those earlier probes assumed, and both
+    point AGAINST the guard set being relaxed:
+
+      * `implicitDescendants: true` (the probes used `false`). A payload naming
+        a DIRECTORY uploads everything beneath it -- measured 2 hits where the
+        earlier options gave 1 -- so the blast radius of a rooted or `..`
+        payload is a subtree, not a file.
+      * `excludeHiddenFiles: true` whenever `include-hidden-files` is left at
+        its default. That does NOT protect the dot-path payload the guards cite:
+        `.azure/msal_token_cache.json` is still returned, by name and through a
+        character class, with the exclusion on.
+
+    The guard set is therefore pinned to a MEASURED action ref, not to a
+    character list: see `MEASURED_UPLOAD_ARTIFACT_REFS`. A bump of
+    `actions/upload-artifact` at an artifact-selector site is a finding until the
+    bundled glob's options have been re-measured, because that bump -- not an
+    edit to any guard -- is the only way the set can silently stop being
+    sufficient. Within a major tag the bytes can still move without any change
+    in this tree, which this pin cannot see and which the re-measurement recipe
+    at the foot of this docstring is for.
+
 FAIL CLOSED
     A workflow whose YAML will not parse is a finding, never a skip. A site whose
     guard shape this checker does not recognise is a finding, not a pass —
@@ -63,8 +113,25 @@ FAIL CLOSED
     PowerShell host: it is a textual/AST check, so tool absence cannot turn
     "could not run" into "everything passed".
 
-Exit codes: 0 = the unguarded set is exactly the frozen one, 1 = a new instance,
-a stale freeze entry, or an unreadable workflow.
+RE-MEASURING THE BUNDLED GLOB (what to do when this check reports a ref)
+    Needs network and npm; it is deliberately NOT a test, because this repo has
+    no `@actions/glob` dependency and a test that reads `node_modules/` skips in
+    CI -- which leaves the fact asserted nowhere while reading as pinned
+    (#1380's own finding). Add the new ref to
+    `MEASURED_UPLOAD_ARTIFACT_REFS` in the same PR as the bump, with the
+    numbers, once this says what the text above says:
+
+      curl -sSo index.js \
+        https://raw.githubusercontent.com/actions/upload-artifact/<ref>/dist/upload/index.js
+      grep -c 'nobrace: true' index.js   # expect 1, in @actions/glob's internal-pattern
+      grep -c 'noext: true'  index.js    # expect 1, in the same options object
+      # then read the `@actions/glob` range out of that ref's package.json and
+      # probe THAT version with the action's own getDefaultGlobOptions(),
+      # asserting both controls hit before reading any 0 as evidence.
+
+Exit codes: 0 = the unguarded set is exactly the frozen one AND every
+artifact-selector site pins a measured `actions/upload-artifact` ref, 1 = a new
+instance, a stale freeze entry, an unmeasured ref, or an unreadable workflow.
 """
 
 from __future__ import annotations
@@ -136,6 +203,29 @@ _ALLOWLIST_CREDITS = ("BLANK", "NEWLINE", "GLOB", "ROOTED", "TILDE")
 _FORBIDDEN_IN_ALLOWLIST = set("*?[]~:/\\ ")
 
 
+# The `actions/upload-artifact` refs whose BUNDLED `@actions/glob` options have
+# been read in the bytes the runner executes, not in the standalone package
+# (#1380 AC2). The GLOB class's sufficiency is a fact about this dependency, so
+# an unmeasured ref at an artifact-selector site is a finding: the remedy is the
+# recipe in this file's docstring, run in the PR that does the bump.
+#
+# The value is the evidence, kept here rather than in a doc because this is the
+# code the fact is load-bearing for. Deleting it is a test failure.
+MEASURED_UPLOAD_ARTIFACT_REFS: dict = {
+    "v7": (
+        "upload-artifact 7.0.2, dist/upload/index.js sha256 c0e58b24 (4,452,820 "
+        "bytes), measured 2026-12-01: exactly one `nobrace: true` and one "
+        "`noext: true` in the whole bundle, both in the concatenated "
+        "@actions/glob/lib/internal-pattern.js minimatchOptions. That bundle "
+        "pins @actions/glob ^0.6.1; probed at 0.6.1 with v7's own "
+        "getDefaultGlobOptions() (implicitDescendants: true, "
+        "excludeHiddenFiles: true), braces and extglobs expand to nothing while "
+        "both controls hit, and a `[m]`-class payload still returns a hidden "
+        "dot-path file."
+    ),
+}
+
+
 class WorkflowUnreadable(Exception):
     pass
 
@@ -149,6 +239,9 @@ class Site:
     input_name: str
     upload_step: str
     missing: tuple = ()
+    # The `actions/upload-artifact` ref this site pins, e.g. "v7". Empty means
+    # the `uses:` carried no `@ref` at all, which is itself a finding.
+    upload_ref: str = ""
 
     @property
     def key(self) -> str:
@@ -241,7 +334,12 @@ def collect_job(name: str, job: dict) -> Job:
             if isinstance(with_block, dict):
                 path = with_block.get("path")
                 if isinstance(path, str):
-                    out.uploads.append((step.get("name") or uses, path))
+                    # The ref is carried alongside the selector because the
+                    # GLOB class's sufficiency is a property of THIS action
+                    # version's bundled globber (#1380 AC2). An unpinned
+                    # `uses:` yields "", which `unmeasured_refs` reports.
+                    ref = uses.split("@", 1)[1].strip() if "@" in uses else ""
+                    out.uploads.append((step.get("name") or uses, path, ref))
     return out
 
 
@@ -335,10 +433,15 @@ def satisfied_classes(bodies: list, refs: list) -> set:
     return covered
 
 
-def scan(paths=None) -> tuple[list, list]:
-    """(sites, unreadable). Every site carries the classes it is MISSING."""
-    sites: list[Site] = []
-    unreadable: list[str] = []
+def _jobs_with_free_text(paths, unreadable):
+    """Yield (path, free_text, job_name, Job) for every job worth examining.
+
+    Shared by `scan` and `artifact_action_refs` so the two answers -- which
+    sites are unguarded, and which action version their selector runs under --
+    are derived from ONE walk of the tree and cannot disagree about which sites
+    exist. `unreadable` is appended to in place: a workflow that will not parse
+    is a finding for both callers, never a skip.
+    """
     for path in paths or workflow_paths():
         try:
             doc = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -357,28 +460,77 @@ def scan(paths=None) -> tuple[list, list]:
         for job_name, job in jobs.items():
             if not isinstance(job, dict):
                 continue
-            collected = collect_job(job_name, job)
-            for step_name, path_value in collected.uploads:
-                for input_name in sorted(inputs_in(path_value) & free_text):
-                    variables = vars_for(collected, input_name)
-                    extra = aliases_for(collected.bodies, variables) | loop_values(
-                        collected.bodies, variables
-                    )
-                    covered = satisfied_classes(
-                        collected.bodies, _refs(variables, extra)
-                    )
-                    missing = tuple(c for c in CLASSES if c not in covered)
-                    if missing:
-                        sites.append(
-                            Site(
-                                workflow=path.name,
-                                job=job_name,
-                                input_name=input_name,
-                                upload_step=step_name,
-                                missing=missing,
-                            )
+            yield path, free_text, job_name, collect_job(job_name, job)
+
+
+def scan(paths=None) -> tuple[list, list]:
+    """(sites, unreadable). Every site carries the classes it is MISSING."""
+    sites: list[Site] = []
+    unreadable: list[str] = []
+    for path, free_text, job_name, collected in _jobs_with_free_text(
+        paths, unreadable
+    ):
+        for step_name, path_value, upload_ref in collected.uploads:
+            for input_name in sorted(inputs_in(path_value) & free_text):
+                variables = vars_for(collected, input_name)
+                extra = aliases_for(collected.bodies, variables) | loop_values(
+                    collected.bodies, variables
+                )
+                covered = satisfied_classes(
+                    collected.bodies, _refs(variables, extra)
+                )
+                missing = tuple(c for c in CLASSES if c not in covered)
+                if missing:
+                    sites.append(
+                        Site(
+                            workflow=path.name,
+                            job=job_name,
+                            input_name=input_name,
+                            upload_step=step_name,
+                            missing=missing,
+                            upload_ref=upload_ref,
                         )
+                    )
     return sites, unreadable
+
+
+def artifact_action_refs(paths=None) -> tuple[dict, list]:
+    """(ref -> sorted site descriptions, unreadable), over EVERY site.
+
+    `scan` returns only the sites that are missing a guard class, so it cannot
+    answer this: with the freeze empty the normal result is an empty list, and a
+    ref check over it would pass vacuously on a tree whose every site had just
+    been bumped to an unmeasured action version.
+    """
+    refs: dict = {}
+    unreadable: list[str] = []
+    for path, free_text, job_name, collected in _jobs_with_free_text(
+        paths, unreadable
+    ):
+        for step_name, path_value, upload_ref in collected.uploads:
+            if not (inputs_in(path_value) & free_text):
+                continue
+            refs.setdefault(upload_ref, []).append(
+                f"{path.name}: job {job_name!r} step {step_name!r}"
+            )
+    return {ref: sorted(set(sites)) for ref, sites in refs.items()}, unreadable
+
+
+def unmeasured_refs(refs: dict, measured: dict | None = None) -> list:
+    """Findings for artifact-selector sites on an unmeasured action version."""
+    known = MEASURED_UPLOAD_ARTIFACT_REFS if measured is None else measured
+    out: list[str] = []
+    for ref, sites in sorted(refs.items()):
+        if ref in known:
+            continue
+        label = f"@{ref}" if ref else " (no @ref at all — unpinned)"
+        out.append(
+            f"actions/upload-artifact{label} reads a free-text input in its "
+            f"path: at {len(sites)} site(s), and that ref's bundled "
+            f"@actions/glob options have not been measured — "
+            f"{', '.join(sites)}"
+        )
+    return out
 
 
 # The freeze. Each entry is an OPEN #1080 burn-down lane: the input is still
@@ -458,6 +610,10 @@ def main() -> int:
     sites, unreadable = scan()
     current = current_map(sites)
     new, stale = compare(current)
+    refs, ref_unreadable = artifact_action_refs()
+    unmeasured = unmeasured_refs(refs)
+    # Both walks report the same unreadable workflows; union rather than assume.
+    unreadable = sorted(set(unreadable) | set(ref_unreadable))
 
     if args.json:
         print(
@@ -476,11 +632,13 @@ def main() -> int:
                     "unreadable": unreadable,
                     "new": new,
                     "stale": stale,
+                    "upload_artifact_refs": refs,
+                    "unmeasured_refs": unmeasured,
                 },
                 indent=2,
             )
         )
-        return 1 if (new or stale or unreadable) else 0
+        return 1 if (new or stale or unmeasured or unreadable) else 0
 
     print(
         "Artifact-selector guard audit: a free-text dispatch input read raw by an\n"
@@ -514,9 +672,30 @@ def main() -> int:
         for line in stale:
             print(f"  {line}")
         print()
-    if new or stale or unreadable:
+    if unmeasured:
+        print(
+            f"::error::artifact-selector site(s) on an unmeasured "
+            f"actions/upload-artifact ref: {len(unmeasured)}"
+        )
+        for line in unmeasured:
+            print(f"  {line}")
+        print(
+            "\nThe GLOB class stops at `* ? [ ]` because the globber reading\n"
+            "`path:` has brace expansion and extglobs disabled, which is a fact\n"
+            "about the action's BUNDLED @actions/glob and not about this tree\n"
+            "(#1380 AC2). Re-measure it for the new ref with the recipe in this\n"
+            "file's docstring, then add the ref to MEASURED_UPLOAD_ARTIFACT_REFS\n"
+            "with the numbers, in the PR that does the bump.\n"
+            f"Measured refs: {', '.join(sorted(MEASURED_UPLOAD_ARTIFACT_REFS))}"
+        )
+        print()
+    if new or stale or unmeasured or unreadable:
         return 1
-    print("OK: the unguarded set is exactly the frozen one.")
+    print(
+        "OK: the unguarded set is exactly the frozen one, and every\n"
+        "artifact-selector site runs a measured actions/upload-artifact ref "
+        f"({', '.join(sorted(refs))})."
+    )
     return 0
 
 

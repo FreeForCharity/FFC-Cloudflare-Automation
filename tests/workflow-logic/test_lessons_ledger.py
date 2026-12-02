@@ -1264,10 +1264,18 @@ def test_no_ledger_row_wastes_an_anchor_by_writing_it_before_the_citation():
     """#1494 AC3, as a standing sweep rather than a one-off.
 
     The one-off is what the issue asked for; a sweep is what keeps the answer
-    true. Measured on `main` at `2bdd828`: 7 rows write a punctuation-gap token
-    before a citation, and exactly one of them (L150's
-    `.claude/hooks/guard_bash.py` pair) quotes the cited line verbatim. The
-    other six are prose and this guard is silent about all of them.
+    true. Measured on `main` at `2bdd828`: 7 citation SITES across 6 ROWS write
+    a punctuation-gap token before a citation, and exactly one site — L150's
+    `.claude/hooks/guard_bash.py` pair — quotes the cited line verbatim. The
+    other six sites are prose and this guard is silent about all of them.
+
+    The two units are not interchangeable, which is the trap this paragraph has
+    already fallen into once: L150 holds one site of EACH shape, so the six
+    prose sites span all six rows, not five. Its `guard_bash.py` citation is
+    preceded by the cited line in full (flagged, and the row this PR repairs);
+    its `test_hooks.py` citation is preceded by the same sentence truncated,
+    which is not on the line it cites (prose, left alone). Subtracting rows
+    from sites — or sites from rows — produces a number that describes neither.
     """
     problems = unused_anchor_problems(LEDGER.read_text(encoding="utf-8"))
     assert not problems, (

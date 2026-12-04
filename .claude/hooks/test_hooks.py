@@ -860,26 +860,48 @@ RULES = [
         # so `src/main.py` would match and an ordinary file name would refuse a
         # feature-branch force-push. #1332 names that trade explicitly. Fixing
         # it by CONSUMING an optional `refs/heads/` instead keeps the lookbehind
-        # whole, and these six rows are what pins that.
+        # whole.
         #
-        # Discrimination, measured on a copy: dropping `/` from the lookbehind
-        # class reddens exactly the three path rows below (`want=allow
-        # got=block`) and leaves every BLOCK row above green -- a pair that
-        # fails in opposite directions, which is what makes the choice of fix
-        # pinned rather than merely covered.
-        ("force-push feature then cat src/main.py",
-         "git push --force origin feature-x && cat src/main.py", ALLOW),
-        ("a src/main.py argument in the same stage as a feature force-push",
-         "git diff --force-if-includes src/main.py; git push --force origin feature-x", ALLOW),
+        # These five are the rows that DISCRIMINATE the lazy fix: each holds a
+        # protected name preceded by a slash and NOT followed by one, in the
+        # same stage as the verb and a force flag, so each reddens when the
+        # lookbehind is loosened. The rows after them are pins for other
+        # properties and cannot move on this mutation -- which is stated
+        # because an earlier revision of this file expected them to, and
+        # three of them staying green read as "the lazy fix is harmless"
+        # (L377).
+        ("a src/main.py path in a push option, beside a feature force-push",
+         "git push --force origin feature-x -o note=src/main.py", ALLOW),
+        ("a docs/main path in a push option, beside a feature force-push",
+         "git push --force origin feature-x -o note=docs/main", ALLOW),
+        ("an a/master path in a push option, beside a feature force-push",
+         "git push --force origin feature-x -o note=a/master", ALLOW),
+        ("a src/main.py path in a quoted push-option value",
+         'git push --force origin feature-x --push-option="lint src/main.py"', ALLOW),
+        # The consumed prefix must still be a REFSPEC position, not any
+        # occurrence of the string: inside a path the `r` of `refs` is preceded
+        # by a word character, so the lookbehind rejects it. This row moves on
+        # the lazy fix too, for the same reason as the four above.
+        ("a .git/refs/heads/main path in a push option",
+         "git push --force origin feature-x -o x=.git/refs/heads/main", ALLOW),
+        # Pins for properties the lazy mutation does not touch, kept because
+        # each holds a real guarantee and each would move on a DIFFERENT
+        # mistake. Measured against both patterns, so the claim is not a guess:
+        #   `main/docs`             -- held by the LOOKAHEAD (a trailing slash),
+        #                              which neither pattern permits
+        #   `topic/mainline-notes`  -- held by the lookahead (`main` + `l`)
+        #   the `&&` and `;` rows   -- held by STAGE SCOPING: the path sits in
+        #                              a different statement from the push, so
+        #                              no branch-token pattern can arm the rule
+        #                              through them (#1309/#1310)
         ("a main/ directory path in a push option",
          "git push --force origin feature-x -o note=main/docs", ALLOW),
         ("force-push topic/mainline-notes", "git push --force origin topic/mainline-notes", ALLOW),
         ("force-push refs/heads/feature-x", "git push --force origin refs/heads/feature-x", ALLOW),
-        # The consumed prefix must still be a REFSPEC position, not any
-        # occurrence of the string: inside a path the `r` of `refs` is preceded
-        # by a word character, so the lookbehind rejects it.
-        ("a .git/refs/heads/main path in a push option",
-         "git push --force origin feature-x -o x=.git/refs/heads/main", ALLOW),
+        ("force-push feature then cat src/main.py",
+         "git push --force origin feature-x && cat src/main.py", ALLOW),
+        ("a src/main.py argument in a statement beside a feature force-push",
+         "git diff --force-if-includes src/main.py; git push --force origin feature-x", ALLOW),
         # #1333 -- the FLAG half, and a different cause needing a different fix.
         # A leading `+` on a refspec forces the update by itself, so there is no
         # `--force`, no `-f` and no `--force-with-lease` for either force pattern

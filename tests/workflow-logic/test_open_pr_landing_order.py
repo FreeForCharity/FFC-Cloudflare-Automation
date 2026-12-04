@@ -40,6 +40,9 @@ import pathlib
 import subprocess
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 _SCRIPT = (
     pathlib.Path(__file__).resolve().parents[2] / "scripts" / "check-open-pr-landing-order.py"
 )
@@ -1380,6 +1383,7 @@ def test_a_FETCH_HEAD_that_does_not_resolve_raises_rather_than_falling_back():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

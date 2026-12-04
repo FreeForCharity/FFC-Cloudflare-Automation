@@ -29,6 +29,7 @@ import sys
 import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
 from test_701_apply_website_template import make_repo, read, run_apply  # noqa: E402
 from test_701_parse import ctx, run_parse  # noqa: E402
 
@@ -178,6 +179,7 @@ NEEDS_PWSH = {"test_the_content_script_renders_every_charity_as_expected"}
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     have_pwsh = shutil.which("pwsh") is not None
     failures = 0
     for t in TESTS:

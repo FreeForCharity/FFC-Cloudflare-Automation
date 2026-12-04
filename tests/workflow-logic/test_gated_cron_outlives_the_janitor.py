@@ -66,6 +66,9 @@ import sys
 
 import yaml
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
 JANITOR = WORKFLOWS / "734-stale-waiting-run-janitor.yml"
@@ -368,6 +371,7 @@ def test_the_janitor_reaps_rather_than_reporting_on_the_scheduled_path():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

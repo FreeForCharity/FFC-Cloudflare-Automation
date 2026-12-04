@@ -28,6 +28,9 @@ import pathlib
 import subprocess
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams, run_module_tests
+
 HERE = pathlib.Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
 SCRIPT = REPO_ROOT / "scripts" / "check-conductor-clock.py"
@@ -419,30 +422,8 @@ def test_agents_md_records_that_the_worker_reaches_the_reference_by_proxy():
     assert "egress proxy" in lowered, "AGENTS.md does not say how the worker reaches the reference"
 
 
-def run_module_tests(tests):
-    """Run every test, report each, and return the failure count.
-
-    `SystemExit` is not an `Exception`, so `except Exception` would let one test
-    end the module and leave the rest unnamed -- the L82 truncated-roster shape.
-    `KeyboardInterrupt` is re-raised so Ctrl-C does not take one interrupt per
-    test."""
-    failures = 0
-    for t in tests:
-        try:
-            t()
-            print(f"  PASS {t.__name__}")
-        except AssertionError as e:
-            failures += 1
-            print(f"  FAIL {t.__name__}: {str(e)[:2000]}")
-        except KeyboardInterrupt:
-            raise
-        except BaseException as e:  # SystemExit is not an Exception
-            failures += 1
-            print(f"  FAIL {t.__name__}: unexpected {type(e).__name__}: {str(e)[:2000]}")
-    return failures
-
-
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     sys.exit(1 if run_module_tests(TESTS) else 0)

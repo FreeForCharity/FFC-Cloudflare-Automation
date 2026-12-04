@@ -57,6 +57,9 @@ import pathlib
 import re
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 # `per_page` written any of the ways this repo writes it: a query string
@@ -152,6 +155,7 @@ def test_the_scan_sees_the_real_tree():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

@@ -101,6 +101,9 @@ import importlib.util
 import pathlib
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 GUARD = REPO_ROOT / "scripts" / "check-pwsh-exit-downgrade.py"
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "101-domain-status.yml"
@@ -1041,6 +1044,7 @@ def test_the_guard_installs_its_own_yaml_dependency_in_ci():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

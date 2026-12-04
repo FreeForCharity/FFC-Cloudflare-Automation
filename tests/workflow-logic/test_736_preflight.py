@@ -21,6 +21,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import child_env, step_run
+from wf_report import harden_report_streams
 
 HARNESS_DIR = pathlib.Path(__file__).resolve().parent / "harness"
 
@@ -275,6 +276,7 @@ def test_denylisted_repo_refused_before_any_api_call():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

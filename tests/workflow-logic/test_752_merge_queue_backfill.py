@@ -18,6 +18,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import find_step, load_workflow  # noqa: E402
+from wf_report import harden_report_streams  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 WF_FILE = "752-repo-merge-queue-backfill.yml"
@@ -239,6 +240,7 @@ def test_inputs_reach_run_bodies_only_through_env():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

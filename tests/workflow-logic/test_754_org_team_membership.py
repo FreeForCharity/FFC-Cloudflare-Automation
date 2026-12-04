@@ -22,6 +22,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import child_env, load_workflow
+from wf_report import harden_report_streams
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "scripts" / "org-team-membership.sh"
@@ -342,4 +343,5 @@ def main():
 
 
 if __name__ == "__main__":
+    harden_report_streams()
     sys.exit(main())

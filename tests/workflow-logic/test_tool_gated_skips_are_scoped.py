@@ -103,6 +103,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 HERE = pathlib.Path(__file__).resolve().parent
 
 # Attribute names that start a child process. `os.system` / `os.popen` are
@@ -1673,6 +1676,7 @@ def test_103_runs_its_static_cases_with_no_pwsh_on_path():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

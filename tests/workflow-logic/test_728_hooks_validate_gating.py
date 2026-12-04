@@ -51,6 +51,7 @@ import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import WORKFLOWS, load_workflow  # noqa: E402
+from wf_report import harden_report_streams  # noqa: E402
 
 HOOKS_SUITE = ".claude/hooks/test_hooks.py"
 WORKFLOW_728 = "728-ai-agent-hooks-validate.yml"
@@ -247,6 +248,7 @@ def test_an_unreadable_trigger_block_is_not_silently_ok():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

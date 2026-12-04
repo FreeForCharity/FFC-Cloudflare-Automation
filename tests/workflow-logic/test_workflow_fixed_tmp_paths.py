@@ -34,6 +34,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
 
 from wf_extract import child_env, forward_slashes, runner_temp, step_run  # noqa: E402
+from wf_report import harden_report_streams  # noqa: E402
 
 import importlib.util  # noqa: E402
 
@@ -626,6 +627,7 @@ def test_the_guard_installs_its_own_yaml_dependency_in_ci():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

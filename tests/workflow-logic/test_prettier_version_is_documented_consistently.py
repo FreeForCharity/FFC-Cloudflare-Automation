@@ -64,6 +64,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import REPO_ROOT
+from wf_report import harden_report_streams
 
 CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "722-ci.yml"
 
@@ -156,6 +157,7 @@ def test_every_documented_prettier_version_matches_the_ci_pin():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

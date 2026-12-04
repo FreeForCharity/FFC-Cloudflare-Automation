@@ -36,6 +36,9 @@ import tempfile
 
 import yaml
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "235-whmcs-ticket-thread-read.yml"
 CALLEE = ROOT / "scripts" / "whmcs-ticket-thread-read.ps1"
@@ -367,6 +370,7 @@ TESTS = [
 ]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

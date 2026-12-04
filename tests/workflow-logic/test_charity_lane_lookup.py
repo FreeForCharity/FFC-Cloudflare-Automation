@@ -12,6 +12,9 @@ import importlib.util
 import pathlib
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("lookup", REPO_ROOT / "scripts" / "charity_lane_lookup.py")
 lk = importlib.util.module_from_spec(spec)
@@ -114,4 +117,5 @@ def main():
 
 
 if __name__ == "__main__":
+    harden_report_streams()
     sys.exit(main())

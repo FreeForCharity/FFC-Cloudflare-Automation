@@ -37,6 +37,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import child_env, load_workflow, step_github_script  # noqa: E402
+from wf_report import harden_report_streams  # noqa: E402
 
 WORKFLOW = "731-actions-run-metrics.yml"
 JOB = "metrics"
@@ -290,6 +291,7 @@ def test_artifact_upload_fails_loud_on_no_file():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

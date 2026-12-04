@@ -34,6 +34,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 # Every Python child below is spawned with an INLINE
 # `env={**os.environ, "PYTHONIOENCODING": "utf-8"}` rather than a shared module
 # constant. Pinning only the parent's `encoding=` is not enough (#962): on
@@ -354,6 +357,7 @@ def test_the_workspace_must_be_stated() -> None:
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

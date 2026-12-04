@@ -56,6 +56,9 @@ import pathlib
 import sys
 import tempfile
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 _CHECKER_PATH = (
     pathlib.Path(__file__).resolve().parents[2]
     / "scripts"
@@ -420,6 +423,7 @@ TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 NEEDS_PWSH: set = set()
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

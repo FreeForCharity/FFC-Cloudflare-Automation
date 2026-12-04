@@ -46,6 +46,9 @@ import io
 import pathlib
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 APPROVE = REPO_ROOT / "scripts" / "approve-waiting-runs.py"
 STATUS = REPO_ROOT / "scripts" / "generate-agentic-os-status.py"
@@ -290,4 +293,5 @@ def main():
 
 
 if __name__ == "__main__":
+    harden_report_streams()
     sys.exit(main())

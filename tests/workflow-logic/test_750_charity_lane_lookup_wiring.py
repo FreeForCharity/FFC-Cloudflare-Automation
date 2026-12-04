@@ -18,6 +18,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import find_step, load_workflow
+from wf_report import harden_report_streams
 
 WORKFLOW = "750-charity-lane-lookup.yml"
 STEP = "Look up the charity"
@@ -147,4 +148,5 @@ def main():
 
 
 if __name__ == "__main__":
+    harden_report_streams()
     sys.exit(main())

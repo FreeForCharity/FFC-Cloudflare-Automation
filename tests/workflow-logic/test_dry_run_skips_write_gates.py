@@ -81,6 +81,7 @@ import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import WORKFLOWS
+from wf_report import harden_report_streams
 
 # Environments configured with required reviewers — mirrors GATED_ENVS in
 # test_gated_env_hygiene.py and scripts/check-workflow-doc-consistency.py.
@@ -742,6 +743,7 @@ def _job(workflow_name: str, job_id: str) -> dict:
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

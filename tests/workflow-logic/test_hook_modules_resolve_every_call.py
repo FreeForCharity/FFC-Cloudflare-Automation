@@ -41,6 +41,9 @@ import builtins
 import pathlib
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 HERE = pathlib.Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
 HOOKS = REPO_ROOT / ".claude" / "hooks"
@@ -172,6 +175,7 @@ def test_an_attribute_call_is_not_mistaken_for_a_bare_name():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

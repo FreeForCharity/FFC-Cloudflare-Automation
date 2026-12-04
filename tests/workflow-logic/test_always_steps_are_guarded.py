@@ -43,6 +43,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import WORKFLOWS, load_workflow  # noqa: E402
+from wf_report import harden_report_streams  # noqa: E402
 
 # A guard is any reference to what an earlier step or job actually did.
 GUARD_RE = re.compile(r"steps\.[A-Za-z0-9_-]+\.(outcome|conclusion)|needs\.[A-Za-z0-9_-]+\.result")
@@ -159,6 +160,7 @@ def test_benign_always_steps_are_not_flagged():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

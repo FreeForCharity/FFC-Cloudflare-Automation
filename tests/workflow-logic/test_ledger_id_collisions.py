@@ -32,6 +32,9 @@ import pathlib
 import re
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _GUARD_PATH = _REPO_ROOT / "scripts" / "check-ledger-id-collisions.py"
 
@@ -474,6 +477,7 @@ def test_an_unreadable_row_in_the_open_PR_list_RAISES_rather_than_skipping_it():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

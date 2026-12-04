@@ -48,6 +48,7 @@ import sys
 import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
 # Imported rather than copied a third time: "gated" and "what a caller can set"
 # must mean one thing across both run-name guards, or they can disagree about
 # the same workflow. `test_check_provisioned_build.py` and
@@ -344,6 +345,7 @@ def test_capitalised_input_names_are_matched():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

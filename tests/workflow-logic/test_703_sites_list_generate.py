@@ -32,6 +32,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import find_step, load_workflow, step_run
+from wf_report import harden_report_streams
 
 WF_NAME = "703-sites-list-generate.yml"
 
@@ -350,6 +351,7 @@ def test_601_is_not_itself_put_on_a_schedule():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

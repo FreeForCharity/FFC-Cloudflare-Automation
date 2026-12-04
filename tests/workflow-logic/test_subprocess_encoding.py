@@ -29,10 +29,18 @@ applied to a second scanner.
 
 from __future__ import annotations
 
+import ast
+import io
+import os
 import pathlib
+import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import wf_report  # noqa: E402
+from wf_report import harden_report_streams  # noqa: E402
 import importlib.util  # noqa: E402
 
 _SPEC = importlib.util.spec_from_file_location(
@@ -46,6 +54,20 @@ find_violations = _MOD.find_violations
 scan_repo = _MOD.scan_repo
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
+HERE = pathlib.Path(__file__).resolve().parent
+
+# U+1F6A8, built by codepoint rather than written literally so that neither this
+# file's own encoding nor a tool that rewrites it can quietly turn the one
+# character the test depends on into something cp1252 can represent.
+SIREN = chr(0x1F6A8)
+
+# The two spellings the suite's reporting loops use for the FAIL line. A module
+# containing neither does not report, so it has nothing to harden.
+REPORTING_MARKERS = ("FAIL {t.__name__}", "FAIL {name}")
+
+# wf_report is the fix; wf_extract holds no reporting loop; run_all.py is
+# already correct and #1499 AC5 forbids "also fixing" it.
+NOT_REPORTING_MODULES = frozenset({"wf_report.py", "wf_extract.py", "run_all.py"})
 
 
 # --------------------------------------------------------------------------
@@ -374,9 +396,329 @@ def test_the_guard_is_wired_into_ci():
     )
 
 
+# --------------------------------------------------------------------------
+# The WRITE side of the same contract (#1499, ledger L318).
+#
+# Everything above guards the decode: a child's output arriving as cp1252 and
+# crashing the reader. This guards the encode, which failed in the one place
+# that destroys its own evidence -- the `except AssertionError` handler, where
+# the `print` that names the failure raises and takes the module down before any
+# FAIL line, and before `sys.exit`, is reached.
+# --------------------------------------------------------------------------
+
+
+def _real_main_block(tree: ast.Module) -> ast.If | None:
+    """The module's own top-level `if __name__ == "__main__":`, not a fixture's."""
+    for node in tree.body:
+        if not isinstance(node, ast.If):
+            continue
+        test = node.test
+        if (
+            isinstance(test, ast.Compare)
+            and isinstance(test.left, ast.Name)
+            and test.left.id == "__name__"
+        ):
+            return node
+    return None
+
+
+def _is_harden_call(node: ast.stmt) -> bool:
+    return (
+        isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Call)
+        and getattr(node.value.func, "id", None) == "harden_report_streams"
+    )
+
+
+def _reporting_fixture(harden: bool) -> str:
+    """A module in this suite's shared reporting shape, with one failing test.
+
+    `harden` is the only difference between the two fixtures, so the pair is a
+    controlled experiment on the fix rather than on the fixture.
+    """
+    call = "    harden_report_streams()\n" if harden else ""
+    return (
+        "import pathlib\n"
+        "import sys\n"
+        "\n"
+        f"sys.path.insert(0, {str(HERE)!r})\n"
+        "from wf_report import harden_report_streams  # noqa: F401\n"
+        "\n"
+        "\n"
+        "def test_a_passes():\n"
+        "    pass\n"
+        "\n"
+        "\n"
+        "def test_b_fails():\n"
+        f"    assert False, {'alert ' + SIREN + ' title'!r}\n"
+        "\n"
+        "\n"
+        "def test_c_passes():\n"
+        "    pass\n"
+        "\n"
+        "\n"
+        'TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]\n'
+        "\n"
+        'if __name__ == "__main__":\n'
+        f"{call}"
+        "    failures = 0\n"
+        "    for t in TESTS:\n"
+        "        try:\n"
+        "            t()\n"
+        '            print(f"  PASS {t.__name__}")\n'
+        "        except AssertionError as e:\n"
+        "            failures += 1\n"
+        '            print(f"  FAIL {t.__name__}: {e}")\n'
+        "    sys.exit(1 if failures else 0)\n"
+    )
+
+
+def _run_fixture(harden: bool) -> tuple[int, str]:
+    """Run a fixture module on a cp1252 stdout, as a Windows host would.
+
+    `PYTHONIOENCODING=cp1252` reproduces the host exactly: measured here, it
+    yields `encoding=cp1252, errors=strict`, which is what a redirected stdout
+    gets from the locale on a Windows box. The parent decodes as UTF-8 because
+    a hardened child emits pure ASCII and an unhardened one emits a traceback,
+    which CPython already writes with a substituting handler.
+    """
+    with tempfile.TemporaryDirectory(prefix="wf-report-") as tmp:
+        module = pathlib.Path(tmp) / "fixture_module.py"
+        module.write_text(_reporting_fixture(harden), encoding="utf-8")
+        proc = subprocess.run(
+            [sys.executable, str(module)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env={**os.environ, "PYTHONIOENCODING": "cp1252"},
+            timeout=60,
+        )
+    return proc.returncode, proc.stdout
+
+
+def test_an_unhardened_reporter_loses_the_failure_it_caught():
+    """The defect, reproduced -- and the reason the test above it discriminates.
+
+    Without this arm the pair would prove only that a hardened module works,
+    which a reporter that always printed FAIL would also satisfy. This asserts
+    the untreated shape genuinely fails, so the next test's green is caused by
+    the fix and not by the fixture being easy.
+
+    Note which signals are USELESS here: the process still exits non-zero (the
+    traceback does that), so an exit-code scorer sees a correct failure, and a
+    `grep -c FAIL` scorer sees zero failures. Both are consistent with a green
+    module. Only the roster tells the truth.
+    """
+    code, out = _run_fixture(harden=False)
+    assert "  PASS test_a_passes" in out, (
+        f"the fixture must get as far as its first test, or it is testing "
+        f"something else entirely:\n{out}"
+    )
+    assert "UnicodeEncodeError" in out, (
+        f"the unhardened reporter must die encoding the FAIL line -- if it did "
+        f"not, this host cannot reproduce the defect and the next test proves "
+        f"nothing:\n{out}"
+    )
+    assert "  FAIL test_b_fails" not in out, (
+        f"the whole finding is that the FAIL line never arrives:\n{out}"
+    )
+    assert "  PASS test_c_passes" not in out, (
+        f"the reporter dies mid-roster, so tests after the failure are never "
+        f"attempted -- that truncation is the only honest tell:\n{out}"
+    )
+    assert code != 0, out
+
+
+def test_a_hardened_reporter_names_the_failure_on_a_cp1252_stream():
+    """#1499 AC1 and AC3: the FAIL line arrives, the roster completes, and the
+    exit code is still the loop's and not a traceback's."""
+    code, out = _run_fixture(harden=True)
+    assert "  FAIL test_b_fails" in out, (
+        f"a hardened reporter must name the failing test whatever the message "
+        f"contains:\n{out}"
+    )
+    assert "UnicodeEncodeError" not in out, f"nothing should raise any more:\n{out}"
+    for expected in ("  PASS test_a_passes", "  PASS test_c_passes"):
+        assert expected in out, (
+            f"the whole roster must run -- a test AFTER the failure is exactly "
+            f"what the crash used to eat: {expected!r} missing from:\n{out}"
+        )
+    assert code == 1, (
+        f"the exit code must come from `sys.exit(1 if failures else 0)`, not "
+        f"from a dying interpreter; got {code}:\n{out}"
+    )
+    assert "0001f6a8" in out.lower(), (
+        f"the substituted character must still name its codepoint, or the "
+        f"message is reported but no longer diagnosable:\n{out}"
+    )
+
+
+def test_every_reporting_module_hardens_its_streams_before_it_reports():
+    """#1499 AC2: the reach of the fix, asserted rather than claimed.
+
+    The hole was never one module -- it was a shape pasted into every module,
+    and the next module pasted from an old template reopens it. This is the only
+    test here that a NEW module can fail, which is the point.
+
+    The call must be the FIRST statement of the `__main__` block: a module that
+    hardens after its loop has hardened nothing.
+
+    Read with `ast`, never a line regex, and the reason is a measured bug rather
+    than a preference. Three modules here embed a FIXTURE module's source as a
+    string literal, and that fixture contains its own `if __name__ ==
+    "__main__":`. A regex matches the one inside the string first, so it both
+    checks the wrong block and -- when the same regex drives an edit -- injects
+    the call into the fixture text, where it runs in a child that never imported
+    it and dies with `NameError` while the real module goes unhardened. That is
+    how test_run_all_roster.py, test_1290_failure_classification.py and
+    test_tool_gated_skips_are_scoped.py broke, and the regex form of this guard
+    passed all three.
+    """
+    checked = 0
+    offenders = []
+    for path in sorted(HERE.glob("*.py")):
+        if path.name in NOT_REPORTING_MODULES:
+            continue
+        src = path.read_text(encoding="utf-8")
+        if not any(marker in src for marker in REPORTING_MARKERS):
+            continue
+        checked += 1
+        if "from wf_report import" not in src:
+            offenders.append(f"{path.name}: does not import wf_report")
+            continue
+        block = _real_main_block(ast.parse(src))
+        if block is None or not block.body:
+            offenders.append(f"{path.name}: prints a FAIL line but has no __main__ block")
+            continue
+        first = block.body[0]
+        if not _is_harden_call(first):
+            got = ast.dump(first)[:120]
+            offenders.append(
+                f"{path.name}: first statement of __main__ is {got}, "
+                f"not harden_report_streams()"
+            )
+    assert not offenders, (
+        "these modules print a FAIL line that can crash the module on a cp1252 "
+        "host (#1499, ledger L318). Add `from wf_report import "
+        "harden_report_streams` and call it as the first statement of "
+        "`__main__`:\n  " + "\n  ".join(offenders)
+    )
+    # A reach test that reached nothing would pass silently, which is the
+    # failure mode this whole module is about. The floor is deliberately well
+    # below the real count so that adopting `run_module_tests` -- which hardens
+    # internally and so removes the FAIL marker -- cannot turn a cleanup into a
+    # red test.
+    assert checked >= 100, (
+        f"only {checked} reporting modules were examined; the suite has well "
+        f"over 100, so the marker test has stopped matching and this guard is "
+        f"no longer checking anything"
+    )
+
+
+def test_the_reach_guard_reads_the_real_main_block_not_a_fixture_string():
+    """Why the guard above uses `ast`, pinned so the regex cannot come back.
+
+    This is the bug that was actually made, not a hypothetical. Three modules
+    embed a fixture module's source as a string literal; a line regex finds the
+    fixture's `if __name__ == "__main__":` FIRST. Driving the rollout from that
+    regex injected the call into the fixture text -- where it ran in a child
+    that had never imported it, raising `NameError` -- while leaving the real
+    module unhardened. The regex form of the reach guard then reported all three
+    as compliant, because it was reading the same wrong block.
+
+    The fixture below is that exact shape: the call is present in a string and
+    absent from the real block.
+    """
+    src = (
+        "RUNNER = '''\n"
+        'if __name__ == "__main__":\n'
+        "    harden_report_streams()\n"
+        "'''\n"
+        "\n"
+        'if __name__ == "__main__":\n'
+        "    failures = 0\n"
+    )
+    block = _real_main_block(ast.parse(src))
+    assert block is not None, "the module's own __main__ block must be found"
+    assert not _is_harden_call(block.body[0]), (
+        "the guard must read the module's OWN __main__ block -- a fixture "
+        "string's copy of the call satisfied the regex form and hid three "
+        "genuinely unhardened modules"
+    )
+    # And the positive control, so this is not merely asserting a negative.
+    hardened = src.replace(
+        'if __name__ == "__main__":\n    failures = 0\n',
+        'if __name__ == "__main__":\n    harden_report_streams()\n    failures = 0\n',
+    )
+    block = _real_main_block(ast.parse(hardened))
+    assert _is_harden_call(block.body[0]), (
+        "the same reading must ACCEPT a module whose real block does harden, or "
+        "it rejects everything and proves nothing"
+    )
+
+
+def test_the_never_raises_list_excludes_the_handlers_that_can_raise():
+    """Why the fix tests a safe-list instead of just `errors == "strict"`.
+
+    `surrogateescape` is the DEFAULT handler on a POSIX host and reads as
+    lenient; it substitutes only lone surrogates, so over a cp1252 stream it
+    raises on U+1F6A8 exactly as `strict` does. A "strict"-only test would skip
+    such a stream and leave it reporting nothing while looking handled.
+
+    Asserted behaviourally, not by restating the list: each handler is actually
+    exercised against the character that caused the outage.
+    """
+    for handler in sorted(wf_report._NEVER_RAISES):
+        SIREN.encode("cp1252", handler)  # must not raise
+    for handler in ("strict", "surrogateescape"):
+        assert handler not in wf_report._NEVER_RAISES, (
+            f"{handler!r} is listed as safe but can raise on encode"
+        )
+        try:
+            SIREN.encode("cp1252", handler)
+        except UnicodeEncodeError:
+            pass
+        else:
+            raise AssertionError(
+                f"{handler!r} encoded U+1F6A8 to cp1252 without raising on this "
+                f"host, so the safe-list's reasoning no longer holds"
+            )
+
+
+def test_hardening_a_stream_it_cannot_reconfigure_is_a_silent_no_op():
+    """A helper whose job is to keep the reporter alive must never be what
+    kills it. A captured `StringIO` has no `reconfigure`, and a module run under
+    output capture must not blow up at line one of its `__main__`."""
+    saved = (sys.stdout, sys.stderr)
+    try:
+        sys.stdout = io.StringIO()
+        sys.stderr = io.StringIO()
+        harden_report_streams()
+        captured = (sys.stdout.getvalue(), sys.stderr.getvalue())
+    finally:
+        sys.stdout, sys.stderr = saved
+    assert captured == ("", ""), (
+        f"hardening must not write anything of its own; got {captured!r}"
+    )
+
+
+def test_run_all_is_left_alone():
+    """#1499 AC5. `run_all.py` was already correct, and the two settings it
+    pins are easy to 'tidy' away once a shared helper exists."""
+    src = (HERE / "run_all.py").read_text(encoding="utf-8")
+    assert "PYTHONIOENCODING" in src, (
+        "run_all.py must keep pinning the CHILD's encode -- the parent's decode "
+        "alone is not enough (#962)"
+    )
+    assert "reconfigure" in src, "run_all.py must keep reconfiguring its own streams"
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

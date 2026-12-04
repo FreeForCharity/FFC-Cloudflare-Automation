@@ -22,6 +22,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import child_env
+from wf_report import harden_report_streams
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "analytics-wire.ps1"
@@ -147,6 +148,7 @@ def test_an_unrecognized_config_shape_fails_loudly_instead_of_reporting_wired():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     if shutil.which("pwsh") is None:
         print("  SKIP all (pwsh not installed; runs in CI)")
         sys.exit(0)

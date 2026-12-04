@@ -33,6 +33,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import REPO_ROOT, child_env, load_workflow, step_run
+from wf_report import harden_report_streams
 
 WORKFLOW = "112-dns-bulk-replace-a-ip.yml"
 PREFLIGHT_JOB = "preflight"
@@ -297,6 +298,7 @@ def test_a_passing_preflight_is_the_positive_control_for_those_refusals():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

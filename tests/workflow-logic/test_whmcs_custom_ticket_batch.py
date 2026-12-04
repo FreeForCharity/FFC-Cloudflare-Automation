@@ -15,6 +15,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "scripts" / "whmcs_custom_ticket_batch.py"
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "238-whmcs-ticket-custom-batch.yml"
@@ -158,6 +161,7 @@ TESTS = [
 ]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failed = 0
     for t in TESTS:
         try:

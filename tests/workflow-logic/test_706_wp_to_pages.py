@@ -38,6 +38,7 @@ from wf_extract import (
     load_workflow,
     step_run,
 )
+from wf_report import harden_report_streams
 
 HARNESS_DIR = pathlib.Path(__file__).resolve().parent / "harness"
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -3697,6 +3698,7 @@ TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = []
     for t in TESTS:
         try:

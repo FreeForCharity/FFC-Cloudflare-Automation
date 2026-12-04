@@ -60,6 +60,7 @@ import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import WORKFLOWS, load_workflow  # noqa: E402
+from wf_report import harden_report_streams  # noqa: E402
 
 # `on:` in YAML 1.1 is the boolean true. Reading only the string key makes every
 # workflow look triggerless, which is a silent pass for every sweep below.
@@ -292,6 +293,7 @@ def test_an_unreadable_trigger_block_is_not_silently_ok():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

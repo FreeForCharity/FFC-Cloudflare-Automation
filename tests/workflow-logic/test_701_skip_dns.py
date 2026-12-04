@@ -19,6 +19,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import find_step, load_workflow  # noqa: E402
+from wf_report import harden_report_streams  # noqa: E402
 
 WORKFLOW = "701-website-provision.yml"
 
@@ -93,4 +94,5 @@ def main():
 
 
 if __name__ == "__main__":
+    harden_report_streams()
     sys.exit(main())

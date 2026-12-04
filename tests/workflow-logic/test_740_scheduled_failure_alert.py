@@ -74,6 +74,7 @@ from wf_extract import (  # noqa: E402
     load_workflow,
     step_github_script,
 )
+from wf_report import harden_report_streams  # noqa: E402
 
 WORKFLOW = "740-scheduled-workflow-failure-alert.yml"
 JOB = "alert"
@@ -2274,6 +2275,7 @@ def test_the_watermark_is_only_armed_once_an_alert_is_open():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

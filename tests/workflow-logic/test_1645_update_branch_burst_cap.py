@@ -46,6 +46,9 @@ import importlib.util
 import pathlib
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 _SCRIPT = (
     pathlib.Path(__file__).resolve().parents[2] / "scripts" / "audit-open-pr-readiness.py"
 )
@@ -325,6 +328,7 @@ def test_the_json_PATH_uses_the_payload_builder():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

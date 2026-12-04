@@ -50,6 +50,7 @@ import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import REPO_ROOT, WORKFLOWS
+from wf_report import harden_report_streams
 
 # Only matches inside a ${{ ... }} expression, so prose ("…/environments/…/secrets")
 # and PowerShell property access ($secrets.Count) are not mistaken for references.
@@ -285,6 +286,7 @@ def test_key_vault_consumers_can_perform_the_oidc_exchange():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

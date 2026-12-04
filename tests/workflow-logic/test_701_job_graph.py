@@ -16,6 +16,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import load_workflow  # noqa: E402
+from wf_report import harden_report_streams  # noqa: E402
 
 WF = load_workflow("701-website-provision.yml")
 JOBS = WF["jobs"]
@@ -121,6 +122,7 @@ def test_content_patch_needs_only_the_charity_name():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

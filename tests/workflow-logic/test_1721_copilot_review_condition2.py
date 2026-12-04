@@ -30,6 +30,9 @@ import importlib.util
 import pathlib
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 _SCRIPT = (
     pathlib.Path(__file__).resolve().parents[2]
     / "scripts"
@@ -466,6 +469,7 @@ def test_refusal_and_tier_matching_is_case_insensitive():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

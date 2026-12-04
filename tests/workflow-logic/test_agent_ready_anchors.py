@@ -55,6 +55,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams, run_module_tests
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "scripts" / "audit-agent-ready-anchors.py"
 
@@ -885,38 +888,6 @@ def test_the_script_issues_no_write_of_any_kind():
     assert "urlopen" in SOURCE, "sanity: the transport is still urllib"
 
 
-def run_module_tests(tests):
-    """Run every test, report each, and return the failure count.
-
-    Extracted from `__main__` so the runner's own contract can be tested — the
-    defect below is invisible from inside a test that the runner is running.
-
-    `SystemExit` is the case that matters and it is NOT an `Exception`, so the
-    previous `except Exception` let it end the module: the tests after it never
-    ran, and nothing named the one that exited. That is not hypothetical here —
-    a mutant making `Tree.read` abort on every read came back `rc=1 flipped=[]`
-    during this PR's round-5 proof: non-zero and unattributable, reading as a
-    crash rather than a detection, which is the L82 shape the roster guard in
-    `run_all.py` exists to catch one level up.
-
-    `KeyboardInterrupt` is re-raised: a human stopping the run is not a failing
-    test, and swallowing it would make Ctrl-C take one interrupt per test."""
-    failures = 0
-    for t in tests:
-        try:
-            t()
-            print(f"  PASS {t.__name__}")
-        except AssertionError as e:
-            failures += 1
-            print(f"  FAIL {t.__name__}: {str(e)[:2000]}")
-        except KeyboardInterrupt:
-            raise
-        except BaseException as e:  # SystemExit is not an Exception
-            failures += 1
-            print(f"  FAIL {t.__name__}: unexpected {type(e).__name__}: {str(e)[:2000]}")
-    return failures
-
-
 def test_a_repo_root_mismatch_warns_at_run_time():
     # The two tests below pin the DOCS. This pins the behaviour, for the reader
     # who never sees the docstring: `--root` defaults to this checkout, so a
@@ -1209,4 +1180,5 @@ def test_history_horizon_reads_the_real_checkout():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     sys.exit(1 if run_module_tests(TESTS) else 0)

@@ -56,6 +56,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import REPO_ROOT  # noqa: E402
+from wf_report import harden_report_streams  # noqa: E402
 
 CHECKER = REPO_ROOT / "scripts" / "check-workflow-empty-input-guard.py"
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
@@ -411,4 +412,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    harden_report_streams()
     sys.exit(main())

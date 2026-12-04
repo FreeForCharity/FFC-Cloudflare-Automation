@@ -17,6 +17,9 @@ import importlib.util
 import pathlib
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
 _SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "classify-merge-lane.py"
 _spec = importlib.util.spec_from_file_location("_classify_merge_lane", _SCRIPT)
 _mod = importlib.util.module_from_spec(_spec)
@@ -252,6 +255,7 @@ def test_evaluate_pr_reads_the_workflow_at_the_head_sha():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

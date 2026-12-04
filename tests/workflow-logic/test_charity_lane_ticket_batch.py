@@ -17,6 +17,8 @@ import tempfile
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
 spec = importlib.util.spec_from_file_location("batch", REPO_ROOT / "scripts" / "charity_lane_ticket_batch.py")
 batch = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(batch)
@@ -194,4 +196,5 @@ def main():
 
 
 if __name__ == "__main__":
+    harden_report_streams()
     sys.exit(main())

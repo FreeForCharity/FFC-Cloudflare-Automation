@@ -51,6 +51,7 @@ import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_extract import REPO_ROOT  # noqa: E402
+from wf_report import harden_report_streams  # noqa: E402
 
 CHECKER = REPO_ROOT / "scripts" / "check-workflow-input-interpolation.py"
 
@@ -956,6 +957,7 @@ def test_an_unknown_argument_is_a_usage_error_not_a_silent_pass():
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
+    harden_report_streams()
     failures = 0
     for t in TESTS:
         try:

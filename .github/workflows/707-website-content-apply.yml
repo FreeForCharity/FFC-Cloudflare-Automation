@@ -194,7 +194,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
 
       # The rehearsal: everything `apply` does except the commit, push and PR,
       # against an anonymous sparse clone (only the files in play are fetched,
@@ -382,7 +382,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
 
       # Re-validates from the dispatch inputs rather than trusting `validate`'s
       # outputs, re-reads the repo with the PAT (archived/renamed since?), then

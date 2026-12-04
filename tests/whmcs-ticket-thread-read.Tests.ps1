@@ -5,18 +5,34 @@
     GetTicketNotes payloads are fixtures fed through -InvokeApi.
 
     Covers: ticket id parsing, recipient-key validation (private keys and
-    weak keys refused, refusals never echo the input), thread record shape,
-    client-id expansion, the ticket cap, and the envelope contract (no
-    plaintext, fingerprint bound in, decrypts back to the document).
+    weak keys refused, RSA-only keys refused, refusals never echo the input),
+    thread record shape, client-id expansion, the ticket cap, and the hybrid
+    RSA + ML-KEM-768 envelope contract (no plaintext, fingerprint bound in,
+    decrypts back to the document, and decrypts with the Python helper).
+
+    The ML-KEM tests need a platform that provides ML-KEM (.NET 10 with
+    OpenSSL 3.5+, e.g. the ubuntu-26.04 runner). They are skipped elsewhere
+    locally, but under CI ($env:CI) they run, and a runner without ML-KEM fails.
 
     Run: Invoke-Pester tests/whmcs-ticket-thread-read.Tests.ps1
 #>
+
+BeforeDiscovery {
+    # -Skip is evaluated at discovery, before BeforeAll runs.
+    $script:MLKemOk = [System.Security.Cryptography.MLKem]::IsSupported
+}
 
 BeforeAll {
     . (Join-Path $PSScriptRoot '..' 'scripts' 'whmcs-ticket-thread-read.ps1')
 
     $script:Rsa = [System.Security.Cryptography.RSA]::Create(3072)
     $script:PubB64 = [Convert]::ToBase64String($script:Rsa.ExportSubjectPublicKeyInfo())
+    $script:MLKemOk = [System.Security.Cryptography.MLKem]::IsSupported
+    if ($script:MLKemOk) {
+        $script:Kem = [System.Security.Cryptography.MLKem]::GenerateKey([System.Security.Cryptography.MLKemAlgorithm]::MLKem768)
+        $script:KemB64 = [Convert]::ToBase64String($script:Kem.ExportSubjectPublicKeyInfo())
+        $script:BundleText = "v2.$($script:PubB64).$($script:KemB64)"
+    }
 
     $script:Sentinel = 'SENTINEL-4417 jane.doe@example.org'
     function New-TicketFixture([string]$Id) {
@@ -43,8 +59,12 @@ BeforeAll {
         }
     }
 
-    function Unprotect-Envelope($Envelope, [System.Security.Cryptography.RSA]$Rsa) {
-        $key = $Rsa.Decrypt([Convert]::FromBase64String($Envelope.wrapped_key), [System.Security.Cryptography.RSAEncryptionPadding]::OaepSHA256)
+    function Unprotect-Envelope($Envelope, [System.Security.Cryptography.RSA]$Rsa, [System.Security.Cryptography.MLKem]$Kem) {
+        $wrapped = [Convert]::FromBase64String($Envelope.wrapped_key)
+        $kemCt = [Convert]::FromBase64String($Envelope.kem_ciphertext)
+        $rsaSecret = $Rsa.Decrypt($wrapped, [System.Security.Cryptography.RSAEncryptionPadding]::OaepSHA256)
+        $kemSecret = $Kem.Decapsulate($kemCt)
+        $key = Get-HybridContentKey -RsaSecret $rsaSecret -KemSecret $kemSecret -Fingerprint $Envelope.key_fingerprint -Wrapped $wrapped -KemCiphertext $kemCt
         $cipher = [Convert]::FromBase64String($Envelope.ciphertext)
         $plain = [byte[]]::new($cipher.Length)
         $aad = [System.Text.Encoding]::UTF8.GetBytes("$($Envelope.format)|$($Envelope.key_fingerprint)")
@@ -109,6 +129,60 @@ Describe 'Import-RecipientPublicKey' {
     It 'refuses blank and non-base64 input' {
         { Import-RecipientPublicKey -Base64 '' } | Should -Throw -ExpectedMessage '*required*'
         { Import-RecipientPublicKey -Base64 'not!base64' } | Should -Throw -ExpectedMessage '*base64*'
+    }
+}
+
+Describe 'Import-RecipientKeyBundle' {
+    It 'refuses an RSA-only key (v1 input) with a fixed message' {
+        { Import-RecipientKeyBundle -Text $script:PubB64 } | Should -Throw -ExpectedMessage '*v2.*'
+        try { Import-RecipientKeyBundle -Text $script:PubB64 } catch { $_.Exception.Message | Should -Not -BeLike '*MII*' }
+    }
+    It 'refuses a pasted private key before anything else' {
+        { Import-RecipientKeyBundle -Text ('v2.' + $script:Rsa.ExportPkcs8PrivateKeyPem()) } | Should -Throw -ExpectedMessage '*PRIVATE*'
+    }
+    It 'refuses a v2 line that does not hold exactly two keys' {
+        { Import-RecipientKeyBundle -Text "v2.$($script:PubB64)" } | Should -Throw -ExpectedMessage '*two base64 keys*'
+        { Import-RecipientKeyBundle -Text "v2.$($script:PubB64).x.y" } | Should -Throw -ExpectedMessage '*two base64 keys*'
+    }
+    It 'ML-KEM is available on this runner (CI must provide it)' -Skip:(-not $env:CI) {
+        [System.Security.Cryptography.MLKem]::IsSupported | Should -BeTrue -Because 'workflow 235 refuses to run without ML-KEM; the CI runner must have it (ubuntu-26.04, OpenSSL 3.5+)'
+    }
+    It 'accepts the v2 line, splits it, and fingerprints both keys' -Skip:(-not $script:MLKemOk) {
+        $b = Import-RecipientKeyBundle -Text $script:BundleText
+        $b.Rsa.KeySize | Should -Be 3072
+        $b.MLKem.Algorithm.Name | Should -Be 'ML-KEM-768'
+        $both = [byte[]]([Convert]::FromBase64String($script:PubB64) + [Convert]::FromBase64String($script:KemB64))
+        $b.Fingerprint | Should -Be ('SHA256:' + [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($both)).ToLowerInvariant())
+    }
+    It 'tolerates whitespace and line breaks pasted into the line' -Skip:(-not $script:MLKemOk) {
+        $wrapped = ($script:BundleText -replace '(.{80})', "`$1`n")
+        (Import-RecipientKeyBundle -Text $wrapped).Fingerprint | Should -Be (Import-RecipientKeyBundle -Text $script:BundleText).Fingerprint
+    }
+    It 'refuses a private ML-KEM key in the second slot without echoing it' -Skip:(-not $script:MLKemOk) {
+        $priv = [Convert]::ToBase64String($script:Kem.ExportPkcs8PrivateKey())
+        { Import-RecipientKeyBundle -Text "v2.$($script:PubB64).$priv" } | Should -Throw -ExpectedMessage '*PRIVATE ML-KEM*'
+        try { Import-RecipientKeyBundle -Text "v2.$($script:PubB64).$priv" } catch { $_.Exception.Message | Should -Not -BeLike "*$($priv.Substring(0, 20))*" }
+    }
+    It 'refuses ML-KEM-1024 in the second slot' -Skip:(-not $script:MLKemOk) {
+        $k1024 = [System.Security.Cryptography.MLKem]::GenerateKey([System.Security.Cryptography.MLKemAlgorithm]::MLKem1024)
+        { Import-RecipientKeyBundle -Text "v2.$($script:PubB64).$([Convert]::ToBase64String($k1024.ExportSubjectPublicKeyInfo()))" } | Should -Throw -ExpectedMessage '*ML-KEM-768*'
+    }
+}
+
+Describe 'Get-HybridContentKey' {
+    It 'matches the reference HKDF-SHA256 vector shared with the Python helper' {
+        # Same fixed inputs as test_hybrid_kdf_matches_the_pwsh_vector in
+        # tests/workflow-logic/test_235_ticket_thread_read.py: if either side's
+        # derivation drifts, one of the two tests fails.
+        $k = Get-HybridContentKey -RsaSecret ([byte[]](1..32)) -KemSecret ([byte[]](33..64)) -Fingerprint 'SHA256:abc' -Wrapped ([byte[]](1, 2, 3)) -KemCiphertext ([byte[]](4, 5, 6))
+        [Convert]::ToHexString($k).ToLowerInvariant() | Should -Be 'b6596ddfea5cf3d93943afda572dadee05c39e22ccb66bdd74c95245f0ee4341'
+    }
+    It 'changes when either secret changes (both halves feed the key)' {
+        $a = Get-HybridContentKey -RsaSecret ([byte[]](1..32)) -KemSecret ([byte[]](33..64)) -Fingerprint 'f' -Wrapped ([byte[]](1)) -KemCiphertext ([byte[]](2))
+        $b = Get-HybridContentKey -RsaSecret ([byte[]](2..33)) -KemSecret ([byte[]](33..64)) -Fingerprint 'f' -Wrapped ([byte[]](1)) -KemCiphertext ([byte[]](2))
+        $c = Get-HybridContentKey -RsaSecret ([byte[]](1..32)) -KemSecret ([byte[]](34..65)) -Fingerprint 'f' -Wrapped ([byte[]](1)) -KemCiphertext ([byte[]](2))
+        [Convert]::ToHexString($a) | Should -Not -Be ([Convert]::ToHexString($b))
+        [Convert]::ToHexString($a) | Should -Not -Be ([Convert]::ToHexString($c))
     }
 }
 
@@ -207,33 +281,62 @@ Describe 'Invoke-TicketThreadRead' {
     }
 }
 
-Describe 'Protect-ThreadPayload' {
+Describe 'Protect-ThreadPayload' -Skip:(-not $script:MLKemOk) {
     It 'carries no plaintext and round-trips to the document' {
         $doc = Invoke-TicketThreadRead -TicketIds @(281) -InvokeApi $script:Api
         $json = $doc | ConvertTo-Json -Depth 8
-        $rsa = Import-RecipientPublicKey -Base64 $script:PubB64
-        $env = Protect-ThreadPayload -Plain ([System.Text.Encoding]::UTF8.GetBytes($json)) -Rsa $rsa
+        $r = Import-RecipientKeyBundle -Text $script:BundleText
+        $env = Protect-ThreadPayload -Plain ([System.Text.Encoding]::UTF8.GetBytes($json)) -Recipient $r
         $serialized = $env | ConvertTo-Json -Depth 3
         foreach ($s in @('SENTINEL-4417', 'jane.doe', 'Jane Doe', 'Payment Blocked', 'internal note')) {
             $serialized | Should -Not -BeLike "*$s*"
         }
-        $env.format | Should -Be 'ffc-whmcs-ticket-threads-v1'
-        $env.key_fingerprint | Should -Be (Get-RecipientKeyFingerprint -Rsa $rsa)
-        Unprotect-Envelope $env $script:Rsa | Should -Be $json
+        $env.format | Should -Be 'ffc-whmcs-ticket-threads-v2'
+        $env.alg | Should -Be 'RSA-OAEP-SHA256+ML-KEM-768+HKDF-SHA256+A256GCM'
+        $env.key_fingerprint | Should -Be $r.Fingerprint
+        [Convert]::FromBase64String($env.kem_ciphertext).Length | Should -Be 1088
+        Unprotect-Envelope $env $script:Rsa $script:Kem | Should -Be $json
     }
     It 'fails authentication if the fingerprint is altered' {
-        $rsa = Import-RecipientPublicKey -Base64 $script:PubB64
-        $env = Protect-ThreadPayload -Plain ([byte[]](1, 2, 3)) -Rsa $rsa
+        $r = Import-RecipientKeyBundle -Text $script:BundleText
+        $env = Protect-ThreadPayload -Plain ([byte[]](1, 2, 3)) -Recipient $r
         $env.key_fingerprint = 'SHA256:00'
-        { Unprotect-Envelope $env $script:Rsa } | Should -Throw
+        { Unprotect-Envelope $env $script:Rsa $script:Kem } | Should -Throw
+    }
+    It 'cannot be opened with the RSA key alone' {
+        # The point of the hybrid: an attacker who later breaks RSA recovers the
+        # RSA-wrapped secret, but without the ML-KEM secret the key is wrong.
+        $r = Import-RecipientKeyBundle -Text $script:BundleText
+        $env = Protect-ThreadPayload -Plain ([byte[]](1, 2, 3)) -Recipient $r
+        $other = [System.Security.Cryptography.MLKem]::GenerateKey([System.Security.Cryptography.MLKemAlgorithm]::MLKem768)
+        { Unprotect-Envelope $env $script:Rsa $other } | Should -Throw
+    }
+    It 'decrypts with the Python helper (cross-language round trip)' -Skip:(-not $env:CI -and -not (Get-Command python3 -ErrorAction SilentlyContinue)) {
+        $dir = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $dir | Out-Null
+        try {
+            $helper = Join-Path $PSScriptRoot '..' 'scripts' 'whmcs-ticket-thread-decrypt.py'
+            $pem = Join-Path $dir 'k.pem'
+            $line = (& python3 $helper keygen --out $pem --bits 3072 2>$null | Select-Object -Last 1)
+            $LASTEXITCODE | Should -Be 0
+            $line | Should -BeLike 'v2.*'
+            $doc = Invoke-TicketThreadRead -TicketIds @(281) -InvokeApi $script:Api
+            $json = $doc | ConvertTo-Json -Depth 8
+            $env = Protect-ThreadPayload -Plain ([System.Text.Encoding]::UTF8.GetBytes($json)) -Recipient (Import-RecipientKeyBundle -Text $line)
+            $envPath = Join-Path $dir 'e.json'
+            $env | ConvertTo-Json -Depth 3 | Out-File -FilePath $envPath -Encoding utf8
+            $out = (& python3 $helper decrypt --key $pem $envPath) -join "`n"
+            $LASTEXITCODE | Should -Be 0
+            ($out | ConvertFrom-Json).tickets[0].replies[0].message | Should -Be $script:Sentinel
+        }
+        finally { Remove-Item -Recurse -Force -Path $dir }
     }
 }
 
-Describe 'Format-EnvelopeLogBlock' {
+Describe 'Format-EnvelopeLogBlock' -Skip:(-not $script:MLKemOk) {
     It 'chunks the same ciphertext between markers, with a matching SHA-256, and no plaintext' {
         $doc = Invoke-TicketThreadRead -TicketIds @(281) -InvokeApi $script:Api
-        $rsa = Import-RecipientPublicKey -Base64 $script:PubB64
-        $env = Protect-ThreadPayload -Plain ([System.Text.Encoding]::UTF8.GetBytes(($doc | ConvertTo-Json -Depth 8))) -Rsa $rsa
+        $env = Protect-ThreadPayload -Plain ([System.Text.Encoding]::UTF8.GetBytes(($doc | ConvertTo-Json -Depth 8))) -Recipient (Import-RecipientKeyBundle -Text $script:BundleText)
         $lines = Format-EnvelopeLogBlock -Envelope $env -Width 100
         $lines[0] | Should -Match '^BEGIN-FFC-TICKET-ENVELOPE sha256=[0-9a-f]{64} chunks=\d+$'
         $lines[-1] | Should -Be 'END-FFC-TICKET-ENVELOPE'
@@ -247,7 +350,7 @@ Describe 'Format-EnvelopeLogBlock' {
         $lines[0] | Should -BeLike "*sha256=$sha*"
         $back = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b64)) | ConvertFrom-Json
         $back.ciphertext | Should -Be $env.ciphertext
-        Unprotect-Envelope $back $script:Rsa | Should -Not -BeNullOrEmpty
+        Unprotect-Envelope $back $script:Rsa $script:Kem | Should -Not -BeNullOrEmpty
     }
 }
 

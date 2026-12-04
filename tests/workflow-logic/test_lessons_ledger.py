@@ -545,6 +545,33 @@ def _has_content(line: str) -> bool:
     return any(ch.isalnum() for ch in line)
 
 
+def _anchor_after(cell: str, tokens: list, index: int) -> str | None:
+    """The backticked token written hard AFTER `tokens[index]`, or `None`.
+
+    Extracted rather than inlined because `unused_anchor_problems` below has to
+    ask the same question — "does this citation already carry an anchor?" — and
+    two copies of an adjacency rule are two copies that can disagree (L158).
+    The one that matters here is which SIDE counts: `_ANCHOR_GAP` is applied to
+    the text between the citation and the FOLLOWING token, so a quotation
+    written before the citation is prose no matter how tight the gap is. That
+    asymmetry is deliberate (L97/L107 are prose tokens that precede their
+    citations and must stay unchecked) and it is the whole of #1494's defect, so
+    it lives in one function with the reason attached.
+    """
+    if index + 1 >= len(tokens):
+        return None
+    between = cell[tokens[index].end() : tokens[index + 1].start()]
+    following = tokens[index + 1].group(1)
+    if (
+        _ANCHOR_GAP.match(between)
+        and following.strip()
+        and not _CITATION.match(following.strip())
+        and not _BARE_CITATION.match(following.strip())
+    ):
+        return following
+    return None
+
+
 def _anchor_sites(quoted: str, lines: list[str]) -> list[int]:
     """Every 1-indexed line of `lines` that contains `quoted`.
 
@@ -612,17 +639,7 @@ def citation_problems(
                 # The anchor, if the author wrote one. Read before resolution so
                 # the "which line" and "what it says" checks report separately:
                 # a row can be right about the file and wrong about the line.
-                quoted = None
-                if index + 1 < len(tokens):
-                    between = cell[match.end() : tokens[index + 1].start()]
-                    following = tokens[index + 1].group(1)
-                    if (
-                        _ANCHOR_GAP.match(between)
-                        and following.strip()
-                        and not _CITATION.match(following.strip())
-                        and not _BARE_CITATION.match(following.strip())
-                    ):
-                        quoted = following
+                quoted = _anchor_after(cell, tokens, index)
 
                 if cited in CROSS_REPO_CITATIONS:
                     continue
@@ -1127,6 +1144,280 @@ def test_a_backticked_token_separated_by_a_word_is_not_read_as_an_anchor():
     )
     assert not citation_problems(pair, _BARE_FILES, label="planted.md"), (
         "two adjacent citations are two citations, not a citation and an anchor"
+    )
+
+
+# ---------------------------------------------------------------------------
+# #1494 — an anchor written on the UNCHECKED side is an omission nothing sees
+# ---------------------------------------------------------------------------
+#
+# The rule above is opt-in by adjacency, and the opt-in has a side: only the
+# token AFTER a citation is read (`_anchor_after`). That is correct — a
+# backticked token before a citation is usually ordinary prose, and reading it
+# as a claim false-positives on `main` (measured: L97's `30819843539` is a run
+# id, L107's `Enforce` is a workflow's display name; neither occurs on the line
+# its citation names). Both ideas for widening it were implemented and are
+# recorded as dead ends in L373.
+#
+# What is left is the case the convention cannot see and an author cannot feel:
+# a row that quotes the cited line's text VERBATIM and happens to have written
+# the quote one punctuation mark to the left. The anchor is sitting there, fully
+# available, doing nothing — and the row reads as carefully sourced, which is
+# why L150's two coordinates into `.claude/hooks/guard_bash.py` were re-pointed
+# by hand through lines 850, 1206 and 1512 as that file grew, with this rule
+# never once applying to them.
+#
+# The discriminator is decidable and has no judgement in it: flag the preceding
+# token only when it occurs ON one of the lines the citation names. Then the
+# conversion is guaranteed safe (the anchor passes the moment it is moved) and
+# the finding is never a matter of taste:
+#
+#   * `30819843539` / `Enforce` / `main`  -> not on the cited line, not flagged
+#   * a row that ALREADY anchors forward   -> nothing wasted, not flagged (L339
+#     writes `Write-Error` as prose and `(`Write-Error`)` as the anchor)
+#   * a quote that IS the cited line       -> flagged, with the rewrite to make
+#
+_PRECEDING_GAP = re.compile(r"^[^A-Za-z0-9]*$")
+
+
+def unused_anchor_problems(
+    text: str,
+    files: dict[str, list[str]] | None = None,
+    label: str = "docs/lessons-ledger.md",
+) -> list[str]:
+    """Citations whose anchor is written before them, where it would pass after.
+
+    Pure over (`text`, `files`) for the same reason `citation_problems` is: a
+    check only ever run against the real ledger is enforced by the ledger's
+    current contents, which is not enforcement.
+    """
+    if files is None:
+        files = _tracked_files()
+    by_basename: dict[str, list[str]] = {}
+    for rel in files:
+        by_basename.setdefault(rel.rsplit("/", 1)[-1], []).append(rel)
+
+    problems: list[str] = []
+    for lid, cells in _rows_from_text(text):
+        anchor_path: str | None = None
+        for column, cell in enumerate(cells):
+            tokens = list(_PATHISH.finditer(cell))
+            for index, match in enumerate(tokens):
+                token = match.group(1).strip()
+                full = _CITATION.match(token)
+                bare = _BARE_CITATION.match(token)
+                if full:
+                    anchor_path = full.group("path")
+                    cited, spec = full.group("path"), full.group("spec")
+                elif bare:
+                    if anchor_path is None:
+                        continue
+                    cited, spec = anchor_path, bare.group("spec")
+                else:
+                    continue
+                if index == 0 or cited in CROSS_REPO_CITATIONS:
+                    continue
+                if _anchor_after(cell, tokens, index) is not None:
+                    continue
+
+                previous = tokens[index - 1].group(1)
+                if _CITATION.match(previous.strip()) or _BARE_CITATION.match(
+                    previous.strip()
+                ):
+                    continue
+                between = cell[tokens[index - 1].end() : match.start()]
+                if not _PRECEDING_GAP.match(between) or not previous.strip():
+                    continue
+
+                if cited in files:
+                    resolved = cited
+                else:
+                    candidates = sorted(by_basename.get(cited.rsplit("/", 1)[-1], []))
+                    if len(candidates) != 1:
+                        continue
+                    resolved = candidates[0]
+                lines = files[resolved]
+
+                covered: list[str] = []
+                for piece in spec.split(","):
+                    first, _, last = piece.lstrip(":").partition("-")
+                    start, end = int(first), int(last or first)
+                    if start < 1 or end > len(lines) or end < start:
+                        continue
+                    covered.extend(lines[start - 1 : end])
+                if not any(previous in line for line in covered):
+                    continue
+
+                shown = token if full else f"{cited}{token}"
+                problems.append(
+                    f"{label}: {lid} (column {column + 1}) quotes `{previous}` "
+                    f"immediately BEFORE `{shown}`, and that text is on the cited "
+                    "line — so the row already holds an anchor and is getting no "
+                    "protection from it. Only a token written AFTER the citation "
+                    "is checked. Move it: "
+                    f"`{shown}` (`{previous}`)"
+                )
+    return problems
+
+
+def test_no_ledger_row_wastes_an_anchor_by_writing_it_before_the_citation():
+    """#1494 AC3, as a standing sweep rather than a one-off.
+
+    The one-off is what the issue asked for; a sweep is what keeps the answer
+    true. Measured on `main` at `2bdd828`: 7 citation SITES across 6 ROWS write
+    a punctuation-gap token before a citation, and exactly one site — L150's
+    `.claude/hooks/guard_bash.py` pair — quotes the cited line verbatim. The
+    other six sites are prose and this guard is silent about all of them.
+
+    The two units are not interchangeable, which is the trap this paragraph has
+    already fallen into once: L150 holds one site of EACH shape, so the six
+    prose sites span all six rows, not five. Its `guard_bash.py` citation is
+    preceded by the cited line in full (flagged, and the row this PR repairs);
+    its `test_hooks.py` citation is preceded by the same sentence truncated,
+    which is not on the line it cites (prose, left alone). Subtracting rows
+    from sites — or sites from rows — produces a number that describes neither.
+    """
+    problems = unused_anchor_problems(LEDGER.read_text(encoding="utf-8"))
+    assert not problems, (
+        "every quotation of a cited line must sit AFTER the citation, where it "
+        f"is checked:\n" + "\n".join(problems)
+    )
+
+
+_WASTE_FILES = {
+    "scripts/thing.py": [
+        "import os",
+        "",
+        "def main():",
+        "    return 1",
+    ],
+}
+
+
+def test_an_anchor_written_before_the_citation_is_reported_with_the_rewrite():
+    """The defect, and the message that makes repairing it a paste."""
+    planted = _FIXTURE_HEADER + _cite_row(
+        "L90", "the call is `return 1` — `scripts/thing.py:4` today", "#1", "`doc — why`"
+    )
+    problems = unused_anchor_problems(planted, _WASTE_FILES, label="planted.md")
+    assert len(problems) == 1, problems
+    assert "`scripts/thing.py:4` (`return 1`)" in problems[0], (
+        f"the finding must hand back the anchored form to paste: {problems}"
+    )
+
+
+def test_the_same_quotation_written_after_the_citation_is_clean():
+    """The discriminator: the guard is about the SIDE, not about the quote."""
+    fixed = _FIXTURE_HEADER + _cite_row(
+        "L90", "the call is `scripts/thing.py:4` (`return 1`) today", "#1", "`doc — why`"
+    )
+    assert not unused_anchor_problems(fixed, _WASTE_FILES, label="planted.md"), (
+        "a quotation on the checked side is the fix and must not be reported"
+    )
+
+
+def test_a_preceding_token_that_is_not_on_the_cited_line_is_left_alone():
+    """L97/L107/L330's shape — the reason the rule is not simply symmetric.
+
+    `import os` is in the file, just not on line 4. Flagging that would be
+    guessing at whether prose is a quotation, which is the measured dead end.
+    """
+    prose = _FIXTURE_HEADER + _cite_row(
+        "L90", "`import os` ran, then `scripts/thing.py:4` fired", "#1", "`doc — why`"
+    )
+    assert not unused_anchor_problems(prose, _WASTE_FILES, label="planted.md"), (
+        "a preceding token absent from the cited line is prose, not an anchor"
+    )
+
+
+def test_a_citation_that_already_anchors_forward_is_not_reported_twice():
+    """L339's shape: the same word as prose before AND as the anchor after."""
+    both = _FIXTURE_HEADER + _cite_row(
+        "L90",
+        "reported through `return 1` — `scripts/thing.py:4` (`return 1`) — i.e.",
+        "#1",
+        "`doc — why`",
+    )
+    assert not unused_anchor_problems(both, _WASTE_FILES, label="planted.md"), (
+        "a row that already carries a forward anchor is wasting nothing"
+    )
+
+
+def test_a_word_between_the_quote_and_the_citation_is_not_a_wasted_anchor():
+    """Symmetry with the forward rule: adjacency is what makes it a claim."""
+    worded = _FIXTURE_HEADER + _cite_row(
+        "L90", "`return 1` is what `scripts/thing.py:4` holds", "#1", "`doc — why`"
+    )
+    assert not unused_anchor_problems(worded, _WASTE_FILES, label="planted.md"), (
+        "a word in the gap means the author did not write the two together"
+    )
+
+
+def test_two_adjacent_citations_are_not_read_as_each_others_anchors():
+    """The mirror of the forward rule's pair case."""
+    pair = _FIXTURE_HEADER + _cite_row(
+        "L90", "`scripts/thing.py:1` `scripts/thing.py:4`", "#1", "`doc — why`"
+    )
+    assert not unused_anchor_problems(pair, _WASTE_FILES, label="planted.md"), (
+        "two adjacent citations are two citations"
+    )
+
+
+def test_the_1494_asymmetry_and_the_residual_gap_the_fix_does_not_close():
+    """#1494 AC2 — the merge shape, plus the half that stays undecidable.
+
+    One fixture, one quotation, four spellings. The first two are the rule
+    working: anchored and stale is caught with the line to paste, anchored and
+    correct passes. The last two are the asymmetry, and the fourth is worth
+    asserting precisely because it is a LIMIT rather than a feature — a stale
+    claim written as prose before its citation is invisible to both guards, and
+    always will be, because deciding that `return 1` was meant as a quotation of
+    line 1 rather than as prose is #1087/#1334's undecidable half.
+
+    So `unused_anchor_problems` does not retroactively catch a drifted
+    coordinate. What it does is refuse to let a row hold a WORKING anchor on the
+    unchecked side, which is the state L150 was in for three line-shifts: once
+    the quote is moved, the next drift is caught by the rule that was always
+    there. Writing that down stops a later reader reporting the fourth case as a
+    hole in this guard and widening `_PRECEDING_GAP` to chase it (L373).
+    """
+    stale_after = _FIXTURE_HEADER + _cite_row(
+        "L90", "`scripts/thing.py:1` (`return 1`)", "#1", "`doc — why`"
+    )
+    caught = citation_problems(stale_after, _WASTE_FILES, label="planted.md")
+    assert len(caught) == 1 and "It is on line 4" in caught[0], (
+        f"anchored and stale must be caught, with the line to paste: {caught}"
+    )
+
+    correct_after = _FIXTURE_HEADER + _cite_row(
+        "L90", "`scripts/thing.py:4` (`return 1`)", "#1", "`doc — why`"
+    )
+    assert not citation_problems(correct_after, _WASTE_FILES, label="planted.md"), (
+        "anchored and correct must pass"
+    )
+
+    correct_before = _FIXTURE_HEADER + _cite_row(
+        "L90", "`return 1` — `scripts/thing.py:4`", "#1", "`doc — why`"
+    )
+    assert not citation_problems(correct_before, _WASTE_FILES, label="planted.md"), (
+        "the citation guard reads only the following token, so a quotation "
+        "written before it is not checked — that is the asymmetry"
+    )
+    assert unused_anchor_problems(correct_before, _WASTE_FILES, label="planted.md"), (
+        "and the wasted-anchor guard must report exactly that case, because "
+        "moving the quote is known to be safe: it is on the cited line"
+    )
+
+    stale_before = _FIXTURE_HEADER + _cite_row(
+        "L90", "`return 1` — `scripts/thing.py:1`", "#1", "`doc — why`"
+    )
+    assert not citation_problems(stale_before, _WASTE_FILES, label="planted.md"), (
+        "stale and unanchored is the state the ledger merges green in"
+    )
+    assert not unused_anchor_problems(stale_before, _WASTE_FILES, label="planted.md"), (
+        "and the wasted-anchor guard is deliberately silent on it too: the "
+        "quote is not on the cited line, so calling it an anchor would be a "
+        "guess, and guessing is the measured dead end in L373"
     )
 
 

@@ -1018,19 +1018,44 @@ FORCE_SHORT_RE = re.compile(r"(?<!\S)-[A-Za-z]*f[A-Za-z]*\b")
 #
 # The signal is therefore not a bare `+`, which appears in plenty of harmless
 # commands (`grep -E 'a+'`, a `+` inside a commit message, `--format=%h+`).
-# It is a `+` at the START of a refspec ARGUMENT: preceded by whitespace or the
-# start of the scan, and followed by a ref-shaped token that ends at a refspec
-# separator, whitespace, or end of input. `(?<!\S)` is what excludes `'a+'` and
-# `%h+` (their `+` follows a non-space), and requiring a ref-shaped token after
-# it is what excludes the arithmetic/prose `a + b` spelling (a space follows).
+# It is a `+` at the START of a refspec ARGUMENT: at a word start, and followed
+# by a ref-shaped token that ends where a refspec ends. Requiring a ref-shaped
+# token is what excludes the arithmetic and prose `a + b` spelling, whose `+`
+# is followed by a space; requiring a word start is what excludes `'a+'`, `a+b`
+# and `%h+`, whose `+` follows a character of the same word.
 #
-# Over-blocking that is accepted on purpose: `git push origin +feature-x main`
-# -- a forced update of a feature branch alongside an ordinary `main` push --
-# arms this rule, because the `+` and the protected token are in one stage and
-# nothing here pairs a `+` with the refspec it belongs to. #1333 states the
-# trade and it is the right way round for a protected-branch rule: a false
-# positive blocks a push and costs a retry, a false negative rewrites `main`.
-FORCE_REFSPEC_RE = re.compile(r"(?<!\S)\+(?=[A-Za-z0-9_][\w./-]*(?::|\s|$))")
+# "Word start" and "refspec end" BOTH have to admit a quote delimiter, and the
+# first draft of this pattern admitted neither -- it used `(?<!\S)` and ended
+# at `(?::|\s|$)`. The mutation review of this very change is what caught it:
+# the ALLOW rows meant to pin the pattern's narrowness did not move when it was
+# widened to a bare `\+`, and asking why found seven live bypasses the fix had
+# left open. Each is a real forced update of a protected branch, measured
+# through the hook:
+#
+#   git push origin '+main'                  git push origin "+main"
+#   git push origin '+refs/heads/main'       git push origin "+refs/heads/main"
+#   git push origin '+HEAD:main'             git push origin $'+main'
+#   git push origin '+master'
+#
+# A shell quote is not part of the argument git receives, so `'+main'` and
+# `+main` are the same refspec -- but to a regex over command TEXT the quote is
+# an ordinary character sitting exactly where the pattern anchors. Hence
+# `(?<![^\s'"])` (nothing before, or whitespace, or a quote) and a trailing
+# alternative that accepts a quote as well. ANSI-C `$'+main'` is covered by the
+# same leading quote.
+#
+# Over-blocking that is accepted on purpose, in two shapes. A forced update of
+# a FEATURE branch written alongside an ordinary push of a protected one --
+# `git push origin +feature-x main` -- arms this rule, because the `+` and the
+# protected token are in one stage and nothing here pairs a `+` with the
+# refspec it belongs to. So does a quoted push-option value whose text happens
+# to start a word with `+` beside a protected token, as in
+# `git push origin main --push-option='notify +team'`. #1333 states the trade
+# and it is the right way round for a protected-branch rule: a false positive
+# blocks a push and costs a retry, a false negative rewrites `main`. Both
+# shapes also require pushing a protected branch by name, which this repo
+# forbids by policy anyway.
+FORCE_REFSPEC_RE = re.compile(r"""(?<![^\s'"])\+(?=[A-Za-z0-9_][\w./-]*(?::|\s|['"]|$))""")
 # The branch token is matched after an OPTIONAL `refs/heads/` prefix (#1332).
 # Without it, `git push --force origin refs/heads/main` -- an ordinary, valid
 # force-push of `main` -- was ALLOWED, because the negative lookbehind class

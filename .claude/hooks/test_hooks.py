@@ -903,16 +903,53 @@ RULES = [
         ("refspec-level force +HEAD:refs/heads/main",
          "git push origin +HEAD:refs/heads/main", BLOCK),
         ("refspec-level force +refs/heads/master", "git push origin +refs/heads/master", BLOCK),
+        # A shell quote is not part of the argument git receives, so a QUOTED
+        # refspec is the same refspec -- but to a pattern over command text the
+        # quote sits exactly where the `+` test anchors. All seven of these
+        # were ALLOWED by the FIRST draft of this fix, which anchored on
+        # `(?<!\S)` and ended at `(?::|\s|$)`; each is a real forced update of
+        # a protected branch. They are here because the mutation review below
+        # found them: the ALLOW rows meant to pin the pattern's narrowness did
+        # not move when it was widened to a bare `\+`, and asking why turned up
+        # a hole in the fix rather than a hole in the rows.
+        ("refspec-level force '+main'", "git push origin '+main'", BLOCK),
+        ('refspec-level force "+main"', 'git push origin "+main"', BLOCK),
+        ("refspec-level force '+master'", "git push origin '+master'", BLOCK),
+        ("refspec-level force '+HEAD:main'", "git push origin '+HEAD:main'", BLOCK),
+        ("refspec-level force '+refs/heads/main'",
+         "git push origin '+refs/heads/main'", BLOCK),
+        ('refspec-level force "+refs/heads/main"',
+         'git push origin "+refs/heads/main"', BLOCK),
+        ("refspec-level force as an ANSI-C quoted refspec",
+         "git push origin $'+main'", BLOCK),
         # ...and the ALLOW half, which is what stops a too-broad `+` match. A
         # bare `+` is ordinary in `grep -E 'a+'`, in `--format=%h+`, in `$((1 +
         # 2))` and inside a commit message, and a `+` on a FEATURE refspec is a
         # legitimate force-push the rule must not touch.
         #
-        # Discrimination, measured on a copy: relaxing the pattern to a bare
-        # `\+` reddens exactly the five prose/metacharacter rows (`want=allow
-        # got=block`) and leaves the nine BLOCK rows green, while reverting the
-        # pattern entirely loosens exactly those nine (`want=block got=allow`)
-        # and reddens no ALLOW row. Both directions move, separately.
+        # These four are the rows that DISCRIMINATE, and they are the reason
+        # the six prose rows after them are not enough on their own. Rule 2
+        # requires its three halves in ONE stage, so a `+` sitting in a
+        # different statement from the push cannot arm the rule however broad
+        # the pattern is -- which is exactly why widening the pattern to `\+`
+        # left the prose rows green and scored as "nothing to see". Each of
+        # these holds the `+`, the verb and the protected token in one stage,
+        # and each is allowed only because the `+` is not at the start of a
+        # ref-shaped word.
+        ("a + inside a quoted push-option value, beside a main push",
+         "git push origin main --push-option='ci.notify=+team'", ALLOW),
+        ("a spaced + inside a quoted push-option value, beside a main push",
+         'git push origin HEAD:main -o note="a + b"', ALLOW),
+        ("a + glued into a word, beside a main push",
+         "git push origin main -o x=a+b", ALLOW),
+        ("a c++ inside a quoted push-option value, beside a main push",
+         'git push origin main -o msg="c++ notes"', ALLOW),
+        # Discrimination, measured on a detached worktree: relaxing the pattern
+        # to a bare `\+` reddens exactly the four rows above (`want=allow
+        # got=block`) and leaves every BLOCK row green, while removing the
+        # clause entirely loosens exactly the seventeen `+` BLOCK rows
+        # (`want=block got=allow`) and reddens no ALLOW row. Both directions
+        # move, and they move DIFFERENT rows.
         ("refspec-level force to a feature branch", "git push origin +feature-x", ALLOW),
         ("plain push of main is not a force", "git push origin main", ALLOW),
         ("plain push of HEAD:main is not a force", "git push origin HEAD:main", ALLOW),

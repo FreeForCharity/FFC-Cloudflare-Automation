@@ -1,0 +1,146 @@
+name: '755. Repo - Dependabot Advisory Deadlock Audit [Org]'
+run-name: 'Dependabot advisory deadlock audit'
+
+# Weekly audit for the one Dependabot state that cannot resolve itself.
+#
+# Why (#1100): `Security Audit` on FFC-IN-freeforcharity.org — the org's main
+# public website — failed 8 consecutive runs over 4 days (2026-08-04 →
+# 2026-08-07) while the fix for every advisory it reported was already open the
+# whole time, as two Dependabot PRs. #522 bumped `brace-expansion` and its own
+# audit still reported `fast-uri`; #523 bumped `fast-uri` and its own audit
+# still reported `brace-expansion`. The gate is
+# `npm audit --omit=dev --audit-level=high`, which evaluates the WHOLE
+# dependency tree rather than the PR's diff, so each PR was held red by the
+# advisory the other one fixed and NEITHER COULD EVER GO GREEN ALONE. The
+# remedy is one PR carrying the union; it was done by hand once somebody
+# happened to look.
+#
+# Nothing in the fleet distinguished that from a backlog, and the distinction is
+# the whole point: a backlog clears when somebody gets to it, a deadlock does
+# not clear at all. #1057 measured 793 open Dependabot PRs across 62 repos, so
+# "list the red Dependabot PRs" is not a usable signal — the one state that
+# needs a human is invisible inside it. This audit reports ONLY the deadlock,
+# and deliberately says nothing about an ordinary unfixed advisory (#1100 AC3).
+#
+# THE JOB STAYS GREEN WHEN IT FINDS SOMETHING, and that is a decision rather
+# than an oversight (#1100 AC4, #992). 745 exits 1 on any board drift; 740
+# watches 745; so an ordinary morning's latency opened a rolling "scheduled
+# workflow failing" alert, daily, and the loop needed a human to break it —
+# twice (#997, and again after). The script therefore exits 2 for findings and
+# 1 only for "this audit went blind", and this job fails on 1 alone. A monitor
+# that reports through 740 can become the thing 740 alerts about; a monitor that
+# upserts its own rolling issue cannot.
+#
+# Read-only against every repository it sweeps: no merge, no bump, no comment,
+# no label, nothing written to a fleet repo under any input. The single write is
+# the rolling issue in THIS repository, which is how 741/743/744/747 report.
+#
+# Credentials: NONE beyond the ambient GITHUB_TOKEN. Deliberately no Key Vault
+# PAT — the repos are public, the issue is local, and a security monitor that
+# depends on a rotatable credential goes dark exactly when the credential dies
+# (744 carries the same reasoning for the same reason).
+#
+# Detection, parsing and reporting all live in
+# scripts/audit-dependabot-advisory-deadlock.py, unit-tested under
+# tests/workflow-logic/test_755_dependabot_deadlock.py against two CAPTURED
+# audit reports (a real pnpm job log and a real npm report) rather than
+# hand-written ones.
+
+on:
+  schedule:
+    # Weekly, Tuesday 08:37 UTC. Deliberately not Monday: 741 sweeps the same
+    # fleet at 07:30 Monday and 738 at 07:00, and all three are org-wide readers
+    # on the shared 5,000/hr REST budget. Minute :37 is used by no other hub
+    # workflow (asserted in the test module).
+    - cron: '37 8 * * 2'
+  workflow_dispatch:
+    inputs:
+      repos:
+        description: 'Optional: space-separated owner/name list to sweep instead of the fleet'
+        required: false
+        default: ''
+      report_issue:
+        description: 'Upsert/close the rolling issue (false = report to the log only)'
+        type: boolean
+        required: false
+        default: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A cancelled half-sweep leaves repos unread while the run still reads as
+  # handled — the #834 self-cancelling-cron shape.
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    # The sweep is bounded by repo count, but a hung read should not hold a
+    # runner for GitHub's default 360 minutes (#1565's reasoning, applied here
+    # because this job walks ~60 repositories over the network).
+    timeout-minutes: 30
+    steps:
+      - name: Checkout (for the detector)
+        uses: actions/checkout@v7.0.1
+
+      - name: Sweep for Dependabot advisory deadlocks
+        id: sweep
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Free-text dispatch inputs reach the script through env and are
+          # passed as argv values, never interpolated into this body (#1080).
+          INPUT_REPOS: ${{ inputs.repos }}
+          INPUT_REPORT_ISSUE: ${{ inputs.report_issue }}
+        run: |
+          set -uo pipefail
+
+          args=()
+          if [ -n "${INPUT_REPOS:-}" ]; then
+            # Word-splitting is intended here: the input is a space-separated
+            # list of owner/name values, and each becomes its own --repo.
+            # shellcheck disable=SC2086
+            for r in ${INPUT_REPOS}; do
+              args+=(--repo "$r")
+            done
+          else
+            args+=(--org FreeForCharity --name-prefix FFC-EX- --name-prefix FFC-IN-)
+          fi
+
+          # A scheduled run always reports; a dispatch can opt out to rehearse.
+          if [ "${INPUT_REPORT_ISSUE:-true}" != "false" ]; then
+            args+=(--report-issue)
+          fi
+
+          python3 scripts/audit-dependabot-advisory-deadlock.py "${args[@]}" \
+            | tee sweep.txt
+          rc=${PIPESTATUS[0]}
+
+          {
+            echo '### Dependabot advisory deadlock audit'
+            echo
+            echo '```'
+            cat sweep.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # 0 clean, 2 findings (reported through the rolling issue, job stays
+          # green), 1 the audit could not complete its own enumeration. Only 1
+          # fails this job — see the header for why a finding must not.
+          case "$rc" in
+            0)
+              echo '::notice::No Dependabot advisory deadlock in the swept fleet.'
+              exit 0
+              ;;
+            2)
+              echo '::warning::Dependabot advisory deadlock(s) found — see the rolling issue.'
+              exit 0
+              ;;
+            *)
+              echo "::error::The deadlock audit could not complete its enumeration (exit $rc). A sweep that has gone blind is never reported as a clean one."
+              exit 1
+              ;;
+          esac

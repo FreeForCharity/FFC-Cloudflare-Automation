@@ -1005,7 +1005,53 @@ FORCE_LONG_RE = re.compile(r"--force\b", re.IGNORECASE)
 # it is fixed here rather than deferred. The `f` inside the cluster stays
 # lowercase-only, which is what keeps `-F` and `-qF` out.
 FORCE_SHORT_RE = re.compile(r"(?<!\S)-[A-Za-z]*f[A-Za-z]*\b")
-PROTECTED_BRANCH_RE = re.compile(r"(?<![\w./-])(main|master)(?![\w/-])", re.IGNORECASE)
+# A force can be expressed in the REFSPEC instead of in an option (#1333).
+# `git push origin +main` is documented refspec syntax -- a leading `+` on
+# `[+]<src>[:<dst>]` means "allow a non-fast-forward update" -- so it rewrites
+# `main` with no `--force`, no `-f` and no `--force-with-lease` anywhere in the
+# command for the two patterns above to find. Measured on `main` at 819f0d3:
+# eight spellings (`+main`, `+master`, `+main:main`, `+HEAD:main`,
+# `+refs/heads/main`, `+HEAD:refs/heads/main`, and `+main` behind `-q` and
+# `--atomic`) were all ALLOWED. Note the last two: `-q` and `--atomic` are not
+# force flags, which is what shows the miss is not about flag PARSING at all.
+# The command simply carries no force flag, because it does not need one.
+#
+# The signal is therefore not a bare `+`, which appears in plenty of harmless
+# commands (`grep -E 'a+'`, a `+` inside a commit message, `--format=%h+`).
+# It is a `+` at the START of a refspec ARGUMENT: preceded by whitespace or the
+# start of the scan, and followed by a ref-shaped token that ends at a refspec
+# separator, whitespace, or end of input. `(?<!\S)` is what excludes `'a+'` and
+# `%h+` (their `+` follows a non-space), and requiring a ref-shaped token after
+# it is what excludes the arithmetic/prose `a + b` spelling (a space follows).
+#
+# Over-blocking that is accepted on purpose: `git push origin +feature-x main`
+# -- a forced update of a feature branch alongside an ordinary `main` push --
+# arms this rule, because the `+` and the protected token are in one stage and
+# nothing here pairs a `+` with the refspec it belongs to. #1333 states the
+# trade and it is the right way round for a protected-branch rule: a false
+# positive blocks a push and costs a retry, a false negative rewrites `main`.
+FORCE_REFSPEC_RE = re.compile(r"(?<!\S)\+(?=[A-Za-z0-9_][\w./-]*(?::|\s|$))")
+# The branch token is matched after an OPTIONAL `refs/heads/` prefix (#1332).
+# Without it, `git push --force origin refs/heads/main` -- an ordinary, valid
+# force-push of `main` -- was ALLOWED, because the negative lookbehind class
+# contains `/`, so a `main` preceded by a slash is invisible to the rule. A
+# combinatorial probe on #1332 returned 168 allowed force-push vectors and
+# triaged 168/168 to this one cause.
+#
+# The prefix is CONSUMED rather than matched in a lookbehind, which is what
+# keeps the lookbehind -- and so the path exclusion it buys -- intact. The lazy
+# fix of dropping `/` from the lookbehind class closes the hole and opens a
+# fail-closed one: `src/main.py` would then match (the lookahead class permits
+# a following `.`), so naming an ordinary file under `src/main.*` or a `main/`
+# directory would block a force-push of a feature branch. Here the engine
+# anchors at the `r` of `refs`, which is preceded by a space, a `:` or a `+` in
+# every real refspec spelling and by a word character in every path spelling.
+#
+# Pure widening, so the superset property this rule is built on holds: the
+# group is optional, so nothing the old pattern matched can stop matching.
+PROTECTED_BRANCH_RE = re.compile(
+    r"(?<![\w./-])(?:refs/heads/)?(main|master)(?![\w/-])", re.IGNORECASE
+)
 # git accepts its GLOBAL options BEFORE the subcommand, so the verb is not
 # always the word right after `git` (#1311). `git -c protocol.version=2 push
 # --force origin main`, `git --no-pager push ...` and `git -C /repo push ...` are
@@ -1475,7 +1521,18 @@ def force_push_violation(cmd):
             if not verb:
                 continue
             scan = _blank_global_option_literals(stage, verb.end())
-            if not (FORCE_LONG_RE.search(scan) or FORCE_SHORT_RE.search(scan)):
+            # `FORCE_REFSPEC_RE` is asked only here, against the post-verb
+            # scan, and NOT against the legacy floor above. The floor's job is
+            # that nothing it blocked becomes allowed; it reads the whole
+            # stage, including the pre-verb span this one deliberately blanks,
+            # so arming it from a `+` there would widen a rule whose contract
+            # is to stay put. Every refspec spelling #1333 measured carries its
+            # `+` after the subcommand, which is where this looks.
+            if not (
+                FORCE_LONG_RE.search(scan)
+                or FORCE_SHORT_RE.search(scan)
+                or FORCE_REFSPEC_RE.search(scan)
+            ):
                 continue
             if PROTECTED_BRANCH_RE.search(scan):
                 return "Force-push to a protected branch (main/master) is not allowed."

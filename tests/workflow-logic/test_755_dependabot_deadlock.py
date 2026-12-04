@@ -1077,6 +1077,37 @@ def test_the_dispatch_inputs_reach_the_script_through_env_and_not_the_body():
     assert "INPUT_REPOS" in run_body and "INPUT_REPORT_ISSUE" in run_body, run_body[:400]
 
 
+def test_the_scheduled_lane_enumerates_the_fleet_the_way_this_repo_already_does():
+    """`gh repo list`, not the script's own REST `--org` mode.
+
+    The script has both, and the REST path (`orgs/{org}/repos`) is tested here
+    only against an injected transport -- nothing has demonstrated how that
+    endpoint behaves under a repo-scoped job token, and a weekly scheduled lane
+    is a bad place to find out. 738 and 741 both enumerate this fleet with
+    `gh repo list` on the ambient token, so that is the proven mechanism.
+
+    Asserted rather than left to the header comment, because the two spellings
+    are one word apart and the failure would be an INCOMPLETE exit on the first
+    real run.
+    """
+    body = WORKFLOW.read_text(encoding="utf-8")
+    assert "gh repo list FreeForCharity" in body, (
+        "755 does not enumerate the fleet with `gh repo list`; see 738/741"
+    )
+    assert "--org FreeForCharity" not in body.split("# The fleet is enumerated")[-1].split("fi\n")[0], (
+        "755's scheduled path passes --org, which uses the untested REST "
+        "enumeration instead of `gh repo list`"
+    )
+
+
+def test_an_empty_fleet_listing_fails_the_run_rather_than_sweeping_nothing():
+    """A sweep of zero repos would otherwise exit 0 and read as "no deadlocks"."""
+    body = WORKFLOW.read_text(encoding="utf-8")
+    assert "${#repos[@]}\" -eq 0" in body, body[body.index("gh repo list") :][:600]
+    guard = body[body.index('"${#repos[@]}" -eq 0') :][:400]
+    assert "::error::" in guard and "exit 1" in guard, guard
+
+
 def test_the_workflow_invokes_the_detector_this_module_tests():
     body = WORKFLOW.read_text(encoding="utf-8")
     assert "scripts/audit-dependabot-advisory-deadlock.py" in body, (

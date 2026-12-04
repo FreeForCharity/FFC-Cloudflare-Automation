@@ -107,7 +107,28 @@ jobs:
               args+=(--repo "$r")
             done
           else
-            args+=(--org FreeForCharity --name-prefix FFC-EX- --name-prefix FFC-IN-)
+            # The fleet is enumerated with `gh repo list`, which is the
+            # mechanism 738 and 741 already run on the ambient GITHUB_TOKEN in
+            # this repository. The script also has an `--org` mode over REST
+            # `orgs/{org}/repos`, and it is deliberately NOT the production path:
+            # that endpoint's behaviour under a repo-scoped job token is not
+            # something any run here has demonstrated, and a scheduled lane
+            # should not be the place it gets tested. Same reason the enumeration
+            # refuses an empty result rather than sweeping nothing.
+            mapfile -t repos < <(
+              gh repo list FreeForCharity --limit 1000 --no-archived \
+                --json name --jq '.[].name' \
+              | grep -E '^(FFC-EX-|FFC-IN-)' | sort -u
+            )
+            echo "Fleet size: ${#repos[@]}"
+            if [ "${#repos[@]}" -eq 0 ]; then
+              echo "::error::The org listing returned no FFC-EX-/FFC-IN- repositories. Refusing to report an unswept fleet as free of deadlocks."
+              exit 1
+            fi
+            for r in "${repos[@]}"; do
+              [ -z "$r" ] && continue
+              args+=(--repo "FreeForCharity/$r")
+            done
           fi
 
           # A scheduled run always reports; a dispatch can opt out to rehearse.

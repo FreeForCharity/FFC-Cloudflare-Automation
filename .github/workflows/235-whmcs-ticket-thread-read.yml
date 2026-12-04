@@ -9,9 +9,14 @@ run-name: 'WHMCS Ticket Thread Read (encrypted)'
 # can be written from the actual conversation. 208 exports subjects only and
 # 233 never emits thread text, because this repo is PUBLIC.
 #
-# So the threads leave this job only as ciphertext: AES-256-GCM, with the
-# content key wrapped (RSA-OAEP-SHA256) to `recipient_public_key`, a key whose
-# private half only the requester holds. Make one with
+# So the threads leave this job only as ciphertext: AES-256-GCM under a key
+# derived (HKDF-SHA256) from two secrets addressed to `recipient_public_key`:
+# one wrapped with RSA-OAEP-SHA256 and one from ML-KEM-768. That is hybrid
+# post-quantum on purpose: the ciphertext is in a PUBLIC log, where anyone can
+# copy it and wait for a quantum computer that breaks RSA; it opens only if
+# ML-KEM falls too. ML-KEM needs .NET 10 + OpenSSL 3.5+, which ubuntu-latest
+# (26.04) has and windows-latest (Server 2025) does not, so this job runs on
+# Linux and the script refuses to fall back to RSA only. Make a key pair with
 #   python3 scripts/whmcs-ticket-thread-decrypt.py keygen --out <private.pem>
 # and decrypt the artifact with the same script's `decrypt`. The log also carries
 # the SAME ciphertext between BEGIN/END-FFC-TICKET-ENVELOPE markers, for cloud
@@ -47,8 +52,8 @@ on:
         default: ''
       recipient_public_key:
         description:
-          'base64 DER RSA public key (>= 3072 bits) from `whmcs-ticket-thread-decrypt.py keygen`.
-          NEVER a private key.'
+          'The v2. line (RSA + ML-KEM public keys) printed by `whmcs-ticket-thread-decrypt.py
+          keygen`. NEVER a private key.'
         required: true
         type: string
 
@@ -58,7 +63,7 @@ permissions:
 
 jobs:
   thread_read:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     environment: whmcs-prod
     timeout-minutes: 15
 
@@ -99,10 +104,10 @@ jobs:
 
           # Fixed output path under RUNNER_TEMP; the upload step names the same
           # literal path, so no input reaches either consumer.
-          $out = Join-Path $env:RUNNER_TEMP 'whmcs-ticket-threads\whmcs-ticket-threads.enc.json'
+          $out = Join-Path $env:RUNNER_TEMP 'whmcs-ticket-threads/whmcs-ticket-threads.enc.json'
           # In-process call (`&`, not `pwsh -File`): PowerShell's own binder, so an
           # empty value can never shift the arguments (ledger L214).
-          & .\scripts\whmcs-ticket-thread-read.ps1 -ApiUrl $env:WHMCS_API_URL -TicketIds $env:TICKET_IDS -ClientId $clientId -RecipientPublicKey $env:RECIPIENT_PUBLIC_KEY -OutputFile $out
+          & ./scripts/whmcs-ticket-thread-read.ps1 -ApiUrl $env:WHMCS_API_URL -TicketIds $env:TICKET_IDS -ClientId $clientId -RecipientPublicKey $env:RECIPIENT_PUBLIC_KEY -OutputFile $out
           if ($LASTEXITCODE -ne 0) { throw "Ticket thread read failed (exit $LASTEXITCODE)." }
 
       - name: Upload encrypted threads

@@ -56,6 +56,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
+      - name: Refuse a live apply from a branch other than main
+        if: inputs.mode == 'apply' && inputs.dry_run != true && github.ref != 'refs/heads/main'
+        shell: bash
+        run: |
+          # Fails loudly rather than letting the apply job skip and the run finish green.
+          # Accidental-dispatch guard only; the whmcs-prod branch policy is the real control.
+          echo "::error::a live apply is meant to run from main only (dispatched from ${GITHUB_REF})"
+          exit 1
+
       - name: Validate inputs
         shell: bash
         env:

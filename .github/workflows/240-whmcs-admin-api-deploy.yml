@@ -49,19 +49,28 @@ permissions:
   id-token: write
 
 jobs:
-  deploy_addon:
+  # Ungated, so a wrong-branch dispatch fails before anyone is asked to approve the gate.
+  # This stops accidental dispatches only: a branch can edit its own copy of this file, so the
+  # real enforcement is a main-only deployment-branch policy on the whmcs-prod environment.
+  ref_check:
     runs-on: ubuntu-latest
-    environment: whmcs-prod
     steps:
       - name: Refuse deploy or keys from a branch other than main
-        if: inputs.mode != 'verify' && github.ref != 'refs/heads/main'
         shell: bash
         env:
           MODE: ${{ inputs.mode }}
         run: |
-          echo "::error::mode=${MODE} runs only from main (dispatched from ${GITHUB_REF}); unreviewed code must not reach the server"
-          exit 1
+          if [ "$MODE" != "verify" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::mode=${MODE} is meant to run from main only (dispatched from ${GITHUB_REF})"
+            exit 1
+          fi
+          echo "ref ok: ${GITHUB_REF} (mode=${MODE})"
 
+  deploy_addon:
+    needs: ref_check
+    runs-on: ubuntu-latest
+    environment: whmcs-prod
+    steps:
       - uses: actions/checkout@v7.0.1
 
       - name: Lint and test the add-on

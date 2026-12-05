@@ -169,7 +169,11 @@ def run_changes(client: Client, changes: list[dict], apply: bool) -> "tuple[bool
                 current = client.call(f"{row['target']}.get", {"id": int(row["target_id"])})
                 if current["result"] != "success":
                     raise RuntimeError(f"read failed: {current.get('error')}: {current.get('message')}")
-                params["expected_sha256"] = current["data"]["sha256"]
+                live_hash = current["data"]["sha256"]
+                pinned = c.get("expected_sha256")
+                if pinned and pinned != live_hash:
+                    raise RuntimeError(f"record changed since the plan (pinned {pinned[:12]}, live {live_hash[:12]})")
+                params["expected_sha256"] = live_hash
             resp = client.call(action, params, dry_run=not apply)
             step["response"] = resp
             if resp["result"] != "success":

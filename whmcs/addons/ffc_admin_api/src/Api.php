@@ -246,7 +246,6 @@ final class Api
         return $problems;
     }
 
-    /** @return array<string,mixed> */
     /** Only product and client fields are in scope; support, addon and other field types are refused. */
     private function assertEditableField(int $id): void
     {
@@ -256,6 +255,7 @@ final class Api
         }
     }
 
+    /** @return array<string,mixed> */
     private function get(string $target, int $id): array
     {
         $t = self::TARGETS[$target];
@@ -406,6 +406,9 @@ final class Api
         $target = (string) $a['target'];
         if (!is_array($before) || !isset(self::TARGETS[$target])) {
             throw new ApiError('bad_request', 'audit row is not revertible');
+        }
+        if ($target === 'customfield') {
+            $this->assertEditableField((int) $a['target_id']);
         }
         $allowed = array_flip(self::TARGETS[$target]['write']);
         $before = array_intersect_key($before, $allowed);

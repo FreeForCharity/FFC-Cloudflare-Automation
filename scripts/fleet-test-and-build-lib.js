@@ -29,7 +29,7 @@ const LEGACY_JOB_NAMES = ['Build + Unit', 'Build, Test, and Verify'];
 // Steps that publish something. A job carrying one must not start running on
 // merge groups just because its workflow gained the trigger.
 const DEPLOY_ACTION =
-  /deploy-pages|github-pages-deploy-action|actions-gh-pages|cloudflare\/pages-action|cloudflare\/wrangler-action|ftp-deploy|lftp|rsync /i;
+  /deploy-pages|github-pages-deploy-action|actions-gh-pages|cloudflare\/pages-action|cloudflare\/wrangler-action|wrangler (pages )?deploy|gh-pages -d|git push|firebase deploy|netlify deploy|vercel|ftp-deploy|lftp|rsync /i;
 
 const NEW_WORKFLOW_PATH = '.github/workflows/test-and-build.yml';
 
@@ -229,7 +229,7 @@ function pullRequestProblem(w) {
   const t = w.parsed.triggers.pull_request;
   if (hasPathFilter(t))
     return `${w.file} filters pull_request by paths, so the check would be missing on some PRs`;
-  if (t && t.filters.types)
+  if (t && t.filters.types && !['opened', 'synchronize'].every((x) => t.filters.types.includes(x)))
     return `${w.file} limits pull_request to types [${t.filters.types.join(', ')}], so the check can go missing after a push`;
   return null;
 }
@@ -240,14 +240,14 @@ function producerProblem(w, job) {
     return `${w.file} job ${job.id} uses a strategy/matrix, so its check is reported as "${job.name} (...)", not "${CHECK_NAME}"`;
   if (job.hasUses)
     return `${w.file} job ${job.id} calls a reusable workflow, so its check is reported as "${job.name} / ...", not "${CHECK_NAME}"`;
-  if (job.ifText)
+  if (job.ifText && !/^\s*(\$\{\{\s*)?(always\(\)|!cancelled\(\))\s*(\}\})?\s*$/.test(job.ifText))
     return `${w.file} job ${job.id} has an if: condition (${job.ifText.trim().slice(0, 80)}); a skipped required job counts as passing, so review by hand`;
   return null;
 }
 
 // A job whose condition positively names only events other than PR/merge group.
 function positivelyPushOnly(ifText) {
-  if (!ifText || /!=|!\s*contains|merge_group|pull_request/.test(ifText)) return false;
+  if (!ifText || /!=|\|\||!\s*contains|merge_group|pull_request/.test(ifText)) return false;
   return /github\.event_name\s*==\s*'(push|workflow_dispatch|schedule|release)'/.test(ifText);
 }
 
@@ -279,7 +279,11 @@ function unsafeWorkflowRunListeners(workflows, producer) {
     if (!watched.includes(wfName)) continue;
     // Only a positive branches list is safe: branches-ignore still matches
     // gh-readonly-queue/... merge-group branches.
-    if (!t.filters.branches) bad.push(w.file);
+    if (
+      !t.filters.branches ||
+      t.filters.branches.some((br) => br.includes('*') || br.startsWith('gh-readonly-queue'))
+    )
+      bad.push(w.file);
   }
   return bad;
 }

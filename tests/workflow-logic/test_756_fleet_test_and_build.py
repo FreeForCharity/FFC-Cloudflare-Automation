@@ -208,6 +208,30 @@ def test_pull_request_types_filter_is_manual():
     assert res["action"] == "manual" and "types" in res["reason"], res
 
 
+def test_default_types_and_always_condition_are_not_manual():
+    ci = CURRENT_TEMPLATE_CI.replace("  pull_request:\n", "  pull_request:\n    types: [opened, synchronize, reopened]\n")
+    assert classify(repo({".github/workflows/ci.yml": ci}))["action"] == "add-merge-group"
+    ci = with_job_line("    if: ${{ always() }}\n").replace("  pull_request:\n", "  pull_request:\n  merge_group:\n")
+    assert classify(repo({".github/workflows/ci.yml": ci}))["action"] == "ok"
+
+
+def test_this_repo_is_ok():
+    """The hub's own 722 job (if: always()) must classify ok, or the fleet never reaches all-ok."""
+    r = subprocess.run(["node", str(CLI), "classify", str(REPO_ROOT)], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout)["action"] == "ok", r.stdout
+
+
+def test_wildcard_branches_and_run_step_deploys_are_caught():
+    listener = DEPLOY_FILTERED.replace("    branches: ['main']\n", "    branches: ['**']\n")
+    r = repo({".github/workflows/ci.yml": CURRENT_TEMPLATE_CI, ".github/workflows/deploy.yml": listener})
+    assert classify(r)["action"] == "manual"
+    sib = CURRENT_TEMPLATE_CI + "\n  publish:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npx wrangler pages deploy out\n"
+    assert classify(repo({".github/workflows/ci.yml": sib}))["action"] == "manual"
+    orjoined = CURRENT_TEMPLATE_CI + SIBLING.format(cond="github.event_name == 'push' || startsWith(github.ref, 'refs/heads/')")
+    assert classify(repo({".github/workflows/ci.yml": orjoined}))["action"] == "manual"
+
+
 def test_branches_ignore_is_not_a_safe_workflow_run_filter():
     listener = DEPLOY_FILTERED.replace("    branches: ['main']\n", "    branches-ignore: ['dependabot/**']\n")
     r = repo({".github/workflows/ci.yml": CURRENT_TEMPLATE_CI, ".github/workflows/deploy.yml": listener})

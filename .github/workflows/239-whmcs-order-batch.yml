@@ -129,7 +129,7 @@ jobs:
           $failed = 0
           function Invoke-OrderStep([string]$Id, [string]$Act, [string]$Only) {
             $a = @('-NoProfile', '-File', '.\scripts\whmcs-order-update.ps1', '-OrderId', $Id, '-Action', $Act, '-OnlyIfStatus', $Only)
-            if ($Act -eq 'cancel' -and -not [string]::IsNullOrWhiteSpace($env:REASON)) { $a += @('-Reason', $env:REASON) }
+            if ($Act -eq 'cancel' -and -not [string]::IsNullOrWhiteSpace($env:REASON)) { $a += @("-Reason:$($env:REASON)") }
             $out = & pwsh @a
             if ($LASTEXITCODE -ne 0) { throw "whmcs-order-update.ps1 ($Act) exited $LASTEXITCODE" }
             $m = [regex]::Match(($out | Out-String), '(?s)\{\s*"action".*\}\s*$')
@@ -138,6 +138,7 @@ jobs:
           }
           foreach ($o in $orders) {
             $id = [string]$o
+            $released = $false
             try {
               if ($id -notmatch '^[1-9][0-9]{0,8}$') { throw "order id '$id' is not numeric" }
               # Every order must start in Fraud. WHMCS CancelOrder refuses a Fraud order
@@ -149,6 +150,7 @@ jobs:
                 $rows.Add("| $id | skipped ($($res.skipped)) |")
                 continue
               }
+              $released = $true
               if ($action -eq 'release') {
                 Write-Output "DONE ${id}: released (was $($res.previousStatus))"
                 $rows.Add("| $id | released (was $($res.previousStatus)) |")
@@ -161,7 +163,7 @@ jobs:
             } catch {
               $failed++
               Write-Output "::error::FAILED ${id}: $($_.Exception.Message)"
-              $rows.Add("| $id | FAILED |")
+              if ($released -and $action -eq 'cancel') { $rows.Add("| $id | FAILED: released to Pending, NOT cancelled |") } else { $rows.Add("| $id | FAILED |") }
             }
           }
           $md = @("### Orders changed", '', '| order | result |', '| --- | --- |') + $rows

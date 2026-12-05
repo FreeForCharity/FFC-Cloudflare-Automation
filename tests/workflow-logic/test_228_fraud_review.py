@@ -191,6 +191,20 @@ def test_signal_not_available_location_is_not_foreign():
     assert "outside the US" not in s["Summary"]
 
 
+def test_signal_reads_a_flat_v1_shaped_result():
+    # The WHMCS module screens through v1, and a stored result can come back flat under the v1
+    # names WHMCS shows on the order page (2026-12-05: a live run left every v2-name column empty).
+    s = signal(json.dumps({
+        "fraudlabspro_status": "REVIEW", "ip_country": "US", "ip_usage_type": "Mobile ISP",
+        "is_proxy_ip_address": "Y", "is_ip_blacklist": "N", "is_country_match": "Y",
+        "is_free_email": "Y", "is_email_blacklist": "N", "ip_address": "203.0.113.5",
+    }))
+    assert s["IpProxy"] == "yes" and s["IpUsageType"] == "Mobile ISP" and s["IpCountry"] == "US"
+    assert s["FreeEmail"] == "yes" and s["CountryMatch"] == "yes" and s["IpBlacklisted"] == "no"
+    assert s["Summary"] == "proxy IP (Mobile ISP); free email"
+    assert "203.0.113.5" not in json.dumps(s)
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

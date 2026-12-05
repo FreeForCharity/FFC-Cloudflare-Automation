@@ -102,6 +102,7 @@ if ($orders.Count -gt 0) {
     $key = Resolve-FraudLabsProApiKey -KeyParam $ApiKey
 }
 
+$script:loggedKeys = $false
 $reviewRows = [System.Collections.Generic.List[object]]::new()
 foreach ($o in $orders) {
     $orderId = [string]$o.$OrderIdField
@@ -124,6 +125,12 @@ foreach ($o in $orders) {
             $flStatus = Get-FlpField $resp @('fraudlabspro_status')
             $flScore = Get-FlpField $resp @('fraudlabspro_score')
             $signal = Get-FraudLabsSignal $resp
+            if (-not $signal.Summary -and -not $script:loggedKeys -and $null -ne $resp -and $resp.PSObject) {
+                # Field NAMES only (never values), once per run, so an empty "flagged because"
+                # column can be traced to a response shape change without exposing data.
+                $script:loggedKeys = $true
+                Write-Host "FraudLabs response carried no flag signals; its top-level fields: $(@($resp.PSObject.Properties.Name) -join ', ')"
+            }
             $errCode = Get-FlpField $resp @('fraudlabspro_error_code')
             $errMsg = Get-FlpField $resp @('fraudlabspro_message')
             if (-not [string]::IsNullOrWhiteSpace($errCode)) {

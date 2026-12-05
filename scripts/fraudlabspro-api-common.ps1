@@ -234,6 +234,7 @@ function Get-FraudLabsSignal {
           EmailBlacklisted : email_address.is_in_blacklist    -> 'yes' / 'no' / ''
           Summary       : one short line naming every signal that counts against the order
 
+        Each field is read from its v2 (nested) name first, then its v1 (flat) name.
         Every missing field reads as blank, so a schema change degrades to an empty column rather
         than an error.
     #>
@@ -250,6 +251,16 @@ function Get-FraudLabsSignal {
         }
         if (-not $g.PSObject.Properties[$Name]) { return $null }
         return $g.$Name
+    }
+
+    # The v2 docs nest these fields; a stored result from a v1 screening (the WHMCS module
+    # submits through v1) comes back flat under v1 names - the same names WHMCS shows on the
+    # order page (ip_country, is_proxy_ip_address, ...). Try v2 first, then v1.
+    function Get-Field {
+        param($Object, [string]$Group, [string]$Name, [string]$FlatName)
+        $v = Get-Nested $Object $Group $Name
+        if ($null -eq $v -or "$v" -eq '') { $v = Get-Nested $Object '' $FlatName }
+        return $v
     }
 
     function ConvertTo-Flag {
@@ -294,24 +305,24 @@ function Get-FraudLabsSignal {
         if ($rules.Count -ge 10) { break }
     }
 
-    $country = ConvertTo-Cell (Get-Nested $Response 'ip_geolocation' 'country_code') 3
+    $country = ConvertTo-Cell (Get-Field $Response 'ip_geolocation' 'country_code' 'ip_country') 3
     # FraudLabs uses 'NA' / '-' for "not available"; an unknown location must not read as foreign.
     if ($country -notmatch '^[A-Za-z]{2}$' -or $country -eq 'NA') { $country = '' }
-    $usage = ConvertTo-Cell (Get-Nested $Response 'ip_geolocation' 'usage_type') 40
+    $usage = ConvertTo-Cell (Get-Field $Response 'ip_geolocation' 'usage_type' 'ip_usage_type') 40
     if ($usage -in @('NA', 'N/A', '-')) { $usage = '' }
-    $proxyType = ConvertTo-Cell (Get-Nested $Response 'ip_geolocation' 'proxy_type') 8
+    $proxyType = ConvertTo-Cell (Get-Field $Response 'ip_geolocation' 'proxy_type' 'proxy_type') 8
     if ($proxyType -notmatch '^[A-Za-z]{2,8}$') { $proxyType = '' }
 
     $signal = [pscustomobject]@{
         Rules            = ($rules -join '; ')
         IpCountry        = $country.ToUpperInvariant()
         IpUsageType      = $usage
-        IpProxy          = ConvertTo-Flag (Get-Nested $Response 'ip_geolocation' 'is_proxy')
+        IpProxy          = ConvertTo-Flag (Get-Field $Response 'ip_geolocation' 'is_proxy' 'is_proxy_ip_address')
         IpProxyType      = $proxyType.ToUpperInvariant()
-        IpBlacklisted    = ConvertTo-Flag (Get-Nested $Response 'ip_geolocation' 'is_in_blacklist')
-        CountryMatch     = ConvertTo-Flag (Get-Nested $Response 'billing_address' 'is_ip_country_match')
-        FreeEmail        = ConvertTo-Flag (Get-Nested $Response 'email_address' 'is_free')
-        EmailBlacklisted = ConvertTo-Flag (Get-Nested $Response 'email_address' 'is_in_blacklist')
+        IpBlacklisted    = ConvertTo-Flag (Get-Field $Response 'ip_geolocation' 'is_in_blacklist' 'is_ip_blacklist')
+        CountryMatch     = ConvertTo-Flag (Get-Field $Response 'billing_address' 'is_ip_country_match' 'is_country_match')
+        FreeEmail        = ConvertTo-Flag (Get-Field $Response 'email_address' 'is_free' 'is_free_email')
+        EmailBlacklisted = ConvertTo-Flag (Get-Field $Response 'email_address' 'is_in_blacklist' 'is_email_blacklist')
         Summary          = ''
     }
 

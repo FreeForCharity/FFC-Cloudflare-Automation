@@ -3,7 +3,8 @@ run-name: 'cPanel Deploy WHMCS Zeffy gateway (${{ inputs.mode }} @ ${{ inputs.mo
 
 # Deploys the open-source Zeffy payment gateway for WHMCS
 # (github.com/FreeForCharity/FFC-IN-WHMCS-Zeffy-Gateway) to FFC's production WHMCS,
-# and puts FFC's Zeffy API key on the server so nobody pastes it into WHMCS.
+# The module is treated like any third-party module. FFC's Zeffy API key is NOT handled
+# here: it lives only in the gateway's encrypted WHMCS setting (like the Microsoft mail secret).
 # Same transport as 227/242: GH OIDC -> Azure -> Key Vault (kv-ffc-admin-prod-cbm)
 # -> MAIN cPanel FTP creds -> lftp over FTPS.
 #
@@ -12,10 +13,6 @@ run-name: 'cPanel Deploy WHMCS Zeffy gateway (${{ inputs.mode }} @ ${{ inputs.mo
 #   mode=deploy           (module_ref must be on the module main branch or a tag)
 #                         uploads modules/gateways/zeffy.php, modules/gateways/zeffy/ and
 #                         includes/hooks/zeffy.php into public_html/hub/, then byte-compares.
-#   mode=key              writes <cPanel home>/.ffc_zeffy/api_key (chmod 600) from the
-#                         Key Vault secret read-all-ffc-zeffy-api-key. Outside public_html:
-#                         never web-served. In WHMCS set the gateway's "Zeffy API key file"
-#                         to /home/<cpanel user>/.ffc_zeffy/api_key and leave the key blank.
 #
 # Activating the gateway (WHMCS admin > System Settings > Payment Gateways) is separate.
 
@@ -23,14 +20,12 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description:
-          'verify = read-only compare; deploy = upload the module; key = upload the API key file'
+        description: 'verify = read-only compare; deploy = upload the module'
         required: false
         type: choice
         options:
           - verify
           - deploy
-          - key
         default: verify
       module_ref:
         description:
@@ -55,7 +50,7 @@ jobs:
   ref_check:
     runs-on: ubuntu-latest
     steps:
-      - name: Refuse deploy or key from a branch other than main
+      - name: Refuse deploy from a branch other than main
         shell: bash
         env:
           MODE: ${{ inputs.mode }}
@@ -114,7 +109,6 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: Lint and test the module
-        if: inputs.mode != 'key'
         shell: bash
         working-directory: zeffy
         run: |
@@ -174,24 +168,6 @@ jobs:
           put_env CPANEL_FTP_PASSWORD "$pw"
           echo "Loaded MAIN cPanel FTP creds from Key Vault (masked)."
 
-      - name: Prepare the API key file from Key Vault (mode=key)
-        if: inputs.mode == 'key'
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! k="$(az keyvault secret show --vault-name kv-ffc-admin-prod-cbm --name read-all-ffc-zeffy-api-key --query value -o tsv)"; then
-            echo "::error::could not read read-all-ffc-zeffy-api-key from Key Vault"
-            exit 1
-          fi
-          echo "::add-mask::$k"
-          if [ "${#k}" -lt 16 ] || [ "$k" = "PLACEHOLDER-SET-VIA-AZURE-PORTAL" ]; then
-            echo "::error::read-all-ffc-zeffy-api-key is missing, too short or still the placeholder"
-            exit 1
-          fi
-          mkdir -p key_out
-          umask 077
-          printf '%s' "$k" > key_out/api_key
-
       - name: Deploy / verify via FTPS (lftp)
         shell: bash
         env:
@@ -206,11 +182,6 @@ jobs:
               ACTION="put -O \"$HUB/modules/gateways\" zeffy/modules/gateways/zeffy.php
           mirror -R --no-perms --verbose zeffy/modules/gateways/zeffy \"$HUB/modules/gateways/zeffy\"
           put -O \"$HUB/includes/hooks\" zeffy/includes/hooks/zeffy.php" ;;
-            key)
-              ACTION="mkdir -p -f .ffc_zeffy
-          put -O .ffc_zeffy key_out/api_key
-          chmod 700 .ffc_zeffy
-          chmod 600 .ffc_zeffy/api_key" ;;
             *)
               ACTION="" ;;
           esac
@@ -235,17 +206,11 @@ jobs:
           LFTP
           LRC=$?
           set -e
-          rm -rf key_out
           sed -E "s#${CPANEL_FTP_USER}#***#g; s#${CPANEL_FTP_HOST}#***#g" lftp.log | tail -60 || true
           if [ "$LRC" -ne 0 ]; then
             echo "::error::lftp session failed (exit $LRC). See the sanitized log above."
             exit 1
           fi
-          if [ "$MODE" = "key" ]; then
-            echo "API key file uploaded to ~/.ffc_zeffy/api_key (chmod 600). Done (key mode)."
-            exit 0
-          fi
-
           fail=0
           while IFS= read -r -d '' f; do
             rel="${f#zeffy/}"
@@ -264,8 +229,3 @@ jobs:
             exit 1
           fi
           echo "Done ($MODE mode)."
-
-      - name: Remove the local API key copy
-        if: always()
-        shell: bash
-        run: rm -rf key_out

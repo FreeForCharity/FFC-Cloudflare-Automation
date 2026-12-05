@@ -100,7 +100,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
 
       # Gates the whole workflow: `capture` needs this job, so no live request
       # is made until the pure logic (URL mapping, asset classification, the
@@ -331,7 +331,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
 
       # Always runs, in both modes. In capture mode it is the preflight: it says
       # what the REST API reports, which is the number the capture is then

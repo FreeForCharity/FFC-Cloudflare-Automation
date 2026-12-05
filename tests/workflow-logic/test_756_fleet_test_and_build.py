@@ -424,6 +424,10 @@ def test_workflow_shape():
     group = wf["concurrency"]["group"]
     assert "inputs.dry_run" in group and "github.run_id" in group
     assert "'756-fleet-test-and-build-rollout'" in group
+    # Order matters: the per-run group is the dry_run branch, the shared one the fallback.
+    head, _, tail = group.partition("||")
+    assert "inputs.dry_run &&" in head and "github.run_id" in head
+    assert "'756-fleet-test-and-build-rollout'" in tail and "run_id" not in tail
     plan, apply = wf["jobs"]["plan"], wf["jobs"]["apply"]
     assert plan["environment"] == "github-prod-read"
     assert apply["environment"] == "github-prod"

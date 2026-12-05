@@ -108,5 +108,5 @@ def test_not_approvable_by_the_gate_broker():
 
 fails = [r for r in results if not r[1]]
 for name, ok, msg in results:
-    print(("PASS " if ok else "FAIL ") + name + (f" -- {msg}" if msg else ""))
+    print(("  PASS " if ok else "  FAIL ") + name + (f": {msg}" if msg else ""))
 sys.exit(1 if fails else 0)

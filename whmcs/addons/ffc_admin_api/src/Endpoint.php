@@ -42,7 +42,8 @@ final class Endpoint
         }
         $ip = ClientIp::resolve($server);
         if (!ClientIp::isAllowed($ip)) {
-            return self::fail('forbidden', 'caller is not the APIM gateway', ['seen_ip' => $ip]);
+            error_log('ffc_admin_api: refused caller ' . $ip);
+            return self::fail('forbidden', 'caller is not the APIM gateway');
         }
         $keyId = isset($server['HTTP_X_FFC_KEY_ID']) ? (string) $server['HTTP_X_FFC_KEY_ID'] : null;
         $why = Signature::verify(
@@ -72,7 +73,7 @@ final class Endpoint
     /**
      * Reads the signing keys. The file lives in the cPanel account's home, outside
      * public_html, so it is never web-served and is not inside the Softaculous
-     * backup of the WHMCS directory. Written by workflow 227 from Key Vault.
+     * backup of the WHMCS directory. Written by workflow 240 from Key Vault.
      *
      * @return array<string,string>
      */

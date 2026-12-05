@@ -46,6 +46,9 @@ function store(): MemoryStore
     $s->seed('tblcustomfields', ['id' => 390, 'type' => 'product', 'relid' => 33, 'fieldname' => 'Street address',
         'fieldtype' => 'text', 'description' => 'Optional', 'fieldoptions' => '', 'regexpr' => '', 'adminonly' => '',
         'required' => '', 'showorder' => 'on', 'showinvoice' => 'on', 'sortorder' => 10]);
+    $s->seed('tblcustomfields', ['id' => 391, 'type' => 'support', 'relid' => 1, 'fieldname' => 'Internal',
+        'fieldtype' => 'text', 'description' => '', 'fieldoptions' => '', 'regexpr' => '', 'adminonly' => 'on',
+        'required' => '', 'showorder' => '', 'showinvoice' => '', 'sortorder' => 0]);
     return $s;
 }
 
@@ -170,6 +173,10 @@ $h = hashOf($s, 'template', 9);
 check('write: identical values are no_change', call($s, 'template.set', ['id' => 9, 'subject' => 'Welcome to FFC', 'expected_sha256' => $h], false)['error'] === 'no_change');
 $r = call($s, 'template.set', ['id' => 9, 'message' => '<p>{php}echo 1;{/php}</p>', 'expected_sha256' => $h], false);
 check('write: Smarty {php} refused', $r['error'] === 'policy');
+check('write: Smarty in a template subject refused', call($s, 'template.set', ['id' => 9, 'subject' => 'Hi {php}x{/php}', 'expected_sha256' => $h], false)['error'] === 'policy');
+check('write: {config_load} refused', call($s, 'template.set', ['id' => 9, 'message' => '{config_load file="x"}', 'expected_sha256' => $h], false)['error'] === 'policy');
+check('read: a support custom field is out of scope', call($s, 'customfield.get', ['id' => 391])['error'] === 'bad_request');
+check('write: a support custom field is out of scope', call($s, 'customfield.set', ['id' => 391, 'description' => 'x', 'expected_sha256' => str_repeat('0', 64)], false)['error'] === 'bad_request');
 check('write: Smarty {include} refused', call($s, 'template.set', ['id' => 9, 'message' => '{include file="x"}', 'expected_sha256' => $h], false)['error'] === 'policy');
 check('write: merge fields still allowed', call($s, 'template.set', ['id' => 9, 'message' => '<p>{$client_first_name} {if $x}y{/if}</p>', 'expected_sha256' => $h])['result'] === 'success');
 $r = call($s, 'template.set', ['id' => 9, 'type' => 'admin', 'expected_sha256' => $h], false);

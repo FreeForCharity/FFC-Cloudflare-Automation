@@ -160,8 +160,16 @@ def run_changes(client: Client, changes: list[dict], apply: bool) -> "tuple[bool
                 params = {"id": rid, "expected_sha256": live_hash, **resolve_values(c.get("set") or {})}
             elif action == "customfield.add":
                 params = resolve_values(c.get("params") or {})
-            else:  # revert
+            else:  # revert: the server needs the target's live hash, exactly as for *.set
                 params = dict(c.get("params") or {})
+                audit = client.call("audit.get", {"id": int(params.get("audit_id", 0))})
+                if audit["result"] != "success":
+                    raise RuntimeError(f"audit read failed: {audit.get('error')}: {audit.get('message')}")
+                row = audit["data"]["row"]
+                current = client.call(f"{row['target']}.get", {"id": int(row["target_id"])})
+                if current["result"] != "success":
+                    raise RuntimeError(f"read failed: {current.get('error')}: {current.get('message')}")
+                params["expected_sha256"] = current["data"]["sha256"]
             resp = client.call(action, params, dry_run=not apply)
             step["response"] = resp
             if resp["result"] != "success":

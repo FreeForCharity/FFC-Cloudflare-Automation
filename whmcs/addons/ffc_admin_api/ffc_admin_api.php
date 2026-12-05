@@ -14,7 +14,7 @@
  * - The admin page (Addons > FFC Admin API) shows the self-test and the audit log.
  *
  * Source of truth: FreeForCharity/FFC-Cloudflare-Automation, whmcs/addons/ffc_admin_api/.
- * Deployed by workflow 227. Compatible with WHMCS 8.13 and 9.x, PHP 8.1 through 8.4.
+ * Deployed by workflow 240. Compatible with WHMCS 8.13 and 9.x, PHP 8.2 through 8.4.
  */
 
 if (!defined('WHMCS')) {

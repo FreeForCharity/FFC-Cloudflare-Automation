@@ -96,6 +96,8 @@ final class Api
         '/\{\s*insert\b/i',
         '/\$smarty\s*\./i',
         '/smarty_template/i',
+        '/\{\s*config_load\b/i',
+        '/\{\s*extends\b/i',
     ];
 
     private const FIELD_TYPES = ['text', 'link', 'password', 'dropdown', 'tickbox', 'textarea'];
@@ -166,7 +168,9 @@ final class Api
             case 'productgroup.get':
                 return $this->get('productgroup', $this->id($p, 'id'));
             case 'customfield.get':
-                return $this->get('customfield', $this->id($p, 'id'));
+                $id = $this->id($p, 'id');
+                $this->assertEditableField($id);
+                return $this->get('customfield', $id);
             case 'template.list':
                 return $this->listOf('template', []);
             case 'product.list':
@@ -195,6 +199,9 @@ final class Api
             case 'productgroup.set':
             case 'customfield.set':
                 $target = substr($action, 0, -4);
+                if ($target === 'customfield') {
+                    $this->assertEditableField($this->id($p, 'id'));
+                }
                 return $this->set($target, $this->id($p, 'id'), $p, $dryRun, $runUrl, $action, null);
             case 'customfield.add':
                 return $this->addField($p, $dryRun, $runUrl);
@@ -240,6 +247,15 @@ final class Api
     }
 
     /** @return array<string,mixed> */
+    /** Only product and client fields are in scope; support, addon and other field types are refused. */
+    private function assertEditableField(int $id): void
+    {
+        $row = $this->store->find('tblcustomfields', $id, ['id', 'type']);
+        if ($row !== null && !in_array($row['type'], ['product', 'client'], true)) {
+            throw new ApiError('bad_request', 'only product and client custom fields can be read or edited');
+        }
+    }
+
     private function get(string $target, int $id): array
     {
         $t = self::TARGETS[$target];
@@ -452,7 +468,7 @@ final class Api
             'headline' => 2000, 'tagline' => 2000, 'fieldname' => 255, 'fieldoptions' => 65535, 'regexpr' => 1000,
         ];
         $v = $this->str($p, $col, $limits[$col], $col !== 'name' && $col !== 'fieldname' && $col !== 'subject');
-        if ($target === 'template' && $col === 'message') {
+        if ($target === 'template' && ($col === 'message' || $col === 'subject')) {
             foreach (self::FORBIDDEN_TEMPLATE_PATTERNS as $re) {
                 if (preg_match($re, $v)) {
                     throw new ApiError('policy', 'template contains a Smarty tag this API refuses to write (code execution or file access)');

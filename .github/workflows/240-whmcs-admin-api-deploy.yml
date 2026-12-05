@@ -53,6 +53,15 @@ jobs:
     runs-on: ubuntu-latest
     environment: whmcs-prod
     steps:
+      - name: Refuse deploy or keys from a branch other than main
+        if: inputs.mode != 'verify' && github.ref != 'refs/heads/main'
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          echo "::error::mode=${MODE} runs only from main (dispatched from ${GITHUB_REF}); unreviewed code must not reach the server"
+          exit 1
+
       - uses: actions/checkout@v7.0.1
 
       - name: Lint and test the add-on
@@ -135,7 +144,8 @@ jobs:
           fi
           mkdir -p keys_out
           umask 077
-          python3 -c 'import json,sys; json.dump({"read": sys.argv[1], "write": sys.argv[2]}, open("keys_out/keys.json", "w"))' "$rk" "$wk"
+          # Keys go through the environment, never argv (argv is visible in the process list).
+          FFC_RK="$rk" FFC_WK="$wk" python3 -c 'import json,os; json.dump({"read": os.environ["FFC_RK"], "write": os.environ["FFC_WK"]}, open("keys_out/keys.json", "w"))'
 
       - name: Deploy / verify via FTPS (lftp)
         shell: bash

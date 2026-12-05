@@ -144,6 +144,17 @@ def test_apply_writes_then_rerun_is_already_applied():
     assert ok2 and steps2[0]["status"] == "already applied", steps2
 
 
+def test_revert_from_a_changes_file_restores_the_record():
+    with server() as url, tempfile.TemporaryDirectory() as d:
+        ok, _ = CLIENT.run_changes(client(url, "write"), CLIENT.load_changes(changes_file(d, TOS)), apply=True)
+        audit_id = client(url).call("audit.list")["data"]["rows"][0]["id"]
+        revert = [{"action": "revert", "params": {"audit_id": audit_id}}]
+        ok2, steps = CLIENT.run_changes(client(url, "write"), CLIENT.load_changes(changes_file(d, revert)), apply=True)
+        after = client(url).call("product.get", {"id": 41})
+    assert ok and ok2 and steps[0]["status"] == "applied", steps
+    assert "onlineimpacts.org" in after["data"]["record"]["description"], after
+
+
 def test_read_key_cannot_apply():
     with server() as url, tempfile.TemporaryDirectory() as d:
         ok, steps = CLIENT.run_changes(client(url, "read"), CLIENT.load_changes(changes_file(d, TOS)), apply=True)
@@ -245,6 +256,7 @@ NEEDS_PHP = {
     "test_read_key_cannot_apply",
     "test_pinned_hash_from_an_old_plan_stops_apply",
     "test_apply_stops_at_the_first_error",
+    "test_revert_from_a_changes_file_restores_the_record",
 }
 
 if __name__ == "__main__":

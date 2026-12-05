@@ -1360,6 +1360,47 @@
       "categoryCode": "WHMCS"
     },
     {
+      "number": 241,
+      "title": "WHMCS - Admin API (self-test / plan / apply)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "241-whmcs-admin-api.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod",
+        "whmcs-prod-read"
+      ],
+      "description": "Edits WHMCS admin settings the stock API cannot reach (email templates, product text, custom field definitions, product group headings) through FFC's own WHMCS add-on, whmcs/addons/ffc_admin_api/. Runbook: docs/whmcs-admin-api.md.  selftest  read-only: add-on version, WHMCS and PHP versions, schema check plan      read-only: reads each record in the changes file and previews the diff apply     the plan job runs first; then, only when dry_run is false, the gated `apply` job re-reads every record and writes it. Every write is stored with its before-image in the add-on's audit table and can be reverted.  Path: runner -> APIM (static IP, whmcs-ops subscription key) -> Cloudflare -> hub/modules/addons/ffc_admin_api/endpoint.php, signed with an HMAC key from Key Vault. The plan job holds only the READ key (it can preview, never write); the WRITE key is minted only inside the whmcs-prod gate.",
+      "safetyLevel": "Writes (dry-run default)",
+      "approvalEnv": "whmcs-prod-read (plan) + \u2705 whmcs-prod (apply)",
+      "guard": "selftest and plan are read-only and hold only the add-on READ key; the gated `apply` job runs only when `mode=apply`, `dry_run=false` and the ref is main, mints the WRITE key, re-reads each record and refuses if it changed (hash precondition); every write is stored with its before-image in the add-on's audit table and can be reverted; no deletes, no pricing, Show on invoice cannot be turned off",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
+      "number": 242,
+      "title": "cPanel - Deploy WHMCS Admin API add-on (FTPS/lftp)",
+      "apis": [
+        "cPanel"
+      ],
+      "file": "242-whmcs-admin-api-deploy.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Deploys FFC's WHMCS add-on (whmcs/addons/ffc_admin_api/) and its signing keys to the production cPanel host. Same transport as 227 (hooks): GH OIDC -> Azure -> Key Vault (kv-ffc-admin-prod-cbm) -> MAIN cPanel FTP creds -> lftp over FTPS. Runbook: docs/whmcs-admin-api.md.  mode=verify (default) READ-ONLY. Downloads the deployed add-on and reports whether every file matches the repo. Run it after any WHMCS upgrade or Softaculous restore. mode=deploy           uploads the add-on to public_html/hub/modules/addons/ffc_admin_api/, then downloads and byte-compares; fails on any mismatch. mode=keys             writes <cPanel home>/.ffc_admin_api/keys.json (chmod 600) from the two Key Vault secrets. With rotate_keys=true it first generates a NEW random pair and stores it in Key Vault, so no person ever sees or types a key. The file sits outside public_html: never web-served, not in the Softaculous backup.  Activating the add-on (WHMCS admin > System Settings > Addon Modules) is a separate one-time step; until then the endpoint refuses every request.",
+      "safetyLevel": "Writes (verify default)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "mode=verify (read-only compare) vs deploy (uploads whmcs/addons/ffc_admin_api) vs keys (writes keys.json outside public_html, chmod 600; `rotate_keys` generates a new pair straight into Key Vault); deploy and keys refuse refs other than main; shares 227's FTPS concurrency group",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
       "number": 301,
       "title": "M365 (FFC Tenant) - Domain Preflight (Read-only)",
       "apis": [

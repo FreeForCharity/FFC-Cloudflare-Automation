@@ -207,3 +207,117 @@ function Get-FraudReviewRecommendation {
         }
     }
 }
+
+function Get-FraudLabsSignal {
+    <#
+    .SYNOPSIS
+        Pure function: pulls the reasons FraudLabs Pro flagged an order out of a v2/order/result
+        response, so a review shows WHY an order is held and not only the verdict (Clarke,
+        2026-12-05). No network, no side effects.
+
+    .DESCRIPTION
+        Reads only coarse, non-identifying signals - never the IP address, the email address, the
+        ISP name, a location finer than the country, or any billing detail - because the review CSV
+        and step summary land in a public repository's Actions output:
+
+          Rules         : fraudlabspro_rules (the rules that fired), joined with '; '. FraudLabs only
+                          returns this on the Mini plan and up; blank when absent.
+          IpCountry     : ip_geolocation.country_code
+          IpUsageType   : ip_geolocation.usage_type (e.g. 'Mobile ISP', 'Content Delivery Network')
+          IpProxy       : ip_geolocation.is_proxy            -> 'yes' / 'no' / ''
+          IpProxyType   : ip_geolocation.proxy_type when present (the dashboard shows it, e.g. RES
+                          residential, CPN consumer privacy network; the API docs do not list it,
+                          so it is read only if the response carries it)
+          IpBlacklisted : ip_geolocation.is_in_blacklist     -> 'yes' / 'no' / ''
+          CountryMatch  : billing_address.is_ip_country_match -> 'yes' / 'no' / ''
+          FreeEmail     : email_address.is_free               -> 'yes' / 'no' / ''
+          EmailBlacklisted : email_address.is_in_blacklist    -> 'yes' / 'no' / ''
+          Summary       : one short line naming every signal that counts against the order
+
+        Every missing field reads as blank, so a schema change degrades to an empty column rather
+        than an error.
+    #>
+    param($Response)
+
+    function Get-Nested {
+        param($Object, [string]$Group, [string]$Name)
+        if ($null -eq $Object) { return $null }
+        $g = $Object
+        if ($Group) {
+            if (-not $Object.PSObject.Properties[$Group]) { return $null }
+            $g = $Object.$Group
+            if ($null -eq $g) { return $null }
+        }
+        if (-not $g.PSObject.Properties[$Name]) { return $null }
+        return $g.$Name
+    }
+
+    function ConvertTo-Flag {
+        param($Value)
+        if ($null -eq $Value) { return '' }
+        $s = ([string]$Value).Trim().ToLowerInvariant()
+        if ($s -in @('true', 'y', 'yes', '1')) { return 'yes' }
+        if ($s -in @('false', 'n', 'no', '0')) { return 'no' }
+        return ''
+    }
+
+    # Keep a value safe for one Markdown table cell and one CSV field.
+    function ConvertTo-Cell {
+        param($Value, [int]$Max = 60)
+        $s = (([string]$Value) -replace '[\r\n\t|`<>]', ' ' -replace '\s+', ' ').Trim()
+        if ($s.Length -gt $Max) { $s = $s.Substring(0, $Max) }
+        return $s
+    }
+
+    $rules = [System.Collections.Generic.List[string]]::new()
+    $rawRules = Get-Nested $Response '' 'fraudlabspro_rules'
+    foreach ($r in @($rawRules)) {
+        if ($null -eq $r) { continue }
+        $text = if ($r -is [string]) {
+            $r
+        }
+        else {
+            # Tolerate an object per rule: use its string properties.
+            (@($r.PSObject.Properties | Where-Object { $_.Value -is [string] -and $_.Value }) | ForEach-Object { $_.Value }) -join ' '
+        }
+        $cell = ConvertTo-Cell $text
+        if ($cell -and -not $rules.Contains($cell)) { $rules.Add($cell) }
+        if ($rules.Count -ge 10) { break }
+    }
+
+    $country = ConvertTo-Cell (Get-Nested $Response 'ip_geolocation' 'country_code') 3
+    if ($country -notmatch '^[A-Za-z]{2}$') { $country = '' }
+    $usage = ConvertTo-Cell (Get-Nested $Response 'ip_geolocation' 'usage_type') 40
+    $proxyType = ConvertTo-Cell (Get-Nested $Response 'ip_geolocation' 'proxy_type') 8
+    if ($proxyType -notmatch '^[A-Za-z]{2,8}$') { $proxyType = '' }
+
+    $signal = [pscustomobject]@{
+        Rules            = ($rules -join '; ')
+        IpCountry        = $country.ToUpperInvariant()
+        IpUsageType      = $usage
+        IpProxy          = ConvertTo-Flag (Get-Nested $Response 'ip_geolocation' 'is_proxy')
+        IpProxyType      = $proxyType.ToUpperInvariant()
+        IpBlacklisted    = ConvertTo-Flag (Get-Nested $Response 'ip_geolocation' 'is_in_blacklist')
+        CountryMatch     = ConvertTo-Flag (Get-Nested $Response 'billing_address' 'is_ip_country_match')
+        FreeEmail        = ConvertTo-Flag (Get-Nested $Response 'email_address' 'is_free')
+        EmailBlacklisted = ConvertTo-Flag (Get-Nested $Response 'email_address' 'is_in_blacklist')
+        Summary          = ''
+    }
+
+    $parts = [System.Collections.Generic.List[string]]::new()
+    # The rule that fired is the actual reason the order is held; the rest explain it.
+    if ($signal.Rules) { $parts.Add("rules: $($signal.Rules)") }
+    if ($signal.IpProxy -eq 'yes') {
+        $what = @($signal.IpProxyType, $signal.IpUsageType | Where-Object { $_ }) -join ', '
+        $parts.Add($(if ($what) { "proxy IP ($what)" } else { 'proxy IP' }))
+    }
+    if ($signal.IpCountry -and $signal.IpCountry -ne 'US') {
+        $parts.Add("IP outside the US ($($signal.IpCountry))")
+    }
+    if ($signal.CountryMatch -eq 'no') { $parts.Add('IP country differs from address') }
+    if ($signal.IpBlacklisted -eq 'yes') { $parts.Add('IP blacklisted') }
+    if ($signal.EmailBlacklisted -eq 'yes') { $parts.Add('email blacklisted') }
+    if ($signal.FreeEmail -eq 'yes') { $parts.Add('free email') }
+    $signal.Summary = $parts -join '; '
+    return $signal
+}

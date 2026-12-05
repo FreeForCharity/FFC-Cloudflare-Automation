@@ -11,6 +11,8 @@ PowerShell). Mirrors test_720_owner_parse.py.
 
 from __future__ import annotations
 
+import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -83,6 +85,92 @@ def test_non_fraud_status_is_no_action():
     # Only orders WHMCS is actually holding in Fraud status are in scope for a clear.
     assert recommend("Pending", "APPROVE", "0") == "no-action"
     assert recommend("Active", "APPROVE", "0") == "no-action"
+
+
+def signal(response_json: str) -> dict:
+    """Dot-source the shipped script and return Get-FraudLabsSignal's output for one response."""
+    script = (
+        f". '{COMMON}'; "
+        "$resp = if ($env:FLP_JSON) { $env:FLP_JSON | ConvertFrom-Json } else { $null }; "
+        "Get-FraudLabsSignal $resp | ConvertTo-Json -Compress"
+    )
+    env = dict(os.environ)
+    env["FLP_JSON"] = response_json
+    proc = subprocess.run(
+        ["pwsh", "-NoProfile", "-Command", script],
+        capture_output=True,
+        text=True, encoding="utf-8",
+        timeout=120,
+        env=env,
+    )
+    if proc.returncode != 0:
+        raise AssertionError(f"pwsh exited {proc.returncode}: {proc.stderr}")
+    lines = [ln for ln in proc.stdout.splitlines() if ln.startswith("{")]
+    if not lines:
+        raise AssertionError(f"no JSON in output: {proc.stdout!r}")
+    return json.loads(lines[-1])
+
+
+# A v2/order/result response shaped like order 894's (2026-12-05): held by the
+# "Visitor IP Address EQUALS Anonymous Proxy" rule. The identifying values are fakes,
+# and they are what the next test proves never reach the public review table.
+ORDER_894_LIKE = json.dumps({
+    "fraudlabspro_status": "REVIEW",
+    "fraudlabspro_score": 79,
+    "fraudlabspro_rules": ["Visitor IP Address EQUALS to Anonymous Proxy"],
+    "ip_geolocation": {
+        "ip": "203.0.113.77", "country_code": "us", "city": "Testville",
+        "isp_name": "Example Mobile Inc.", "domain": "example-mobile.test",
+        "usage_type": "Mobile ISP", "is_proxy": True, "proxy_type": "RES",
+        "is_in_blacklist": False,
+    },
+    "billing_address": {"is_ip_country_match": True, "distance_in_km": 61},
+    "email_address": {"is_free": True, "is_in_blacklist": False,
+                      "email_domain": "applicant-mail.test"},
+})
+
+
+def test_signal_names_the_rule_and_the_proxy_reason():
+    s = signal(ORDER_894_LIKE)
+    assert s["Rules"] == "Visitor IP Address EQUALS to Anonymous Proxy"
+    assert s["IpProxy"] == "yes" and s["IpProxyType"] == "RES"
+    assert s["IpUsageType"] == "Mobile ISP" and s["IpCountry"] == "US"
+    assert s["FreeEmail"] == "yes" and s["CountryMatch"] == "yes"
+    assert s["Summary"].startswith("rules: Visitor IP Address EQUALS to Anonymous Proxy")
+    assert "proxy IP (RES, Mobile ISP)" in s["Summary"]
+    assert "outside the US" not in s["Summary"]
+
+
+def test_signal_never_carries_identifying_values():
+    # The review CSV and step summary are public Actions output (#1445).
+    out = json.dumps(signal(ORDER_894_LIKE))
+    for secret in ("203.0.113.77", "Testville", "Example Mobile", "example-mobile.test",
+                   "applicant-mail.test", "61"):
+        assert secret not in out, f"{secret!r} leaked into the signal: {out}"
+
+
+def test_signal_flags_a_non_us_ip_and_object_shaped_rules():
+    s = signal(json.dumps({
+        "fraudlabspro_rules": [{"rule": "Country NOT EQUALS US"}],
+        "ip_geolocation": {"country_code": "NP", "usage_type": "Fixed Line ISP", "is_proxy": False},
+        "billing_address": {"is_ip_country_match": False},
+    }))
+    assert s["Rules"] == "Country NOT EQUALS US"
+    assert "IP outside the US (NP)" in s["Summary"]
+    assert "IP country differs from address" in s["Summary"]
+    assert "proxy IP" not in s["Summary"]
+
+
+def test_signal_cells_cannot_break_the_markdown_table():
+    s = signal(json.dumps({"fraudlabspro_rules": ["a | b\nc `d` <e>"],
+                           "ip_geolocation": {"country_code": "U|S"}}))
+    assert "|" not in s["Rules"] and "\n" not in s["Rules"] and "`" not in s["Rules"]
+    assert s["IpCountry"] == ""
+
+
+def test_signal_degrades_to_blanks_without_a_response():
+    s = signal("")
+    assert all(v == "" for v in s.values()), s
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]

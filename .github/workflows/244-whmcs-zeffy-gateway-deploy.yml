@@ -2,7 +2,7 @@ name: '244. cPanel - Deploy WHMCS Zeffy gateway (FTPS/lftp) [cPanel]'
 run-name: 'cPanel Deploy WHMCS Zeffy gateway (${{ inputs.mode }} @ ${{ inputs.module_ref }})'
 
 # Deploys the open-source Zeffy payment gateway for WHMCS
-# (github.com/FreeForCharity/FFC-IN-WHMCS-Zeffy-Gateway) to FFC's production WHMCS,
+# (github.com/FreeForCharity/FFC-IN-WHMCS-Zeffy-Gateway) to FFC's production WHMCS.
 # The module is treated like any third-party module. FFC's Zeffy API key is NOT handled
 # here: it lives only in the gateway's encrypted WHMCS setting (like the Microsoft mail secret).
 # Same transport as 227/242: GH OIDC -> Azure -> Key Vault (kv-ffc-admin-prod-cbm)
@@ -10,7 +10,7 @@ run-name: 'cPanel Deploy WHMCS Zeffy gateway (${{ inputs.mode }} @ ${{ inputs.mo
 #
 #   mode=verify (default) READ-ONLY. Downloads the deployed module and reports whether
 #                         every file matches the chosen module_ref.
-#   mode=deploy           (module_ref must be on the module main branch or a tag)
+#   mode=deploy           (module_ref must be merged to the module's main branch)
 #                         uploads modules/gateways/zeffy.php, modules/gateways/zeffy/ and
 #                         includes/hooks/zeffy.php into public_html/hub/, then byte-compares.
 #
@@ -86,7 +86,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Resolve the commit; deploy only released code (main or a tag)
+      - name: Resolve the commit; deploy only code merged to the module's main
         id: resolve
         shell: bash
         working-directory: zeffy
@@ -99,10 +99,8 @@ jobs:
           if [ "$MODE" = "deploy" ]; then
             if git merge-base --is-ancestor "$sha" origin/main; then
               echo "commit is on the module's main branch"
-            elif [ -n "$(git tag --points-at "$sha")" ]; then
-              echo "commit is a tagged release: $(git tag --points-at "$sha" | tr '\n' ' ')"
             else
-              echo "::error::mode=deploy only installs module code that is merged to main or tagged (got $sha)"
+              echo "::error::mode=deploy only installs module code that is merged to the module's main branch (got $sha)"
               exit 1
             fi
           fi

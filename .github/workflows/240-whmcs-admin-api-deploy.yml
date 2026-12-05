@@ -84,7 +84,8 @@ jobs:
             printf '%s' "$v"
           }
           put_env() {
-            local d="ghadelim_$(openssl rand -hex 16)"
+            local d
+            d="ghadelim_$(openssl rand -hex 16)"
             { echo "$1<<$d"; echo "$2"; echo "$d"; } >> "$GITHUB_ENV"
           }
           host="$(get wr-all-cbm-cpanel-ffc-interserver-ftp-host)"

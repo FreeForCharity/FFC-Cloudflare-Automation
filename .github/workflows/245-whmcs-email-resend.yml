@@ -1,4 +1,4 @@
-name: '244. WHMCS - Re-send Client Emails (batch, one approval) [WHMCS]'
+name: '245. WHMCS - Re-send Client Emails (batch, one approval) [WHMCS]'
 # Fixed text on purpose: run-name is public and rendered before validation.
 run-name: 'WHMCS Email Re-send (dry_run=${{ inputs.dry_run }})'
 
@@ -38,7 +38,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: 244-whmcs-email-resend
+  group: 245-whmcs-email-resend
   cancel-in-progress: false
 
 jobs:

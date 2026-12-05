@@ -1,4 +1,4 @@
-"""Unit tests for scripts/whmcs_email_resend.py (the plan half of 244).
+"""Unit tests for scripts/whmcs_email_resend.py (the plan half of 245).
 
 They pin that a valid batch plans in order, that every malformed entry refuses
 the WHOLE batch before anything is sent, that recurring and admin templates can
@@ -18,7 +18,7 @@ from wf_report import harden_report_streams
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "scripts" / "whmcs_email_resend.py"
-WORKFLOW = REPO_ROOT / ".github" / "workflows" / "244-whmcs-email-resend.yml"
+WORKFLOW = REPO_ROOT / ".github" / "workflows" / "245-whmcs-email-resend.yml"
 POLICY = REPO_ROOT / "config" / "charity-lane-gate-policy.json"
 spec = importlib.util.spec_from_file_location("email_resend", SCRIPT)
 mod = importlib.util.module_from_spec(spec)
@@ -98,7 +98,7 @@ def test_the_workflow_keeps_send_behind_whmcs_prod_and_defaults_to_dry_run():
 
 
 def test_the_workflow_is_not_in_the_gate_broker_policy():
-    assert "244" not in POLICY.read_text(encoding="utf-8")
+    assert "245-whmcs-email-resend" not in POLICY.read_text(encoding="utf-8")
 
 
 if __name__ == "__main__":

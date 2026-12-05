@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Plan a batch of WHMCS email re-sends for workflow 244.
+"""Plan a batch of WHMCS email re-sends for workflow 245.
 
 WHMCS never retries an email that failed to send. After the 2026-11-21 to
 2026-12-05 mail outage (issue #1879, an expired Microsoft 365 client secret)
-every one-time client email in that window was simply lost. 244 re-sends them
+every one-time client email in that window was simply lost. 245 re-sends them
 with the stock WHMCS `SendEmail` API: the EXISTING template is rendered again
 for the EXISTING record (ticket, invoice, order, client), so no free text is
 written here and nothing about a recipient is in the dispatch, the log or the

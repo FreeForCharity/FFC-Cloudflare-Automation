@@ -100,6 +100,23 @@ jobs:
             $fetchError = 'the WHMCS GetActivityLog call failed (see the run log of 243)'
             Write-Host "::warning::$fetchError"
             Write-Host "Error type: $($_.Exception.GetType().Name)"
+            # Which failure, so a broken monitor can be fixed from its own log. Only the
+            # helper's fixed prefixes are echoed; for a WHMCS API error the server's
+            # short message follows with addresses and URLs removed (an error for a
+            # refused or unknown action never carries log rows).
+            $m = "$($_.Exception.Message)"
+            $kind = 'other'
+            if ($m -match '^WHMCS API error: (.*)$') {
+              $safe = $Matches[1] -replace '\S+@\S+', '[address]' -replace 'https?://\S+', '[url]'
+              if ($safe.Length -gt 120) { $safe = $safe.Substring(0, 120) }
+              $kind = "WHMCS API error: $safe"
+            }
+            elseif ($m -match 'non-JSON response') { $kind = 'non-JSON response' }
+            elseif ($m -match 'empty response') { $kind = 'empty response' }
+            elseif ($m -match 'failed after \d+ attempts') { $kind = 'transient failure after retries' }
+            elseif ($m -match 'did not return result=success') { $kind = 'result was not success' }
+            elseif ($m -match 'Refusing to send') { $kind = 'host not in allowlist' }
+            Write-Host "Failure kind: $kind"
           }
 
           $payload = [pscustomobject]@{

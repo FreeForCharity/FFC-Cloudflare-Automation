@@ -17,7 +17,8 @@
     and refuses a no-op or illegal transition, emitting
     { ..., skipped = 'already-<status>' } instead of calling the API:
       - accept : only a Pending order can be accepted
-      - cancel : a Cancelled order is left alone
+      - cancel : a Cancelled order is left alone; a Fraud order is refused with
+                 a message to release it first (WHMCS CancelOrder needs Pending)
       - fraud  : a Fraud order is left alone
       - release: only a Fraud order can be released; it moves back to Pending,
                  where the normal review and accept steps take over. Release
@@ -139,6 +140,12 @@ try {
     $current = Get-WhmcsOrderStatus -ApiUrl $api -Auth $auth -OrderId $OrderId
     if ($null -eq $current) {
         throw "Order $OrderId not found via GetOrders; refusing to $Action."
+    }
+    # WHMCS CancelOrder answers "Order ID not found or Status not Pending" for a Fraud
+    # order (run 47536376312, order 885, 2026-12-05), so say what to do instead of
+    # passing that through: release the hold first, then cancel.
+    if ($Action -eq 'cancel' -and $current -eq 'Fraud') {
+        throw "Order $OrderId is in Fraud, and WHMCS only cancels a Pending order. Run 211 with action 'release' first, then 'cancel'."
     }
     $blocked = $false
     switch ($Action) {

@@ -789,3 +789,17 @@ jobs:
           # steps behind an external condition. Running it last means those all
           # report first and this one is additive.
           python3 scripts/check-environment-protection.py
+
+  # The FreeForCharity org-wide ruleset requires a "Test and Build" check on
+  # every repo. This repo's real suite is "Validate Repository" above, so this
+  # job reports "Test and Build" only once that suite has passed, on PRs and in
+  # the merge queue alike. Rolled out with workflow 756.
+  test-and-build:
+    name: Test and Build
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Validate Repository passed
+        run: echo "Validate Repository passed, so Test and Build passes."

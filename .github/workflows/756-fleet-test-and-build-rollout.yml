@@ -1,0 +1,454 @@
+name: '756. Repo - Fleet Test and Build Rollout [Org]'
+run-name:
+  'Fleet Test and Build Rollout (dry_run=${{ inputs.dry_run }}, max_repos=${{ inputs.max_repos }})'
+
+# Gets every FreeForCharity repo producing the "Test and Build" status check on
+# both pull_request and merge_group, so the org-wide ruleset 16767884 can
+# require it without stranding any repo (Clarke, 2026-12-05). A required check
+# that a repo never produces blocks every merge there, and one that does not run
+# on merge_group stalls a merge queue until it times out.
+#
+# Per repo, scripts/fleet-test-and-build-lib.js picks one of:
+#   ok              already runs the check on pull_request + merge_group
+#   add-merge-group adds `merge_group:` to the workflow that produces the check
+#   rename-legacy   renames an older template's "Build + Unit" (or ffcadmin's
+#                   "Build, Test, and Verify") job to "Test and Build"
+#   add-workflow    adds .github/workflows/test-and-build.yml sized to the repo
+#                   (node build/test, static-site checks, Python/JS/PowerShell
+#                   syntax checks, plus repository hygiene)
+#   manual          anything the text edit cannot do safely, with the reason
+#   skip            empty repository
+#
+# Same shape as 742: `plan` is read-only and ungated, so `dry_run=true` (the
+# default) shows the whole fleet's plan with no approval. `apply` is gated
+# `github-prod` and opens one PR per repo; it never pushes a default branch.
+# The target list is re-derived from the org listing on every run.
+#
+# The org ruleset itself is NOT changed here: that stays a separate, explicit
+# step once every repo reports the check.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview only: print the per-repo plan, open no PRs (no approval needed)'
+        required: false
+        default: true
+        type: boolean
+      max_repos:
+        description: 'Batch size cap: how many repos this run may change'
+        required: false
+        default: '10'
+        type: string
+      only_repos:
+        description:
+          'Optional comma-separated repo names to restrict to (e.g. FFC-IN-FFC_Single_Page_Template)'
+        required: false
+        type: string
+      actions:
+        description: 'Which planned actions to apply (comma-separated)'
+        required: false
+        default: 'add-merge-group,rename-legacy,add-workflow'
+        type: string
+      open_as_draft:
+        description:
+          'Open the PRs as drafts (many repos skip CI on drafts, so the default is ready)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  # Required for the Key Vault OIDC exchange.
+  id-token: write
+
+concurrency:
+  group: 756-fleet-test-and-build-rollout
+  cancel-in-progress: false
+
+env:
+  ORG: FreeForCharity
+  BRANCH: chore/test-and-build-required-check
+
+jobs:
+  plan:
+    name: Plan (read-only)
+    runs-on: ubuntu-latest
+    environment: github-prod-read
+    outputs:
+      targets: ${{ steps.plan.outputs.targets }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - name: Checkout (for the planning library)
+        uses: actions/checkout@v7.0.1
+
+      - name: Validate inputs
+        shell: bash
+        env:
+          MAX_REPOS: ${{ inputs.max_repos }}
+          ACTIONS: ${{ inputs.actions }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$MAX_REPOS" =~ ^[0-9]+$ ]] || [ "$((10#$MAX_REPOS))" -lt 1 ]; then
+            echo "::error::max_repos must be a positive integer, got '$MAX_REPOS'"
+            exit 1
+          fi
+          IFS=',' read -ra wanted <<< "$(printf '%s' "$ACTIONS" | tr -d '[:space:]')"
+          for a in "${wanted[@]}"; do
+            case "$a" in
+              add-merge-group|rename-legacy|add-workflow) ;;
+              *) echo "::error::unknown action '$a' (allowed: add-merge-group, rename-legacy, add-workflow)"; exit 1 ;;
+            esac
+          done
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ vars.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          tenant-id: ${{ vars.READ_ALL_FFC_AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Load the GitHub PAT from Key Vault
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="$(az keyvault secret show             --vault-name kv-ffc-admin-prod-cbm             --name read-all-cbm-ffc-copilot-mcp-github-pat             --query value -o tsv)"
+          if [ -z "$token" ]; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat came back empty from Key Vault."
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          # Liveness, not just presence (#1102). A revoked-but-present PAT clears the
+          # emptiness check above and fails two to four steps later inside a script,
+          # naming the wrong subsystem -- that is how 502's dead credential was read as
+          # a Key Vault RBAC problem for nine days (#848). The two causes have different
+          # remedies (role assignment vs remint), so both checks stay and their messages
+          # stay distinguishable.
+          #
+          # Probe by status code only: the token goes into a request header and never
+          # into output. `-o /dev/null` discards the body; `-D` keeps the RESPONSE
+          # headers, which carry no credential and are what separates a throttled token
+          # from a rejected one below.
+          #
+          # `|| true` is load-bearing, not defensive habit. The runner invokes this body
+          # under `-e`, and `set -euo pipefail` above keeps it: without it a curl that
+          # cannot reach the network aborts the assignment and the step dies before the
+          # branch below ever runs, with no message of ours (L73). With it, curl's own
+          # `000` reaches the check and fails closed.
+          #
+          # A 200 proves the token AUTHENTICATES. It proves nothing about SCOPE -- a
+          # read-scoped PAT answers 200 here and 403 on a write -- so a green probe is
+          # not a licence to assume the later write will work.
+          hdrs="$(mktemp)"
+          code="$(curl -sS -o /dev/null -D "$hdrs" -w '%{http_code}' \
+            -H "Authorization: Bearer $token" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/user || true)"
+          # GitHub answers a PRIMARY rate limit with 403 + `x-ratelimit-remaining: 0`
+          # and a SECONDARY one with 403 + `retry-after`. Either way the credential is
+          # LIVE, so it must not be handed the revoked wording below: prescribing a
+          # remint for a throttled token is the same wrong-subsystem failure this guard
+          # exists to remove. 321 draws the same line for Cloudflare, where a 403 on a
+          # resource endpoint is authenticated-but-unauthorized and never "dead".
+          remaining="$(awk 'tolower($1) == "x-ratelimit-remaining:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          retry_after="$(awk 'tolower($1) == "retry-after:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          rm -f "$hdrs"
+          if [ "$code" = "403" ] && { [ "$remaining" = "0" ] || [ -n "$retry_after" ]; }; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat returned 403 from GET /user with x-ratelimit-remaining='$remaining' retry-after='$retry_after' -- that is a rate limit, not a credential fault. The token is live: do not remint it, re-run once the window resets."
+            exit 1
+          fi
+          if [ "$code" = "401" ] || [ "$code" = "403" ]; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat returned $code from GET /user: the token is revoked, expired, or its access was removed -- it is not missing, and it is not throttled (the rate-limit headers were checked first). Key Vault returned a value. Remedy is a new version of the secret in kv-ffc-admin-prod-cbm, not a role change."
+            exit 1
+          fi
+          if [ "$code" != "200" ]; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat could not be verified: GET /user answered $code (000 means the request never completed). Refusing to continue with an unverified credential rather than failing later inside a script."
+            exit 1
+          fi
+          d="GHTOKEN_EOF_${RANDOM}${RANDOM}"
+          {
+            echo "GH_TOKEN<<${d}"
+            echo "$token"
+            echo "${d}"
+          } >> "$GITHUB_ENV"
+
+      - name: Classify every repo
+        id: plan
+        shell: bash
+        env:
+          ONLY_REPOS: ${{ inputs.only_repos }}
+          ACTIONS: ${{ inputs.actions }}
+          MAX_REPOS: ${{ inputs.max_repos }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -uo pipefail
+          gh auth setup-git
+          tmpd="${RUNNER_TEMP:-/tmp}"
+          ONLY_REPOS="$(printf '%s' "$ONLY_REPOS" | tr -d '[:space:]')"
+          ACTIONS="$(printf '%s' "$ACTIONS" | tr -d '[:space:]')"
+
+          # Archived repos are read-only and outside any ruleset that matters.
+          if ! gh repo list "$ORG" --limit 1000 --no-archived \
+            --json name,defaultBranchRef,isEmpty \
+            --jq '.[] | [.name, (.defaultBranchRef.name // ""), (.isEmpty|tostring)] | @tsv' \
+            | sort > fleet.tsv; then
+            echo "::error::org repo listing failed"; exit 1
+          fi
+          total="$(wc -l < fleet.tsv)"
+          [ "$total" -gt 0 ] || { echo "::error::org listing returned no repos"; exit 1; }
+          echo "Org repos (non-archived): $total"
+
+          echo "[]" > plan.json
+          matched=""
+          while IFS=$'\t' read -r name branch empty; do
+            [ -z "$name" ] && continue
+            if [ -n "$ONLY_REPOS" ] && [[ ",$ONLY_REPOS," != *",$name,"* ]]; then continue; fi
+            matched="$matched,$name"
+            full="$ORG/$name"
+            if [ "$empty" = "true" ] || [ -z "$branch" ]; then
+              result='{"action":"skip","reason":"empty repository"}'
+            else
+              rm -rf repo
+              if ! GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 --branch "$branch" \
+                "https://github.com/${full}.git" repo 2>"$tmpd/err"; then
+                result="$(jq -cn --arg e "$(head -c 200 "$tmpd/err")" '{action:"error",reason:("clone failed: "+$e)}')"
+              else
+                # Status checks rulesets already require on the default branch.
+                # A failed read is recorded, never treated as "none required".
+                if gh api "repos/${full}/rules/branches/${branch}" \
+                  --jq '[.[] | select(.type=="required_status_checks") | .parameters.required_status_checks[].context]' \
+                  > required.json 2>"$tmpd/err"; then
+                  result="$(node scripts/fleet-test-and-build.js classify repo required.json "$branch" 2>"$tmpd/err" \
+                    || jq -cn --arg e "$(head -c 200 "$tmpd/err")" '{action:"error",reason:$e}')"
+                else
+                  result="$(jq -cn --arg e "$(head -c 200 "$tmpd/err")" '{action:"error",reason:("rules read failed: "+$e)}')"
+                fi
+              fi
+            fi
+            jq --arg r "$full" --arg b "$branch" --argjson res "$result" \
+              '. += [($res + {repo:$r, branch:$b} | del(.edits))]' plan.json > plan.tmp && mv plan.tmp plan.json
+            printf '  %-55s %s\n' "$full" "$(jq -r .action <<<"$result")"
+          done < fleet.tsv
+
+          if [ -n "$ONLY_REPOS" ]; then
+            IFS=',' read -ra wanted <<< "$ONLY_REPOS"
+            for w in "${wanted[@]}"; do
+              [ -z "$w" ] && continue
+              [[ "$matched," == *",$w,"* ]] || { echo "::error::only_repos names '$w', which is not a non-archived $ORG repo"; exit 1; }
+            done
+          fi
+
+          limit="$((10#$MAX_REPOS))"
+          jq --arg a ",$ACTIONS," --argjson n "$limit" \
+            '[.[] | select(.action as $x | $a | contains(","+$x+","))] | .[:$n] | map({repo, branch, action})' \
+            plan.json > batch.json
+
+          {
+            echo "## 756 Fleet Test and Build Rollout: plan"
+            echo ''
+            echo "dry_run=\`$DRY_RUN\`, batch cap $limit, actions \`$ACTIONS\`"
+            echo ''
+            echo '| Action | Repos |'
+            echo '| --- | --- |'
+            jq -r 'group_by(.action)[] | "| \(.[0].action) | \(length) |"' plan.json
+            echo ''
+            echo '| Repo | Action | Reason |'
+            echo '| --- | --- | --- |'
+            jq -r 'sort_by(.action, .repo)[] | "| \(.repo) | \(.action) | \(.reason | gsub("\\|"; "/")) |"' plan.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "::notice::repos=$total batch=$(jq length batch.json) $(jq -r 'group_by(.action) | map("\(.[0].action)=\(length)") | join(" ")' plan.json)"
+          {
+            echo "targets<<PLAN_EOF"
+            cat batch.json
+            echo "PLAN_EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "count=$(jq length batch.json)" >> "$GITHUB_OUTPUT"
+          # A repo the plan could not read is a gap in the evidence the ruleset
+          # change will rest on, so the run says so instead of passing quietly.
+          errs="$(jq '[.[] | select(.action=="error")] | length' plan.json)"
+          if [ "$errs" -gt 0 ]; then
+            echo "::error::$errs repo(s) could not be classified; see the plan table."
+            exit 1
+          fi
+
+      - name: Upload the plan
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-and-build-plan
+          path: plan.json
+          if-no-files-found: ignore
+
+  apply:
+    name: Apply (open one PR per repo)
+    needs: plan
+    if: ${{ inputs.dry_run == false && needs.plan.outputs.count != '0' }}
+    runs-on: ubuntu-latest
+    environment: github-prod
+    steps:
+      - name: Checkout (for the rollout scripts)
+        uses: actions/checkout@v7.0.1
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ vars.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          tenant-id: ${{ vars.WR_ALL_FFC_AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Load the GitHub PAT from Key Vault
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="$(az keyvault secret show             --vault-name kv-ffc-admin-prod-cbm             --name wr-all-cbm-ffc-copilot-mcp-github-pat             --query value -o tsv)"
+          if [ -z "$token" ]; then
+            echo "::error::wr-all-cbm-ffc-copilot-mcp-github-pat came back empty from Key Vault."
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          # Liveness, not just presence (#1102). A revoked-but-present PAT clears the
+          # emptiness check above and fails two to four steps later inside a script,
+          # naming the wrong subsystem -- that is how 502's dead credential was read as
+          # a Key Vault RBAC problem for nine days (#848). The two causes have different
+          # remedies (role assignment vs remint), so both checks stay and their messages
+          # stay distinguishable.
+          #
+          # Probe by status code only: the token goes into a request header and never
+          # into output. `-o /dev/null` discards the body; `-D` keeps the RESPONSE
+          # headers, which carry no credential and are what separates a throttled token
+          # from a rejected one below.
+          #
+          # `|| true` is load-bearing, not defensive habit. The runner invokes this body
+          # under `-e`, and `set -euo pipefail` above keeps it: without it a curl that
+          # cannot reach the network aborts the assignment and the step dies before the
+          # branch below ever runs, with no message of ours (L73). With it, curl's own
+          # `000` reaches the check and fails closed.
+          #
+          # A 200 proves the token AUTHENTICATES. It proves nothing about SCOPE -- a
+          # read-scoped PAT answers 200 here and 403 on a write -- so a green probe is
+          # not a licence to assume the later write will work.
+          hdrs="$(mktemp)"
+          code="$(curl -sS -o /dev/null -D "$hdrs" -w '%{http_code}' \
+            -H "Authorization: Bearer $token" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/user || true)"
+          # GitHub answers a PRIMARY rate limit with 403 + `x-ratelimit-remaining: 0`
+          # and a SECONDARY one with 403 + `retry-after`. Either way the credential is
+          # LIVE, so it must not be handed the revoked wording below: prescribing a
+          # remint for a throttled token is the same wrong-subsystem failure this guard
+          # exists to remove. 321 draws the same line for Cloudflare, where a 403 on a
+          # resource endpoint is authenticated-but-unauthorized and never "dead".
+          remaining="$(awk 'tolower($1) == "x-ratelimit-remaining:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          retry_after="$(awk 'tolower($1) == "retry-after:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          rm -f "$hdrs"
+          if [ "$code" = "403" ] && { [ "$remaining" = "0" ] || [ -n "$retry_after" ]; }; then
+            echo "::error::wr-all-cbm-ffc-copilot-mcp-github-pat returned 403 from GET /user with x-ratelimit-remaining='$remaining' retry-after='$retry_after' -- that is a rate limit, not a credential fault. The token is live: do not remint it, re-run once the window resets."
+            exit 1
+          fi
+          if [ "$code" = "401" ] || [ "$code" = "403" ]; then
+            echo "::error::wr-all-cbm-ffc-copilot-mcp-github-pat returned $code from GET /user: the token is revoked, expired, or its access was removed -- it is not missing, and it is not throttled (the rate-limit headers were checked first). Key Vault returned a value. Remedy is a new version of the secret in kv-ffc-admin-prod-cbm, not a role change."
+            exit 1
+          fi
+          if [ "$code" != "200" ]; then
+            echo "::error::wr-all-cbm-ffc-copilot-mcp-github-pat could not be verified: GET /user answered $code (000 means the request never completed). Refusing to continue with an unverified credential rather than failing later inside a script."
+            exit 1
+          fi
+          d="GHTOKEN_EOF_${RANDOM}${RANDOM}"
+          {
+            echo "GH_TOKEN<<${d}"
+            echo "$token"
+            echo "${d}"
+          } >> "$GITHUB_ENV"
+
+      - name: Open one PR per target repo
+        shell: bash
+        env:
+          TARGETS_JSON: ${{ needs.plan.outputs.targets }}
+          OPEN_AS_DRAFT: ${{ inputs.open_as_draft }}
+        run: |
+          set -uo pipefail
+          printf '%s' "$TARGETS_JSON" > targets.json
+          gh auth setup-git
+          git config --global user.name "ffc-automation[bot]"
+          git config --global user.email "actions@github.com"
+          tmpd="${RUNNER_TEMP:-/tmp}"
+          failures=0
+          {
+            echo "## 756 Fleet Test and Build Rollout: results"
+            echo ''
+            echo '| Repo | Action | Result | PR |'
+            echo '| --- | --- | --- | --- |'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          total="$(jq length targets.json)"
+          for i in $(seq 0 $((total - 1))); do
+            repo="$(jq -r ".[$i].repo" targets.json)"
+            branch="$(jq -r ".[$i].branch" targets.json)"
+            planned="$(jq -r ".[$i].action" targets.json)"
+            echo "::group::$repo"
+            row() { echo "| $repo | $planned | $1 | ${2:-—} |" >> "$GITHUB_STEP_SUMMARY"; }
+
+            # Never stack a second rollout PR on a repo that already has one.
+            open="$(gh api "repos/${repo}/pulls?state=open&head=${ORG}:${BRANCH}" --jq '.[0].html_url // empty' 2>/dev/null || true)"
+            if [ -n "$open" ]; then row "♻️ PR already open" "$open"; echo "::endgroup::"; continue; fi
+
+            rm -rf target-repo
+            if ! GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 --branch "$branch" "https://github.com/${repo}.git" target-repo; then
+              row "❌ clone failed"; failures=$((failures + 1)); echo "::endgroup::"; continue
+            fi
+            gh api "repos/${repo}/rules/branches/${branch}" \
+              --jq '[.[] | select(.type=="required_status_checks") | .parameters.required_status_checks[].context]' \
+              > required.json 2>/dev/null || echo '[]' > required.json
+
+            # Re-classify on the fresh clone: the repo may have changed since plan.
+            node scripts/fleet-test-and-build.js apply target-repo required.json "$branch" > result.json 2>"$tmpd/err"
+            rc=$?
+            action="$(jq -r '.action // "error"' result.json 2>/dev/null || echo error)"
+            if [ "$rc" -eq 2 ]; then
+              row "⏭️ $action: $(jq -r .reason result.json | tr '|' '/')"; echo "::endgroup::"; continue
+            elif [ "$rc" -ne 0 ]; then
+              row "❌ error: $(head -c 200 "$tmpd/err" | tr '\n|' ' /')"; failures=$((failures + 1)); echo "::endgroup::"; continue
+            fi
+            reason="$(jq -r .reason result.json)"
+
+            cd target-repo
+            git checkout -q -b "$BRANCH"
+            git add -A .github/workflows
+            git --no-pager diff --cached --stat
+            git commit -q -m "ci: produce the required \"Test and Build\" check on PRs and in the merge queue" \
+              -m "$reason" -m "Opened by FreeForCharity/FFC-Cloudflare-Automation workflow 756 ahead of requiring \"Test and Build\" in the org-wide ruleset."
+            # A shallow clone tracks only the default branch; fetch any leftover
+            # rollout branch (e.g. from a closed PR) so the lease has a ref to compare.
+            git fetch -q --depth 1 origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}" 2>/dev/null || true
+            if ! git push -q -u origin "$BRANCH" --force-with-lease; then
+              cd ..; row "❌ push failed"; failures=$((failures + 1)); echo "::endgroup::"; continue
+            fi
+            cd ..
+
+            {
+              echo "The FreeForCharity org-wide ruleset is going to require the **Test and Build** status check on every repo. This PR makes this repo produce it on pull requests and in the merge queue, so merges keep working once the rule is on."
+              echo ''
+              echo "**Change:** \`$action\`: $reason"
+              echo ''
+              echo 'Check that **Test and Build** passes on this PR before merging. If it fails, the failure is real and is better fixed now than after the check becomes required.'
+              echo ''
+              echo "Opened by [workflow 756](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}) in ${GITHUB_REPOSITORY}."
+            } > pr-body.md
+            jq -n --arg t 'ci: produce the required "Test and Build" check' --arg h "$BRANCH" --arg b "$branch" \
+              --rawfile body pr-body.md --argjson d "$OPEN_AS_DRAFT" \
+              '{title:$t, head:$h, base:$b, body:$body, draft:$d}' > pr.json
+            if url="$(gh api "repos/${repo}/pulls" --method POST --input pr.json --jq .html_url)"; then
+              row "🆕 PR opened" "$url"
+            else
+              row "⚠️ pushed, PR create failed"; failures=$((failures + 1))
+            fi
+            echo "::endgroup::"
+          done
+
+          if [ "$failures" -gt 0 ]; then
+            echo "::error::$failures repo(s) failed; see the table above."
+            exit 1
+          fi

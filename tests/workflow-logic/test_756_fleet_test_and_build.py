@@ -438,6 +438,14 @@ def test_apply_reclassifies_and_fetches_branch_before_lease_push():
     assert apply_part.index("refs/remotes/origin/${BRANCH}") < apply_part.index("--force-with-lease")
 
 
+def test_plan_skips_a_commitless_repo_but_keeps_other_clone_failures_as_errors():
+    """FFC-Discussions has a default branch name and no commits, so its clone fails."""
+    text = (REPO_ROOT / ".github/workflows" / WF_FILE).read_text(encoding="utf-8")
+    plan_part = text[text.index("  plan:") : text.index("  apply:")]
+    assert "Git Repository is empty" in plan_part
+    assert 'reason:("clone failed: "+$e)' in plan_part
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

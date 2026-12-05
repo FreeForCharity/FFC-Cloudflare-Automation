@@ -213,7 +213,15 @@ jobs:
               rm -rf repo
               if ! GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 --branch "$branch" \
                 "https://github.com/${full}.git" repo 2>"$tmpd/err"; then
-                result="$(jq -cn --arg e "$(head -c 200 "$tmpd/err")" '{action:"error",reason:("clone failed: "+$e)}')"
+                # A repo with no commits can still report isEmpty=false with a
+                # default branch name (FFC-Discussions). The commits API answers
+                # 409 for exactly that case; anything else stays an error.
+                if gh api "repos/${full}/commits?per_page=1" >/dev/null 2>"$tmpd/err2" \
+                  || ! grep -q "Git Repository is empty" "$tmpd/err2"; then
+                  result="$(jq -cn --arg e "$(head -c 200 "$tmpd/err")" '{action:"error",reason:("clone failed: "+$e)}')"
+                else
+                  result='{"action":"skip","reason":"empty repository (no commits)"}'
+                fi
               else
                 # Status checks rulesets already require on the default branch.
                 # A failed read is recorded, never treated as "none required".
@@ -245,7 +253,9 @@ jobs:
               echo "::error::could not record $full in the plan"; exit 1
             fi
             mv plan.tmp plan.json
-            printf '  %-55s %s\n' "$full" "$(jq -r .action <<<"$result")"
+            # The reason goes in the log too: the step summary and artifact are
+            # not always readable by whoever is looking.
+            printf '  %-55s %-16s %s\n' "$full" "$(jq -r .action <<<"$result")" "$(jq -r '.reason // ""' <<<"$result" | head -c 160)"
           done < fleet.tsv
 
           if [ -n "$ONLY_REPOS" ]; then

@@ -83,7 +83,11 @@ def test_workflow_is_gated_dry_run_by_default_and_fraud_only():
     assert "environment: whmcs-prod" in WF
     assert "default: true" in WF.split("dry_run:")[1][:300]
     assert "if: inputs.dry_run == false" in WF
-    assert "'-OnlyIfStatus', 'Fraud'" in WF
+    assert "Invoke-OrderStep $id 'release' 'Fraud'" in WF
+    assert "Invoke-OrderStep $id 'cancel' 'Pending'" in WF
+    # release must come before cancel, and a skipped release must stop the order
+    assert WF.index("'release' 'Fraud'") < WF.index("'cancel' 'Pending'")
+    assert WF.index("continue", WF.index("'release' 'Fraud'")) < WF.index("'cancel' 'Pending'")
     assert "cancel-in-progress: false" in WF
     assert "accept" not in WF.split("options:")[1].split("order_ids:")[0]
 

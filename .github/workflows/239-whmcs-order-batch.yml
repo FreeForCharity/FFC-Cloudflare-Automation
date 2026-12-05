@@ -14,7 +14,8 @@ run-name: 'WHMCS Order Batch ${{ inputs.action }} (dry_run=${{ inputs.dry_run }}
 #     time through the quality gate) and never mark-fraud;
 #   - every order is re-read live and SKIPPED unless its status is `Fraud`
 #     (whmcs-order-update.ps1 -OnlyIfStatus Fraud), so a mistyped id cannot cancel
-#     an Active or Pending order;
+#     an Active or Pending order. WHMCS only cancels a Pending order, so a cancel
+#     is release (Fraud -> Pending) then cancel (-OnlyIfStatus Pending);
 #   - no WHMCS email is sent (cancel suppresses it; release sends none);
 #   - human-gated only: NOT in config/charity-lane-gate-policy.json, so neither
 #     the gate broker (753) nor the Onboarding Conductor can approve it.
@@ -126,24 +127,37 @@ jobs:
           }
           $rows = [System.Collections.Generic.List[string]]::new()
           $failed = 0
+          function Invoke-OrderStep([string]$Id, [string]$Act, [string]$Only) {
+            $a = @('-NoProfile', '-File', '.\scripts\whmcs-order-update.ps1', '-OrderId', $Id, '-Action', $Act, '-OnlyIfStatus', $Only)
+            if ($Act -eq 'cancel' -and -not [string]::IsNullOrWhiteSpace($env:REASON)) { $a += @('-Reason', $env:REASON) }
+            $out = & pwsh @a
+            if ($LASTEXITCODE -ne 0) { throw "whmcs-order-update.ps1 ($Act) exited $LASTEXITCODE" }
+            $m = [regex]::Match(($out | Out-String), '(?s)\{\s*"action".*\}\s*$')
+            if (-not $m.Success) { throw "no JSON result from whmcs-order-update.ps1 ($Act); check the order in WHMCS before re-running" }
+            return ($m.Value | ConvertFrom-Json)
+          }
           foreach ($o in $orders) {
             $id = [string]$o
             try {
               if ($id -notmatch '^[1-9][0-9]{0,8}$') { throw "order id '$id' is not numeric" }
-              $a = @('-NoProfile', '-File', '.\scripts\whmcs-order-update.ps1', '-OrderId', $id, '-Action', $action, '-OnlyIfStatus', 'Fraud')
-              if ($action -eq 'cancel' -and -not [string]::IsNullOrWhiteSpace($env:REASON)) { $a += @('-Reason', $env:REASON) }
-              $out = & pwsh @a
-              if ($LASTEXITCODE -ne 0) { throw "whmcs-order-update.ps1 exited $LASTEXITCODE" }
-              $m = [regex]::Match(($out | Out-String), '(?s)\{\s*"action".*\}\s*$')
-              if (-not $m.Success) { throw 'no JSON result from whmcs-order-update.ps1 (check the order in WHMCS before re-running)' }
-              $res = $m.Value | ConvertFrom-Json
+              # Every order must start in Fraud. WHMCS CancelOrder refuses a Fraud order
+              # ("Status not Pending", run 47536376312), so a cancel is release, then cancel
+              # of that same now-Pending order. Release never accepts or provisions.
+              $res = Invoke-OrderStep $id 'release' 'Fraud'
               if ($res.skipped) {
                 Write-Output "SKIPPED ${id}: $($res.skipped)"
                 $rows.Add("| $id | skipped ($($res.skipped)) |")
-              } else {
-                Write-Output "DONE ${id}: $action (was $($res.previousStatus))"
-                $rows.Add("| $id | $action (was $($res.previousStatus)) |")
+                continue
               }
+              if ($action -eq 'release') {
+                Write-Output "DONE ${id}: released (was $($res.previousStatus))"
+                $rows.Add("| $id | released (was $($res.previousStatus)) |")
+                continue
+              }
+              $res2 = Invoke-OrderStep $id 'cancel' 'Pending'
+              if ($res2.skipped) { throw "released, but the cancel was skipped ($($res2.skipped)); the order is now Pending, cancel it by hand" }
+              Write-Output "DONE ${id}: released, then cancelled"
+              $rows.Add("| $id | cancelled (released from Fraud first) |")
             } catch {
               $failed++
               Write-Output "::error::FAILED ${id}: $($_.Exception.Message)"

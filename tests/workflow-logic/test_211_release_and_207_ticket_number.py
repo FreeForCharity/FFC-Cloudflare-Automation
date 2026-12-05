@@ -43,6 +43,14 @@ def test_release_maps_to_pending_order_and_only_from_fraud():
     assert "'release' { if ($current -ne 'Fraud') { $blocked = $true } }" in ps
 
 
+def test_cancel_on_a_fraud_order_is_refused_with_the_release_first_hint():
+    ps = _read("scripts/whmcs-order-update.ps1")
+    assert "if ($Action -eq 'cancel' -and $current -eq 'Fraud')" in ps
+    assert "Run 211 with action 'release' first, then 'cancel'." in ps
+    # The refusal sits after the status read and before the write.
+    assert ps.index("Get-WhmcsOrderStatus -ApiUrl $api") < ps.index("$current -eq 'Fraud')") < ps.index("[void](Invoke-WhmcsApi -ApiUrl $api -Body $body)")
+
+
 def test_release_never_accepts_or_runs_auto_setup():
     ps = _read("scripts/whmcs-order-update.ps1")
     # The only per-action body switch that sets autosetup is the accept branch.
@@ -108,6 +116,7 @@ def test_apply_first_template_is_client_visible_offered_by_207_and_names_both_fo
 TESTS = [
     test_release_is_a_choice_on_211_and_in_the_script_validate_set,
     test_release_maps_to_pending_order_and_only_from_fraud,
+    test_cancel_on_a_fraud_order_is_refused_with_the_release_first_hint,
     test_release_never_accepts_or_runs_auto_setup,
     test_gate_broker_rule_for_211_stays_accept_only,
     test_207_passes_a_hash_number_as_ticket_number_and_a_bare_number_as_id,

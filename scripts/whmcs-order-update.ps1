@@ -11,15 +11,17 @@
 
     SAFETY: there is intentionally NO bulk / automatic accept loop here. Each
     live state change is a single explicit invocation. The one batch caller is
-    workflow 239 (cancel / release only, Clarke-approved), which passes
-    -OnlyIfStatus Fraud so a listed order in any other state is skipped. -DryRun previews the
+    workflow 239 (cancel / release only, Clarke-approved), which releases with
+    -OnlyIfStatus Fraud and then cancels with -OnlyIfStatus Pending, so a listed
+    order in any other state is skipped. -DryRun previews the
     request without writing (secrets redacted) and skips the status pre-check.
 
     On a live run the script first reads the order's current status (GetOrders)
     and refuses a no-op or illegal transition, emitting
     { ..., skipped = 'already-<status>' } instead of calling the API:
       - accept : only a Pending order can be accepted
-      - cancel : a Cancelled order is left alone
+      - cancel : a Cancelled order is left alone; a Fraud order is refused with
+                 a message to release it first (WHMCS CancelOrder needs Pending)
       - fraud  : a Fraud order is left alone
       - release: only a Fraud order can be released; it moves back to Pending,
                  where the normal review and accept steps take over. Release
@@ -152,6 +154,12 @@ try {
     if ($OnlyIfStatus -and $current -ne $OnlyIfStatus) {
         [pscustomobject]@{ action = $apiAction; dryRun = $false; orderid = $OrderId; requested = $Action; skipped = "not-$($OnlyIfStatus.ToLowerInvariant())-is-$($current.ToLowerInvariant())" } | ConvertTo-Json -Depth 6
         exit 0
+    }
+    # WHMCS CancelOrder answers "Order ID not found or Status not Pending" for a Fraud
+    # order (run 47536376312, order 885, 2026-12-05), so say what to do instead of
+    # passing that through: release the hold first, then cancel.
+    if ($Action -eq 'cancel' -and $current -eq 'Fraud') {
+        throw "Order $OrderId is in Fraud, and WHMCS only cancels a Pending order. Run 211 with action 'release' first, then 'cancel'."
     }
     $blocked = $false
     switch ($Action) {

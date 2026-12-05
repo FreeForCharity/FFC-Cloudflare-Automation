@@ -129,7 +129,11 @@ foreach ($o in $orders) {
                 # Field NAMES only (never values), once per run, so an empty "flagged because"
                 # column can be traced to a response shape change without exposing data.
                 $script:loggedKeys = $true
-                Write-Host "FraudLabs response carried no flag signals; its top-level fields: $(@($resp.PSObject.Properties.Name) -join ', ')"
+                $shape = foreach ($prop in $resp.PSObject.Properties) {
+                    $kids = if ($null -ne $prop.Value -and $prop.Value -is [System.Management.Automation.PSCustomObject]) { '{' + (@($prop.Value.PSObject.Properties.Name) -join ',') + '}' } else { '(' + $(if ($null -eq $prop.Value) { 'null' } else { $prop.Value.GetType().Name }) + ')' }
+                    "$($prop.Name)$kids"
+                }
+                Write-Host "FraudLabs response carried no flag signals; its fields: $($shape -join ' ')"
             }
             $errCode = Get-FlpField $resp @('fraudlabspro_error_code')
             $errMsg = Get-FlpField $resp @('fraudlabspro_message')

@@ -1,5 +1,7 @@
 name: '239. WHMCS - Admin API (self-test / plan / apply) [WHMCS]'
-run-name: 'WHMCS Admin API: ${{ inputs.mode }} ${{ inputs.changes_file }}${{ inputs.mode == ''apply'' && inputs.dry_run != true && '' (LIVE)'' || '''' }}'
+run-name:
+  "WHMCS Admin API: ${{ inputs.mode }} ${{ inputs.changes_file }}${{ inputs.mode == 'apply' &&
+  inputs.dry_run != true && ' (LIVE)' || '' }}"
 
 # Edits WHMCS admin settings the stock API cannot reach (email templates, product
 # text, custom field definitions, product group headings) through FFC's own WHMCS
@@ -101,7 +103,8 @@ jobs:
           MODE: ${{ inputs.mode }}
           CHANGES_FILE: ${{ inputs.changes_file }}
           FFC_ADMIN_API_KEY_ID: read
-          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GITHUB_RUN_URL:
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           if [ "$MODE" = "selftest" ]; then
@@ -157,7 +160,8 @@ jobs:
         env:
           CHANGES_FILE: ${{ inputs.changes_file }}
           FFC_ADMIN_API_KEY_ID: write
-          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GITHUB_RUN_URL:
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           if ! [[ "$CHANGES_FILE" =~ ^whmcs/admin-api/changes/[A-Za-z0-9._-]+\.json$ ]]; then

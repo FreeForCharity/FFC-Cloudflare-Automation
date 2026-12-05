@@ -24,7 +24,8 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'verify = read-only compare; deploy = upload the add-on; keys = upload keys.json'
+        description:
+          'verify = read-only compare; deploy = upload the add-on; keys = upload keys.json'
         required: false
         type: choice
         options:

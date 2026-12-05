@@ -90,7 +90,7 @@ TOS = [{"action": "product.set", "id": 41,
 
 
 def test_php_unit_suite_passes():
-    r = subprocess.run(["php", "tests/whmcs-addon/run.php"], cwd=REPO, capture_output=True, text=True)
+    r = subprocess.run(["php", "tests/whmcs-addon/run.php"], cwd=REPO, capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stdout[-1500:] + r.stderr[-500:]
     assert " passed, 0 failed" in r.stdout, r.stdout[-300:]
 
@@ -101,7 +101,7 @@ def test_python_signature_matches_php():
     php = subprocess.run(
         ["php", "-r", "require 'whmcs/addons/ffc_admin_api/src/Signature.php';"
          " echo FfcAdminApi\\Signature::sign(str_repeat('k', 40), '1764945000', str_repeat('ab', 16), 'write', $argv[1]);",
-         body.decode()], cwd=REPO, capture_output=True, text=True)
+         body.decode()], cwd=REPO, capture_output=True, text=True, encoding="utf-8")
     assert php.returncode == 0, php.stderr
     assert py == php.stdout.strip(), (py, php.stdout)
 
@@ -234,14 +234,27 @@ def test_240_shares_the_227_ftps_group_and_defaults_to_verify():
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+# The client-only and workflow-shape cases need no PHP; the HTTP and suite cases do.
+NEEDS_PHP = {
+    "test_php_unit_suite_passes",
+    "test_python_signature_matches_php",
+    "test_selftest_over_http",
+    "test_wrong_key_is_refused_401",
+    "test_plan_previews_and_writes_nothing",
+    "test_apply_writes_then_rerun_is_already_applied",
+    "test_read_key_cannot_apply",
+    "test_pinned_hash_from_an_old_plan_stops_apply",
+    "test_apply_stops_at_the_first_error",
+}
 
 if __name__ == "__main__":
     harden_report_streams()
-    if shutil.which("php") is None:
-        print("  SKIP all (php not installed in this environment; ubuntu-latest has it)")
-        sys.exit(0)
+    have_php = shutil.which("php") is not None
     failures = 0
     for t in TESTS:
+        if t.__name__ in NEEDS_PHP and not have_php:
+            print(f"  SKIP {t.__name__} (php not installed; ubuntu-latest has it)")
+            continue
         try:
             t()
             print(f"  PASS {t.__name__}")

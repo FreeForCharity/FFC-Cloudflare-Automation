@@ -5,6 +5,11 @@ email bodies for [#678](https://github.com/FreeForCharity/FFC-Cloudflare-Automat
 WHMCS stores email templates in its **database**, so each one must be pasted into the admin by hand.
 Production keeps sending the old versions until this is done.
 
+> Once the FFC Admin API add-on is set up
+> ([`docs/whmcs-admin-api.md`](../../docs/whmcs-admin-api.md)), a template body can be applied by
+> workflow 239 from a changes file instead of pasting it here. The discount-code check in step 3
+> still applies.
+
 ## Which template goes where
 
 | File to apply                      | WHMCS target                                                             |

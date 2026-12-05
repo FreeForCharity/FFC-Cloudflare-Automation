@@ -2548,6 +2548,25 @@
       "categoryCode": "GH"
     },
     {
+      "number": 755,
+      "title": "Repo - Dependabot Advisory Deadlock Audit",
+      "apis": [
+        "Org"
+      ],
+      "file": "755-dependabot-advisory-deadlock-audit.yml",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "environments": [],
+      "description": "Weekly audit for the one Dependabot state that cannot resolve itself.  Why (#1100): `Security Audit` on FFC-IN-freeforcharity.org \u2014 the org's main public website \u2014 failed 8 consecutive runs over 4 days (2026-08-04 \u2192 2026-08-07) while the fix for every advisory it reported was already open the whole time, as two Dependabot PRs. #522 bumped `brace-expansion` and its own audit still reported `fast-uri`; #523 bumped `fast-uri` and its own audit still reported `brace-expansion`. The gate is `npm audit --omit=dev --audit-level=high`, which evaluates the WHOLE dependency tree rather than the PR's diff, so each PR was held red by the advisory the other one fixed and NEITHER COULD EVER GO GREEN ALONE. The remedy is one PR carrying the union; it was done by hand once somebody happened to look.  Nothing in the fleet distinguished that from a backlog, and the distinction is the whole point: a backlog clears when somebody gets to it, a deadlock does not clear at all. #1057 measured 793 open Dependabot PRs across 62 repos, so \"list the red Dependabot PRs\" is not a usable signal \u2014 the one state that needs a human is invisible inside it. This audit reports ONLY the deadlock, and deliberately says nothing about an ordinary unfixed advisory (#1100 AC3).  THE JOB STAYS GREEN WHEN IT FINDS SOMETHING, and that is a decision rather than an oversight (#1100 AC4, #992). 745 exits 1 on any board drift; 740 watches 745; so an ordinary morning's latency opened a rolling \"scheduled workflow failing\" alert, daily, and the loop needed a human to break it \u2014 twice (#997, and again after). The script therefore exits 2 for findings and 1 only for \"this audit went blind\", and this job fails on 1 alone. A monitor that reports through 740 can become the thing 740 alerts about; a monitor that upserts its own rolling issue cannot.  Read-only against every repository it sweeps: no merge, no bump, no comment, no label, nothing written to a fleet repo under any input. The single write is the rolling issue in THIS repository, which is how 741/743/744/747 report.  Credentials: NONE beyond the ambient GITHUB_TOKEN. Deliberately no Key Vault PAT \u2014 the repos are public, the issue is local, and a security monitor that depends on a rotatable credential goes dark exactly when the credential dies (744 carries the same reasoning for the same reason).  Detection, parsing and reporting all live in scripts/audit-dependabot-advisory-deadlock.py, unit-tested under tests/workflow-logic/test_755_dependabot_deadlock.py against two CAPTURED audit reports (a real pnpm job log and a real npm report) rather than hand-written ones.",
+      "safetyLevel": "Reads",
+      "approvalEnv": "\u2014",
+      "guard": "weekly audit for the one Dependabot state that cannot resolve itself (#1100): a set of open Dependabot PRs where every member's own dependency audit is held red by an advisory another member fixes, so **no member can ever go green alone** and waiting cannot clear it \u2014 `FFC-IN-freeforcharity.org` sat red for 4 days with both fixes already open the whole time (#522 and #523); reports ONLY the deadlock and deliberately never an ordinary unfixed advisory, because #1057 measured 793 open Dependabot PRs across 62 repos and the one state needing a human is invisible inside that list; residual advisories come from each PR's own failing audit job log, and whether a sibling fixes one is decided by whether the bumped version actually clears that advisory's range \u2014 never by the package name matching (npm prints one range per package NODE, the union of every advisory on it); an unparseable range, an unreadable check or an expired log credits nothing and is reported as a coverage limit rather than dropped (#966); rolling issue upsert/close, silent when clean; **the job stays green on a finding by design** \u2014 the script exits 2 for findings and 1 only for an enumeration it could not complete, so this monitor cannot become the thing 740 alerts about (#992's self-referential loop); read-only against every repo it sweeps (no merge, bump, comment or label anywhere), the single write is the rolling issue in this repo; ambient GITHUB_TOKEN only \u2014 deliberately no Key Vault credential and no environment, ungated",
+      "category": "GitHub (Website + Repo)",
+      "categoryCode": "GH"
+    },
+    {
       "number": 801,
       "title": "Candid - Charity Check (EIN)",
       "apis": [

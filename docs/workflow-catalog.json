@@ -1340,6 +1340,26 @@
       "categoryCode": "WHMCS"
     },
     {
+      "number": 240,
+      "title": "WHMCS - Order Status Notes (record why)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "240-whmcs-status-notes.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Records WHY an order has its status, in WHMCS itself, for year-over-year analysis (Clarke, 2026-12-05). WHMCS keeps only the current status: a Cancelled order cannot say whether it was international or a duplicate, and a false positive released from Fraud leaves no trace. Actual fraud stays in Fraud for fraud velocity, so its reason has to be written down too.  For each entry this adds ONE tagged line, approved by Clarke on 2026-12-05: [FFC status 2026-12-05] Order 881: cancelled, outside the US, ticket sent (CANCEL-INTERNATIONAL). Run <url> to the client's Admin Notes and to the notes of each service the order created. It is append-only (existing notes are kept; a line already present is skipped) and it NEVER changes an order's status.  The text comes only from a fixed phrase per reason code (scripts/whmcs_status_note_plan.py), so nothing typed into the input reaches WHMCS or the public log as free text.  `plan` (no environment, no credential) validates the entries and writes the exact lines to the run summary for the approver. `send` (whmcs-prod, human-gated: not in config/charity-lane-gate-policy.json) writes them one order at a time; one failure does not stop the rest, and the job fails if any failed.",
+      "safetyLevel": "Writes (gated)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "`dry_run` (default true); appends one `[FFC status <date>] Order N: <phrase> (<CODE>)` line per entry (at most 50) to the client's Admin Notes and the order's service notes, built only from a fixed phrase per reason code (`scripts/whmcs_status_note_plan.py`); append-only, skips a line already present, never changes order status; never in the gate-broker policy",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
       "number": 301,
       "title": "M365 (FFC Tenant) - Domain Preflight (Read-only)",
       "apis": [

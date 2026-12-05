@@ -1401,6 +1401,26 @@
       "categoryCode": "WHMCS"
     },
     {
+      "number": 244,
+      "title": "cPanel - Deploy WHMCS Zeffy gateway (FTPS/lftp)",
+      "apis": [
+        "cPanel"
+      ],
+      "file": "244-whmcs-zeffy-gateway-deploy.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Deploys the open-source Zeffy payment gateway for WHMCS (github.com/FreeForCharity/FFC-IN-WHMCS-Zeffy-Gateway) to FFC's production WHMCS, and puts FFC's Zeffy API key on the server so nobody pastes it into WHMCS. Same transport as 227/242: GH OIDC -> Azure -> Key Vault (kv-ffc-admin-prod-cbm) -> MAIN cPanel FTP creds -> lftp over FTPS.  mode=verify (default) READ-ONLY. Downloads the deployed module and reports whether every file matches the chosen module_ref. mode=deploy           uploads modules/gateways/zeffy.php, modules/gateways/zeffy/ and includes/hooks/zeffy.php into public_html/hub/, then byte-compares. mode=key              writes <cPanel home>/.ffc_zeffy/api_key (chmod 600) from the Key Vault secret read-all-ffc-zeffy-api-key. Outside public_html: never web-served. In WHMCS set the gateway's \"Zeffy API key file\" to /home/<cpanel user>/.ffc_zeffy/api_key and leave the key blank.  Activating the gateway (WHMCS admin > System Settings > Payment Gateways) is separate.",
+      "safetyLevel": "Writes (verify default)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "mode=verify (read-only compare against a module_ref of the public FFC-IN-WHMCS-Zeffy-Gateway repo) vs deploy (uploads the gateway file, its lib folder and its hook into public_html/hub; never deletes) vs key (writes ~/.ffc_zeffy/api_key outside public_html, chmod 600, from read-all-ffc-zeffy-api-key); deploy and key refuse refs other than main; module is linted and tested before upload; shares 227's FTPS concurrency group",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
       "number": 301,
       "title": "M365 (FFC Tenant) - Domain Preflight (Read-only)",
       "apis": [

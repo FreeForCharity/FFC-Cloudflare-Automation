@@ -420,6 +420,10 @@ def test_workflow_shape():
     assert list(on) == ["workflow_dispatch"]
     assert on["workflow_dispatch"]["inputs"]["dry_run"]["default"] is True
     assert wf["concurrency"]["cancel-in-progress"] is False
+    # A preview must not queue behind an apply run held at the gate.
+    group = wf["concurrency"]["group"]
+    assert "inputs.dry_run" in group and "github.run_id" in group
+    assert "'756-fleet-test-and-build-rollout'" in group
     plan, apply = wf["jobs"]["plan"], wf["jobs"]["apply"]
     assert plan["environment"] == "github-prod-read"
     assert apply["environment"] == "github-prod"

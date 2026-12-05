@@ -192,6 +192,29 @@ GUARD_BLOCKS = (
     (r"if (($env:IN_OUTPUT_FILE -split '[\\/]') -contains '..') {", "throw"),
 )
 
+# The same six classes as (message fragment, shipped condition text), in the
+# order the guards apply them — the view the two cases below assert, which
+# `GUARD_BLOCKS` above cannot serve because it is keyed on the text the pre-fix
+# control strips rather than on what each guard SAYS.
+#
+# BOTH halves are asserted. A message alone passes for a guard whose regex has
+# been widened past what `@actions/glob` actually expands (#1380) or whose anchor
+# has been weakened from `\A` to `^`; a condition alone passes for one that
+# detects the payload and then says nothing about which input caused it.
+ARTIFACT_GUARD_SET = (
+    ("output_file is blank", "if ([string]::IsNullOrWhiteSpace($env:IN_OUTPUT_FILE)) {"),
+    ("carriage return or newline", r"$env:IN_OUTPUT_FILE -match '[\r\n]'"),
+    ("glob metacharacter", r"$env:IN_OUTPUT_FILE -match '[*?\[\]]'"),
+    ("workspace-relative", r"$env:IN_OUTPUT_FILE -match '^([A-Za-z]+:|[\\/])'"),
+    ("must not begin with '~'", "$env:IN_OUTPUT_FILE -match '^~'"),
+    ("'..' segment", r"($env:IN_OUTPUT_FILE -split '[\\/]') -contains '..'"),
+)
+NEWLINE_GUARD_MESSAGE = "carriage return or newline"
+# The two spellings that anchor with `^`, which in .NET is start-of-STRING and
+# not start-of-line, so over a multi-line value they examine only its first
+# line. The newline guard must precede both.
+ANCHORED_GUARD_MESSAGES = ("workspace-relative", "must not begin with '~'")
+
 # The three shipped spellings the pre-fix control rewrites, and what each becomes
 # when GitHub pastes the value in as raw text instead.
 PRE_FIX_SITES = (
@@ -565,6 +588,79 @@ def test_output_file_fails_closed_because_the_artifact_step_shares_the_input():
         f"IN_OUTPUT_FILE is being default-filled, which desyncs this step from "
         f"the {ARTIFACT_STEP!r} step's path:. Body: {body!r}"
     )
+
+
+def test_the_artifact_path_guard_set_is_complete_in_this_lane():
+    """All six #1422 hazard classes, with their shipped condition texts.
+
+    WHY THIS LIVES HERE AS WELL AS IN `test_1422_artifact_path_input_guards.py`
+        That module owns the class-level statement and asserts exactly this for
+        218 — so this case is deliberate duplication, not an oversight, and the
+        reason is measured rather than argued. It reads the lane out of a
+        hand-maintained `CANONICAL_LANES` dict, and nothing in the tree couples
+        that dict to the tree. Dropping 218's entry from it was scored as a
+        mutation on this PR: the ordering and guard-set coverage for 218
+        disappeared, and the module reported it as a bare `KeyError` abort —
+        `rc=1`, an EMPTY roster, and no `FAIL` line anywhere — which a reviewer
+        counting FAIL lines scores as passing (ledger L194).
+
+        This module cannot lose the lane that way. `WORKFLOW` and `STEP` are
+        load-bearing for every other case in it, so there is no edit that
+        silently stops it covering 218 while still reporting a roster.
+
+        #1422 AC3 and #1380 AC2 both asked for exactly this per-lane assertion.
+
+    Note what the behavioural cases in this module do NOT cover: they exercise
+    the pwsh body, and these guards exist for the SECOND consumer — the
+    `Upload reconciliation artifact` step reads the same input raw in its
+    `path:`, which is an `@actions/glob` selector rather than a filename.
+    """
+    body = _body()
+    for message, condition in ARTIFACT_GUARD_SET:
+        assert message in body, (
+            f"the {message!r} guard is gone from {STEP!r}. `output_file` is "
+            f"read RAW by the 'Upload reconciliation artifact' step's `path:`, "
+            f"so the class it covers is reachable again (#1422). Body: {body!r}"
+        )
+        assert condition in body, (
+            f"the {message!r} guard no longer uses the shipped condition "
+            f"{condition!r}. A hand-rewritten spelling is how the glob set gets "
+            f"widened past what `@actions/glob` expands (#1380) or an anchor "
+            f"gets weakened; copy 202's text. Body: {body!r}"
+        )
+
+
+def test_the_newline_guard_precedes_the_anchored_guards():
+    """Ordering no behavioural case in this module can observe.
+
+    Every payload is refused under either order, so the pwsh cases below are
+    green both ways — which is exactly why the ordering needs an assertion of
+    its own. `^` anchors at the start of the STRING, not of each line, so the
+    rooted and tilde checks see only the first line of a multi-line value. With
+    the newline check first a multi-line payload never reaches them; move it
+    last and they silently validate a prefix.
+
+    Scored by mutation on this PR: relocating the newline block below the `^~`
+    block in the shipped workflow fails this case and nothing else in the lane.
+    """
+    body = _body()
+    assert NEWLINE_GUARD_MESSAGE in body, (
+        f"the newline guard is gone from {STEP!r} — a multi-line value would "
+        f"reach the anchored checks, which see only its first line, while the "
+        f"'Upload reconciliation artifact' step reads its `path:` as a "
+        f"newline-delimited pattern list. Body: {body!r}"
+    )
+    newline_at = body.index(NEWLINE_GUARD_MESSAGE)
+    for message in ANCHORED_GUARD_MESSAGES:
+        assert message in body, (
+            f"the {message!r} guard is gone from {STEP!r}, so this ordering no "
+            f"longer has two things to order. Body: {body!r}"
+        )
+        assert newline_at < body.index(message), (
+            f"the newline guard must come before the {message!r} guard, which "
+            f"anchors on '^' and would otherwise examine only the first line "
+            f"of a multi-line value"
+        )
 
 
 def test_the_api_url_wiring_is_untouched():

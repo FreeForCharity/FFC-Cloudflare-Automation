@@ -46,9 +46,41 @@ def test_release_maps_to_pending_order_and_only_from_fraud():
 def test_cancel_on_a_fraud_order_is_refused_with_the_release_first_hint():
     ps = _read("scripts/whmcs-order-update.ps1")
     assert "if ($Action -eq 'cancel' -and $current -eq 'Fraud')" in ps
-    assert "Run 211 with action 'release' first, then 'cancel'." in ps
+    assert "Run 211 with action 'release' first, then 'cancel', or run 'cancel' with release_first." in ps
     # The refusal sits after the status read and before the write.
     assert ps.index("Get-WhmcsOrderStatus -ApiUrl $api") < ps.index("$current -eq 'Fraud')") < ps.index("[void](Invoke-WhmcsApi -ApiUrl $api -Body $body)")
+
+
+def test_release_first_is_a_211_input_wired_to_the_script_switch():
+    wf = _read(".github/workflows/211-whmcs-order-update.yml")
+    assert re.search(r"release_first:\s*\n\s*description:[^\n]*\n\s*required: false\s*\n\s*type: boolean\s*\n\s*default: false", wf), wf
+    # Passed through env, never interpolated into the script text.
+    assert "RELEASE_FIRST: ${{ inputs.release_first }}" in wf
+    assert "if ($env:RELEASE_FIRST -eq 'true') { $whatArgs += '-ReleaseFirst' }" in wf
+    ps = _read("scripts/whmcs-order-update.ps1")
+    assert "[switch]$ReleaseFirst" in ps
+    assert "if ($ReleaseFirst -and $Action -ne 'cancel')" in ps
+
+
+def test_release_first_releases_rereads_and_cancels_only_from_pending():
+    ps = _read("scripts/whmcs-order-update.ps1")
+    branch = ps[ps.index("if ($Action -eq 'cancel' -and $current -eq 'Fraud')"):]
+    branch = branch[: branch.index("$blocked = $false")]
+    # Without the switch it still refuses.
+    assert branch.index("if (-not $ReleaseFirst)") < branch.index("throw") < branch.index("PendingOrder")
+    # Release, then re-read, then stop unless Pending -- all before the cancel write.
+    assert branch.index("$releaseBody.action = 'PendingOrder'") < branch.index("Get-WhmcsOrderStatus") < branch.index("if ($afterRelease -ne 'Pending')")
+    assert "not cancelling" in branch
+    assert ps.index("if ($afterRelease -ne 'Pending')") < ps.index("[void](Invoke-WhmcsApi -ApiUrl $api -Body $body)")
+    # The release body is built from the auth body, so it carries no cancel or accept fields.
+    assert "autosetup" not in branch and "cancelreason" not in branch
+
+
+def test_gate_broker_rule_for_211_cannot_pass_release_first():
+    policy = json.loads(_read("config/charity-lane-gate-policy.json"))
+    for r in _rules(policy):
+        if r.get("workflow") == "211-whmcs-order-update.yml":
+            assert "release_first" not in r["inputs"], r
 
 
 def test_release_never_accepts_or_runs_auto_setup():
@@ -117,6 +149,9 @@ TESTS = [
     test_release_is_a_choice_on_211_and_in_the_script_validate_set,
     test_release_maps_to_pending_order_and_only_from_fraud,
     test_cancel_on_a_fraud_order_is_refused_with_the_release_first_hint,
+    test_release_first_is_a_211_input_wired_to_the_script_switch,
+    test_release_first_releases_rereads_and_cancels_only_from_pending,
+    test_gate_broker_rule_for_211_cannot_pass_release_first,
     test_release_never_accepts_or_runs_auto_setup,
     test_gate_broker_rule_for_211_stays_accept_only,
     test_207_passes_a_hash_number_as_ticket_number_and_a_bare_number_as_id,

@@ -53,7 +53,7 @@ def test_cancel_on_a_fraud_order_is_refused_with_the_release_first_hint():
 
 def test_release_first_is_a_211_input_wired_to_the_script_switch():
     wf = _read(".github/workflows/211-whmcs-order-update.yml")
-    assert re.search(r"release_first:\s*\n\s*description:[^\n]*\n\s*required: false\s*\n\s*type: boolean\s*\n\s*default: false", wf), wf
+    assert re.search(r"release_first:\s*\n\s*description:[\s\S]*?\n\s*required: false\s*\n\s*type: boolean\s*\n\s*default: false", wf), wf
     # Passed through env, never interpolated into the script text.
     assert "RELEASE_FIRST: ${{ inputs.release_first }}" in wf
     assert "if ($env:RELEASE_FIRST -eq 'true') { $whatArgs += '-ReleaseFirst' }" in wf

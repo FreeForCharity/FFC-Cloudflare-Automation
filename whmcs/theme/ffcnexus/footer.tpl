@@ -11,48 +11,106 @@
         </div>
     </section>
 
-    <footer id="footer" class="footer">
+    {* Free For Charity footer. Mirrors the footer of https://freeforcharity.org/
+       (FFC-IN-freeforcharity.org src/components/footer/index.tsx): Endorsements,
+       Quick Links + Policy, Contact Us, bottom bar. Keep the two in step. *}
+    <footer id="footer" class="footer ffc-footer">
         <div class="container">
-            <ul class="list-inline text-center float-lg-right">
-                {include file="$template/includes/social-accounts.tpl"}
-
-                {if $languagechangeenabled && count($locales) > 1 || $currencies}
-                    <li class="list-inline-item">
-                        <button type="button" class="btn btn-sm btn-outline-light" data-toggle="modal" data-target="#modalChooseLanguage">
-                            <div class="d-inline-block align-middle">
-                                <div class="iti-flag {if $activeLocale.countryCode === '001'}us{else}{$activeLocale.countryCode|lower}{/if}"></div>
-                            </div>
-                            {$activeLocale.localisedName}
-                            /
-                            {$activeCurrency.prefix}
-                            {$activeCurrency.code}
-                        </button>
-                    </li>
-                {/if}
-            </ul>
-
-            <ul class="nav justify-content-center justify-content-lg-start">
-                <li class="nav-item">
-                    <a class="nav-link" href="{$WEB_ROOT}/contact.php">
-                        {lang key='contactus'}
+            <div class="row">
+                <div class="col-md-6 col-lg-4 ffc-footer-col">
+                    <h2>Endorsements</h2>
+                    <a aria-label="Free For Charity Candid Seal of Transparency" href="https://app.candid.org/profile/9326392/free-for-charity-46-2471893/?pkId=7232730a-03b5-467f-a82c-443dcd2122ed" target="_blank" rel="noopener noreferrer">
+                        <img src="https://widgets.guidestar.org/prod/v1/pdp/transparency-seal/9326392/svg" alt="Candid Seal of Transparency" width="108" height="108" loading="lazy">
                     </a>
-                </li>
-                {if $acceptTOS}
-                    <li class="nav-item">
-                        <a class="nav-link" href="{$tosURL}" target="_blank">{lang key='ordertos'}</a>
-                    </li>
-                {/if}
-            </ul>
+                    <a class="ffc-footer-candid" href="https://app.candid.org/profile/9326392/free-for-charity/?pkId=7232730a-03b5-467f-a82c-443dcd2122ed&amp;isActive=true" target="_blank" rel="noopener noreferrer">
+                        Direct Candid Profile Link
+                    </a>
+                    <p class="ffc-footer-ein">Free For Charity EIN: 46-2471893</p>
+                    <p><a class="ffc-footer-blue" href="https://freeforcharity.org/charity-profiles/">Our charity profiles on other sites</a></p>
+                </div>
 
-            <p class="text-center ffc-footer-line">
-                <a href="https://freeforcharity.org/">Free For Charity</a> &mdash; free websites, domains &amp; email for verified 501(c)(3) nonprofits.
-                &nbsp;|&nbsp; <a href="https://freeforcharity.org/501c3/">Get started</a>
-                &nbsp;|&nbsp; <a href="{routePath('knowledgebase-index')}">Knowledgebase</a>
-                &nbsp;|&nbsp; <a href="{$WEB_ROOT}/contact.php">Contact us</a>
-            </p>
+                <div class="col-md-6 col-lg-4 ffc-footer-col">
+                    <h2>Quick Links</h2>
+                    <ul class="ffc-footer-links">
+                        <li><a href="https://freeforcharity.org/">Home</a></li>
+                        <li><a href="https://freeforcharity.org/about-us/">About Us</a></li>
+                        <li><a href="https://freeforcharity.org/donate/">Donate</a></li>
+                        <li><a href="https://freeforcharity.org/volunteer/">Volunteer</a></li>
+                        <li><a href="https://freeforcharity.org/help-for-charities/">Help For Charities</a></li>
+                        <li><a href="https://freeforcharity.org/pre501c3/">Pre-501c3 Onboarding</a></li>
+                        <li><a href="https://freeforcharity.org/501c3/">501c3 Onboarding</a></li>
+                        <li><a href="{$WEB_ROOT}/login.php">Supported Charity Login</a></li>
+                    </ul>
 
-            <p class="copyright mb-0">
-                {lang key="copyrightFooterNotice" year=$date_year company=$companyname}
+                    <h3>Fund Free Domains for Charities</h3>
+                    <p class="ffc-footer-muted">Give a nonprofit a free .org domain &amp; DNS. 100% of your gift reaches the mission (Zeffy charges 0% fees).</p>
+                    <a class="btn ffc-btn-accent ffc-footer-donate" href="https://freeforcharity.org/donate/">Donate Free Domains</a>
+
+                    <h2 class="ffc-footer-policy">Free For Charity Policy</h2>
+                    <ul class="ffc-footer-links">
+                        <li><a href="https://freeforcharity.org/donation-policy/">Donation Policy</a></li>
+                        <li><a href="https://freeforcharity.org/free-for-charity-donation-policy/">Free For Charity Donation Policy</a></li>
+                        <li><a href="https://freeforcharity.org/privacy-policy/">Free For Charity Privacy Policy</a></li>
+                        <li><a href="https://freeforcharity.org/cookie-policy/">Free For Charity Cookie Policy</a></li>
+                        <li><a href="https://freeforcharity.org/terms-of-service/">Free For Charity Terms of Service</a></li>
+                        <li><a href="https://freeforcharity.org/vulnerability-disclosure-policy/">Free For Charity Vulnerability Disclosure Policy</a></li>
+                        <li><a href="https://freeforcharity.org/security-acknowledgements/">Free For Charity Security Acknowledgement</a></li>
+                        <li><a href="https://freeforcharity.org/accessibility-statement/">Free For Charity Accessibility Statement</a></li>
+                        <li><a href="https://freeforcharity.org/publicity-consent-policy/">Publicity &amp; Story Consent Policy</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-md-12 col-lg-4 ffc-footer-col">
+                    <h2>Contact Us</h2>
+                    <div class="ffc-footer-contact">
+                        <i class="fas fa-envelope" aria-hidden="true"></i>
+                        <div>
+                            <p class="ffc-footer-label">E-mail</p>
+                            <a href="mailto:clarkemoyer@freeforcharity.org">clarkemoyer@freeforcharity.org</a>
+                        </div>
+                    </div>
+                    <div class="ffc-footer-contact">
+                        <i class="fas fa-phone" aria-hidden="true"></i>
+                        <div>
+                            <p class="ffc-footer-label">Call Us Today</p>
+                            <a href="tel:+15202228104">(520) 222-8104</a>
+                        </div>
+                    </div>
+                    <a class="ffc-footer-contact" href="https://www.google.com/maps/search/?api=1&amp;query=4030+Wake+Forrest+Road+Suite+349+Raleigh+NC+27609" target="_blank" rel="noopener noreferrer">
+                        <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                        <div>
+                            <p class="ffc-footer-label">Main Address</p>
+                            <p>4030 Wake Forrest Road<br>Suite 349 Raleigh North<br>Carolina 27609</p>
+                            <span class="sr-only">(opens in Google Maps)</span>
+                        </div>
+                    </a>
+                    <a class="ffc-footer-contact" href="https://www.google.com/maps/place/Free+For+Charity/@40.7768455,-77.8963305,17z/data=!3m1!4b1!4m6!3m5!1s0x89cea944b44a2e01:0x6fc2d6bf09e00a0f!8m2!3d40.7768415!4d-77.8937556!16s%2Fg%2F11vzvbl2d7" target="_blank" rel="noopener noreferrer">
+                        <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                        <div>
+                            <p class="ffc-footer-label">PA Office Address</p>
+                            <p>301 Science Park Road Suite<br>119 State College PA 16803</p>
+                            <span class="sr-only">(opens in Google Maps)</span>
+                        </div>
+                    </a>
+                    <div class="ffc-footer-social">
+                        <a href="https://www.facebook.com/freeforcharity" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fab fa-facebook-f" aria-hidden="true"></i></a>
+                        <a href="https://x.com/freeforcharity1" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)"><i class="fab fa-twitter" aria-hidden="true"></i></a>
+                        <a href="https://www.linkedin.com/company/freeforcharity/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="fab fa-linkedin-in" aria-hidden="true"></i></a>
+                        <a href="https://github.com/FreeForCharity/FFC-IN-freeforcharity.org" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i class="fab fa-github" aria-hidden="true"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ffc-footer-bottom">
+            {if $languagechangeenabled && count($locales) > 1 || $currencies}
+                <button type="button" class="btn btn-sm btn-outline-light mb-3" data-toggle="modal" data-target="#modalChooseLanguage">
+                    {$activeLocale.localisedName} / {$activeCurrency.prefix} {$activeCurrency.code}
+                </button>
+            {/if}
+            <p class="mb-0">
+                &copy; {$date_year} All Rights Are Reserved by Free For Charity a US 501c3 Non Profit | A project of
+                <a class="ffc-footer-blue" href="https://freeforcharity.org/">https://freeforcharity.org</a>
             </p>
         </div>
     </footer>

@@ -182,4 +182,29 @@
 .ffc-app-card .card-title { font-weight: 700; }
 .ffc-app-tag { align-self: flex-start; margin-bottom: 0.75rem; padding: 0.2rem 0.7rem; border-radius: 999px; background: #fdebd8; color: #9a4a08; font-size: 0.85rem; font-weight: 600; }
 .ffc-help { margin: 1rem 0 2rem; color: var(--text-accented); }
-.ffc-footer-line { margin-bottom: 0.75rem; }
+
+/* Footer: mirrors https://freeforcharity.org/ (black, three columns, bottom bar) */
+#footer.ffc-footer { padding: 0; background: #000; color: #fff; text-align: left; }
+.ffc-footer > .container { padding-top: 3rem; padding-bottom: 3rem; }
+.ffc-footer-col { margin-bottom: 2rem; }
+.ffc-footer h2 { margin: 0 0 1.5rem; font-size: 28px; font-weight: 400; color: #fff; }
+.ffc-footer h3 { margin: 1.5rem 0 0.5rem; font-size: 22px; font-weight: 400; color: #fff; }
+.ffc-footer h2.ffc-footer-policy { margin-top: 2rem; margin-bottom: 0.75rem; }
+.ffc-footer p { margin-bottom: 0.5rem; color: #fff; }
+.ffc-footer a { color: #fff; }
+.ffc-footer a:hover, .ffc-footer a:focus { color: #f58629; text-decoration: none; }
+.ffc-footer a.ffc-footer-blue, .ffc-footer a.ffc-footer-blue:hover { color: #5ba3d9; text-decoration: underline; font-size: 18px; }
+.ffc-footer-candid { display: block; max-width: 230px; margin: 1rem 0; padding: 0.6rem 1.25rem; border: 2px solid #5ba3d9; color: #5ba3d9 !important; font-size: 18px; font-weight: 500; line-height: 1.25; }
+.ffc-footer-ein { font-size: 22px; font-weight: 500; }
+.ffc-footer-links { margin: 0 0 1rem; padding: 0; list-style: none; }
+.ffc-footer-links li { margin-bottom: 0.5rem; font-size: 16px; font-weight: 500; }
+.ffc-footer p.ffc-footer-muted { font-size: 15px; font-weight: 500; color: #d1d5db; }
+.ffc-footer a.ffc-footer-donate { margin: 0.5rem 0 0; padding: 0.6rem 1.5rem; color: #fff; }
+.ffc-footer-contact { display: flex; align-items: flex-start; margin-bottom: 1rem; }
+.ffc-footer-contact > i { flex: 0 0 2.5rem; margin: 0.15rem 0.75rem 0 0; font-size: 2rem; color: #f97316; text-align: center; }
+.ffc-footer-contact p, .ffc-footer-contact a { font-size: 16px; font-weight: 500; word-break: break-word; }
+.ffc-footer p.ffc-footer-label { margin-bottom: 0.1rem; font-size: 22px; }
+.ffc-footer-social { display: flex; padding-top: 1rem; }
+.ffc-footer-social a { display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; margin-right: 0.75rem; border-radius: 50%; background: #f97316; color: #fff; font-size: 1.1rem; }
+.ffc-footer-social a:hover, .ffc-footer-social a:focus { background: #ea580c; color: #fff; }
+.ffc-footer-bottom { padding: 1.5rem 1rem; border-top: 1px solid #1f2937; text-align: center; font-size: 18px; font-weight: 500; }

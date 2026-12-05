@@ -18,6 +18,7 @@ run-name:
 #                   syntax checks, plus repository hygiene)
 #   manual          anything the text edit cannot do safely, with the reason
 #   skip            empty repository
+#   pr-open         a rollout PR is already open (waiting on review/merge)
 #
 # Same shape as 742: `plan` is read-only and ungated, so `dry_run=true` (the
 # default) shows the whole fleet's plan with no approval. `apply` is gated
@@ -226,8 +227,24 @@ jobs:
                 fi
               fi
             fi
-            jq --arg r "$full" --arg b "$branch" --argjson res "$result" \
-              '. += [($res + {repo:$r, branch:$b} | del(.edits))]' plan.json > plan.tmp && mv plan.tmp plan.json
+            # A repo that already has an open rollout PR is waiting on review,
+            # not on this run: report it so a re-run moves on to the next batch.
+            if jq -e '.action | test("^(add-merge-group|rename-legacy|add-workflow)$")' >/dev/null 2>&1 <<<"$result"; then
+              if ! open="$(gh api "repos/${full}/pulls?state=open&head=${ORG}:${BRANCH}" --jq '.[0].html_url // empty' 2>"$tmpd/err")"; then
+                result="$(jq -cn --arg e "$(head -c 200 "$tmpd/err")" '{action:"error",reason:("open-PR read failed: "+$e)}')"
+              elif [ -n "$open" ]; then
+                result="$(jq -cn --arg u "$open" --arg a "$(jq -r .action <<<"$result")" '{action:"pr-open",reason:("rollout PR already open ("+$a+"): "+$u)}')"
+              fi
+            fi
+            # Never drop a repo from the plan: an unparseable result is an error row.
+            if ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$result"; then
+              result="$(jq -cn --arg e "${result:0:200}" '{action:"error",reason:("unreadable classification: "+$e)}')"
+            fi
+            if ! jq --arg r "$full" --arg b "$branch" --argjson res "$result" \
+              '. += [($res + {repo:$r, branch:$b} | del(.edits))]' plan.json > plan.tmp; then
+              echo "::error::could not record $full in the plan"; exit 1
+            fi
+            mv plan.tmp plan.json
             printf '  %-55s %s\n' "$full" "$(jq -r .action <<<"$result")"
           done < fleet.tsv
 

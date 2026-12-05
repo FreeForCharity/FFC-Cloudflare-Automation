@@ -26,6 +26,11 @@ const CHECK_NAME = 'Test and Build';
 // those repos the fix is the rename, which keeps their CI exactly as it is.
 const LEGACY_JOB_NAMES = ['Build + Unit', 'Build, Test, and Verify'];
 
+// Steps that publish something. A job carrying one must not start running on
+// merge groups just because its workflow gained the trigger.
+const DEPLOY_ACTION =
+  /deploy-pages|github-pages-deploy-action|actions-gh-pages|cloudflare\/pages-action|cloudflare\/wrangler-action|ftp-deploy|lftp|rsync /i;
+
 const NEW_WORKFLOW_PATH = '.github/workflows/test-and-build.yml';
 
 const MERGE_GROUP_COMMENT = [
@@ -159,7 +164,11 @@ function parseWorkflow(text) {
     wf.onLine = onBlock.start;
     if (onBlock.rest) {
       wf.onInline = true;
-      for (const t of parseInlineList(onBlock.rest)) wf.triggers[t] = { filters: {} };
+      if (onBlock.rest.startsWith('{')) {
+        wf.problems.push('declares its triggers as an inline mapping (on: {...})');
+      } else {
+        for (const t of parseInlineList(onBlock.rest)) wf.triggers[t] = { filters: {} };
+      }
     } else {
       const { kids } = childKeys(lines, onBlock.start, onBlock.end);
       for (const kid of kids) {
@@ -188,10 +197,23 @@ function parseWorkflow(text) {
       if (!job.key) continue;
       const sub = childKeys(lines, job.start, job.end);
       const nameKid = sub.kids.find((k) => k.key === 'name');
+      const key = (k) => sub.kids.find((x) => x.key === k);
+      const ifKid = key('if');
+      let ifText = null;
+      if (ifKid) {
+        ifText = ifKid.rest;
+        if (!ifText || /^[|>]/.test(ifText)) ifText = lines.slice(ifKid.start, ifKid.end).join(' ');
+      }
+      const body = lines.slice(job.start, job.end).join('\n');
       wf.jobs.push({
         id: job.key,
         name: nameKid ? unquote(nameKid.rest) : null,
         nameLine: nameKid ? nameKid.start : -1,
+        hasStrategy: Boolean(key('strategy')),
+        hasUses: Boolean(key('uses')),
+        hasEnvironment: Boolean(key('environment')),
+        ifText,
+        deploys: DEPLOY_ACTION.test(body),
       });
     }
   }
@@ -202,17 +224,62 @@ function hasPathFilter(trigger) {
   return Boolean(trigger && (trigger.filters.paths || trigger.filters['paths-ignore']));
 }
 
+// Why the pull_request trigger would leave the check missing on some PRs.
+function pullRequestProblem(w) {
+  const t = w.parsed.triggers.pull_request;
+  if (hasPathFilter(t))
+    return `${w.file} filters pull_request by paths, so the check would be missing on some PRs`;
+  if (t && t.filters.types)
+    return `${w.file} limits pull_request to types [${t.filters.types.join(', ')}], so the check can go missing after a push`;
+  return null;
+}
+
+// Why this job would not report exactly "Test and Build" on every PR and merge group.
+function producerProblem(w, job) {
+  if (job.hasStrategy)
+    return `${w.file} job ${job.id} uses a strategy/matrix, so its check is reported as "${job.name} (...)", not "${CHECK_NAME}"`;
+  if (job.hasUses)
+    return `${w.file} job ${job.id} calls a reusable workflow, so its check is reported as "${job.name} / ...", not "${CHECK_NAME}"`;
+  if (job.ifText)
+    return `${w.file} job ${job.id} has an if: condition (${job.ifText.trim().slice(0, 80)}); a skipped required job counts as passing, so review by hand`;
+  return null;
+}
+
+// A job whose condition positively names only events other than PR/merge group.
+function positivelyPushOnly(ifText) {
+  if (!ifText || /!=|!\s*contains|merge_group|pull_request/.test(ifText)) return false;
+  return /github\.event_name\s*==\s*'(push|workflow_dispatch|schedule|release)'/.test(ifText);
+}
+
+// Sibling jobs in the producer workflow that would start running on merge groups.
+function siblingProblem(w, producerJob) {
+  for (const j of w.parsed.jobs) {
+    if (j.id === producerJob.id) continue;
+    const risky =
+      j.hasEnvironment ||
+      j.deploys ||
+      (j.ifText && /event_name|github\.ref|github\.event\.ref|github\.head_ref/.test(j.ifText));
+    if (risky && !positivelyPushOnly(j.ifText)) {
+      return `${w.file} job ${j.id} deploys or branches on the event/ref, and adding merge_group could make it run on merge groups`;
+    }
+  }
+  return null;
+}
+
 // Every workflow_run listener on `wfName` must filter on branches, or a merge
 // group's successful run would fire it (a deploy from a queue branch).
-function unsafeWorkflowRunListeners(workflows, wfName) {
-  if (!wfName) return [];
+function unsafeWorkflowRunListeners(workflows, producer) {
+  // An unnamed workflow is known to workflow_run by its file path.
+  const wfName = producer.parsed.name || producer.file;
   const bad = [];
   for (const w of workflows) {
     const t = w.parsed.triggers.workflow_run;
     if (!t) continue;
     const watched = t.filters.workflows || [];
     if (!watched.includes(wfName)) continue;
-    if (!t.filters.branches && !t.filters['branches-ignore']) bad.push(w.file);
+    // Only a positive branches list is safe: branches-ignore still matches
+    // gh-readonly-queue/... merge-group branches.
+    if (!t.filters.branches) bad.push(w.file);
   }
   return bad;
 }
@@ -263,11 +330,19 @@ function classify(repo) {
   for (const w of workflows) {
     for (const j of w.parsed.jobs) if (j.name === CHECK_NAME) producers.push({ w, job: j });
   }
+  const unreadable = workflows.find((w) => w.parsed.problems.length);
+  if (unreadable) {
+    return {
+      action: 'manual',
+      reason: `${unreadable.file} ${unreadable.parsed.problems[0]}; edit by hand`,
+    };
+  }
   const prProducers = producers.filter((p) => p.w.parsed.triggers.pull_request);
 
   if (prProducers.length > 0) {
     const ready = prProducers.find(
-      (p) => p.w.parsed.triggers.merge_group && !hasPathFilter(p.w.parsed.triggers.pull_request),
+      (p) =>
+        p.w.parsed.triggers.merge_group && !pullRequestProblem(p.w) && !producerProblem(p.w, p.job),
     );
     if (ready) {
       return {
@@ -284,7 +359,10 @@ function classify(repo) {
       };
     }
     const p = prProducers[0];
-    const why = mergeGroupBlocker(p.w, workflows);
+    if (p.w.parsed.triggers.merge_group) {
+      return { action: 'manual', reason: pullRequestProblem(p.w) || producerProblem(p.w, p.job) };
+    }
+    const why = mergeGroupBlocker(p.w, p.job, workflows);
     if (why) return { action: 'manual', reason: why };
     return {
       action: 'add-merge-group',
@@ -319,10 +397,11 @@ function classify(repo) {
     }
     const needsMg = !l.w.parsed.triggers.merge_group;
     if (needsMg) {
-      const why = mergeGroupBlocker(l.w, workflows);
+      const why = mergeGroupBlocker(l.w, l.job, workflows);
       if (why) return { action: 'manual', reason: why };
-    } else if (hasPathFilter(l.w.parsed.triggers.pull_request)) {
-      return { action: 'manual', reason: `${l.w.file} filters pull_request by paths` };
+    } else {
+      const why = pullRequestProblem(l.w) || producerProblem(l.w, l.job);
+      if (why) return { action: 'manual', reason: why };
     }
     return {
       action: 'rename-legacy',
@@ -348,15 +427,15 @@ function classify(repo) {
   };
 }
 
-function mergeGroupBlocker(w, workflows) {
-  if (w.parsed.onInline) return `${w.file} declares triggers inline (on: [...]); edit by hand`;
+function mergeGroupBlocker(w, job, workflows) {
+  if (w.parsed.onInline)
+    return `${w.file} declares its triggers on one line (on: ...); edit by hand`;
   if (w.parsed.onLine < 0) return `${w.file} has no on: block the rollout can find`;
-  if (hasPathFilter(w.parsed.triggers.pull_request)) {
-    return `${w.file} filters pull_request by paths, so the check would be missing on some PRs`;
-  }
-  const bad = unsafeWorkflowRunListeners(workflows, w.parsed.name);
+  const why = pullRequestProblem(w) || producerProblem(w, job) || siblingProblem(w, job);
+  if (why) return why;
+  const bad = unsafeWorkflowRunListeners(workflows, w);
   if (bad.length) {
-    return `${bad.join(', ')} runs on workflow_run of "${w.parsed.name}" with no branches filter, so a merge-group run would trigger it`;
+    return `${bad.join(', ')} runs on workflow_run of "${w.parsed.name || w.file}" without a positive branches filter, so a merge-group run would trigger it`;
   }
   return null;
 }
@@ -463,7 +542,7 @@ const HYGIENE_SCRIPT = [
   '                      json.loads(raw.decode(enc))',
   '                  except Exception as e:',
   "                      errors.append(f'{f}: invalid JSON ({e})')",
-  "              if yaml and f.endswith(('.yml', '.yaml')):",
+  "              if yaml and f.startswith('.github/') and f.endswith(('.yml', '.yaml')):",
   '                  try:',
   "                      with open(f, encoding='utf-8-sig') as fh:",
   '                          list(yaml.safe_load_all(fh))',
@@ -521,7 +600,7 @@ function renderWorkflow({ profile, packageJson, files, defaultBranch }) {
     if (src(/\.py$/).length) {
       profileSteps.push(
         '      - name: Setup Python',
-        '        uses: actions/setup-python@v6',
+        '        uses: actions/setup-python@v7',
         '        with:',
         "          python-version: '3.12'",
         '      - name: Compile Python sources',

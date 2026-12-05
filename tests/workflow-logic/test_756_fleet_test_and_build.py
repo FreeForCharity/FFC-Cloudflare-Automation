@@ -167,7 +167,69 @@ def test_inline_on_blocks():
         "on: [pull_request, push]\n",
     )
     res = classify(repo({".github/workflows/ci.yml": ci}))
-    assert res["action"] == "manual" and "inline" in res["reason"], res
+    assert res["action"] == "manual" and "one line" in res["reason"], res
+
+
+def test_inline_mapping_on_is_manual_not_a_second_producer():
+    ci = CURRENT_TEMPLATE_CI.replace(
+        "on:\n  # comment kept\n  pull_request:\n\n  push:\n    branches: ['main']\n\n  workflow_dispatch:\n",
+        "on: { pull_request: {}, push: {} }\n",
+    )
+    res = classify(repo({".github/workflows/ci.yml": ci}))
+    assert res["action"] == "manual" and "inline mapping" in res["reason"], res
+
+
+def with_job_line(line: str) -> str:
+    return CURRENT_TEMPLATE_CI.replace("    runs-on: ubuntu-latest\n", f"    runs-on: ubuntu-latest\n{line}", 1)
+
+
+def test_matrix_or_reusable_producer_is_never_ok():
+    """A matrix job reports "Test and Build (20)", never the exact required context."""
+    for extra in ["    strategy:\n      matrix:\n        node: [20]\n"]:
+        ci = with_job_line(extra).replace("  pull_request:\n", "  pull_request:\n  merge_group:\n")
+        res = classify(repo({".github/workflows/ci.yml": ci}))
+        assert res["action"] == "manual" and "matrix" in res["reason"], res
+    reusable = CURRENT_TEMPLATE_CI.replace(
+        "    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n", "    uses: ./.github/workflows/build.yml\n"
+    )
+    res = classify(repo({".github/workflows/ci.yml": reusable}))
+    assert res["action"] == "manual" and "reusable" in res["reason"], res
+
+
+def test_producer_job_condition_is_manual():
+    ci = with_job_line("    if: github.event_name == 'pull_request'\n")
+    res = classify(repo({".github/workflows/ci.yml": ci}))
+    assert res["action"] == "manual" and "if:" in res["reason"], res
+
+
+def test_pull_request_types_filter_is_manual():
+    ci = CURRENT_TEMPLATE_CI.replace("  pull_request:\n", "  pull_request:\n    types: [opened]\n")
+    res = classify(repo({".github/workflows/ci.yml": ci}))
+    assert res["action"] == "manual" and "types" in res["reason"], res
+
+
+def test_branches_ignore_is_not_a_safe_workflow_run_filter():
+    listener = DEPLOY_FILTERED.replace("    branches: ['main']\n", "    branches-ignore: ['dependabot/**']\n")
+    r = repo({".github/workflows/ci.yml": CURRENT_TEMPLATE_CI, ".github/workflows/deploy.yml": listener})
+    assert classify(r)["action"] == "manual"
+
+
+SIBLING = """
+  deploy:
+    runs-on: ubuntu-latest
+    if: {cond}
+    environment: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
+"""
+
+
+def test_sibling_deploy_job_blocks_merge_group_unless_positively_push_only():
+    risky = CURRENT_TEMPLATE_CI + SIBLING.format(cond="github.event_name != 'pull_request'")
+    res = classify(repo({".github/workflows/ci.yml": risky}))
+    assert res["action"] == "manual" and "deploy" in res["reason"], res
+    safe = CURRENT_TEMPLATE_CI + SIBLING.format(cond="github.event_name == 'push'")
+    assert classify(repo({".github/workflows/ci.yml": safe}))["action"] == "add-merge-group"
 
 
 def test_legacy_job_is_renamed_with_comment_and_other_jobs_untouched():

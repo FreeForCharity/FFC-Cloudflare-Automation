@@ -794,12 +794,24 @@ jobs:
   # every repo. This repo's real suite is "Validate Repository" above, so this
   # job reports "Test and Build" only once that suite has passed, on PRs and in
   # the merge queue alike. Rolled out with workflow 756.
+  #
+  # `if: always()` plus the explicit result check: without it a failed
+  # Validate would SKIP this job, and a skipped required check counts as
+  # passing.
   test-and-build:
     name: Test and Build
     needs: validate
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Validate Repository passed
-        run: echo "Validate Repository passed, so Test and Build passes."
+      - name: Require Validate Repository to have passed
+        env:
+          VALIDATE_RESULT: ${{ needs.validate.result }}
+        run: |
+          if [ "$VALIDATE_RESULT" != "success" ]; then
+            echo "::error::Validate Repository finished '$VALIDATE_RESULT', so Test and Build fails."
+            exit 1
+          fi
+          echo "Validate Repository passed, so Test and Build passes."

@@ -9,7 +9,8 @@ run-name: 'cPanel Deploy WHMCS Zeffy gateway (${{ inputs.mode }} @ ${{ inputs.mo
 #
 #   mode=verify (default) READ-ONLY. Downloads the deployed module and reports whether
 #                         every file matches the chosen module_ref.
-#   mode=deploy           uploads modules/gateways/zeffy.php, modules/gateways/zeffy/ and
+#   mode=deploy           (module_ref must be on the module main branch or a tag)
+#                         uploads modules/gateways/zeffy.php, modules/gateways/zeffy/ and
 #                         includes/hooks/zeffy.php into public_html/hub/, then byte-compares.
 #   mode=key              writes <cPanel home>/.ffc_zeffy/api_key (chmod 600) from the
 #                         Key Vault secret read-all-ffc-zeffy-api-key. Outside public_html:
@@ -49,6 +50,8 @@ permissions:
 
 jobs:
   # Ungated, so a wrong-branch dispatch fails before anyone is asked to approve the gate.
+  # A branch can edit its own copy of this check, so the real enforcement is whmcs-prod's
+  # deployment-branch policy (main only); this check just stops accidents early.
   ref_check:
     runs-on: ubuntu-latest
     steps:
@@ -68,10 +71,16 @@ jobs:
           fi
           echo "ref ok: ${GITHUB_REF} (mode=${MODE}, module_ref=${MODULE_REF})"
 
-  deploy_module:
+  # The module is treated like any third-party module: its code is linted and tested HERE,
+  # in an unprivileged job (no environment, no id-token), and the privileged job below only
+  # uploads files from the exact commit tested here, never executing any of it.
+  test_module:
     needs: ref_check
     runs-on: ubuntu-latest
-    environment: whmcs-prod
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
     steps:
       - name: Check out the Zeffy gateway module
         uses: actions/checkout@v7.0.1
@@ -79,9 +88,33 @@ jobs:
           repository: FreeForCharity/FFC-IN-WHMCS-Zeffy-Gateway
           ref: ${{ inputs.module_ref }}
           path: zeffy
+          fetch-depth: 0
           persist-credentials: false
 
+      - name: Resolve the commit; deploy only released code (main or a tag)
+        id: resolve
+        shell: bash
+        working-directory: zeffy
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          echo "module commit: $sha"
+          if [ "$MODE" = "deploy" ]; then
+            if git merge-base --is-ancestor "$sha" origin/main; then
+              echo "commit is on the module's main branch"
+            elif [ -n "$(git tag --points-at "$sha")" ]; then
+              echo "commit is a tagged release: $(git tag --points-at "$sha" | tr '\n' ' ')"
+            else
+              echo "::error::mode=deploy only installs module code that is merged to main or tagged (got $sha)"
+              exit 1
+            fi
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - name: Lint and test the module
+        if: inputs.mode != 'key'
         shell: bash
         working-directory: zeffy
         run: |
@@ -89,7 +122,19 @@ jobs:
           php -v | head -1
           find modules includes -name '*.php' -print0 | xargs -0 -n1 php -l
           php tests/php/run.php
-          echo "module commit: $(git rev-parse HEAD)"
+
+  deploy_module:
+    needs: test_module
+    runs-on: ubuntu-latest
+    environment: whmcs-prod
+    steps:
+      - name: Check out the exact module commit that was tested
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: FreeForCharity/FFC-IN-WHMCS-Zeffy-Gateway
+          ref: ${{ needs.test_module.outputs.sha }}
+          path: zeffy
+          persist-credentials: false
 
       - name: Azure login (OIDC)
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
@@ -134,10 +179,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          k="$(az keyvault secret show --vault-name kv-ffc-admin-prod-cbm --name read-all-ffc-zeffy-api-key --query value -o tsv)"
+          if ! k="$(az keyvault secret show --vault-name kv-ffc-admin-prod-cbm --name read-all-ffc-zeffy-api-key --query value -o tsv)"; then
+            echo "::error::could not read read-all-ffc-zeffy-api-key from Key Vault"
+            exit 1
+          fi
           echo "::add-mask::$k"
-          if [ "${#k}" -lt 16 ]; then
-            echo "::error::read-all-ffc-zeffy-api-key is missing or too short"
+          if [ "${#k}" -lt 16 ] || [ "$k" = "PLACEHOLDER-SET-VIA-AZURE-PORTAL" ]; then
+            echo "::error::read-all-ffc-zeffy-api-key is missing, too short or still the placeholder"
             exit 1
           fi
           mkdir -p key_out
@@ -216,3 +264,8 @@ jobs:
             exit 1
           fi
           echo "Done ($MODE mode)."
+
+      - name: Remove the local API key copy
+        if: always()
+        shell: bash
+        run: rm -rf key_out

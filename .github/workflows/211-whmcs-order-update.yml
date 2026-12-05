@@ -21,6 +21,7 @@ on:
           - accept
           - cancel
           - fraud
+          - release
       reason:
         description: 'Reason recorded on cancel/fraud (optional)'
         required: false

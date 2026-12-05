@@ -10,11 +10,22 @@
 
     Emits JSON on stdout: { action, dryRun, ticketid }. -DryRun previews without
     writing (secrets redacted).
+
+    The ticket is named either by its internal id (-TicketId) or by the
+    customer-facing number shown in emails and the client area (-TicketNumber,
+    e.g. 752689 or #752689). A number is resolved with GetTicket `ticketnum`
+    (the same lookup workflow 235 uses), so no 208 export is needed. An unknown
+    number throws rather than replying to nothing. The lookup also runs on a
+    dry run, so a preview proves the number resolves.
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)]
+    [Parameter()]
     [int]$TicketId,
+
+    # Customer-facing ticket number (tid), with or without a leading '#'.
+    [Parameter()]
+    [string]$TicketNumber,
 
     [Parameter(Mandatory = $true)]
     [string]$Message,
@@ -60,6 +71,28 @@ try {
     $api = Resolve-WhmcsApiUrl -ApiUrlParam $ApiUrl
     $creds = Resolve-WhmcsCredentials -IdentifierParam $Identifier -SecretParam $Secret -CredentialsJsonParam $CredentialsJson
     $accessKey = Resolve-WhmcsAccessKey -AccessKeyParam $AccessKey
+
+    $hasNumber = -not [string]::IsNullOrWhiteSpace($TicketNumber)
+    if ($hasNumber -and $TicketId -gt 0) { throw 'Give -TicketId or -TicketNumber, not both.' }
+    if ($hasNumber) {
+        $num = $TicketNumber.Trim().TrimStart('#').Trim()
+        if ($num -notmatch '^[0-9A-Za-z-]{1,32}$') { throw 'Ticket number must be letters, digits or dashes (an optional leading # is allowed).' }
+        $lookup = @{
+            identifier   = $creds.Identifier
+            secret       = $creds.Secret
+            action       = 'GetTicket'
+            responsetype = 'json'
+            ticketnum    = $num
+        }
+        if (-not [string]::IsNullOrWhiteSpace($accessKey)) { $lookup.accesskey = $accessKey }
+        $found = Invoke-WhmcsApi -ApiUrl $api -Body $lookup
+        $resolved = 0
+        if (-not [int]::TryParse([string]$found.ticketid, [ref]$resolved) -or $resolved -lt 1) {
+            throw "Ticket number #$num did not resolve to a ticket."
+        }
+        $TicketId = $resolved
+    }
+    if ($TicketId -lt 1) { throw 'Name the ticket with -TicketId (internal id) or -TicketNumber (customer-facing number).' }
 
     $action = if ($InternalNote) { 'AddTicketNote' } else { 'AddTicketReply' }
 

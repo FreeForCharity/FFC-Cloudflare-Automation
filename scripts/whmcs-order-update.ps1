@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
     Change the state of a WHMCS order: accept (AcceptOrder), cancel
-    (CancelOrder), or mark fraud (FraudOrder).
+    (CancelOrder), mark fraud (FraudOrder), or release a fraud hold
+    (PendingOrder).
 
 .DESCRIPTION
     Wraps the WHMCS order state-change actions with the same credential / error
@@ -16,8 +17,12 @@
     and refuses a no-op or illegal transition, emitting
     { ..., skipped = 'already-<status>' } instead of calling the API:
       - accept : only a Pending order can be accepted
-      - cancel : a Cancelled order is left alone
+      - cancel : a Cancelled order is left alone; a Fraud order is refused with
+                 a message to release it first (WHMCS CancelOrder needs Pending)
       - fraud  : a Fraud order is left alone
+      - release: only a Fraud order can be released; it moves back to Pending,
+                 where the normal review and accept steps take over. Release
+                 never accepts or provisions anything by itself.
 #>
 [CmdletBinding()]
 param(
@@ -25,7 +30,7 @@ param(
     [int]$OrderId,
 
     [Parameter(Mandatory = $true)]
-    [ValidateSet('accept', 'cancel', 'fraud')]
+    [ValidateSet('accept', 'cancel', 'fraud', 'release')]
     [string]$Action,
 
     # Free-text reason recorded on cancel/fraud (optional).
@@ -97,6 +102,7 @@ try {
         'accept' { 'AcceptOrder' }
         'cancel' { 'CancelOrder' }
         'fraud' { 'FraudOrder' }
+        'release' { 'PendingOrder' }
     }
 
     $body = @{
@@ -135,11 +141,18 @@ try {
     if ($null -eq $current) {
         throw "Order $OrderId not found via GetOrders; refusing to $Action."
     }
+    # WHMCS CancelOrder answers "Order ID not found or Status not Pending" for a Fraud
+    # order (run 47536376312, order 885, 2026-12-05), so say what to do instead of
+    # passing that through: release the hold first, then cancel.
+    if ($Action -eq 'cancel' -and $current -eq 'Fraud') {
+        throw "Order $OrderId is in Fraud, and WHMCS only cancels a Pending order. Run 211 with action 'release' first, then 'cancel'."
+    }
     $blocked = $false
     switch ($Action) {
         'accept' { if ($current -ne 'Pending') { $blocked = $true } }
         'cancel' { if ($current -eq 'Cancelled') { $blocked = $true } }
         'fraud' { if ($current -eq 'Fraud') { $blocked = $true } }
+        'release' { if ($current -ne 'Fraud') { $blocked = $true } }
     }
     if ($blocked) {
         [pscustomobject]@{ action = $apiAction; dryRun = $false; orderid = $OrderId; requested = $Action; skipped = "already-$($current.ToLowerInvariant())" } | ConvertTo-Json -Depth 6

@@ -255,7 +255,7 @@ jobs:
             mv plan.tmp plan.json
             # The reason goes in the log too: the step summary and artifact are
             # not always readable by whoever is looking.
-            printf '  %-55s %-16s %s\n' "$full" "$(jq -r .action <<<"$result")" "$(jq -r '.reason // ""' <<<"$result" | head -c 160)"
+            printf '  %-55s %-16s %s\n' "$full" "$(jq -r .action <<<"$result")" "$(jq -r '.reason // ""' <<<"$result" | tr '\n' ' ' | head -c 160)"
           done < fleet.tsv
 
           if [ -n "$ONLY_REPOS" ]; then

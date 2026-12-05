@@ -1,0 +1,192 @@
+name: '241. WHMCS - Admin API (self-test / plan / apply) [WHMCS]'
+run-name:
+  "WHMCS Admin API: ${{ inputs.mode }} ${{ inputs.changes_file }}${{ inputs.mode == 'apply' &&
+  inputs.dry_run != true && ' (LIVE)' || '' }}"
+
+# Edits WHMCS admin settings the stock API cannot reach (email templates, product
+# text, custom field definitions, product group headings) through FFC's own WHMCS
+# add-on, whmcs/addons/ffc_admin_api/. Runbook: docs/whmcs-admin-api.md.
+#
+#   selftest  read-only: add-on version, WHMCS and PHP versions, schema check
+#   plan      read-only: reads each record in the changes file and previews the diff
+#   apply     the plan job runs first; then, only when dry_run is false, the gated
+#             `apply` job re-reads every record and writes it. Every write is stored
+#             with its before-image in the add-on's audit table and can be reverted.
+#
+# Path: runner -> APIM (static IP, whmcs-ops subscription key) -> Cloudflare ->
+# hub/modules/addons/ffc_admin_api/endpoint.php, signed with an HMAC key from Key
+# Vault. The plan job holds only the READ key (it can preview, never write); the
+# WRITE key is minted only inside the whmcs-prod gate.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'selftest | plan | apply'
+        required: true
+        type: choice
+        options:
+          - selftest
+          - plan
+          - apply
+        default: plan
+      changes_file:
+        description: 'Changes file under whmcs/admin-api/changes/ (needed for plan and apply)'
+        required: false
+        type: string
+        default: ''
+      dry_run:
+        description: 'apply only: leave true to preview; set false to write (runs the gated job)'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: 241-whmcs-admin-api
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    environment: whmcs-prod-read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Refuse a live apply from a branch other than main
+        if: inputs.mode == 'apply' && inputs.dry_run != true && github.ref != 'refs/heads/main'
+        shell: bash
+        run: |
+          # Fails loudly rather than letting the apply job skip and the run finish green.
+          # Accidental-dispatch guard only; the whmcs-prod branch policy is the real control.
+          echo "::error::a live apply is meant to run from main only (dispatched from ${GITHUB_REF})"
+          exit 1
+
+      - name: Validate inputs
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+          CHANGES_FILE: ${{ inputs.changes_file }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = "selftest" ]; then
+            echo "selftest: no changes file needed"
+            exit 0
+          fi
+          if ! [[ "$CHANGES_FILE" =~ ^whmcs/admin-api/changes/[A-Za-z0-9._-]+\.json$ ]]; then
+            echo "::error::changes_file must be a .json file directly under whmcs/admin-api/changes/ (got '$CHANGES_FILE')"
+            exit 1
+          fi
+          if [ ! -f "$CHANGES_FILE" ]; then
+            echo "::error::changes_file '$CHANGES_FILE' does not exist on this ref"
+            exit 1
+          fi
+          python3 -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$CHANGES_FILE"
+
+      - uses: ./.github/actions/whmcs-secrets-from-kv
+        with:
+          scope: read
+          azure-client-id: ${{ vars.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.READ_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Load the add-on READ key from Key Vault
+        shell: bash
+        run: |
+          set -euo pipefail
+          key="$(az keyvault secret show --vault-name kv-ffc-admin-prod-cbm \
+            --name read-all-ffc-whmcs-adminapi-read-key --query value -o tsv)"
+          if [ -z "$key" ]; then
+            echo "::error::Key Vault secret read-all-ffc-whmcs-adminapi-read-key is empty or unreadable"
+            exit 1
+          fi
+          echo "::add-mask::$key"
+          delim="ghadelim_$(openssl rand -hex 16)"
+          { echo "FFC_ADMIN_API_KEY<<$delim"; echo "$key"; echo "$delim"; } >> "$GITHUB_ENV"
+
+      - name: Self-test or plan (read-only)
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+          CHANGES_FILE: ${{ inputs.changes_file }}
+          FFC_ADMIN_API_KEY_ID: read
+          GITHUB_RUN_URL:
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = "selftest" ]; then
+            set +e
+            python3 scripts/whmcs-admin-api.py call selftest > result.json
+            rc=$?
+            set -e
+          else
+            set +e
+            python3 scripts/whmcs-admin-api.py plan "$CHANGES_FILE" > result.json
+            rc=$?
+            set -e
+          fi
+          cat result.json
+          {
+            echo "## WHMCS Admin API: $MODE ${CHANGES_FILE}"
+            echo
+            echo '```json'
+            cat result.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+  apply:
+    needs: plan
+    if: inputs.mode == 'apply' && inputs.dry_run != true && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: whmcs-prod
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/whmcs-secrets-from-kv
+        with:
+          azure-client-id: ${{ vars.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.WR_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Load the add-on WRITE key from Key Vault
+        shell: bash
+        run: |
+          set -euo pipefail
+          key="$(az keyvault secret show --vault-name kv-ffc-admin-prod-cbm \
+            --name wr-all-ffc-whmcs-adminapi-write-key --query value -o tsv)"
+          if [ -z "$key" ]; then
+            echo "::error::Key Vault secret wr-all-ffc-whmcs-adminapi-write-key is empty or unreadable"
+            exit 1
+          fi
+          echo "::add-mask::$key"
+          delim="ghadelim_$(openssl rand -hex 16)"
+          { echo "FFC_ADMIN_API_KEY<<$delim"; echo "$key"; echo "$delim"; } >> "$GITHUB_ENV"
+
+      - name: Apply (writes; stops at the first error)
+        shell: bash
+        env:
+          CHANGES_FILE: ${{ inputs.changes_file }}
+          FFC_ADMIN_API_KEY_ID: write
+          GITHUB_RUN_URL:
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$CHANGES_FILE" =~ ^whmcs/admin-api/changes/[A-Za-z0-9._-]+\.json$ ]]; then
+            echo "::error::changes_file must be a .json file directly under whmcs/admin-api/changes/"
+            exit 1
+          fi
+          set +e
+          python3 scripts/whmcs-admin-api.py apply "$CHANGES_FILE" > result.json
+          rc=$?
+          set -e
+          cat result.json
+          {
+            echo "## WHMCS Admin API: apply ${CHANGES_FILE}"
+            echo
+            echo '```json'
+            cat result.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"

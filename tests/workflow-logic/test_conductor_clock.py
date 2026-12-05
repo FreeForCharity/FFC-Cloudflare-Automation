@@ -413,6 +413,140 @@ def test_a_refused_fallback_reports_unverified_not_a_crash():
     assert rc == 2, (rc, verdict)
 
 
+# --------------------------------------------------------------------------
+# #1820: the fallback's justification must not rest on an absent `gh` CLI.
+#
+# These two hold a CLAIM rather than a behaviour, which needs saying because the
+# repo's own rule is that a guard should assert what a check detects, not what a
+# comment says. The thing being guarded here IS the comment: the false claim
+# ("the scheduled multi-repo cloud worker has no `gh` CLI at all, by design")
+# changed what runs did -- it is the stated reason `AGENTS.md:800` sent workers
+# to MCP, and the plausible route by which `gh auth status`'s false negative
+# became a documented capability. A capability claim about a session class is
+# per-session state in a tracked file with no invalidation (L261, one subsystem
+# over), so prose is the ceiling for the claim and a text assertion is the only
+# tier available for it. Both of these fail on `main` before #1820.
+# --------------------------------------------------------------------------
+
+RETIRED_ABSENCE_CLAIM = "no `gh` cli at all"
+
+# Where the claim actually drove behaviour. Deliberately NOT a tree-wide walk:
+# the phrase is legitimate in a historical note, and a scan that flags prose
+# ABOUT the defect is the failure mode L-"text-scanning guards flag prose about
+# the thing they catch" (#1019) records.
+CLAIM_SITES = (
+    pathlib.Path("scripts") / "check-conductor-clock.py",
+    pathlib.Path("AGENTS.md"),
+)
+
+
+# A line-oriented scan cannot hold this. Prettier reflows `AGENTS.md` at 100
+# columns, so the phrase lands split ("...no `gh` CLI at\nall, by design") and a
+# per-line `in` test matches nothing -- the guard would pass by being blind, in
+# the reassuring direction, which is the shape CLAUDE.md's `grep -c $'\r'` entry
+# records. So compare on PARAGRAPHS with whitespace collapsed: that is stable
+# under any rewrap, and it is also the right unit for the exemption, since the
+# sentence retiring a claim and the quotation of it are one paragraph apart at
+# most.
+_RETIRING_MARKERS = ("used to", "false", "#1820", "no longer", "correcting")
+
+
+def _normalized_paragraphs(text):
+    """Blank-line-delimited paragraphs, whitespace collapsed, lowercased.
+
+    Yields (first_line_number, normalized_text). Works for Markdown and for a
+    Python docstring alike -- both separate thoughts with a blank line, and
+    neither is being parsed for structure here, only scanned.
+    """
+    para, start = [], None
+    for n, line in enumerate(text.splitlines(), 1):
+        if line.strip():
+            if start is None:
+                start = n
+            para.append(line)
+            continue
+        if para:
+            yield start, " ".join(" ".join(para).lower().split())
+        para, start = [], None
+    if para:
+        yield start, " ".join(" ".join(para).lower().split())
+
+
+def test_no_bootstrap_file_still_claims_the_worker_has_no_gh_cli():
+    """#1820 AC1/AC3. `gh` IS present and REST-capable in the worker sandbox --
+    measured 2026-11-29 and 2026-12-05, `/usr/local/bin/gh`, version 2.89.0,
+    `gh api rate_limit --include` exit 0 with a `Date`. What is refused is
+    GraphQL. An absence claim here is both false and load-bearing: it is the
+    stated reason the landing-sweep section sent workers to MCP."""
+    offenders = []
+    for rel in CLAIM_SITES:
+        text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        for start, para in _normalized_paragraphs(text):
+            if RETIRED_ABSENCE_CLAIM not in para:
+                continue
+            # A paragraph that RETIRES the claim necessarily quotes it. What must
+            # not survive is the claim asserted as fact.
+            if any(w in para for w in _RETIRING_MARKERS):
+                continue
+            offenders.append(f"{rel}:{start}: {para[:160]}")
+    assert not offenders, (
+        "a bootstrap file still asserts the sandboxed worker has no `gh` CLI; it "
+        "has one, and the claim is why workers routed around REST (#1820):\n  "
+        + "\n  ".join(offenders)
+    )
+
+
+def test_the_absence_claim_guard_is_not_vacuous():
+    """The guard above asserts an ABSENCE, so it passes just as happily on a tree
+    where the phrase was never written, where the paragraph splitter is broken,
+    or where every paragraph trips an exemption word. Plant the claim and require
+    each failure mode to be caught -- without this, a refactor that silently
+    stopped scanning would look like a clean tree (L47, and the #965 'prove the
+    plant landed' rule)."""
+    asserted = "the scheduled multi-repo cloud worker has no `gh` CLI at all, by design.\n"
+    retired = "This line USED TO say the worker has no `gh` CLI at all; it has one (#1820).\n"
+
+    def offends(text):
+        return [
+            start
+            for start, para in _normalized_paragraphs(text)
+            if RETIRED_ABSENCE_CLAIM in para and not any(w in para for w in _RETIRING_MARKERS)
+        ]
+
+    # 1. the bare claim is caught
+    assert offends(asserted), "the guard does not catch the claim it exists to catch"
+    # 2. caught even when a rewrap splits the phrase across lines, which is the
+    #    form prettier actually produces in AGENTS.md
+    assert offends(
+        "the scheduled multi-repo cloud worker has no `gh` CLI at\nall, by design.\n"
+    ), "a line-wrapped claim escapes the guard -- it is scanning lines, not paragraphs"
+    # 3. a paragraph that retires the claim is NOT reported
+    assert not offends(retired), "the guard reports prose that corrects the claim (#1019)"
+    # 4. the exemption does not leak across a blank line into the next paragraph
+    assert offends(retired + "\n" + asserted), (
+        "an exemption word in one paragraph suppresses a real claim in the next"
+    )
+    # 5. and the real tree is what the guard above reads, not a fixture
+    assert (REPO_ROOT / CLAIM_SITES[0]).exists(), CLAIM_SITES[0]
+
+
+def test_the_clock_script_names_the_sound_probe_and_both_false_readings():
+    """#1820 AC3. The fallback keeps its place on its own merits, and the two
+    probes that produced the wrong claim are named so it is not re-derived:
+    `gh auth status` (false negative) and `gh pr view --json number` (false
+    positive, answered from the argument with no API call)."""
+    doc = SCRIPT.read_text(encoding="utf-8")
+    lowered = doc.lower()
+    for needle, why in (
+        ("#1820", "the script does not cite the issue that corrected the justification"),
+        ("gh auth status", "the false-negative probe is not named"),
+        ("--jq .full_name", "the sound probe is not spelled out"),
+        ("--json number", "the false-positive probe is not named"),
+        ("graphql", "the script does not say what is ACTUALLY refused"),
+    ):
+        assert needle.lower() in lowered, f"{SCRIPT.name}: {why}"
+
+
 def test_agents_md_records_that_the_worker_reaches_the_reference_by_proxy():
     """AC 5 of #1335: so the `gh`-absent / 403 shape is not re-diagnosed from
     scratch by the next worker that reads the bootstrap section."""

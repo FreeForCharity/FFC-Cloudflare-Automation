@@ -340,6 +340,21 @@ def test_node_profile_runs_defined_scripts_only():
     assert "version: 10" in text  # no packageManager field, so pnpm/action-setup needs one
 
 
+def test_node_repo_without_scripts_installs_nothing_and_says_so():
+    # google_antigravity_agents: package.json with no lint/test/build and no lockfile.
+    text = generated(["package.json", "index.js"], {"scripts": {"start": "node index.js"}})
+    assert "Install dependencies" not in text and "npm install" not in text
+    assert "lint, test and build scripts" not in text
+    assert "node --check" in text and "actions/setup-node" in text
+
+
+def test_header_does_not_repeat_itself_and_hygiene_uses_system_python():
+    text = generated(["README.md"])
+    assert text.count("repository hygiene") == 1, text
+    assert "PYBIN=/usr/bin/python3" in text
+    assert "PyYAML not available" in text
+
+
 def test_static_profile_skips_js_syntax_checks():
     text = generated(["index.html", "wp-includes/jquery.js"])
     assert "index.html is missing" in text

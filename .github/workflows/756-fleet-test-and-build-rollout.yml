@@ -63,8 +63,13 @@ permissions:
   # Required for the Key Vault OIDC exchange.
   id-token: write
 
+# Real runs share one group so two batches never race on the same repos. A
+# preview gets its own group: otherwise it queues behind an apply run that is
+# waiting on the github-prod gate and cannot start until that gate is decided.
 concurrency:
-  group: 756-fleet-test-and-build-rollout
+  group:
+    ${{ inputs.dry_run && format('756-preview-{0}', github.run_id) ||
+    '756-fleet-test-and-build-rollout' }}
   cancel-in-progress: false
 
 env:

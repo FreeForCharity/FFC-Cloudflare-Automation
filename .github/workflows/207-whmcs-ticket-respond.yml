@@ -9,7 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       ticket_id:
-        description: 'WHMCS ticket id (numeric)'
+        description:
+          'Internal WHMCS ticket id (numeric), or the customer-facing number with a leading # (e.g.
+          #752689)'
         required: true
         type: string
       template:
@@ -20,6 +22,7 @@ on:
           - ack_new_request
           - ack_break_fix
           - need_info
+          - apply_first
           - internal_note
       extra_message:
         description: 'Optional extra text appended to the template body'
@@ -85,10 +88,21 @@ jobs:
             $message += "`n`n" + $env:EXTRA_MESSAGE
           }
 
-          $ticketId = [int]$env:TICKET_ID
+          # '#752689' is the customer-facing number (resolved by the script with GetTicket
+          # ticketnum); a bare number is the internal id, as before.
+          $rawTicket = ([string]$env:TICKET_ID).Trim()
+          if ($rawTicket.StartsWith('#')) {
+            $ticketRef = @('-TicketNumber', $rawTicket)
+            $ticketLabel = $rawTicket
+          }
+          else {
+            $ticketId = [int]$rawTicket
+            $ticketRef = @('-TicketId', $ticketId)
+            $ticketLabel = "#$ticketId (internal id)"
+          }
           $internal = [bool]$tpl.internal
 
-          $replyArgs = @('-NoProfile', '-File', '.\scripts\whmcs-ticket-reply.ps1', '-TicketId', $ticketId, '-Message', $message)
+          $replyArgs = @('-NoProfile', '-File', '.\scripts\whmcs-ticket-reply.ps1') + $ticketRef + @('-Message', $message)
           if ($internal) {
             $replyArgs += '-InternalNote'
           }
@@ -106,6 +120,6 @@ jobs:
 
           "## WHMCS ticket respond" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          "- Ticket: #$ticketId" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "- Ticket: $ticketLabel" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           "- Template: $($env:TEMPLATE) (internal note: $internal)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           "- Dry run: ${{ inputs.dry_run }}" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8

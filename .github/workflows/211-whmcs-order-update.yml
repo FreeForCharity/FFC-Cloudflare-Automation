@@ -21,11 +21,18 @@ on:
           - accept
           - cancel
           - fraud
+          - release
       reason:
         description: 'Reason recorded on cancel/fraud (optional)'
         required: false
         type: string
         default: ''
+      release_first:
+        description:
+          'cancel only: if the order is in Fraud, release the hold and then cancel in this one run'
+        required: false
+        type: boolean
+        default: false
       dry_run:
         description: 'Preview only (no order write)'
         required: false
@@ -67,6 +74,7 @@ jobs:
           ORDER_ID: ${{ inputs.order_id }}
           ACTION: ${{ inputs.action }}
           REASON: ${{ inputs.reason }}
+          RELEASE_FIRST: ${{ inputs.release_first }}
         run: |
           $ErrorActionPreference = 'Stop'
 
@@ -84,6 +92,7 @@ jobs:
           }
           $whatArgs = @('-NoProfile', '-File', '.\scripts\whmcs-order-update.ps1', '-OrderId', $orderId, '-Action', $env:ACTION)
           if (-not [string]::IsNullOrWhiteSpace($env:REASON)) { $whatArgs += @('-Reason', $env:REASON) }
+          if ($env:RELEASE_FIRST -eq 'true') { $whatArgs += '-ReleaseFirst' }
           if ('${{ inputs.dry_run }}' -ne 'false') { $whatArgs += '-DryRun' }
 
           $out = & pwsh @whatArgs
@@ -93,5 +102,5 @@ jobs:
           "## WHMCS order update" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           "- Order: #$orderId" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          "- Action: $($env:ACTION)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "- Action: $($env:ACTION) (release_first=$($env:RELEASE_FIRST))" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           "- Dry run: ${{ inputs.dry_run }}" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8

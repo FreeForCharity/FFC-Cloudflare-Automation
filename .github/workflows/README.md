@@ -592,6 +592,8 @@ No additional setup is required for these workflows to run. However, to get the 
 | 236 | WHMCS - Open Charity Tickets (batch, one approval) [WHMCS] | `236-whmcs-ticket-batch.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
 | 237 | WHMCS - Application EIN Check (IRS lists, read-only) | `237-whmcs-application-ein-check.yml` | workflow_dispatch | Reads | whmcs-prod-read |
 | 238 | WHMCS - Open Custom Tickets (batch, one approval) [WHMCS] | `238-whmcs-ticket-custom-batch.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
+| 239 | WHMCS - Order Batch (cancel / release fraud hold) [WHMCS] | `239-whmcs-order-batch.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
+| 240 | WHMCS - Order Status Notes (record why) [WHMCS] | `240-whmcs-status-notes.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
 ### 3xx — Microsoft (M365 / Azure / Graph)
 
 | # | Workflow | File | Triggers | Safety | Approval env |
@@ -672,6 +674,8 @@ No additional setup is required for these workflows to run. However, to get the 
 | 752 | Repo - Merge Queue Backfill (FFC-EX) [GH] | `752-repo-merge-queue-backfill.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
 | 753 | Repo - Charity-Lane Gate Broker (policy-bound approvals) [GH] | `753-charity-lane-gate-broker.yml` | schedule, workflow_dispatch | Writes (policy approvals) | charity-lane-broker (no reviewer, `main` only) |
 | 754 | Org - Team Membership [Org] | `754-org-team-membership.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
+| 755 | Repo - Dependabot Advisory Deadlock Audit [Org] | `755-dependabot-advisory-deadlock-audit.yml` | schedule, workflow_dispatch | Reads | — |
+| 756 | Repo - Fleet Test and Build Rollout [Org] | `756-fleet-test-and-build-rollout.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
 ### 8xx — Candid (GuideStar)
 
 | # | Workflow | File | Triggers | Safety | Approval env |

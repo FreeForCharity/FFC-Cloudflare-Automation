@@ -101,7 +101,7 @@ def test_the_workflow_is_not_in_the_gate_broker_policy():
     assert "244" not in POLICY.read_text(encoding="utf-8")
 
 
-def main() -> int:
+if __name__ == "__main__":
     harden_report_streams()
     failed = 0
     for name, fn in sorted(globals().items()):
@@ -112,8 +112,4 @@ def main() -> int:
             except Exception as exc:  # noqa: BLE001
                 failed += 1
                 print(f"  FAIL {name}: {exc}")
-    return 1 if failed else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(1 if failed else 0)

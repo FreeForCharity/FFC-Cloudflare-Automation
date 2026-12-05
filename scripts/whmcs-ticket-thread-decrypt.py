@@ -2,11 +2,17 @@
 """Key generation and decryption for workflow 235 (WHMCS ticket thread read).
 
 235 reads full ticket threads but this repo is public, so it emits them only as
-an envelope encrypted to a key the requester holds (AES-256-GCM content key
-wrapped with RSA-OAEP-SHA256). This is the requester's half:
+an envelope encrypted to a key the requester holds. The ciphertext sits in a
+PUBLIC run log, where anyone can copy it and keep it, so the key exchange is
+hybrid post-quantum (format v2): the AES-256-GCM key is derived with HKDF-SHA256
+from TWO secrets, one wrapped with RSA-OAEP-SHA256 and one from ML-KEM-768
+(FIPS 203). Reading a copy later needs BOTH broken, so a future quantum computer
+that breaks RSA alone gets nothing. v1 envelopes (RSA only) still decrypt.
+This is the requester's half:
 
-    # once per session: make a key pair; pass the printed line as
-    # 235's `recipient_public_key` input. The private key never leaves here.
+    # once per session: make a key pair (RSA + ML-KEM in one PEM file); pass
+    # the printed `v2.` line as 235's `recipient_public_key` input. The private
+    # key never leaves here.
     python3 scripts/whmcs-ticket-thread-decrypt.py keygen --out /path/private.pem
 
     # after the run: download the artifact, then
@@ -19,7 +25,7 @@ wrapped with RSA-OAEP-SHA256). This is the requester's half:
         job.log > threads.json
 
 Keep private.pem and the decrypted output OUT of any repository: they hold
-client PII. Needs the `cryptography` package.
+client PII. Needs the `cryptography` package with ML-KEM support (`asymmetric.mlkem`).
 """
 
 from __future__ import annotations
@@ -29,14 +35,40 @@ import base64
 import hashlib
 import json
 import os
+import re
 import sys
 
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding, rsa
+from cryptography.hazmat.primitives.asymmetric import mlkem, padding, rsa
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 FORMAT = "ffc-whmcs-ticket-threads-v1"
 ALG = "RSA-OAEP-SHA256+A256GCM"
+FORMAT_V2 = "ffc-whmcs-ticket-threads-v2"
+ALG_V2 = "RSA-OAEP-SHA256+ML-KEM-768+HKDF-SHA256+A256GCM"
+V2_PREFIX = "v2."
+OAEP = padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None)
+
+
+def _spki(public_key) -> bytes:
+    return public_key.public_bytes(
+        serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
+    )
+
+
+def fingerprint_v2(rsa_public, mlkem_public) -> str:
+    """SHA-256 over the RSA SPKI followed by the ML-KEM SPKI (Get-RecipientBundleFingerprint)."""
+    return "SHA256:" + hashlib.sha256(_spki(rsa_public) + _spki(mlkem_public)).hexdigest()
+
+
+def derive_key_v2(rsa_secret: bytes, kem_secret: bytes, fp: str, wrapped: bytes, kem_ct: bytes) -> bytes:
+    """The content key: HKDF-SHA256 over BOTH secrets, bound to the key and both ciphertexts.
+
+    Must match Get-HybridContentKey in whmcs-ticket-thread-read.ps1 byte for byte.
+    """
+    info = f"{FORMAT_V2}|{fp}".encode("utf-8") + hashlib.sha256(wrapped + kem_ct).digest()
+    return HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=info).derive(rsa_secret + kem_secret)
 
 
 def fingerprint(public_key) -> str:
@@ -47,42 +79,58 @@ def fingerprint(public_key) -> str:
 
 
 def keygen(out: str, bits: int) -> int:
+    """Write an RSA key and an ML-KEM-768 key to ONE PEM file (two PKCS#8 blocks)
+    and print the `v2.<rsa spki>.<ml-kem spki>` line 235 takes."""
     if os.path.exists(out):
         print(f"refusing to overwrite {out}", file=sys.stderr)
         return 2
-    key = rsa.generate_private_key(public_exponent=65537, key_size=bits)
-    pem = key.private_bytes(
-        serialization.Encoding.PEM,
-        serialization.PrivateFormat.PKCS8,
-        serialization.NoEncryption(),
+    rsa_key = rsa.generate_private_key(public_exponent=65537, key_size=bits)
+    kem_key = mlkem.MLKEM768PrivateKey.generate()
+    pem = b"".join(
+        k.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        )
+        for k in (rsa_key, kem_key)
     )
     fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "wb") as fh:
         fh.write(pem)
-    spki = key.public_key().public_bytes(
-        serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
-    )
-    print(f"# private key written to {out} (mode 600); fingerprint {fingerprint(key.public_key())}",
-          file=sys.stderr)
-    print(base64.b64encode(spki).decode("ascii"))
+    fp = fingerprint_v2(rsa_key.public_key(), kem_key.public_key())
+    print(f"# private keys written to {out} (mode 600); fingerprint {fp}", file=sys.stderr)
+    b64 = lambda k: base64.b64encode(_spki(k.public_key())).decode("ascii")  # noqa: E731
+    print(f"{V2_PREFIX}{b64(rsa_key)}.{b64(kem_key)}")
     return 0
 
 
-def decrypt_envelope(envelope: dict, private_key) -> bytes:
-    if envelope.get("format") != FORMAT or envelope.get("alg") != ALG:
-        raise ValueError("not a 235 envelope (format/alg mismatch)")
-    fp = fingerprint(private_key.public_key())
-    if envelope.get("key_fingerprint") != fp:
-        raise ValueError(
-            f"envelope is for {envelope.get('key_fingerprint')}, this key is {fp}"
-        )
+def decrypt_envelope(envelope: dict, keys) -> bytes:
+    """Decrypt a v1 or v2 envelope. `keys` is what _load_key returns (or, for
+    v1 only, a bare RSA private key)."""
+    if not isinstance(keys, dict):
+        keys = {"rsa": keys, "mlkem": None}
     b = lambda k: base64.b64decode(envelope[k])  # noqa: E731
-    content_key = private_key.decrypt(
-        b("wrapped_key"),
-        padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None),
-    )
-    aad = f"{FORMAT}|{fp}".encode("utf-8")
-    return AESGCM(content_key).decrypt(b("nonce"), b("ciphertext") + b("tag"), aad)
+    fmt, alg = envelope.get("format"), envelope.get("alg")
+    if fmt == FORMAT and alg == ALG:
+        fp = fingerprint(keys["rsa"].public_key())
+        if envelope.get("key_fingerprint") != fp:
+            raise ValueError(f"envelope is for {envelope.get('key_fingerprint')}, this key is {fp}")
+        content_key = keys["rsa"].decrypt(b("wrapped_key"), OAEP)
+        aad = f"{FORMAT}|{fp}".encode("utf-8")
+        return AESGCM(content_key).decrypt(b("nonce"), b("ciphertext") + b("tag"), aad)
+    if fmt == FORMAT_V2 and alg == ALG_V2:
+        if keys.get("mlkem") is None:
+            raise ValueError("v2 envelope needs the ML-KEM key; this key file holds RSA only")
+        fp = fingerprint_v2(keys["rsa"].public_key(), keys["mlkem"].public_key())
+        if envelope.get("key_fingerprint") != fp:
+            raise ValueError(f"envelope is for {envelope.get('key_fingerprint')}, this key is {fp}")
+        wrapped, kem_ct = b("wrapped_key"), b("kem_ciphertext")
+        rsa_secret = keys["rsa"].decrypt(wrapped, OAEP)
+        kem_secret = keys["mlkem"].decapsulate(kem_ct)
+        content_key = derive_key_v2(rsa_secret, kem_secret, fp, wrapped, kem_ct)
+        aad = f"{FORMAT_V2}|{fp}".encode("utf-8")
+        return AESGCM(content_key).decrypt(b("nonce"), b("ciphertext") + b("tag"), aad)
+    raise ValueError("not a 235 envelope (format/alg mismatch)")
 
 
 BEGIN_MARK = "BEGIN-FFC-TICKET-ENVELOPE"
@@ -124,9 +172,25 @@ def envelope_from_log(text: str) -> dict:
     return json.loads(base64.b64decode(b64).decode("utf-8-sig"))
 
 
-def _load_key(key_path: str):
+_PEM_BLOCK = re.compile(rb"-----BEGIN PRIVATE KEY-----.+?-----END PRIVATE KEY-----", re.S)
+
+
+def _load_key(key_path: str) -> dict:
+    """{"rsa": ..., "mlkem": ... or None}. A v1 key file holds one RSA block;
+    a v2 file from `keygen` holds an RSA block and an ML-KEM-768 block."""
     with open(key_path, "rb") as fh:
-        return serialization.load_pem_private_key(fh.read(), password=None)
+        data = fh.read()
+    blocks = _PEM_BLOCK.findall(data) or [data]
+    keys: dict = {"rsa": None, "mlkem": None}
+    for block in blocks:
+        k = serialization.load_pem_private_key(block, password=None)
+        if isinstance(k, rsa.RSAPrivateKey):
+            keys["rsa"] = k
+        elif isinstance(k, mlkem.MLKEM768PrivateKey):
+            keys["mlkem"] = k
+    if keys["rsa"] is None:
+        raise ValueError(f"{key_path} holds no RSA private key")
+    return keys
 
 
 def decrypt_log(key_path: str, log_path: str) -> int:
@@ -154,7 +218,7 @@ def _emit(plain: bytes) -> int:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    k = sub.add_parser("keygen", help="create a key pair; print the public key for 235's input")
+    k = sub.add_parser("keygen", help="create a key pair (RSA + ML-KEM-768); print the v2 line for 235's input")
     k.add_argument("--out", required=True, help="where to write the private key (PEM, mode 600)")
     k.add_argument("--bits", type=int, default=4096, choices=[3072, 4096])
     d = sub.add_parser("decrypt", help="decrypt a 235 envelope to JSON on stdout")

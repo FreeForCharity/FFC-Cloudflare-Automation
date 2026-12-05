@@ -508,9 +508,15 @@ jobs:
           # the runner image happens to preinstall.
           python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --quiet pyyaml
           # test_235 round-trips an envelope through scripts/whmcs-ticket-thread-decrypt.py,
-          # which needs `cryptography`. Same reason as pyyaml above: do not depend on
-          # the runner image happening to preinstall it.
-          python3 -c 'import cryptography' 2>/dev/null || python3 -m pip install --quiet 'cryptography>=42'
+          # which needs `cryptography` WITH ML-KEM (235's envelope is hybrid
+          # post-quantum). Probe the module, not the package: an older preinstalled
+          # cryptography imports fine and then lacks ML-KEM. Same reason as pyyaml
+          # above: do not depend on the runner image. The Pester step below also
+          # calls the helper (cross-language round trip), so it relies on this too.
+          python3 -c 'from cryptography.hazmat.primitives.asymmetric import mlkem' 2>/dev/null \
+            || python3 -m pip install --quiet --upgrade cryptography \
+            || python3 -m pip install --quiet --upgrade --break-system-packages cryptography
+          python3 -c 'from cryptography.hazmat.primitives.asymmetric import mlkem'
           python3 tests/workflow-logic/run_all.py
 
       # The same list 706's `resolve` job gates every later job on. It ran

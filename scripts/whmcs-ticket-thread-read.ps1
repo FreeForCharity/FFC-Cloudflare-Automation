@@ -15,9 +15,16 @@
          and/or every ticket of -ClientId (GetTickets by clientid).
       2. For each ticket: GetTicket (all replies, oldest first) and
          GetTicketNotes (FFC's internal notes).
-      3. One JSON document holding every thread, encrypted with a fresh
-         AES-256-GCM key; that key is wrapped with RSA-OAEP-SHA256 to
-         -RecipientPublicKey (base64 DER SubjectPublicKeyInfo, RSA >= 3072).
+      3. One JSON document holding every thread, encrypted with AES-256-GCM
+         under a key derived (HKDF-SHA256) from TWO secrets: one wrapped with
+         RSA-OAEP-SHA256 (RSA >= 3072) and one from ML-KEM-768 (FIPS 203),
+         both addressed to -RecipientPublicKey, the `v2.<rsa>.<ml-kem>` line
+         keygen prints. This is hybrid post-quantum on purpose: the
+         ciphertext sits in a PUBLIC log where anyone can copy and keep it,
+         so it must not fall to a future quantum computer that breaks RSA
+         ("harvest now, decrypt later"). Breaking it needs BOTH algorithms
+         broken. RSA-only keys are refused. ML-KEM needs .NET 10 on an OS
+         that provides it (Linux: OpenSSL 3.5+), so 235 runs on ubuntu-latest.
 
     The envelope is the ONLY output that carries ticket content. It goes to
     the artifact AND, as the same base64 ciphertext between markers, to the log
@@ -63,7 +70,7 @@ param(
     [Parameter()]
     [int]$ClientId = 0,
 
-    # base64 of the DER SubjectPublicKeyInfo of an RSA key (>= 3072 bits).
+    # `v2.<base64 RSA SPKI (>= 3072 bits)>.<base64 ML-KEM-768 SPKI>` from keygen.
     [Parameter()]
     [string]$RecipientPublicKey,
 
@@ -79,8 +86,9 @@ $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'whmcs-api-common.ps1')
 
-$script:ThreadEnvelopeFormat = 'ffc-whmcs-ticket-threads-v1'
-$script:ThreadEnvelopeAlg = 'RSA-OAEP-SHA256+A256GCM'
+$script:ThreadEnvelopeFormat = 'ffc-whmcs-ticket-threads-v2'
+$script:ThreadEnvelopeAlg = 'RSA-OAEP-SHA256+ML-KEM-768+HKDF-SHA256+A256GCM'
+$script:ThreadKeyPrefix = 'v2.'
 $script:ThreadMinRsaBits = 3072
 
 function ConvertTo-TicketIdList {
@@ -197,41 +205,122 @@ function Import-RecipientPublicKey {
     return $rsa
 }
 
-function Get-RecipientKeyFingerprint {
+function Import-RecipientKeyBundle {
+    <#
+    .SYNOPSIS
+        `v2.<RSA SPKI b64>.<ML-KEM-768 SPKI b64>` -> RSA + ML-KEM public keys and
+        their joint fingerprint. Refuses private keys, RSA-only keys, wrong
+        ML-KEM parameter sets, and runs where the platform has no ML-KEM.
+        Messages are fixed text: the input is never echoed.
+    #>
+    [OutputType([pscustomobject])]
+    param([AllowNull()][AllowEmptyString()][string]$Text, [int]$MinBits = $script:ThreadMinRsaBits)
+    if ([string]::IsNullOrWhiteSpace($Text)) { throw 'recipient_public_key is required.' }
+    if ($Text -match 'PRIVATE') {
+        throw 'recipient_public_key looks like a PRIVATE key. Never paste a private key into a workflow input; this run has stopped. Generate a new key pair -- treat the pasted one as exposed.'
+    }
+    $clean = $Text -replace '\s', ''
+    if (-not $clean.StartsWith($script:ThreadKeyPrefix)) {
+        throw 'recipient_public_key must be the v2. line printed by `whmcs-ticket-thread-decrypt.py keygen` (RSA + ML-KEM). RSA-only keys are no longer accepted: run keygen again.'
+    }
+    $parts = $clean.Substring($script:ThreadKeyPrefix.Length).Split('.')
+    if ($parts.Count -ne 2 -or $parts[0] -eq '' -or $parts[1] -eq '') {
+        throw 'recipient_public_key must be v2.<rsa>.<ml-kem>: two base64 keys separated by a dot.'
+    }
+    $rsa = Import-RecipientPublicKey -Base64 $parts[0] -MinBits $MinBits
+    if (-not [System.Security.Cryptography.MLKem]::IsSupported) {
+        throw 'ML-KEM is not available on this runner (needs .NET 10 with OpenSSL 3.5+ or a Windows build that provides it). Refusing to fall back to RSA only.'
+    }
+    $der = $null
+    try { $der = [Convert]::FromBase64String($parts[1]) } catch { throw 'recipient_public_key ML-KEM part is not valid base64.' }
+    $kem = $null
+    try { $kem = [System.Security.Cryptography.MLKem]::ImportSubjectPublicKeyInfo($der) } catch {
+        $isPrivate = $false
+        try { $probe = [System.Security.Cryptography.MLKem]::ImportPkcs8PrivateKey($der); $probe.Dispose(); $isPrivate = $true } catch { }
+        if ($isPrivate) {
+            throw 'recipient_public_key holds a PRIVATE ML-KEM key. Never paste a private key into a workflow input; this run has stopped. Generate a new key pair -- treat the pasted one as exposed.'
+        }
+        throw 'recipient_public_key ML-KEM part is not an ML-KEM SubjectPublicKeyInfo (base64 DER).'
+    }
+    if ($kem.Algorithm.Name -ne [System.Security.Cryptography.MLKemAlgorithm]::MLKem768.Name) {
+        $kem.Dispose()
+        throw 'recipient_public_key ML-KEM part must be ML-KEM-768.'
+    }
+    return [pscustomobject]@{
+        Rsa         = $rsa
+        MLKem       = $kem
+        Fingerprint = (Get-RecipientBundleFingerprint -Rsa $rsa -MLKem $kem)
+    }
+}
+
+function Get-RecipientBundleFingerprint {
+    # SHA-256 over the RSA SPKI followed by the ML-KEM SPKI (fingerprint_v2 in the decrypt helper).
     [OutputType([string])]
-    param([Parameter(Mandatory = $true)][System.Security.Cryptography.RSA]$Rsa)
-    $spki = $Rsa.ExportSubjectPublicKeyInfo()
-    $h = [System.Security.Cryptography.SHA256]::HashData($spki)
-    return 'SHA256:' + ([Convert]::ToHexString($h).ToLowerInvariant())
+    param(
+        [Parameter(Mandatory = $true)][System.Security.Cryptography.RSA]$Rsa,
+        [Parameter(Mandatory = $true)][System.Security.Cryptography.MLKem]$MLKem
+    )
+    $both = [byte[]]($Rsa.ExportSubjectPublicKeyInfo() + $MLKem.ExportSubjectPublicKeyInfo())
+    return 'SHA256:' + ([Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($both)).ToLowerInvariant())
+}
+
+function Get-HybridContentKey {
+    <#
+    .SYNOPSIS
+        HKDF-SHA256(ikm = rsaSecret || kemSecret, no salt, info = "format|fp" ||
+        SHA-256(wrapped || kemCiphertext)) -> 32-byte AES key. Must match
+        derive_key_v2 in scripts/whmcs-ticket-thread-decrypt.py byte for byte.
+    #>
+    [OutputType([byte[]])]
+    param(
+        [Parameter(Mandatory = $true)][byte[]]$RsaSecret,
+        [Parameter(Mandatory = $true)][byte[]]$KemSecret,
+        [Parameter(Mandatory = $true)][string]$Fingerprint,
+        [Parameter(Mandatory = $true)][byte[]]$Wrapped,
+        [Parameter(Mandatory = $true)][byte[]]$KemCiphertext
+    )
+    $label = [System.Text.Encoding]::UTF8.GetBytes("$($script:ThreadEnvelopeFormat)|$Fingerprint")
+    $bind = [System.Security.Cryptography.SHA256]::HashData([byte[]]($Wrapped + $KemCiphertext))
+    $info = [byte[]]($label + $bind)
+    $ikm = [byte[]]($RsaSecret + $KemSecret)
+    try {
+        return , [System.Security.Cryptography.HKDF]::DeriveKey([System.Security.Cryptography.HashAlgorithmName]::SHA256, $ikm, 32, [byte[]]::new(0), $info)
+    }
+    finally { [Array]::Clear($ikm, 0, $ikm.Length) }
 }
 
 function Protect-ThreadPayload {
     <#
     .SYNOPSIS
-        Encrypt bytes with a fresh AES-256-GCM key and wrap that key with
-        RSA-OAEP-SHA256. Returns the envelope object (all binary as base64).
+        Encrypt bytes with AES-256-GCM under a hybrid key: a fresh random
+        secret wrapped with RSA-OAEP-SHA256, plus an ML-KEM-768 shared secret,
+        combined with HKDF. Returns the envelope object (all binary as base64).
         The fingerprint is bound in as additional authenticated data.
     #>
     [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory = $true)][byte[]]$Plain,
-        [Parameter(Mandatory = $true)][System.Security.Cryptography.RSA]$Rsa
+        [Parameter(Mandatory = $true)]$Recipient
     )
-    $fp = Get-RecipientKeyFingerprint -Rsa $Rsa
-    $key = [byte[]]::new(32); [System.Security.Cryptography.RandomNumberGenerator]::Fill($key)
+    $fp = $Recipient.Fingerprint
+    $rsaSecret = [byte[]]::new(32); [System.Security.Cryptography.RandomNumberGenerator]::Fill($rsaSecret)
+    $wrapped = $Recipient.Rsa.Encrypt($rsaSecret, [System.Security.Cryptography.RSAEncryptionPadding]::OaepSHA256)
+    $kemCt = $null; $kemSecret = $null
+    $Recipient.MLKem.Encapsulate([ref]$kemCt, [ref]$kemSecret)
+    $key = Get-HybridContentKey -RsaSecret $rsaSecret -KemSecret $kemSecret -Fingerprint $fp -Wrapped $wrapped -KemCiphertext $kemCt
+    [Array]::Clear($rsaSecret, 0, $rsaSecret.Length); [Array]::Clear($kemSecret, 0, $kemSecret.Length)
     $nonce = [byte[]]::new(12); [System.Security.Cryptography.RandomNumberGenerator]::Fill($nonce)
     $cipher = [byte[]]::new($Plain.Length)
     $tag = [byte[]]::new(16)
     $aad = [System.Text.Encoding]::UTF8.GetBytes("$($script:ThreadEnvelopeFormat)|$fp")
     $gcm = [System.Security.Cryptography.AesGcm]::new($key, 16)
-    try { $gcm.Encrypt($nonce, $Plain, $cipher, $tag, $aad) } finally { $gcm.Dispose() }
-    $wrapped = $Rsa.Encrypt($key, [System.Security.Cryptography.RSAEncryptionPadding]::OaepSHA256)
-    [Array]::Clear($key, 0, $key.Length)
+    try { $gcm.Encrypt($nonce, $Plain, $cipher, $tag, $aad) } finally { $gcm.Dispose(); [Array]::Clear($key, 0, $key.Length) }
     return [pscustomobject]@{
         format          = $script:ThreadEnvelopeFormat
         alg             = $script:ThreadEnvelopeAlg
         key_fingerprint = $fp
         wrapped_key     = [Convert]::ToBase64String($wrapped)
+        kem_ciphertext  = [Convert]::ToBase64String($kemCt)
         nonce           = [Convert]::ToBase64String($nonce)
         tag             = [Convert]::ToBase64String($tag)
         ciphertext      = [Convert]::ToBase64String($cipher)
@@ -397,7 +486,7 @@ if ($MyInvocation.InvocationName -eq '.') { return }
 try {
     # Validate everything that needs no network first, so a bad key or id list
     # costs no WHMCS call.
-    $rsa = Import-RecipientPublicKey -Base64 $RecipientPublicKey
+    $recipient = Import-RecipientKeyBundle -Text $RecipientPublicKey
     $refs = Split-TicketRefText -Text $TicketIds -Max $MaxTickets
     $idList = @($refs.Ids)
     if ($idList.Count -eq 0 -and @($refs.Numbers).Count -eq 0 -and $ClientId -lt 1) { throw 'Give ticket_ids, client_id, or both.' }
@@ -418,7 +507,7 @@ try {
         -GeneratedAt ((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')) -RunUrl $runUrl
 
     $plain = [System.Text.Encoding]::UTF8.GetBytes(($doc | ConvertTo-Json -Depth 8))
-    $envelope = Protect-ThreadPayload -Plain $plain -Rsa $rsa
+    $envelope = Protect-ThreadPayload -Plain $plain -Recipient $recipient
     [Array]::Clear($plain, 0, $plain.Length)
 
     $dir = Split-Path -Parent $OutputFile

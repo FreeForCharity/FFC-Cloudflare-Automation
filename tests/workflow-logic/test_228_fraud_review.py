@@ -205,6 +205,64 @@ def test_signal_reads_a_flat_v1_shaped_result():
     assert "203.0.113.5" not in json.dumps(s)
 
 
+def stored(raw: str) -> dict:
+    """Parse a stored WHMCS fraudoutput, then return the signal and the value-free shape."""
+    script = (
+        f". '{COMMON}'; "
+        "$o = ConvertFrom-StoredFraudOutput $env:FLP_RAW; "
+        "@{ signal = (Get-FraudLabsSignal $o); shape = (Get-StoredFraudOutputShape $env:FLP_RAW) } "
+        "| ConvertTo-Json -Compress -Depth 4"
+    )
+    env = dict(os.environ)
+    env["FLP_RAW"] = raw
+    proc = subprocess.run(
+        ["pwsh", "-NoProfile", "-Command", script],
+        capture_output=True, text=True, encoding="utf-8", timeout=120, env=env,
+    )
+    if proc.returncode != 0:
+        raise AssertionError(f"pwsh exited {proc.returncode}: {proc.stderr}")
+    lines = [ln for ln in proc.stdout.splitlines() if ln.startswith("{")]
+    if not lines:
+        raise AssertionError(f"no JSON in output: {proc.stdout!r}")
+    return json.loads(lines[-1])
+
+
+V1_STORED = {
+    "ip_country": "US", "ip_usage_type": "Mobile ISP", "is_proxy_ip_address": "Y",
+    "is_free_email": "Y", "is_country_match": "Y", "ip_address": "203.0.113.9",
+    "ip_isp_name": "Example Mobile Inc.", "ip_city": "Testville",
+    "fraudlabspro_status": "REVIEW", "fraudlabspro_score": "79",
+}
+
+
+def test_stored_json_fraudoutput_yields_the_reasons_without_identifiers():
+    # The order/result API returns every detail group empty on FFC's plan (2026-12-05); WHMCS's
+    # stored result is the source. Its raw text carries the IP and ISP, which must not survive.
+    r = stored(json.dumps(V1_STORED))
+    assert r["signal"]["Summary"] == "proxy IP (Mobile ISP); free email"
+    assert r["shape"] == "json with 10 field(s)"
+    out = json.dumps(r)
+    for leak in ("203.0.113.9", "Example Mobile", "Testville"):
+        assert leak not in out, f"{leak!r} leaked: {out}"
+
+
+def test_stored_html_encoded_and_line_shaped_fraudoutput_parse():
+    html = json.dumps(V1_STORED).replace('"', "&quot;")
+    assert stored(html)["signal"]["IpProxy"] == "yes"
+    lines = "\n".join(f"{k} => {v}" for k, v in V1_STORED.items())
+    r = stored(lines)
+    assert r["signal"]["Summary"] == "proxy IP (Mobile ISP); free email"
+    assert r["shape"].startswith("lines with ")
+
+
+def test_unparseable_or_empty_fraudoutput_degrades_to_blank():
+    for raw in ("", "   ", "{not json", "plain text with no keys"):
+        r = stored(raw)
+        assert r["signal"]["Summary"] == "", raw
+        assert "not json" not in r["shape"] and "plain text" not in r["shape"], r["shape"]
+    assert stored("")["shape"] == "empty"
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

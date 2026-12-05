@@ -96,6 +96,15 @@ LOG_FORBIDDEN = frozenset(
         "fraudmodule",
         "invoiceid",
         "lineitemcount",
+        # Coarse fraud-screen reasons (228): no identifier, but still a fraud verdict about a
+        # named applicant, so never on 210's public per-order log line.
+        "fraud_flagged_because",
+        "fraud_rules",
+        "fraud_ip_country",
+        "fraud_ip_usage_type",
+        "fraud_ip_proxy",
+        "fraud_ip_proxy_type",
+        "fraud_free_email",
     }
 )
 

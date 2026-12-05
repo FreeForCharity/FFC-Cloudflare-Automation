@@ -125,16 +125,6 @@ foreach ($o in $orders) {
             $flStatus = Get-FlpField $resp @('fraudlabspro_status')
             $flScore = Get-FlpField $resp @('fraudlabspro_score')
             $signal = Get-FraudLabsSignal $resp
-            if (-not $signal.Summary -and -not $script:loggedKeys -and $null -ne $resp -and $resp.PSObject) {
-                # Field NAMES only (never values), once per run, so an empty "flagged because"
-                # column can be traced to a response shape change without exposing data.
-                $script:loggedKeys = $true
-                $shape = foreach ($prop in $resp.PSObject.Properties) {
-                    $kids = if ($null -ne $prop.Value -and $prop.Value -is [System.Management.Automation.PSCustomObject]) { '{' + (@($prop.Value.PSObject.Properties.Name) -join ',') + '}' } else { '(' + $(if ($null -eq $prop.Value) { 'null' } elseif ($prop.Value -is [string]) { "String len $($prop.Value.Length) starts '$(if ($prop.Value.Length) { $c = $prop.Value[0]; if ($c -match '[\{\[\"]') { $c } else { 'other' } })'" } else { $prop.Value.GetType().Name }) + ')' }
-                    "$($prop.Name)$kids"
-                }
-                Write-Host "FraudLabs response carried no flag signals; its fields: $($shape -join ' ')"
-            }
             $errCode = Get-FlpField $resp @('fraudlabspro_error_code')
             $errMsg = Get-FlpField $resp @('fraudlabspro_message')
             if (-not [string]::IsNullOrWhiteSpace($errCode)) {
@@ -144,6 +134,24 @@ foreach ($o in $orders) {
         catch {
             # A single failed lookup must not abort the whole review — record it and move on.
             $flError = $_.Exception.Message
+        }
+    }
+
+    # FraudLabs' order/result API returns no detail on FFC's plan, so fall back to the reasons the
+    # orders export read from WHMCS's stored screening result (already coarse and identifier-free).
+    if (-not $signal.Summary -and $o.PSObject.Properties['fraud_flagged_because'] -and $o.fraud_flagged_because) {
+        $signal = [pscustomobject]@{
+            Summary     = [string]$o.fraud_flagged_because
+            Rules       = [string]$o.fraud_rules
+            IpCountry   = [string]$o.fraud_ip_country
+            IpUsageType = [string]$o.fraud_ip_usage_type
+            IpProxy     = [string]$o.fraud_ip_proxy
+            IpProxyType = [string]$o.fraud_ip_proxy_type
+            FreeEmail   = [string]$o.fraud_free_email
+        }
+        if (-not $script:loggedKeys) {
+            Write-Host 'FraudLabs API returned no reasons; using the stored WHMCS screening result.'
+            $script:loggedKeys = $true
         }
     }
 

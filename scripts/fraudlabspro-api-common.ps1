@@ -343,3 +343,53 @@ function Get-FraudLabsSignal {
     $signal.Summary = $parts -join '; '
     return $signal
 }
+
+function ConvertFrom-StoredFraudOutput {
+    <#
+    .SYNOPSIS
+        Pure function: parses the screening result WHMCS stored on an order (GetOrders
+        'fraudoutput') into an object Get-FraudLabsSignal can read. No network, no side effects.
+
+    .DESCRIPTION
+        The FraudLabs order/result API returns every detail group empty on FFC's plan (measured
+        2026-12-05), but WHMCS keeps the full result the module received at order time - the same
+        data its order page shows under "Fraud Check Results". That stored text is JSON, sometimes
+        HTML-encoded, or 'key: value' / 'key = value' / 'key => value' lines. Returns
+        [pscustomobject] or $null; never throws. Callers must pass the result only to
+        Get-FraudLabsSignal, which keeps the coarse signals and drops identifiers.
+    #>
+    param($Raw)
+    if ($null -eq $Raw) { return $null }
+    $text = ([System.Net.WebUtility]::HtmlDecode([string]$Raw)).Trim()
+    if (-not $text) { return $null }
+    if ($text.StartsWith('{')) {
+        try {
+            $obj = $text | ConvertFrom-Json -ErrorAction Stop
+            if ($obj -is [System.Management.Automation.PSCustomObject]) { return $obj }
+        }
+        catch { }
+        return $null
+    }
+    $props = [ordered]@{}
+    foreach ($line in ($text -split '(\r?\n|<br\s*/?>)')) {
+        if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*(=>|:|=)\s*(.*?)\s*$') {
+            if (-not $props.Contains($Matches[1])) { $props[$Matches[1]] = $Matches[3] }
+        }
+    }
+    if ($props.Count -eq 0) { return $null }
+    return [pscustomobject]$props
+}
+
+function Get-StoredFraudOutputShape {
+    <#
+    .SYNOPSIS
+        Pure function: a value-free description of a stored fraudoutput ('empty', 'json', 'lines',
+        or 'unparsed len N'), so a log can say what WHMCS returned without printing any of it.
+    #>
+    param($Raw)
+    if ($null -eq $Raw -or -not ([string]$Raw).Trim()) { return 'empty' }
+    $obj = ConvertFrom-StoredFraudOutput $Raw
+    if ($null -eq $obj) { return "unparsed len $(([string]$Raw).Length)" }
+    $kind = if (([System.Net.WebUtility]::HtmlDecode([string]$Raw)).Trim().StartsWith('{')) { 'json' } else { 'lines' }
+    return "$kind with $(@($obj.PSObject.Properties).Count) field(s)"
+}

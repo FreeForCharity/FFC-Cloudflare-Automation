@@ -391,7 +391,7 @@ function ConvertFrom-StoredFraudOutput {
             $obj = $text | ConvertFrom-Json -ErrorAction Stop
             if ($obj -is [System.Management.Automation.PSCustomObject]) { return $obj }
         }
-        catch { }
+        catch {}
         return $null
     }
     $props = [ordered]@{}
@@ -434,9 +434,13 @@ function Get-StoredFraudSignalFromRow {
     }
     if ($null -eq $Row) { return $null }
     $map = [ordered]@{
-        Summary = 'fraud_flagged_because'; Rules = 'fraud_rules'; IpCountry = 'fraud_ip_country'
-        IpUsageType = 'fraud_ip_usage_type'; IpProxy = 'fraud_ip_proxy'
-        IpProxyType = 'fraud_ip_proxy_type'; FreeEmail = 'fraud_free_email'
+        Summary     = 'fraud_flagged_because'
+        Rules       = 'fraud_rules'
+        IpCountry   = 'fraud_ip_country'
+        IpUsageType = 'fraud_ip_usage_type'
+        IpProxy     = 'fraud_ip_proxy'
+        IpProxyType = 'fraud_ip_proxy_type'
+        FreeEmail   = 'fraud_free_email'
     }
     $out = [ordered]@{}
     $any = $false

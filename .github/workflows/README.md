@@ -596,6 +596,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 240 | WHMCS - Order Status Notes (record why) [WHMCS] | `240-whmcs-status-notes.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
 | 241 | WHMCS - Admin API (self-test / plan / apply) [WHMCS] | `241-whmcs-admin-api.yml` | workflow_dispatch | Writes (dry-run default) | whmcs-prod-read (plan) + ✅ whmcs-prod (apply) |
 | 242 | cPanel - Deploy WHMCS Admin API add-on (FTPS/lftp) [cPanel] | `242-whmcs-admin-api-deploy.yml` | workflow_dispatch | Writes (verify default) | ✅ whmcs-prod |
+| 243 | WHMCS - Email Health Monitor [WHMCS] | `243-whmcs-email-health.yml` | schedule, workflow_dispatch | Writes (issues only) | whmcs-prod-read |
 ### 3xx — Microsoft (M365 / Azure / Graph)
 
 | # | Workflow | File | Triggers | Safety | Approval env |

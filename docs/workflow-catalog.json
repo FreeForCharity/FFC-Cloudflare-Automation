@@ -1401,6 +1401,27 @@
       "categoryCode": "WHMCS"
     },
     {
+      "number": 243,
+      "title": "WHMCS - Email Health Monitor",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "243-whmcs-email-health.yml",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod-read"
+      ],
+      "description": "Daily check that WHMCS is actually sending email.  Why (#1879): WHMCS sent nothing from 2026-11-21 to 2026-12-05 because its Microsoft Graph mail connection was refused as \"Unauthorized\". 598 sends failed, including ticket replies to charities, and nobody knew: WHMCS writes each failure to its Activity Log and its only notification is another email.  What it does: reads the newest Activity Log rows matching \"Email Sending Failed\" and \"Email Sent to\" (read-only GetActivityLog), counts those inside the last 30 hours, and upserts ONE rolling issue when 3 or more sends failed, when nothing at all was sent, or when the log could not be read. The issue closes itself when sends recover.  PRIVACY: this repository is public and Activity Log descriptions carry recipient names and subjects. Descriptions never reach the job log, the step summary, the artifact or the issue; only counts, timestamps and an address-free failure reason do (scripts/whmcs-email-health-lib.js, unit-tested under tests/workflow-logic/).  Runs on whmcs-prod-read (no approval gate): a monitor must not wait on a human.",
+      "safetyLevel": "Writes (issues only)",
+      "approvalEnv": "whmcs-prod-read",
+      "guard": "daily read-only `GetActivityLog` for `Email Sending Failed` / `Email Sent to` rows; counts the last 30 hours and upserts one rolling issue when 3+ sends failed, when nothing was sent, or when the log could not be read (never renders an unreadable log as healthy); descriptions (recipient names, subjects) never reach the log, summary, artifact or issue, only counts, timestamps and an address-free failure reason; self-closes on recovery; ungated by design (#1879)",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
       "number": 301,
       "title": "M365 (FFC Tenant) - Domain Preflight (Read-only)",
       "apis": [

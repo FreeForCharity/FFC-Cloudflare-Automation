@@ -7,7 +7,7 @@
  * definitions, product group headings) without a signed-in browser.
  *
  * - Requests arrive at endpoint.php in this folder, only through APIM, signed with
- *   a key from Azure Key Vault. See lib/Endpoint.php for every check.
+ *   a key from Azure Key Vault. See src/Endpoint.php for every check.
  * - Activating the add-on creates its two tables. Deactivating it is the off
  *   switch: endpoint.php refuses every request while it is inactive. Deactivation
  *   keeps the audit table, so history survives.
@@ -21,7 +21,7 @@ if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
 }
 
-require_once __DIR__ . '/lib/autoload.php';
+require_once __DIR__ . '/src/autoload.php';
 
 use FfcAdminApi\Api;
 use FfcAdminApi\CapsuleStore;

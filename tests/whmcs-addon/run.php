@@ -10,7 +10,7 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/../../whmcs/addons/ffc_admin_api/lib/autoload.php';
+require __DIR__ . '/../../whmcs/addons/ffc_admin_api/src/autoload.php';
 require __DIR__ . '/MemoryStore.php';
 
 use FfcAdminApi\Api;

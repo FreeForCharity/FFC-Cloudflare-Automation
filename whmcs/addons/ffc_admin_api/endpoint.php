@@ -3,12 +3,12 @@
  * FFC Admin API endpoint. Reached only through APIM (apim-ffc-gateway-prod):
  *   POST https://apim-ffc-gateway-prod.azure-api.net/whmcs/ffc-admin
  *     -> https://freeforcharity.org/hub/modules/addons/ffc_admin_api/endpoint.php
- * Every check is in lib/Endpoint.php; this file only wires WHMCS in and prints JSON.
+ * Every check is in src/Endpoint.php; this file only wires WHMCS in and prints JSON.
  */
 
 // Boot WHMCS (hub/init.php) so Capsule, logActivity and ROOTDIR are available.
 require_once __DIR__ . '/../../../init.php';
-require_once __DIR__ . '/lib/autoload.php';
+require_once __DIR__ . '/src/autoload.php';
 
 use FfcAdminApi\CapsuleStore;
 use FfcAdminApi\Endpoint;

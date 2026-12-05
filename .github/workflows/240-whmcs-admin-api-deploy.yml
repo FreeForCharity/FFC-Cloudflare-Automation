@@ -1,0 +1,209 @@
+name: '240. cPanel - Deploy WHMCS Admin API add-on (FTPS/lftp) [cPanel]'
+run-name: 'cPanel Deploy WHMCS Admin API add-on (${{ inputs.mode }})'
+
+# Deploys FFC's WHMCS add-on (whmcs/addons/ffc_admin_api/) and its signing keys to
+# the production cPanel host. Same transport as 227 (hooks): GH OIDC -> Azure ->
+# Key Vault (kv-ffc-admin-prod-cbm) -> MAIN cPanel FTP creds -> lftp over FTPS.
+# Runbook: docs/whmcs-admin-api.md.
+#
+#   mode=verify (default) READ-ONLY. Downloads the deployed add-on and reports
+#                         whether every file matches the repo. Run it after any
+#                         WHMCS upgrade or Softaculous restore.
+#   mode=deploy           uploads the add-on to public_html/hub/modules/addons/ffc_admin_api/,
+#                         then downloads and byte-compares; fails on any mismatch.
+#   mode=keys             writes <cPanel home>/.ffc_admin_api/keys.json (chmod 600) from
+#                         the two Key Vault secrets. With rotate_keys=true it first
+#                         generates a NEW random pair and stores it in Key Vault, so no
+#                         person ever sees or types a key. The file sits outside
+#                         public_html: never web-served, not in the Softaculous backup.
+#
+# Activating the add-on (WHMCS admin > System Settings > Addon Modules) is a
+# separate one-time step; until then the endpoint refuses every request.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'verify = read-only compare; deploy = upload the add-on; keys = upload keys.json'
+        required: false
+        type: choice
+        options:
+          - verify
+          - deploy
+          - keys
+        default: verify
+      rotate_keys:
+        description: 'mode=keys only: generate and store a NEW key pair in Key Vault first'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  # Shares 227's group so an add-on deploy and a hook deploy never hold two FTPS sessions.
+  group: '227. cPanel - Deploy WHMCS Hooks (FTPS/lftp) [cPanel]'
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy_addon:
+    runs-on: ubuntu-latest
+    environment: whmcs-prod
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Lint and test the add-on
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -v | head -1
+          find whmcs/addons/ffc_admin_api -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tests/whmcs-addon/run.php
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ vars.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          tenant-id: ${{ vars.WR_ALL_FFC_AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Load cPanel FTP credentials from Key Vault
+        shell: bash
+        run: |
+          set -euo pipefail
+          get() {
+            local v
+            v="$(az keyvault secret show --vault-name kv-ffc-admin-prod-cbm --name "$1" --query value -o tsv)"
+            if [ -z "$v" ]; then
+              echo "::error::Key Vault secret '$1' is empty or unreadable"
+              exit 1
+            fi
+            printf '%s' "$v"
+          }
+          put_env() {
+            local d="ghadelim_$(openssl rand -hex 16)"
+            { echo "$1<<$d"; echo "$2"; echo "$d"; } >> "$GITHUB_ENV"
+          }
+          host="$(get wr-all-cbm-cpanel-ffc-interserver-ftp-host)"
+          port="$(get wr-all-cbm-cpanel-ffc-interserver-ftp-port)"
+          user="$(get wr-all-cbm-cpanel-ffc-interserver-ftp-user)"
+          pw="$(get wr-all-cbm-cpanel-ffc-interserver-ftp-password)"
+          echo "::add-mask::$host"
+          echo "::add-mask::$user"
+          echo "::add-mask::$pw"
+          put_env CPANEL_FTP_HOST "$host"
+          put_env CPANEL_FTP_PORT "$port"
+          put_env CPANEL_FTP_USER "$user"
+          put_env CPANEL_FTP_PASSWORD "$pw"
+          echo "Loaded MAIN cPanel FTP creds from Key Vault (masked)."
+
+      - name: Prepare keys.json from Key Vault (mode=keys)
+        if: inputs.mode == 'keys'
+        shell: bash
+        env:
+          ROTATE: ${{ inputs.rotate_keys }}
+        run: |
+          set -euo pipefail
+          vault=kv-ffc-admin-prod-cbm
+          read_name=read-all-ffc-whmcs-adminapi-read-key
+          write_name=wr-all-ffc-whmcs-adminapi-write-key
+          if [ "$ROTATE" = "true" ]; then
+            # 48 random bytes, hex: 96 characters. Generated on the runner, stored straight
+            # into Key Vault, masked; never printed.
+            for name in "$read_name" "$write_name"; do
+              k="$(openssl rand -hex 48)"
+              echo "::add-mask::$k"
+              az keyvault secret set --vault-name "$vault" --name "$name" --value "$k" --output none
+            done
+            echo "Stored a new key pair in Key Vault."
+          fi
+          rk="$(az keyvault secret show --vault-name "$vault" --name "$read_name" --query value -o tsv)"
+          wk="$(az keyvault secret show --vault-name "$vault" --name "$write_name" --query value -o tsv)"
+          echo "::add-mask::$rk"
+          echo "::add-mask::$wk"
+          if [ "${#rk}" -lt 32 ] || [ "${#wk}" -lt 32 ]; then
+            echo "::error::the add-on keys in Key Vault are missing or shorter than 32 characters; run mode=keys with rotate_keys=true"
+            exit 1
+          fi
+          if [ "$rk" = "$wk" ]; then
+            echo "::error::the read and write keys must differ"
+            exit 1
+          fi
+          mkdir -p keys_out
+          umask 077
+          python3 -c 'import json,sys; json.dump({"read": sys.argv[1], "write": sys.argv[2]}, open("keys_out/keys.json", "w"))' "$rk" "$wk"
+
+      - name: Deploy / verify via FTPS (lftp)
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          SRC=whmcs/addons/ffc_admin_api
+          TARGET=public_html/hub/modules/addons/ffc_admin_api
+          case "$MODE" in
+            deploy)
+              # mirror -R uploads new/changed files; it never deletes on the server.
+              ACTION="mirror -R --no-perms --verbose \"$SRC\" \"$TARGET\"" ;;
+            keys)
+              ACTION="mkdir -p -f .ffc_admin_api
+          put -O .ffc_admin_api keys_out/keys.json
+          chmod 700 .ffc_admin_api
+          chmod 600 .ffc_admin_api/keys.json" ;;
+            *)
+              ACTION="" ;;
+          esac
+          mkdir -p remote_addon
+          set +e
+          lftp 2>lftp.log <<LFTP
+          set ftp:ssl-allow yes
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate no
+          set net:max-retries 3
+          set net:reconnect-interval-base 5
+          set net:timeout 60
+          set cmd:fail-exit true
+          open -p "$CPANEL_FTP_PORT" -u "$CPANEL_FTP_USER","$CPANEL_FTP_PASSWORD" "ftp://$CPANEL_FTP_HOST"
+          ${ACTION}
+          set cmd:fail-exit false
+          mirror "$TARGET" remote_addon
+          bye
+          LFTP
+          LRC=$?
+          set -e
+          rm -rf keys_out
+          sed -E "s#${CPANEL_FTP_USER}#***#g; s#${CPANEL_FTP_HOST}#***#g" lftp.log | tail -60 || true
+          if [ "$LRC" -ne 0 ]; then
+            echo "::error::lftp session failed (exit $LRC). See the sanitized log above."
+            exit 1
+          fi
+
+          if [ "$MODE" = "keys" ]; then
+            echo "keys.json uploaded (chmod 600). Done (keys mode)."
+            exit 0
+          fi
+
+          # Compare every repo file with the server copy (CR-insensitive).
+          fail=0
+          while IFS= read -r -d '' f; do
+            rel="${f#"$SRC"/}"
+            if [ ! -f "remote_addon/$rel" ]; then
+              echo "::warning::$rel is not on the server"
+              fail=1
+            elif [ "$(sed 's/\r$//' "$f")" != "$(sed 's/\r$//' "remote_addon/$rel")" ]; then
+              echo "::warning::$rel DIFFERS between server and repo"
+              fail=1
+            else
+              echo "OK  $rel"
+            fi
+          done < <(find "$SRC" -type f -print0 | sort -z)
+
+          if [ "$fail" -ne 0 ]; then
+            echo "::error::the server copy of the add-on does not match the repo ($MODE mode); run mode=deploy"
+            exit 1
+          fi
+          echo "Done ($MODE mode)."

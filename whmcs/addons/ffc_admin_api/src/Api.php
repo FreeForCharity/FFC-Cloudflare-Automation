@@ -133,8 +133,10 @@ final class Api
             if (!$isWrite && !in_array($action, self::READ_ACTIONS, true)) {
                 throw new ApiError('bad_request', 'unknown action', ['allowed' => array_merge(self::READ_ACTIONS, self::WRITE_ACTIONS)]);
             }
-            if ($isWrite && $keyId !== 'write') {
-                throw new ApiError('forbidden', 'the read key cannot call write actions');
+            $dryRun = !array_key_exists('dry_run', $request) || $request['dry_run'] !== false;
+            // The read key may preview a write (dry run) so the ungated plan job can show the diff.
+            if ($isWrite && !$dryRun && $keyId !== 'write') {
+                throw new ApiError('forbidden', 'the read key cannot apply writes');
             }
             if ($action !== 'selftest') {
                 $problems = $this->schemaProblems();
@@ -142,7 +144,6 @@ final class Api
                     throw new ApiError('schema', 'the WHMCS schema does not match what this add-on edits; refusing', ['problems' => $problems]);
                 }
             }
-            $dryRun = !array_key_exists('dry_run', $request) || $request['dry_run'] !== false;
             $runUrl = $this->str($request, 'run_url', 500, true);
 
             $data = $this->dispatch($action, $params, $dryRun, $runUrl);

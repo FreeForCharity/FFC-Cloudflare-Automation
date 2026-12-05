@@ -126,9 +126,13 @@ $srv = server($keys, $body, 'read', str_repeat('c', 32));
 check('endpoint: signed selftest succeeds 200', $st === 200 && $resp['data']['whmcs_version'] === '8.13.1-test', json_encode($resp));
 [$st, $resp] = Endpoint::process($srv, $body, $s, $keys, $now);
 check('endpoint: replayed nonce refused 401', $st === 401 && strpos($resp['message'], 'nonce') !== false);
-$wbody = json_encode(['action' => 'template.set', 'params' => ['id' => 9, 'subject' => 'x', 'expected_sha256' => str_repeat('0', 64)]]);
+$wbody = json_encode(['action' => 'template.set', 'dry_run' => false, 'params' => ['id' => 9, 'subject' => 'x', 'expected_sha256' => str_repeat('0', 64)]]);
 [$st, $resp] = Endpoint::process(server($keys, $wbody, 'read'), $wbody, $s, $keys, $now);
-check('endpoint: read key cannot write 403', $st === 403 && $resp['error'] === 'forbidden');
+check('endpoint: read key cannot apply a write 403', $st === 403 && $resp['error'] === 'forbidden');
+$h9 = Api::recordHash($s->tables['tblemailtemplates'][9], Api::TARGETS['template']['write']);
+$pbody = json_encode(['action' => 'template.set', 'params' => ['id' => 9, 'subject' => 'x', 'expected_sha256' => $h9]]);
+[$st, $resp] = Endpoint::process(server($keys, $pbody, 'read'), $pbody, $s, $keys, $now);
+check('endpoint: read key may preview a write (dry run)', $st === 200 && $resp['data']['dry_run'] === true && $s->tables['tblemailtemplates'][9]['subject'] === 'Welcome');
 [$st, $resp] = Endpoint::process(server($keys, $wbody, 'write'), $wbody, $s, $keys, $now);
 check('endpoint: stale hash maps to 409', $st === 409 && $resp['error'] === 'conflict');
 

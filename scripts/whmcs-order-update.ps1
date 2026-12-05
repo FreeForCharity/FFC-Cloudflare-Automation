@@ -9,8 +9,10 @@
     conventions as the other write scripts in this repo. Emits a single JSON
     object on stdout: { action, dryRun, orderid, requested, skipped? }.
 
-    SAFETY: there is intentionally NO bulk / automatic accept-or-cancel loop.
-    Each live state change is a single explicit invocation. -DryRun previews the
+    SAFETY: there is intentionally NO bulk / automatic accept loop here. Each
+    live state change is a single explicit invocation. The one batch caller is
+    workflow 239 (cancel / release only, Clarke-approved), which passes
+    -OnlyIfStatus Fraud so a listed order in any other state is skipped. -DryRun previews the
     request without writing (secrets redacted) and skips the status pre-check.
 
     On a live run the script first reads the order's current status (GetOrders)
@@ -60,7 +62,14 @@ param(
     [string]$AccessKey,
 
     [Parameter()]
-    [switch]$DryRun
+    [switch]$DryRun,
+
+    # Batch guard (workflow 239): on a live run, skip the order unless its current
+    # status is exactly this one (e.g. 'Fraud'), so a batch cancel can never touch
+    # an Active or Pending order that was listed by mistake.
+    [Parameter()]
+    [ValidateSet('', 'Pending', 'Fraud')]
+    [string]$OnlyIfStatus = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -139,6 +148,10 @@ try {
     $current = Get-WhmcsOrderStatus -ApiUrl $api -Auth $auth -OrderId $OrderId
     if ($null -eq $current) {
         throw "Order $OrderId not found via GetOrders; refusing to $Action."
+    }
+    if ($OnlyIfStatus -and $current -ne $OnlyIfStatus) {
+        [pscustomobject]@{ action = $apiAction; dryRun = $false; orderid = $OrderId; requested = $Action; skipped = "not-$($OnlyIfStatus.ToLowerInvariant())-is-$($current.ToLowerInvariant())" } | ConvertTo-Json -Depth 6
+        exit 0
     }
     $blocked = $false
     switch ($Action) {

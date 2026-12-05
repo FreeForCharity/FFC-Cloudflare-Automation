@@ -592,6 +592,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 236 | WHMCS - Open Charity Tickets (batch, one approval) [WHMCS] | `236-whmcs-ticket-batch.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
 | 237 | WHMCS - Application EIN Check (IRS lists, read-only) | `237-whmcs-application-ein-check.yml` | workflow_dispatch | Reads | whmcs-prod-read |
 | 238 | WHMCS - Open Custom Tickets (batch, one approval) [WHMCS] | `238-whmcs-ticket-custom-batch.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
+| 239 | WHMCS - Order Batch (cancel / release fraud hold) [WHMCS] | `239-whmcs-order-batch.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
 ### 3xx — Microsoft (M365 / Azure / Graph)
 
 | # | Workflow | File | Triggers | Safety | Approval env |

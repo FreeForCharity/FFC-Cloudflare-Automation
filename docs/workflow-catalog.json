@@ -1320,6 +1320,26 @@
       "categoryCode": "WHMCS"
     },
     {
+      "number": 239,
+      "title": "WHMCS - Order Batch (cancel / release fraud hold)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "239-whmcs-order-batch.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Cancels, or releases from Fraud back to Pending, a LIST of WHMCS orders in ONE run behind ONE whmcs-prod approval (Clarke, 2026-11-15: approve many at once rather than one run per item). Built for the 2026-12-05 Fraud-queue cleanup: 35 false positives to release and 41 international orders to cancel would have been 76 single 211 runs, and 211's concurrency group drops pending runs.  This is a deliberate, Clarke-approved exception to 211's \"no bulk\" rule, kept narrow: - only `cancel` and `release`; never accept (acceptance stays one order at a time through the quality gate) and never mark-fraud; - every order is re-read live and SKIPPED unless its status is `Fraud` (whmcs-order-update.ps1 -OnlyIfStatus Fraud), so a mistyped id cannot cancel an Active or Pending order; - no WHMCS email is sent (cancel suppresses it; release sends none); - human-gated only: NOT in config/charity-lane-gate-policy.json, so neither the gate broker (753) nor the Onboarding Conductor can approve it.  `plan` (no environment, no credential) validates the list with scripts/whmcs_order_batch.py and writes it to the run summary for the approver. `send` (whmcs-prod) applies it one order at a time; one failure does not stop the rest, and the job fails if any failed.",
+      "safetyLevel": "Writes (gated)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "`dry_run` (default true); cancels, or releases from Fraud to Pending, up to 50 listed orders in one run behind one approval (Clarke-approved exception to 211's no-bulk rule); never accepts or marks fraud; each order is re-read live and skipped unless its status is Fraud (`-OnlyIfStatus Fraud`); no WHMCS email; the ungated `plan` job validates with `scripts/whmcs_order_batch.py` and lists every order in the run summary; never in the gate-broker policy",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
       "number": 301,
       "title": "M365 (FFC Tenant) - Domain Preflight (Read-only)",
       "apis": [

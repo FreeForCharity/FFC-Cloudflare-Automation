@@ -1422,6 +1422,26 @@
       "categoryCode": "WHMCS"
     },
     {
+      "number": 244,
+      "title": "WHMCS - Re-send Client Emails (batch, one approval)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "244-whmcs-email-resend.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Re-sends stock WHMCS client emails for existing records, in ONE run behind ONE whmcs-prod approval. WHMCS never retries a failed send, so after a mail outage (issue #1879: 2026-11-21 to 2026-12-05, expired Microsoft 365 client secret) every one-time client email in the window is lost unless it is sent again.  `plan` (no environment, no WHMCS credential) validates `emails_json` with scripts/whmcs_email_resend.py: only allowlisted client-facing, one-time templates, positive integer ids, no duplicates, at most 200. `send` (whmcs-prod) calls the WHMCS `SendEmail` API once per entry, which renders the EXISTING template for the EXISTING record. No free text, recipient name, address or subject is in the dispatch, the log, or the summary: only template names and internal record ids. One failure does not stop the rest; the job fails if any email failed. Defaults to dry run.  Deliberately NOT in config/charity-lane-gate-policy.json: a batch of client emails is approved by a human, never by the broker (753).",
+      "safetyLevel": "Writes (gated)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "`dry_run` (default true); re-sends stock WHMCS client emails for existing records with the `SendEmail` API (at most 200 per run) after a mail outage, since WHMCS never retries a failed send; the ungated `plan` job validates with `scripts/whmcs_email_resend.py` (allowlisted one-time client templates only, never recurring or admin notices; positive ids; no duplicates) and lists template names and record ids before the single approval; no recipient data in the dispatch, log or summary; never in the gate-broker policy",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
       "number": 301,
       "title": "M365 (FFC Tenant) - Domain Preflight (Read-only)",
       "apis": [

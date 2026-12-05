@@ -130,7 +130,7 @@ foreach ($o in $orders) {
                 # column can be traced to a response shape change without exposing data.
                 $script:loggedKeys = $true
                 $shape = foreach ($prop in $resp.PSObject.Properties) {
-                    $kids = if ($null -ne $prop.Value -and $prop.Value -is [System.Management.Automation.PSCustomObject]) { '{' + (@($prop.Value.PSObject.Properties.Name) -join ',') + '}' } else { '(' + $(if ($null -eq $prop.Value) { 'null' } else { $prop.Value.GetType().Name }) + ')' }
+                    $kids = if ($null -ne $prop.Value -and $prop.Value -is [System.Management.Automation.PSCustomObject]) { '{' + (@($prop.Value.PSObject.Properties.Name) -join ',') + '}' } else { '(' + $(if ($null -eq $prop.Value) { 'null' } elseif ($prop.Value -is [string]) { "String len $($prop.Value.Length) starts '$(if ($prop.Value.Length) { $c = $prop.Value[0]; if ($c -match '[\{\[\"]') { $c } else { 'other' } })'" } else { $prop.Value.GetType().Name }) + ')' }
                     "$($prop.Name)$kids"
                 }
                 Write-Host "FraudLabs response carried no flag signals; its fields: $($shape -join ' ')"

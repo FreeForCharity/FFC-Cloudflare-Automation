@@ -86,14 +86,21 @@ try {
     if ($userId -match '^[1-9][0-9]*$') {
         $c = $auth.Clone(); $c.action = 'GetClientsDetails'; $c.clientid = $userId
         $cd = Invoke-WhmcsApi -ApiUrl $api -Body $c
-        $existing = ''
-        if ($cd.client -and $null -ne $cd.client.notes) { $existing = [string]$cd.client.notes }
-        elseif ($null -ne $cd.notes) { $existing = [string]$cd.notes }
+        # Fail closed: UpdateClient replaces the whole notes box, so an unread box
+        # would be overwritten with only the new line. Refuse unless the read
+        # returned this client and its notes field.
+        if (-not $cd.client -or (([string]$cd.client.id -ne $userId) -and ([string]$cd.client.userid -ne $userId)) -or -not $cd.client.PSObject.Properties['notes']) {
+            throw "GetClientsDetails did not return client $userId with a notes field; refusing to write so existing notes are not lost."
+        }
+        $existing = [string]$cd.client.notes
         if ($existing.Contains($DedupKey)) {
             $clientResult = 'already-present'
         }
         else {
             $u = $auth.Clone(); $u.action = 'UpdateClient'; $u.clientid = $userId
+            # Only notes is sent; skip required-field checks so a client with junk
+            # profile data (FRAUD-JUNK-DATA) can still get its note.
+            $u.skipvalidation = $true
             $u.notes = Join-StatusNote $existing $Line
             [void](Invoke-WhmcsApi -ApiUrl $api -Body $u)
             $clientResult = 'appended'
@@ -109,6 +116,10 @@ try {
         $gp = Invoke-WhmcsApi -ApiUrl $api -Body $g
         $svc = @(Get-WhmcsNodeList -Node $gp.products -ChildName 'product') | Select-Object -First 1
         if ($null -eq $svc) { $services.Add([pscustomobject]@{ result = 'service-not-found' }); continue }
+        # Fail closed, as for the client: the record must be this service and carry notes.
+        if ([string]$svc.id -ne $sid -or -not $svc.PSObject.Properties['notes']) {
+            throw "GetClientsProducts did not return service $sid with a notes field; refusing to write."
+        }
         $sNotes = [string]$svc.notes
         if ($sNotes.Contains($DedupKey)) { $services.Add([pscustomobject]@{ result = 'already-present' }); continue }
         $s = $auth.Clone(); $s.action = 'UpdateClientProduct'; $s.serviceid = $sid

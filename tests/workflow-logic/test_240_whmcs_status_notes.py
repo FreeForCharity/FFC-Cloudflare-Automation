@@ -110,6 +110,11 @@ def test_ps1_appends_and_never_changes_status():
     i_dedup = PS1.index("$existing.Contains($DedupKey)")
     i_write = PS1.index("$u.action = 'UpdateClient'")
     assert i_dedup < i_write
+    # an unread notes box must stop the write, never be treated as empty
+    i_guard = PS1.index("PSObject.Properties['notes']")
+    assert i_guard < i_dedup
+    assert "elseif ($null -ne $cd.notes)" not in PS1
+    assert "[string]$svc.id -ne $sid" in PS1
 
 
 @case

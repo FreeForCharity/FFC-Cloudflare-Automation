@@ -182,7 +182,9 @@ def test_signal_rule_objects_and_strings_cannot_carry_identifiers():
     ]}))
     for secret in ("203.0.113.9", "bob@example.test", "198.51.100.4", "2001:db8::1"):
         assert secret not in json.dumps(s), f"{secret!r} leaked: {s}"
-    assert s["Rules"].startswith("Velocity; (rule text withheld")
+    # A bare name ("Velocity") has no '<field> <operator> <value>' shape, so it is withheld too:
+    # unrecognised rule text defaults to withheld rather than echoed.
+    assert s["Rules"].startswith("(rule text withheld: unrecognised shape); (rule text withheld")
 
 
 def test_signal_not_available_location_is_not_foreign():
@@ -271,13 +273,21 @@ def test_rule_operands_that_could_be_personal_data_are_withheld():
         "Visitor IP EQUALS 2001:db8::",
         "Visitor IP Address EQUALS to Anonymous Proxy",
         "Fraud Score GREATER THAN 80",
+        "Billing City = Springfield",
+        "Billing Name MATCHES John Smith",
+        "Distance BETWEEN 100 AND 500",
+        "Username John.Smith",
+        "IP Usage Type EQUALS to Data Center/Web Hosting/Transit",
     ]}))
     out = json.dumps(s)
-    for leak in ("5309", "John Smith", "Elm Street", "2001:db8"):
+    for leak in ("5309", "John Smith", "Elm Street", "2001:db8", "Springfield", "John.Smith", "500"):
         assert leak not in out, f"{leak!r} leaked: {out}"
     assert "Visitor IP Address EQUALS to Anonymous Proxy" in s["Rules"]
     assert "Fraud Score GREATER THAN 80" in s["Rules"]
     assert "Customer Name EQUALS (value withheld)" in s["Rules"]
+    assert "Billing City = (value withheld)" in s["Rules"]
+    assert "(rule text withheld: unrecognised shape)" in s["Rules"]
+    assert "IP Usage Type EQUALS to Data Center/Web Hosting/Transit" in s["Rules"]
 
 
 def test_usage_type_outside_the_fraudlabs_vocabulary_is_dropped():
@@ -320,6 +330,9 @@ def test_review_falls_back_to_stored_columns_when_the_api_gives_nothing():
     # The API wins when it carried anything; a row with no stored columns gives no fallback.
     assert row_fallback(row, {"Summary": "free email", "FreeEmail": "yes"}) is None
     assert row_fallback({"id": "3"}, None) is None
+    # A partial API answer with no reason ('no', 'US') must not hide the stored reasons.
+    r = row_fallback(row, {"Summary": "", "Rules": "", "FreeEmail": "no", "IpCountry": "US"})
+    assert r and r["Summary"] == "proxy IP (Mobile ISP); free email"
 
 
 EXPORTER = REPO_ROOT / "scripts" / "whmcs-orders-export.ps1"

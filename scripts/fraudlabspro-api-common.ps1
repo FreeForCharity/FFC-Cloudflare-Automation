@@ -208,6 +208,11 @@ function Get-FraudReviewRecommendation {
     }
 }
 
+# FraudLabs' fixed IP usage-type vocabulary (a value may join several with '/').
+$script:FraudLabsUsageTerms = @('Commercial', 'Organization', 'Government', 'Military', 'University/College/School',
+    'Library', 'Content Delivery Network', 'Fixed Line ISP', 'Mobile ISP',
+    'Data Center/Web Hosting/Transit', 'Search Engine Spider', 'Residential', 'Reserved')
+
 function Get-FraudLabsSignal {
     <#
     .SYNOPSIS
@@ -300,15 +305,19 @@ function Get-FraudLabsSignal {
         if ($text -match '@' -or $text -match '\b\d{1,3}(\.\d{1,3}){3}\b' -or $text -match '[0-9A-Fa-f]{0,4}:[0-9A-Fa-f]{0,4}:' -or $text -match '\d{4,}') {
             $text = '(rule text withheld: contains an identifier)'
         }
-        elseif ($text -match '^(.*?\b(?:NOT\s+)?(?:EQUALS|CONTAINS|STARTS\s+WITH|ENDS\s+WITH|IS|IN|GREATER\s+THAN|LESS\s+THAN|MORE\s+THAN)\b(?:\s+TO)?)\s*(.*)$') {
+        elseif ($text -match '^(.*?(?:\b(?:NOT\s+)?(?:EQUALS|CONTAINS|STARTS\s+WITH|ENDS\s+WITH|MATCHES|LIKE|BETWEEN|IS|IN|GREATER\s+THAN|LESS\s+THAN|MORE\s+THAN)\b(?:\s+TO)?|\s*(?:!=|>=|<=|=|<|>)))\s*(.*)$') {
             # A rule names the value it compares against. Keep the operand only when it is one
             # of the non-identifying values FraudLabs rules use (a proxy class, a flag, a
-            # country code, a score); otherwise it may be a name, phone or street.
-            $lhs = $Matches[1]
+            # country code, a score, a usage type); otherwise it may be a name, phone or street.
+            $lhs = $Matches[1].Trim()
             $operand = $Matches[2].Trim()
             $safeOperand = $operand -match '^(?i:anonymous proxy|proxy|vpn|tor|yes|no|true|false|free email|high risk country)$' -or
-                $operand -cmatch '^[A-Z]{2}$' -or $operand -match '^[<>=]*\s*\d{1,3}$'
-            if ($operand -and -not $safeOperand) { $text = "$lhs (value withheld)" }
+                $operand -cmatch '^[A-Z]{2}$' -or $operand -match '^\d{1,3}$' -or $operand -in $script:FraudLabsUsageTerms
+            if (-not $safeOperand) { $text = "$lhs (value withheld)" }
+        }
+        else {
+            # No recognised '<field> <operator> <value>' shape: withhold rather than guess.
+            $text = '(rule text withheld: unrecognised shape)'
         }
         $cell = ConvertTo-Cell $text
         if ($cell -and -not $rules.Contains($cell)) { $rules.Add($cell) }
@@ -318,12 +327,10 @@ function Get-FraudLabsSignal {
     $country = ConvertTo-Cell (Get-Field $Response 'ip_geolocation' 'country_code' 'ip_country') 3
     # FraudLabs uses 'NA' / '-' for "not available"; an unknown location must not read as foreign.
     if ($country -notmatch '^[A-Za-z]{2}$' -or $country -eq 'NA') { $country = '' }
-    $usage = ConvertTo-Cell (Get-Field $Response 'ip_geolocation' 'usage_type' 'ip_usage_type') 40
+    $usage = ConvertTo-Cell (Get-Field $Response 'ip_geolocation' 'usage_type' 'ip_usage_type') 80
     # Usage type is a fixed FraudLabs vocabulary, possibly several joined by '/'. Anything else
     # is dropped rather than echoed, the same way country and proxy type are checked.
-    $usageTerms = @('Commercial', 'Organization', 'Government', 'Military', 'University/College/School',
-        'Library', 'Content Delivery Network', 'Fixed Line ISP', 'Mobile ISP',
-        'Data Center/Web Hosting/Transit', 'Search Engine Spider', 'Residential', 'Reserved')
+    $usageTerms = $script:FraudLabsUsageTerms
     $leftover = $usage
     foreach ($term in ($usageTerms | Sort-Object Length -Descending)) { $leftover = $leftover.Replace($term, '') }
     if ($usage -in @('NA', 'N/A', '-') -or ($leftover -replace '[/\s]', '')) { $usage = '' }
@@ -419,9 +426,9 @@ function Get-StoredFraudSignalFromRow {
         signal already carries anything or the row has no stored columns, so the API wins.
     #>
     param($Row, $ApiSignal)
-    $fields = @('Summary', 'Rules', 'IpCountry', 'IpUsageType', 'IpProxy', 'IpProxyType', 'FreeEmail')
+    # The API wins only when it names a reason; a bare 'no' or 'US' is not one.
     if ($null -ne $ApiSignal) {
-        foreach ($f in $fields) {
+        foreach ($f in @('Summary', 'Rules')) {
             if ($ApiSignal.PSObject.Properties[$f] -and $ApiSignal.$f) { return $null }
         }
     }

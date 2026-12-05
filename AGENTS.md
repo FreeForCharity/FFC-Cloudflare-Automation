@@ -1342,7 +1342,7 @@ gh api "repos/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/$id/run
   --jq '.workflow_runs[] | "\(.created_at) \(.event) \(.conclusion)"'
 ```
 
-Workflow 740 already gets this right (`740-scheduled-workflow-failure-alert.yml:169-170`) — the trap
+Workflow 740 already gets this right (`740-scheduled-workflow-failure-alert.yml:170-170`) — the trap
 is in ad-hoc queries, which nothing guards.
 
 **Read `created_at` BEFORE `conclusion`, and never score a prediction against a tick that predates

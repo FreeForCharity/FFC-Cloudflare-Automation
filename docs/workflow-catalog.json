@@ -1401,6 +1401,27 @@
       "categoryCode": "WHMCS"
     },
     {
+      "number": 243,
+      "title": "WHMCS - Email Health Monitor",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "243-whmcs-email-health.yml",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod-read"
+      ],
+      "description": "Daily check that WHMCS is actually sending email.  Why (#1879): WHMCS sent nothing from 2026-11-21 to 2026-12-05 because its Microsoft Graph mail connection was refused as \"Unauthorized\". 598 sends failed, including ticket replies to charities, and nobody knew: WHMCS writes each failure to its Activity Log and its only notification is another email.  What it does: reads the newest Activity Log rows matching \"Email Sending Failed\" and \"Email Sent to\" (read-only GetActivityLog), counts those inside the last 30 hours, and upserts ONE rolling issue when 3 or more sends failed, when nothing at all was sent, or when the log could not be read. The issue closes itself when sends recover.  PRIVACY: this repository is public and Activity Log descriptions carry recipient names and subjects. Descriptions never reach the job log, the step summary, the artifact or the issue; only counts, timestamps and an address-free failure reason do (scripts/whmcs-email-health-lib.js, unit-tested under tests/workflow-logic/).  Runs on whmcs-prod-read (no approval gate): a monitor must not wait on a human.",
+      "safetyLevel": "Writes (issues only)",
+      "approvalEnv": "whmcs-prod-read",
+      "guard": "daily read-only `GetActivityLog` for `Email Sending Failed` / `Email Sent to` rows; counts the last 30 hours and upserts one rolling issue when 3+ sends failed, when nothing was sent, or when the log could not be read (never renders an unreadable log as healthy); descriptions (recipient names, subjects) never reach the log, summary, artifact or issue, only counts, timestamps and an address-free failure reason; self-closes on recovery; ungated by design (#1879)",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
       "number": 244,
       "title": "cPanel - Deploy WHMCS Zeffy gateway (FTPS/lftp)",
       "apis": [
@@ -1417,6 +1438,26 @@
       "safetyLevel": "Writes (verify default)",
       "approvalEnv": "\u2705 whmcs-prod",
       "guard": "mode=verify (read-only compare against a module_ref of the public FFC-IN-WHMCS-Zeffy-Gateway repo) vs deploy (uploads the gateway file, its lib folder and its hook into public_html/hub; never deletes); deploy refuses refs other than main and module commits not merged to the module's main; module is linted and tested in an unprivileged job and only that exact commit is uploaded; the Zeffy API key is never handled here (it lives in the gateway's encrypted WHMCS setting); shares 227's FTPS concurrency group",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
+      "number": 245,
+      "title": "WHMCS - Re-send Client Emails (batch, one approval)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "245-whmcs-email-resend.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Re-sends stock WHMCS client emails for existing records, in ONE run behind ONE whmcs-prod approval. WHMCS never retries a failed send, so after a mail outage (issue #1879: 2026-11-21 to 2026-12-05, expired Microsoft 365 client secret) every one-time client email in the window is lost unless it is sent again.  `plan` (no environment, no WHMCS credential) validates `emails_json` with scripts/whmcs_email_resend.py: only allowlisted client-facing, one-time templates, positive integer ids, no duplicates, at most 200. `send` (whmcs-prod) calls the WHMCS `SendEmail` API once per entry, which renders the EXISTING template for the EXISTING record. No free text, recipient name, address or subject is in the dispatch, the log, or the summary: only template names and internal record ids. One failure does not stop the rest; the job fails if any email failed. Defaults to dry run.  Deliberately NOT in config/charity-lane-gate-policy.json: a batch of client emails is approved by a human, never by the broker (753).",
+      "safetyLevel": "Writes (gated)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "`dry_run` (default true); re-sends stock WHMCS client emails for existing records with the `SendEmail` API (at most 200 per run) after a mail outage, since WHMCS never retries a failed send; the ungated `plan` job validates with `scripts/whmcs_email_resend.py` (allowlisted one-time client templates only, never recurring or admin notices, and none that `SendEmail` cannot replay faithfully; positive ids; no duplicates) and lists template names and record ids before the single approval; no recipient data in the dispatch, log or summary; never in the gate-broker policy",
       "category": "WHMCS",
       "categoryCode": "WHMCS"
     },

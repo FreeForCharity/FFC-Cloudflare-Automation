@@ -228,6 +228,9 @@ def test_wildcard_branches_and_run_step_deploys_are_caught():
     assert classify(r)["action"] == "manual"
     sib = CURRENT_TEMPLATE_CI + "\n  publish:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npx wrangler pages deploy out\n"
     assert classify(repo({".github/workflows/ci.yml": sib}))["action"] == "manual"
+    for cmd in ["npm run deploy", "pnpm deploy", "npx wrangler publish"]:
+        sib2 = sib.replace("npx wrangler pages deploy out", cmd)
+        assert classify(repo({".github/workflows/ci.yml": sib2}))["action"] == "manual", cmd
     orjoined = CURRENT_TEMPLATE_CI + SIBLING.format(cond="github.event_name == 'push' || startsWith(github.ref, 'refs/heads/')")
     assert classify(repo({".github/workflows/ci.yml": orjoined}))["action"] == "manual"
 

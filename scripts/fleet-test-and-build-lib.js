@@ -29,7 +29,7 @@ const LEGACY_JOB_NAMES = ['Build + Unit', 'Build, Test, and Verify'];
 // Steps that publish something. A job carrying one must not start running on
 // merge groups just because its workflow gained the trigger.
 const DEPLOY_ACTION =
-  /deploy-pages|github-pages-deploy-action|actions-gh-pages|cloudflare\/pages-action|cloudflare\/wrangler-action|wrangler (pages )?deploy|gh-pages -d|git push|firebase deploy|netlify deploy|vercel|ftp-deploy|lftp|rsync /i;
+  /deploy-pages|github-pages-deploy-action|actions-gh-pages|cloudflare\/pages-action|cloudflare\/wrangler-action|wrangler (pages )?(deploy|publish)|(npm|pnpm|yarn) (run )?deploy|action-hosting-deploy|actions-netlify|gh-pages -d|git push|firebase deploy|netlify deploy|vercel|ftp-deploy|lftp|rsync /i;
 
 const NEW_WORKFLOW_PATH = '.github/workflows/test-and-build.yml';
 
@@ -281,7 +281,7 @@ function unsafeWorkflowRunListeners(workflows, producer) {
     // gh-readonly-queue/... merge-group branches.
     if (
       !t.filters.branches ||
-      t.filters.branches.some((br) => br.includes('*') || br.startsWith('gh-readonly-queue'))
+      t.filters.branches.some((br) => /[*?[]/.test(br) || br.startsWith('gh-readonly-queue'))
     )
       bad.push(w.file);
   }

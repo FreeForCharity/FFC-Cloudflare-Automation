@@ -1321,11 +1321,51 @@
     },
     {
       "number": 239,
+      "title": "WHMCS - Order Batch (cancel / release fraud hold)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "239-whmcs-order-batch.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Cancels, or releases from Fraud back to Pending, a LIST of WHMCS orders in ONE run behind ONE whmcs-prod approval (Clarke, 2026-11-15: approve many at once rather than one run per item). Built for the 2026-12-05 Fraud-queue cleanup: 35 false positives to release and 41 international orders to cancel would have been 76 single 211 runs, and 211's concurrency group drops pending runs.  This is a deliberate, Clarke-approved exception to 211's \"no bulk\" rule, kept narrow: - only `cancel` and `release`; never accept (acceptance stays one order at a time through the quality gate) and never mark-fraud; - every order is re-read live and SKIPPED unless its status is `Fraud` (whmcs-order-update.ps1 -OnlyIfStatus Fraud), so a mistyped id cannot cancel an Active or Pending order. WHMCS only cancels a Pending order, so a cancel is release (Fraud -> Pending) then cancel (-OnlyIfStatus Pending); - no WHMCS email is sent (cancel suppresses it; release sends none); - human-gated only: NOT in config/charity-lane-gate-policy.json, so neither the gate broker (753) nor the Onboarding Conductor can approve it.  `plan` (no environment, no credential) validates the list with scripts/whmcs_order_batch.py and writes it to the run summary for the approver. `send` (whmcs-prod) applies it one order at a time; one failure does not stop the rest, and the job fails if any failed.",
+      "safetyLevel": "Writes (gated)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "`dry_run` (default true); cancels, or releases from Fraud to Pending, up to 50 listed orders in one run behind one approval (Clarke-approved exception to 211's no-bulk rule); never accepts or marks fraud; each order is re-read live and skipped unless its status is Fraud (`-OnlyIfStatus Fraud`), and a cancel is release then cancel because WHMCS only cancels a Pending order; no WHMCS email; the ungated `plan` job validates with `scripts/whmcs_order_batch.py` and lists every order in the run summary; never in the gate-broker policy",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
+      "number": 240,
+      "title": "WHMCS - Order Status Notes (record why)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "240-whmcs-status-notes.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Records WHY an order has its status, in WHMCS itself, for year-over-year analysis (Clarke, 2026-12-05). WHMCS keeps only the current status: a Cancelled order cannot say whether it was international or a duplicate, and a false positive released from Fraud leaves no trace. Actual fraud stays in Fraud for fraud velocity, so its reason has to be written down too.  For each entry this adds ONE tagged line, approved by Clarke on 2026-12-05: [FFC status 2026-12-05] Order 881: cancelled, outside the US, ticket sent (CANCEL-INTERNATIONAL). Run <url> to the client's Admin Notes and to the notes of each service the order created. It is append-only (existing notes are kept; a line already present is skipped) and it NEVER changes an order's status.  The text comes only from a fixed phrase per reason code (scripts/whmcs_status_note_plan.py), so nothing typed into the input reaches WHMCS or the public log as free text.  `plan` (no environment, no credential) validates the entries and writes the exact lines to the run summary for the approver. `send` (whmcs-prod, human-gated: not in config/charity-lane-gate-policy.json) writes them one order at a time; one failure does not stop the rest, and the job fails if any failed.",
+      "safetyLevel": "Writes (gated)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "`dry_run` (default true); appends one `[FFC status <date>] Order N: <phrase> (<CODE>)` line per entry (at most 50) to the client's Admin Notes and the order's service notes, built only from a fixed phrase per reason code (`scripts/whmcs_status_note_plan.py`); append-only, skips a line already present, never changes order status; never in the gate-broker policy",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
+      "number": 241,
       "title": "WHMCS - Admin API (self-test / plan / apply)",
       "apis": [
         "WHMCS"
       ],
-      "file": "239-whmcs-admin-api.yml",
+      "file": "241-whmcs-admin-api.yml",
       "triggers": [
         "workflow_dispatch"
       ],
@@ -1336,17 +1376,17 @@
       "description": "Edits WHMCS admin settings the stock API cannot reach (email templates, product text, custom field definitions, product group headings) through FFC's own WHMCS add-on, whmcs/addons/ffc_admin_api/. Runbook: docs/whmcs-admin-api.md.  selftest  read-only: add-on version, WHMCS and PHP versions, schema check plan      read-only: reads each record in the changes file and previews the diff apply     the plan job runs first; then, only when dry_run is false, the gated `apply` job re-reads every record and writes it. Every write is stored with its before-image in the add-on's audit table and can be reverted.  Path: runner -> APIM (static IP, whmcs-ops subscription key) -> Cloudflare -> hub/modules/addons/ffc_admin_api/endpoint.php, signed with an HMAC key from Key Vault. The plan job holds only the READ key (it can preview, never write); the WRITE key is minted only inside the whmcs-prod gate.",
       "safetyLevel": "Writes (dry-run default)",
       "approvalEnv": "whmcs-prod-read (plan) + \u2705 whmcs-prod (apply)",
-      "guard": "selftest and plan are read-only and hold only the add-on READ key; the gated `apply` job runs only when `mode=apply` and `dry_run=false`, mints the WRITE key, re-reads each record and refuses if it changed (hash precondition); every write is stored with its before-image in the add-on's audit table and can be reverted; no deletes, no pricing, Show on invoice cannot be turned off",
+      "guard": "selftest and plan are read-only and hold only the add-on READ key; the gated `apply` job runs only when `mode=apply`, `dry_run=false` and the ref is main, mints the WRITE key, re-reads each record and refuses if it changed (hash precondition); every write is stored with its before-image in the add-on's audit table and can be reverted; no deletes, no pricing, Show on invoice cannot be turned off",
       "category": "WHMCS",
       "categoryCode": "WHMCS"
     },
     {
-      "number": 240,
+      "number": 242,
       "title": "cPanel - Deploy WHMCS Admin API add-on (FTPS/lftp)",
       "apis": [
         "cPanel"
       ],
-      "file": "240-whmcs-admin-api-deploy.yml",
+      "file": "242-whmcs-admin-api-deploy.yml",
       "triggers": [
         "workflow_dispatch"
       ],
@@ -1356,7 +1396,7 @@
       "description": "Deploys FFC's WHMCS add-on (whmcs/addons/ffc_admin_api/) and its signing keys to the production cPanel host. Same transport as 227 (hooks): GH OIDC -> Azure -> Key Vault (kv-ffc-admin-prod-cbm) -> MAIN cPanel FTP creds -> lftp over FTPS. Runbook: docs/whmcs-admin-api.md.  mode=verify (default) READ-ONLY. Downloads the deployed add-on and reports whether every file matches the repo. Run it after any WHMCS upgrade or Softaculous restore. mode=deploy           uploads the add-on to public_html/hub/modules/addons/ffc_admin_api/, then downloads and byte-compares; fails on any mismatch. mode=keys             writes <cPanel home>/.ffc_admin_api/keys.json (chmod 600) from the two Key Vault secrets. With rotate_keys=true it first generates a NEW random pair and stores it in Key Vault, so no person ever sees or types a key. The file sits outside public_html: never web-served, not in the Softaculous backup.  Activating the add-on (WHMCS admin > System Settings > Addon Modules) is a separate one-time step; until then the endpoint refuses every request.",
       "safetyLevel": "Writes (verify default)",
       "approvalEnv": "\u2705 whmcs-prod",
-      "guard": "mode=verify (read-only compare) vs deploy (uploads whmcs/addons/ffc_admin_api) vs keys (writes keys.json outside public_html, chmod 600; `rotate_keys` generates a new pair straight into Key Vault); shares 227's FTPS concurrency group",
+      "guard": "mode=verify (read-only compare) vs deploy (uploads whmcs/addons/ffc_admin_api) vs keys (writes keys.json outside public_html, chmod 600; `rotate_keys` generates a new pair straight into Key Vault); deploy and keys refuse refs other than main; shares 227's FTPS concurrency group",
       "category": "WHMCS",
       "categoryCode": "WHMCS"
     },
@@ -2584,6 +2624,27 @@
       "safetyLevel": "Reads",
       "approvalEnv": "\u2014",
       "guard": "weekly audit for the one Dependabot state that cannot resolve itself (#1100): a set of open Dependabot PRs where every member's own dependency audit is held red by an advisory another member fixes, so **no member can ever go green alone** and waiting cannot clear it \u2014 `FFC-IN-freeforcharity.org` sat red for 4 days with both fixes already open the whole time (#522 and #523); reports ONLY the deadlock and deliberately never an ordinary unfixed advisory, because #1057 measured 793 open Dependabot PRs across 62 repos and the one state needing a human is invisible inside that list; residual advisories come from each PR's own failing audit job log, and whether a sibling fixes one is decided by whether the bumped version actually clears that advisory's range \u2014 never by the package name matching (npm prints one range per package NODE, the union of every advisory on it); an unparseable range, an unreadable check or an expired log credits nothing and is reported as a coverage limit rather than dropped (#966); rolling issue upsert/close, silent when clean; **the job stays green on a finding by design** \u2014 the script exits 2 for findings and 1 only for an enumeration it could not complete, so this monitor cannot become the thing 740 alerts about (#992's self-referential loop); read-only against every repo it sweeps (no merge, bump, comment or label anywhere), the single write is the rolling issue in this repo; ambient GITHUB_TOKEN only \u2014 deliberately no Key Vault credential and no environment, ungated",
+      "category": "GitHub (Website + Repo)",
+      "categoryCode": "GH"
+    },
+    {
+      "number": 756,
+      "title": "Repo - Fleet Test and Build Rollout",
+      "apis": [
+        "Org"
+      ],
+      "file": "756-fleet-test-and-build-rollout.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "github-prod",
+        "github-prod-read"
+      ],
+      "description": "Gets every FreeForCharity repo producing the \"Test and Build\" status check on both pull_request and merge_group, so the org-wide ruleset 16767884 can require it without stranding any repo (Clarke, 2026-12-05). A required check that a repo never produces blocks every merge there, and one that does not run on merge_group stalls a merge queue until it times out.  Per repo, scripts/fleet-test-and-build-lib.js picks one of: ok              already runs the check on pull_request + merge_group add-merge-group adds `merge_group:` to the workflow that produces the check rename-legacy   renames an older template's \"Build + Unit\" (or ffcadmin's \"Build, Test, and Verify\") job to \"Test and Build\" add-workflow    adds .github/workflows/test-and-build.yml sized to the repo (node build/test, static-site checks, Python/JS/PowerShell syntax checks, plus repository hygiene) manual          anything the text edit cannot do safely, with the reason skip            empty repository pr-open         a rollout PR is already open (waiting on review/merge)  Same shape as 742: `plan` is read-only and ungated, so `dry_run=true` (the default) shows the whole fleet's plan with no approval. `apply` is gated `github-prod` and opens one PR per repo; it never pushes a default branch. The target list is re-derived from the org listing on every run.  The org ruleset itself is NOT changed here: that stays a separate, explicit step once every repo reports the check.",
+      "safetyLevel": "Writes (dry-run default)",
+      "approvalEnv": "\u2705 github-prod (apply job only)",
+      "guard": "gets every non-archived FreeForCharity repo producing the **Test and Build** status check on both `pull_request` and `merge_group`, the precondition for requiring it in org-wide ruleset 16767884 (a required check a repo never produces blocks every merge; one missing from `merge_group` stalls the queue); per repo it adds `merge_group:` to the producing workflow, renames an older template's `Build + Unit` job, or adds `.github/workflows/test-and-build.yml` sized to the repo (node build/test, static-site, Python/JS/PowerShell syntax checks, hygiene); anything unusual (inline `on:`, `paths` filters, an unfiltered `workflow_run` listener, a ruleset already requiring the old job name) is reported `manual`, never guessed; `dry_run` (default true) runs only the ungated read-lane `plan` job; `apply` re-classifies each fresh clone, opens one PR per repo, never pushes a default branch and never stacks a second PR; does **not** change the ruleset itself",
       "category": "GitHub (Website + Repo)",
       "categoryCode": "GH"
     },

@@ -2,7 +2,7 @@
 
 Signed, audited edits of WHMCS email templates, product text, custom field definitions and product
 group headings for FFC's automation. Deployed to `public_html/hub/modules/addons/ffc_admin_api/` by
-workflow **240**; called by workflow **239**. Full runbook:
+workflow **242**; called by workflow **241**. Full runbook:
 [`docs/whmcs-admin-api.md`](../../../docs/whmcs-admin-api.md).
 
 | File                   | Role                                                                  |

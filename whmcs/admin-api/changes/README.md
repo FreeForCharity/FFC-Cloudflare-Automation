@@ -1,6 +1,6 @@
 # WHMCS Admin API changes files
 
-Each `.json` file here is one reviewed set of WHMCS admin edits, applied by workflow **239**
+Each `.json` file here is one reviewed set of WHMCS admin edits, applied by workflow **241**
 (`mode=plan` to preview, then `mode=apply` with `dry_run=false`). Runbook:
 [`docs/whmcs-admin-api.md`](../../../docs/whmcs-admin-api.md).
 
@@ -29,7 +29,7 @@ Each `.json` file here is one reviewed set of WHMCS admin edits, applied by work
 ```
 
 - Actions: `template.set`, `product.set`, `productgroup.set`, `customfield.set`, `customfield.add`,
-  `revert`. The ids above are examples; read the live ids with workflow 239 first.
+  `revert`. The ids above are examples; read the live ids with workflow 241 first.
 - `set` holds only the columns to change. A `<column>_file` key reads the value from a file under
   `whmcs/` (use it for template bodies and long descriptions).
 - A change may pin `"expected_sha256"` from a plan run; apply then refuses if the record changed

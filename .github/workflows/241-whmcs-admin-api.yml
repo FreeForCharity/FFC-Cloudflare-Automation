@@ -1,4 +1,4 @@
-name: '239. WHMCS - Admin API (self-test / plan / apply) [WHMCS]'
+name: '241. WHMCS - Admin API (self-test / plan / apply) [WHMCS]'
 run-name:
   "WHMCS Admin API: ${{ inputs.mode }} ${{ inputs.changes_file }}${{ inputs.mode == 'apply' &&
   inputs.dry_run != true && ' (LIVE)' || '' }}"
@@ -46,7 +46,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: 239-whmcs-admin-api
+  group: 241-whmcs-admin-api
   cancel-in-progress: false
 
 jobs:

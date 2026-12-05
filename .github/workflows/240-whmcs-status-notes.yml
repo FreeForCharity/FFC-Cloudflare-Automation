@@ -1,0 +1,120 @@
+name: '240. WHMCS - Order Status Notes (record why) [WHMCS]'
+# Fixed text on purpose: run-name is public and rendered before validation.
+run-name: 'WHMCS Order Status Notes (dry_run=${{ inputs.dry_run }})'
+
+# Records WHY an order has its status, in WHMCS itself, for year-over-year
+# analysis (Clarke, 2026-12-05). WHMCS keeps only the current status: a
+# Cancelled order cannot say whether it was international or a duplicate, and a
+# false positive released from Fraud leaves no trace. Actual fraud stays in
+# Fraud for fraud velocity, so its reason has to be written down too.
+#
+# For each entry this adds ONE tagged line, approved by Clarke on 2026-12-05:
+#   [FFC status 2026-12-05] Order 881: cancelled, outside the US, ticket sent (CANCEL-INTERNATIONAL). Run <url>
+# to the client's Admin Notes and to the notes of each service the order
+# created. It is append-only (existing notes are kept; a line already present is
+# skipped) and it NEVER changes an order's status.
+#
+# The text comes only from a fixed phrase per reason code
+# (scripts/whmcs_status_note_plan.py), so nothing typed into the input reaches
+# WHMCS or the public log as free text.
+#
+# `plan` (no environment, no credential) validates the entries and writes the
+# exact lines to the run summary for the approver. `send` (whmcs-prod,
+# human-gated: not in config/charity-lane-gate-policy.json) writes them one order
+# at a time; one failure does not stop the rest, and the job fails if any failed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      entries:
+        description:
+          'One per line or separated by ";": <order id>,<REASON-CODE>[,ticket] (at most 50)'
+        required: true
+        type: string
+      dry_run:
+        description: 'Plan only: list the lines, write none'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 240-whmcs-status-notes
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Validate and list every line
+        env:
+          ENTRIES: ${{ inputs.entries }}
+        run: |
+          set -euo pipefail
+          python3 scripts/whmcs_status_note_plan.py --plan-out note-plan.json --summary "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: note-plan
+          path: note-plan.json
+          retention-days: 14
+
+  send:
+    needs: plan
+    if: inputs.dry_run == false
+    runs-on: windows-latest
+    environment: whmcs-prod
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: note-plan
+          path: plan
+
+      # WHMCS credential from Key Vault at runtime via OIDC (single source of truth).
+      - uses: ./.github/actions/whmcs-secrets-from-kv
+        with:
+          azure-client-id: ${{ vars.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.WR_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Add the line to every order's client and service notes
+        shell: pwsh
+        env:
+          WHMCS_API_URL: 'https://apim-ffc-gateway-prod.azure-api.net/whmcs/api.php'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $plan = Get-Content -LiteralPath plan/note-plan.json -Raw -Encoding utf8 | ConvertFrom-Json
+          $rows = [System.Collections.Generic.List[string]]::new()
+          $failed = 0
+          foreach ($e in @($plan.entries)) {
+            $id = [string]$e.order
+            try {
+              if ($id -notmatch '^[1-9][0-9]{0,8}$') { throw "order id '$id' is not numeric" }
+              $out = & pwsh -NoProfile -File .\scripts\whmcs-status-note.ps1 -OrderId $id "-Line:$($e.line)" "-DedupKey:$($e.key)"
+              if ($LASTEXITCODE -ne 0) { throw "whmcs-status-note.ps1 exited $LASTEXITCODE" }
+              $m = [regex]::Match(($out | Out-String), '(?s)\{\s*"orderid".*\}\s*$')
+              if (-not $m.Success) { throw 'no JSON result from whmcs-status-note.ps1' }
+              $r = $m.Value | ConvertFrom-Json
+              $svc = (@($r.services) | ForEach-Object { $_.result }) -join ', '
+              if (-not $svc) { $svc = 'none' }
+              Write-Output "DONE ${id}: client $($r.client); services $svc"
+              $rows.Add("| $id | $($e.code) | $($r.client) | $svc |")
+            } catch {
+              $failed++
+              Write-Output "::error::FAILED ${id}: $($_.Exception.Message)"
+              $rows.Add("| $id | $($e.code) | FAILED | |")
+            }
+          }
+          $md = @('### Status notes written', '', '| order | code | client notes | service notes |', '| --- | --- | --- | --- |') + $rows
+          $md -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($failed -gt 0) { Write-Output "::error::$failed of $(@($plan.entries).Count) orders failed."; exit 1 }

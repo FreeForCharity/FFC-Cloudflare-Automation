@@ -1,4 +1,4 @@
-"""Workflow 239/240 and the FFC Admin API add-on, end to end.
+"""Workflow 241/242 and the FFC Admin API add-on, end to end.
 
 The Python client (scripts/whmcs-admin-api.py) talks over real HTTP to the add-on's
 own Endpoint::process path, served by `php -S` from tests/whmcs-addon/fake_endpoint.php
@@ -7,7 +7,7 @@ precondition and the plan/apply flow are checked across both languages, not mock
 
 Structural checks pin the workflow shape: the plan job holds only the READ key and is
 ungated; the WRITE key is minted only inside the whmcs-prod gate, and only when
-dry_run is false; 240 shares 227's FTPS concurrency group.
+dry_run is false; 242 shares 227's FTPS concurrency group.
 
 The PHP unit tests for the add-on itself are tests/whmcs-addon/run.php (also run here).
 """
@@ -212,8 +212,8 @@ def _jobs(name: str) -> dict:
     return load_workflow(name)["jobs"]
 
 
-def test_239_plan_job_is_read_only_and_ungated():
-    plan = _jobs("239-whmcs-admin-api.yml")["plan"]
+def test_241_plan_job_is_read_only_and_ungated():
+    plan = _jobs("241-whmcs-admin-api.yml")["plan"]
     assert plan["environment"] == "whmcs-prod-read", plan["environment"]
     text = json.dumps(plan)
     assert "wr-all-" not in text, "the plan job must never load a writer secret"
@@ -222,8 +222,8 @@ def test_239_plan_job_is_read_only_and_ungated():
     assert "read-all-ffc-whmcs-adminapi-read-key" in text
 
 
-def test_239_write_key_only_inside_the_gate_and_only_live():
-    apply = _jobs("239-whmcs-admin-api.yml")["apply"]
+def test_241_write_key_only_inside_the_gate_and_only_live():
+    apply = _jobs("241-whmcs-admin-api.yml")["apply"]
     assert apply["environment"] == "whmcs-prod", apply["environment"]
     cond = apply["if"].replace(" ", "")
     assert "inputs.mode=='apply'" in cond and "inputs.dry_run!=true" in cond, apply["if"]
@@ -231,13 +231,13 @@ def test_239_write_key_only_inside_the_gate_and_only_live():
     assert "wr-all-ffc-whmcs-adminapi-write-key" in json.dumps(apply)
 
 
-def test_239_dry_run_defaults_true():
-    inputs = _on(load_workflow("239-whmcs-admin-api.yml"))["workflow_dispatch"]["inputs"]
+def test_241_dry_run_defaults_true():
+    inputs = _on(load_workflow("241-whmcs-admin-api.yml"))["workflow_dispatch"]["inputs"]
     assert inputs["dry_run"]["default"] is True and inputs["dry_run"]["type"] == "boolean", inputs["dry_run"]
 
 
-def test_240_shares_the_227_ftps_group_and_defaults_to_verify():
-    wf = load_workflow("240-whmcs-admin-api-deploy.yml")
+def test_242_shares_the_227_ftps_group_and_defaults_to_verify():
+    wf = load_workflow("242-whmcs-admin-api-deploy.yml")
     hooks = load_workflow("227-whmcs-hooks-deploy.yml")
     assert wf["concurrency"]["group"] == hooks["name"], (wf["concurrency"], hooks["name"])
     assert _on(wf)["workflow_dispatch"]["inputs"]["mode"]["default"] == "verify"

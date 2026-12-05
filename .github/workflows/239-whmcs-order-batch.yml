@@ -1,0 +1,171 @@
+name: '239. WHMCS - Order Batch (cancel / release fraud hold) [WHMCS]'
+# Fixed text on purpose: run-name is public and rendered before validation.
+run-name: 'WHMCS Order Batch ${{ inputs.action }} (dry_run=${{ inputs.dry_run }})'
+
+# Cancels, or releases from Fraud back to Pending, a LIST of WHMCS orders in ONE
+# run behind ONE whmcs-prod approval (Clarke, 2026-11-15: approve many at once
+# rather than one run per item). Built for the 2026-12-05 Fraud-queue cleanup:
+# 35 false positives to release and 41 international orders to cancel would have
+# been 76 single 211 runs, and 211's concurrency group drops pending runs.
+#
+# This is a deliberate, Clarke-approved exception to 211's "no bulk" rule, kept
+# narrow:
+#   - only `cancel` and `release`; never accept (acceptance stays one order at a
+#     time through the quality gate) and never mark-fraud;
+#   - every order is re-read live and SKIPPED unless its status is `Fraud`
+#     (whmcs-order-update.ps1 -OnlyIfStatus Fraud), so a mistyped id cannot cancel
+#     an Active or Pending order. WHMCS only cancels a Pending order, so a cancel
+#     is release (Fraud -> Pending) then cancel (-OnlyIfStatus Pending);
+#   - no WHMCS email is sent (cancel suppresses it; release sends none);
+#   - human-gated only: NOT in config/charity-lane-gate-policy.json, so neither
+#     the gate broker (753) nor the Onboarding Conductor can approve it.
+#
+# `plan` (no environment, no credential) validates the list with
+# scripts/whmcs_order_batch.py and writes it to the run summary for the approver.
+# `send` (whmcs-prod) applies it one order at a time; one failure does not stop
+# the rest, and the job fails if any failed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'cancel, or release (Fraud -> Pending; never accepts)'
+        required: true
+        type: choice
+        options:
+          - release
+          - cancel
+      order_ids:
+        description: 'WHMCS order ids, comma or space separated (at most 50, each must be in Fraud)'
+        required: true
+        type: string
+      reason:
+        description: 'Reason recorded on cancel (optional, no personal data: the log is public)'
+        required: false
+        type: string
+        default: ''
+      dry_run:
+        description: 'Plan only: list the orders, change none'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 239-whmcs-order-batch
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Validate and list every order
+        id: plan
+        env:
+          ORDER_IDS: ${{ inputs.order_ids }}
+          ACTION: ${{ inputs.action }}
+        run: |
+          set -euo pipefail
+          python3 scripts/whmcs_order_batch.py --plan-out order-plan.json --summary "$GITHUB_STEP_SUMMARY"
+          count=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["orders"]))' order-plan.json)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: order-plan
+          path: order-plan.json
+          retention-days: 14
+
+  send:
+    needs: plan
+    if: inputs.dry_run == false
+    runs-on: windows-latest
+    environment: whmcs-prod
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: order-plan
+          path: plan
+
+      # WHMCS credential from Key Vault at runtime via OIDC (single source of truth).
+      - uses: ./.github/actions/whmcs-secrets-from-kv
+        with:
+          azure-client-id: ${{ vars.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.WR_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Apply to every order
+        shell: pwsh
+        env:
+          WHMCS_API_URL: 'https://apim-ffc-gateway-prod.azure-api.net/whmcs/api.php'
+          EXPECTED_COUNT: ${{ needs.plan.outputs.count }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $plan = Get-Content -LiteralPath plan/order-plan.json -Raw -Encoding utf8 | ConvertFrom-Json
+          $orders = @($plan.orders)
+          $action = [string]$plan.action
+          if ($orders.Count -ne [int]$env:EXPECTED_COUNT) {
+            Write-Output "::error::plan holds $($orders.Count) orders but the plan job listed $($env:EXPECTED_COUNT); refusing to change a different set than the one approved."
+            exit 1
+          }
+          if ($action -notin @('cancel', 'release')) {
+            Write-Output "::error::action '$action' is not allowed in a batch."
+            exit 1
+          }
+          $rows = [System.Collections.Generic.List[string]]::new()
+          $failed = 0
+          function Invoke-OrderStep([string]$Id, [string]$Act, [string]$Only) {
+            $a = @('-NoProfile', '-File', '.\scripts\whmcs-order-update.ps1', '-OrderId', $Id, '-Action', $Act, '-OnlyIfStatus', $Only)
+            if ($Act -eq 'cancel' -and -not [string]::IsNullOrWhiteSpace($env:REASON)) { $a += @("-Reason:$($env:REASON)") }
+            $out = & pwsh @a
+            if ($LASTEXITCODE -ne 0) { throw "whmcs-order-update.ps1 ($Act) exited $LASTEXITCODE" }
+            $m = [regex]::Match(($out | Out-String), '(?s)\{\s*"action".*\}\s*$')
+            if (-not $m.Success) { throw "no JSON result from whmcs-order-update.ps1 ($Act); check the order in WHMCS before re-running" }
+            return ($m.Value | ConvertFrom-Json)
+          }
+          foreach ($o in $orders) {
+            $id = [string]$o
+            $released = $false
+            try {
+              if ($id -notmatch '^[1-9][0-9]{0,8}$') { throw "order id '$id' is not numeric" }
+              # Every order must start in Fraud. WHMCS CancelOrder refuses a Fraud order
+              # ("Status not Pending", run 47536376312), so a cancel is release, then cancel
+              # of that same now-Pending order. Release never accepts or provisions.
+              $res = Invoke-OrderStep $id 'release' 'Fraud'
+              if ($res.skipped) {
+                Write-Output "SKIPPED ${id}: $($res.skipped)"
+                $rows.Add("| $id | skipped ($($res.skipped)) |")
+                continue
+              }
+              $released = $true
+              if ($action -eq 'release') {
+                Write-Output "DONE ${id}: released (was $($res.previousStatus))"
+                $rows.Add("| $id | released (was $($res.previousStatus)) |")
+                continue
+              }
+              $res2 = Invoke-OrderStep $id 'cancel' 'Pending'
+              if ($res2.skipped) { throw "released, but the cancel was skipped ($($res2.skipped)); the order is now Pending, cancel it by hand" }
+              Write-Output "DONE ${id}: released, then cancelled"
+              $rows.Add("| $id | cancelled (released from Fraud first) |")
+            } catch {
+              $failed++
+              Write-Output "::error::FAILED ${id}: $($_.Exception.Message)"
+              if ($released -and $action -eq 'cancel') { $rows.Add("| $id | FAILED: released to Pending, NOT cancelled |") } else { $rows.Add("| $id | FAILED |") }
+            }
+          }
+          $md = @("### Orders changed", '', '| order | result |', '| --- | --- |') + $rows
+          $md -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($failed -gt 0) { Write-Output "::error::$failed of $($orders.Count) orders failed."; exit 1 }

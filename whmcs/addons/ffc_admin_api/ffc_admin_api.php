@@ -14,7 +14,7 @@
  * - The admin page (Addons > FFC Admin API) shows the self-test and the audit log.
  *
  * Source of truth: FreeForCharity/FFC-Cloudflare-Automation, whmcs/addons/ffc_admin_api/.
- * Deployed by workflow 240. Compatible with WHMCS 8.13 and 9.x, PHP 8.2 through 8.4.
+ * Deployed by workflow 242. Compatible with WHMCS 8.13 and 9.x, PHP 8.2 through 8.4.
  */
 
 if (!defined('WHMCS')) {
@@ -73,7 +73,7 @@ function ffc_admin_api_activate()
                 $t->index('created_at');
             });
         }
-        return ['status' => 'success', 'description' => 'FFC Admin API activated. Run the self-test from workflow 239.'];
+        return ['status' => 'success', 'description' => 'FFC Admin API activated. Run the self-test from workflow 241.'];
     } catch (\Throwable $e) {
         return ['status' => 'error', 'description' => 'Could not create the FFC Admin API tables: ' . $e->getMessage()];
     }
@@ -95,7 +95,7 @@ function ffc_admin_api_output($vars)
     $problems = $api->schemaProblems();
 
     echo '<h2>FFC Admin API ' . $e(Api::VERSION) . '</h2>';
-    echo '<p>Edits arrive from GitHub workflow 239 through the APIM gateway. Read-only setting: <strong>'
+    echo '<p>Edits arrive from GitHub workflow 241 through the APIM gateway. Read-only setting: <strong>'
         . ($store->addonSetting('read_only') === 'on' ? 'ON (writes refused)' : 'off') . '</strong>.'
         . ' To stop everything, deactivate this add-on under System Settings &gt; Addon Modules.</p>';
     echo '<h3>Self-test</h3>';

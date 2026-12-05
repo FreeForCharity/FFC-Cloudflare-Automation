@@ -1066,6 +1066,21 @@ have exhausted the points budget for hours.
   the 30 default. Add `--paginate`, or compare `.total_count` against what you actually received.
   `guard_bash.py` warns (#971); a bounded single-page read is fine when you want the newest N and
   are claiming nothing about the rest.
+  - **…and `--paginate` itself cannot support an absence claim, because its failure mode is to write
+    the pages it already has to STDOUT and exit non-zero.** A mid-loop error therefore hands the
+    caller a well-formed, in-range fragment with nothing in the data to say it is one — and composed
+    with L50 (never read an exit code through a pipe) the fragment reads as the whole set. For a
+    read that feeds a negative conclusion use **`scripts/gh_paginate.py`**, which pages `&page=N`
+    itself, forces `per_page=100`, emits ONE valid JSON array, and **returns only when it has
+    witnessed a short final page** — no witness, no value, and never a partial list (#1688):
+
+    ```bash
+    python3 scripts/gh_paginate.py 'repos/OWNER/REPO/issues?state=open&labels=agentic-os' --count
+    python3 scripts/gh_paginate.py 'repos/OWNER/REPO/actions/workflows' --field path
+    ```
+
+    It also refuses the numeric-id form (`repositories/{id}/…`) up front, which the cloud worker's
+    egress proxy answers with a 403 naming itself rather than the truncation it causes.
 
 - **`gh api graphql --paginate` only advances a variable named exactly `$endCursor`.** `gh`
   substitutes the next page cursor into that name and no other, so a query declaring `$cursor` (or

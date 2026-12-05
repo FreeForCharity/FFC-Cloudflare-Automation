@@ -1,4 +1,4 @@
-name: '240. cPanel - Deploy WHMCS Admin API add-on (FTPS/lftp) [cPanel]'
+name: '242. cPanel - Deploy WHMCS Admin API add-on (FTPS/lftp) [cPanel]'
 run-name: 'cPanel Deploy WHMCS Admin API add-on (${{ inputs.mode }})'
 
 # Deploys FFC's WHMCS add-on (whmcs/addons/ffc_admin_api/) and its signing keys to

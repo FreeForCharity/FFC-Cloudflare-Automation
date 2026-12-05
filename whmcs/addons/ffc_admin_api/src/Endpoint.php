@@ -73,7 +73,7 @@ final class Endpoint
     /**
      * Reads the signing keys. The file lives in the cPanel account's home, outside
      * public_html, so it is never web-served and is not inside the Softaculous
-     * backup of the WHMCS directory. Written by workflow 240 from Key Vault.
+     * backup of the WHMCS directory. Written by workflow 242 from Key Vault.
      *
      * @return array<string,string>
      */

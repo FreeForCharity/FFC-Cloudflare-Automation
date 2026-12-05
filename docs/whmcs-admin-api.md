@@ -7,7 +7,7 @@ existed, each of those edits needed Clarke's signed-in browser and often his pas
 
 - Code: [`whmcs/addons/ffc_admin_api/`](../whmcs/addons/ffc_admin_api/)
 - Client: [`scripts/whmcs-admin-api.py`](../scripts/whmcs-admin-api.py)
-- Workflows: **239** (self-test / plan / apply) and **240** (deploy the add-on and its keys)
+- Workflows: **241** (self-test / plan / apply) and **242** (deploy the add-on and its keys)
 - Tests: `php tests/whmcs-addon/run.php` and `tests/workflow-logic/test_239_whmcs_admin_api.py`
 - Scope and decision record: the "WHMCS admin API add-on: scope" doc (2026-12-05), approved by
   Clarke the same day.
@@ -23,7 +23,7 @@ supported extension point, the same way FFC's hooks are.
 ## How a request travels
 
 ```
-workflow 239 (GitHub runner)
+workflow 241 (GitHub runner)
   -> APIM apim-ffc-gateway-prod  POST /whmcs/ffc-admin   (whmcs-ops subscription key, egress 20.231.116.111)
   -> Cloudflare
   -> https://freeforcharity.org/hub/modules/addons/ffc_admin_api/endpoint.php
@@ -84,9 +84,9 @@ add-on edits, every action refuses with `schema` instead of writing to the wrong
 1. Add a changes file under [`whmcs/admin-api/changes/`](../whmcs/admin-api/changes/) in a PR
    (format in that folder's README). Long text such as a template body goes in a file under `whmcs/`
    and is referenced as `<column>_file`.
-2. After merge, run **239** with `mode=plan` and the file path. It is ungated and read-only, and its
+2. After merge, run **241** with `mode=plan` and the file path. It is ungated and read-only, and its
    log and summary show the exact diff for every record.
-3. Run **239** with `mode=apply` and `dry_run=false`. The plan job runs again, then the `apply` job
+3. Run **241** with `mode=apply` and `dry_run=false`. The plan job runs again, then the `apply` job
    waits at the `whmcs-prod` gate; after the Review deployments tap it re-reads each record, writes,
    and stops at the first error. Re-running an applied file reports `already applied`.
 4. To undo, add a changes file with `{"action": "revert", "params": {"audit_id": N}}` (the id is in
@@ -124,8 +124,8 @@ Clarke's yes on the PR that adds this add-on.
    </policies>
    ```
 
-2. **Deploy the add-on:** run **240** with `mode=deploy`, then `mode=verify`.
-3. **Keys:** run **240** with `mode=keys` and `rotate_keys=true`. It generates a random read key and
+2. **Deploy the add-on:** run **242** with `mode=deploy`, then `mode=verify`.
+3. **Keys:** run **242** with `mode=keys` and `rotate_keys=true`. It generates a random read key and
    write key on the runner, stores them in Key Vault (`read-all-ffc-whmcs-adminapi-read-key`,
    `wr-all-ffc-whmcs-adminapi-write-key`) and writes `<cPanel home>/.ffc_admin_api/keys.json` (chmod
    600, outside `public_html`, so it is never web-served and is not in the Softaculous archive). No
@@ -133,20 +133,20 @@ Clarke's yes on the PR that adds this add-on.
    `read-all-` secret, as it does for the other `read-all-*` secrets.
 4. **Activate** the add-on: WHMCS admin, System Settings, Addon Modules, "FFC Admin API", Activate,
    and give the Full Administrator role access to its page. This creates the audit and nonce tables.
-5. **Self-test:** run **239** with `mode=selftest`. Expect `schema_problems: []` and the installed
+5. **Self-test:** run **241** with `mode=selftest`. Expect `schema_problems: []` and the installed
    WHMCS version.
 6. Optional hardening: a Cloudflare WAF rule allowing `/hub/modules/addons/ffc_admin_api/*` only
    from `20.231.116.111`.
 
 ## After a WHMCS upgrade or a Softaculous restore
 
-1. Run **240** `mode=verify`. A restore rolls the add-on back to the archive's day; `mode=deploy`
+1. Run **242** `mode=verify`. A restore rolls the add-on back to the archive's day; `mode=deploy`
    brings it back to the repo version.
-2. Run **239** `mode=selftest` and check `whmcs_version` and `schema_problems`.
+2. Run **241** `mode=selftest` and check `whmcs_version` and `schema_problems`.
 
 ## Rotating the keys
 
-Run **240** with `mode=keys` and `rotate_keys=true`. The new pair goes to Key Vault and the server
+Run **242** with `mode=keys` and `rotate_keys=true`. The new pair goes to Key Vault and the server
 in one run; the old keys stop working at once.
 
 ## Compatibility

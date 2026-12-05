@@ -316,6 +316,22 @@ def test_the_scan_catches_a_leak_it_was_not_shown():
     )
 
 
+def test_the_export_never_writes_or_logs_the_raw_stored_result():
+    # The raw fraudoutput carries IP, email and city. Only Get-FraudLabsSignal's coarse fields
+    # may leave the export: no column may hold it, and no log line may name the raw variable.
+    text = EXPORTER.read_text(encoding="utf-8")
+    assert "$rawFraud" in text and "Get-StoredFraudOutputShape $rawFraud" in text, "anchor moved"
+    emitters = [ln for ln in text.splitlines()
+                if re.search(r"\b(Write-Host|Write-Output|Write-Information|Write-Warning|Write-Error)\b", ln)]
+    assert emitters, "no log lines found -- the scan is not looking"
+    for ln in emitters:
+        assert "rawFraud" not in ln and "fraudoutput" not in ln.lower(), f"raw result logged: {ln.strip()}"
+    literal = text[text.index("[pscustomobject]@{"):]
+    literal = literal[: literal.index("\n        }")]
+    assert not re.search(r"^\s*fraudoutput\s*=", literal, re.MULTILINE | re.IGNORECASE)
+    assert "$rawFraud" not in literal and "$o.fraudoutput" not in literal
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

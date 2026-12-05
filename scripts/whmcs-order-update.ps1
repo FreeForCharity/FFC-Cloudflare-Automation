@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
     Change the state of a WHMCS order: accept (AcceptOrder), cancel
-    (CancelOrder), or mark fraud (FraudOrder).
+    (CancelOrder), mark fraud (FraudOrder), or release a fraud hold
+    (PendingOrder).
 
 .DESCRIPTION
     Wraps the WHMCS order state-change actions with the same credential / error
@@ -18,6 +19,9 @@
       - accept : only a Pending order can be accepted
       - cancel : a Cancelled order is left alone
       - fraud  : a Fraud order is left alone
+      - release: only a Fraud order can be released; it moves back to Pending,
+                 where the normal review and accept steps take over. Release
+                 never accepts or provisions anything by itself.
 #>
 [CmdletBinding()]
 param(
@@ -25,7 +29,7 @@ param(
     [int]$OrderId,
 
     [Parameter(Mandatory = $true)]
-    [ValidateSet('accept', 'cancel', 'fraud')]
+    [ValidateSet('accept', 'cancel', 'fraud', 'release')]
     [string]$Action,
 
     # Free-text reason recorded on cancel/fraud (optional).
@@ -97,6 +101,7 @@ try {
         'accept' { 'AcceptOrder' }
         'cancel' { 'CancelOrder' }
         'fraud' { 'FraudOrder' }
+        'release' { 'PendingOrder' }
     }
 
     $body = @{
@@ -140,6 +145,7 @@ try {
         'accept' { if ($current -ne 'Pending') { $blocked = $true } }
         'cancel' { if ($current -eq 'Cancelled') { $blocked = $true } }
         'fraud' { if ($current -eq 'Fraud') { $blocked = $true } }
+        'release' { if ($current -ne 'Fraud') { $blocked = $true } }
     }
     if ($blocked) {
         [pscustomobject]@{ action = $apiAction; dryRun = $false; orderid = $OrderId; requested = $Action; skipped = "already-$($current.ToLowerInvariant())" } | ConvertTo-Json -Depth 6

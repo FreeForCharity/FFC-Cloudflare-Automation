@@ -16,6 +16,11 @@
       "subject_prefix": "[Info Needed]",
       "body": "To continue with your request we need a little more information. Could you please reply to this ticket in your client area at freeforcharity.org/hub with the affected domain, what you expected to happen, and what actually happened (including any error message)? Once we have that we can proceed."
     },
+    "apply_first": {
+      "internal": false,
+      "subject_prefix": "[Application]",
+      "body": "Thank you for contacting Free For Charity, and we are sorry for the slow reply. Free For Charity does not take domain requests on their own. The first step is to complete our charity application. For 501(c)(3) charities: https://freeforcharity.org/hub/cart.php?a=add&pid=33 . For nonprofits that are not yet 501(c)(3): https://freeforcharity.org/hub/cart.php?a=add&pid=16 . Once the application is complete and approved, we build your website first, and the domain comes after that."
+    },
     "internal_note": {
       "internal": true,
       "subject_prefix": "",

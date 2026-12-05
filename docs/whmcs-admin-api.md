@@ -151,9 +151,9 @@ in one run; the old keys stop working at once.
 
 ## Compatibility
 
-Written for WHMCS 8.13 (installed 8.13.1 on 2026-12-05) and 9.1 (the upgrade target), and for PHP
-8.1 through 8.4 (the server runs PHP 8.2, alt-php82, with database sessions; the add-on uses no
-sessions). It renders no Smarty templates and does not go through `includes/api.php`, so the 9.1
-changes to both do not affect it. Product names and descriptions edited here are the
-default-language values in `tblproducts`; if dynamic translations are ever enabled, translated
-copies are not touched.
+Written for WHMCS 8.13 and 9.1, and for PHP 8.1 through 8.4. The live server was upgraded from
+8.13.1 to 9.1.2 on 2026-12-05 and runs PHP 8.4.28 with database sessions (the add-on uses no
+sessions); the first 241 selftest that day reported exactly those versions. It renders no Smarty
+templates and does not go through `includes/api.php`, so the 9.1 changes to both do not affect it.
+Product names and descriptions edited here are the default-language values in `tblproducts`; if
+dynamic translations are ever enabled, translated copies are not touched.

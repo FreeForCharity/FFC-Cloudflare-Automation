@@ -101,6 +101,7 @@ jobs:
             210. WHMCS - Orders Triage (Pending/Fraud/Active) [WHMCS]
             225. WHMCS - Domain Order URL Verify [WHMCS]
             228. WHMCS - Fraud Review (FraudLabs Pro) [FRAUDLABS+WHMCS]
+            243. WHMCS - Email Health Monitor [WHMCS]
             320. Azure - Key Vault Secret Inventory (audit) [MS]
             321. Azure - KV Credential Liveness + Expiry Monitor [MS+GH+CF]
             502. Google - Analytics Report (GA4 -> JSON) [GOOGLE]

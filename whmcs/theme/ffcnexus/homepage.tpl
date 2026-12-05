@@ -1,5 +1,6 @@
 {* Free For Charity hub landing page.
-   Goal: a visitor to /hub sees one way in (log in) and the two applications. *}
+   Goal: a visitor to /hub sees one way in (log in) and the two applications.
+   The application links are the same intake pages the six_ffc home page used. *}
 <section class="ffc-hero text-center">
     <h1 class="ffc-hero-title">Free For Charity Hub</h1>
     <p class="ffc-hero-lead">
@@ -28,7 +29,7 @@
                 <p class="card-text flex-grow-1">
                     For nonprofits that already hold IRS 501(c)(3) status.
                 </p>
-                <a href="{$WEB_ROOT}/store/ffc-consulting/free-for-charity-501c3-onboarding-ffc-nonprofit-charity-onboarding"
+                <a href="https://freeforcharity.org/501c3/"
                    class="btn btn-primary btn-block">Start the 501(c)(3) application</a>
             </div>
         </div>
@@ -41,7 +42,7 @@
                 <p class="card-text flex-grow-1">
                     For new nonprofits that are still working toward 501(c)(3) status.
                 </p>
-                <a href="{$WEB_ROOT}/store/ffc-consulting/nonprofit-charity-onboarding"
+                <a href="https://freeforcharity.org/pre501c3/"
                    class="btn btn-outline-primary btn-block">Start the pre-501(c)(3) application</a>
             </div>
         </div>

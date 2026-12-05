@@ -297,8 +297,18 @@ function Get-FraudLabsSignal {
         }
         # A rule text that carries an identifier (an email, or an IPv4/IPv6 address) is dropped
         # whole: the output is public, and a partial redaction is easy to get wrong.
-        if ($text -match '@' -or $text -match '\b\d{1,3}(\.\d{1,3}){3}\b' -or $text -match '\b[0-9A-Fa-f]{1,4}(:[0-9A-Fa-f]{0,4}){2,7}\b') {
+        if ($text -match '@' -or $text -match '\b\d{1,3}(\.\d{1,3}){3}\b' -or $text -match '[0-9A-Fa-f]{0,4}:[0-9A-Fa-f]{0,4}:' -or $text -match '\d{4,}') {
             $text = '(rule text withheld: contains an identifier)'
+        }
+        elseif ($text -match '^(.*?\b(?:NOT\s+)?(?:EQUALS|CONTAINS|STARTS\s+WITH|ENDS\s+WITH|IS|IN|GREATER\s+THAN|LESS\s+THAN|MORE\s+THAN)\b(?:\s+TO)?)\s*(.*)$') {
+            # A rule names the value it compares against. Keep the operand only when it is one
+            # of the non-identifying values FraudLabs rules use (a proxy class, a flag, a
+            # country code, a score); otherwise it may be a name, phone or street.
+            $lhs = $Matches[1]
+            $operand = $Matches[2].Trim()
+            $safeOperand = $operand -match '^(?i:anonymous proxy|proxy|vpn|tor|yes|no|true|false|free email|high risk country)$' -or
+                $operand -cmatch '^[A-Z]{2}$' -or $operand -match '^[<>=]*\s*\d{1,3}$'
+            if ($operand -and -not $safeOperand) { $text = "$lhs (value withheld)" }
         }
         $cell = ConvertTo-Cell $text
         if ($cell -and -not $rules.Contains($cell)) { $rules.Add($cell) }
@@ -309,7 +319,14 @@ function Get-FraudLabsSignal {
     # FraudLabs uses 'NA' / '-' for "not available"; an unknown location must not read as foreign.
     if ($country -notmatch '^[A-Za-z]{2}$' -or $country -eq 'NA') { $country = '' }
     $usage = ConvertTo-Cell (Get-Field $Response 'ip_geolocation' 'usage_type' 'ip_usage_type') 40
-    if ($usage -in @('NA', 'N/A', '-')) { $usage = '' }
+    # Usage type is a fixed FraudLabs vocabulary, possibly several joined by '/'. Anything else
+    # is dropped rather than echoed, the same way country and proxy type are checked.
+    $usageTerms = @('Commercial', 'Organization', 'Government', 'Military', 'University/College/School',
+        'Library', 'Content Delivery Network', 'Fixed Line ISP', 'Mobile ISP',
+        'Data Center/Web Hosting/Transit', 'Search Engine Spider', 'Residential', 'Reserved')
+    $leftover = $usage
+    foreach ($term in ($usageTerms | Sort-Object Length -Descending)) { $leftover = $leftover.Replace($term, '') }
+    if ($usage -in @('NA', 'N/A', '-') -or ($leftover -replace '[/\s]', '')) { $usage = '' }
     $proxyType = ConvertTo-Cell (Get-Field $Response 'ip_geolocation' 'proxy_type' 'proxy_type') 8
     if ($proxyType -notmatch '^[A-Za-z]{2,8}$') { $proxyType = '' }
 
@@ -392,4 +409,35 @@ function Get-StoredFraudOutputShape {
     if ($null -eq $obj) { return "unparsed len $(([string]$Raw).Length)" }
     $kind = if (([System.Net.WebUtility]::HtmlDecode([string]$Raw)).Trim().StartsWith('{')) { 'json' } else { 'lines' }
     return "$kind with $(@($obj.PSObject.Properties).Count) field(s)"
+}
+
+function Get-StoredFraudSignalFromRow {
+    <#
+    .SYNOPSIS
+        Pure function: the fallback signal for one review row, read from the fraud_* columns the
+        orders export wrote from WHMCS's stored screening result. Returns $null when the API
+        signal already carries anything or the row has no stored columns, so the API wins.
+    #>
+    param($Row, $ApiSignal)
+    $fields = @('Summary', 'Rules', 'IpCountry', 'IpUsageType', 'IpProxy', 'IpProxyType', 'FreeEmail')
+    if ($null -ne $ApiSignal) {
+        foreach ($f in $fields) {
+            if ($ApiSignal.PSObject.Properties[$f] -and $ApiSignal.$f) { return $null }
+        }
+    }
+    if ($null -eq $Row) { return $null }
+    $map = [ordered]@{
+        Summary = 'fraud_flagged_because'; Rules = 'fraud_rules'; IpCountry = 'fraud_ip_country'
+        IpUsageType = 'fraud_ip_usage_type'; IpProxy = 'fraud_ip_proxy'
+        IpProxyType = 'fraud_ip_proxy_type'; FreeEmail = 'fraud_free_email'
+    }
+    $out = [ordered]@{}
+    $any = $false
+    foreach ($k in $map.Keys) {
+        $v = if ($Row.PSObject.Properties[$map[$k]]) { [string]$Row.($map[$k]) } else { '' }
+        if ($v) { $any = $true }
+        $out[$k] = $v
+    }
+    if (-not $any) { return $null }
+    return [pscustomobject]$out
 }

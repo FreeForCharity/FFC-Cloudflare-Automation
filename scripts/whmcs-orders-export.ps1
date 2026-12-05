@@ -133,7 +133,9 @@ try {
         # this loop. Its shape is logged once (never values) so a blank column can be traced.
         $rawFraud = $null
         if ($o.PSObject.Properties['fraudoutput']) { $rawFraud = $o.fraudoutput }
-        $stored = Get-FraudLabsSignal (ConvertFrom-StoredFraudOutput $rawFraud)
+        # A parse surprise must never fail the export that 210 also depends on: blank columns instead.
+        try { $stored = Get-FraudLabsSignal (ConvertFrom-StoredFraudOutput $rawFraud) }
+        catch { $stored = Get-FraudLabsSignal $null }
         if (-not $shapeLogged -and $o.fraudmodule) {
             $present = if ($o.PSObject.Properties['fraudoutput']) { Get-StoredFraudOutputShape $rawFraud } else { 'field absent' }
             Write-Host "Stored fraud result (first screened order): $present"

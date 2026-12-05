@@ -139,16 +139,9 @@ foreach ($o in $orders) {
 
     # FraudLabs' order/result API returns no detail on FFC's plan, so fall back to the reasons the
     # orders export read from WHMCS's stored screening result (already coarse and identifier-free).
-    if (-not $signal.Summary -and $o.PSObject.Properties['fraud_flagged_because'] -and $o.fraud_flagged_because) {
-        $signal = [pscustomobject]@{
-            Summary     = [string]$o.fraud_flagged_because
-            Rules       = [string]$o.fraud_rules
-            IpCountry   = [string]$o.fraud_ip_country
-            IpUsageType = [string]$o.fraud_ip_usage_type
-            IpProxy     = [string]$o.fraud_ip_proxy
-            IpProxyType = [string]$o.fraud_ip_proxy_type
-            FreeEmail   = [string]$o.fraud_free_email
-        }
+    $storedSignal = Get-StoredFraudSignalFromRow -Row $o -ApiSignal $signal
+    if ($null -ne $storedSignal) {
+        $signal = $storedSignal
         if (-not $script:loggedKeys) {
             Write-Host 'FraudLabs API returned no reasons; using the stored WHMCS screening result.'
             $script:loggedKeys = $true

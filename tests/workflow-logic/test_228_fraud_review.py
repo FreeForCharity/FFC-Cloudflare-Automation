@@ -263,6 +263,85 @@ def test_unparseable_or_empty_fraudoutput_degrades_to_blank():
     assert stored("")["shape"] == "empty"
 
 
+def test_rule_operands_that_could_be_personal_data_are_withheld():
+    s = signal(json.dumps({"fraudlabspro_rules": [
+        "Phone EQUALS 555-867-5309",
+        "Customer Name EQUALS John Smith",
+        "Billing street EQUALS Elm Street Springfield",
+        "Visitor IP EQUALS 2001:db8::",
+        "Visitor IP Address EQUALS to Anonymous Proxy",
+        "Fraud Score GREATER THAN 80",
+    ]}))
+    out = json.dumps(s)
+    for leak in ("5309", "John Smith", "Elm Street", "2001:db8"):
+        assert leak not in out, f"{leak!r} leaked: {out}"
+    assert "Visitor IP Address EQUALS to Anonymous Proxy" in s["Rules"]
+    assert "Fraud Score GREATER THAN 80" in s["Rules"]
+    assert "Customer Name EQUALS (value withheld)" in s["Rules"]
+
+
+def test_usage_type_outside_the_fraudlabs_vocabulary_is_dropped():
+    bad = signal(json.dumps({"ip_usage_type": "John Smith Residence Unit 4B", "is_proxy_ip_address": "Y"}))
+    assert bad["IpUsageType"] == "" and "John" not in json.dumps(bad)
+    good = signal(json.dumps({"ip_usage_type": "Fixed Line ISP/Mobile ISP"}))
+    assert good["IpUsageType"] == "Fixed Line ISP/Mobile ISP"
+    dc = signal(json.dumps({"ip_usage_type": "Data Center/Web Hosting/Transit"}))
+    assert dc["IpUsageType"] == "Data Center/Web Hosting/Transit"
+
+
+def row_fallback(row: dict, api: dict | None) -> dict | None:
+    script = (
+        f". '{COMMON}'; "
+        "$row = $env:FLP_ROW | ConvertFrom-Json; "
+        "$api = if ($env:FLP_API) { $env:FLP_API | ConvertFrom-Json } else { Get-FraudLabsSignal $null }; "
+        "$r = Get-StoredFraudSignalFromRow -Row $row -ApiSignal $api; "
+        "if ($null -eq $r) { 'NULL' } else { $r | ConvertTo-Json -Compress }"
+    )
+    env = dict(os.environ)
+    env["FLP_ROW"] = json.dumps(row)
+    env["FLP_API"] = json.dumps(api) if api else ""
+    proc = subprocess.run(["pwsh", "-NoProfile", "-Command", script], capture_output=True,
+                          text=True, encoding="utf-8", timeout=120, env=env)
+    if proc.returncode != 0:
+        raise AssertionError(f"pwsh exited {proc.returncode}: {proc.stderr}")
+    last = [ln for ln in proc.stdout.splitlines() if ln.strip()][-1]
+    return None if last == "NULL" else json.loads(last)
+
+
+def test_review_falls_back_to_stored_columns_when_the_api_gives_nothing():
+    row = {"id": "1", "fraud_flagged_because": "proxy IP (Mobile ISP); free email",
+           "fraud_ip_usage_type": "Mobile ISP", "fraud_ip_proxy": "yes"}
+    r = row_fallback(row, None)
+    assert r and r["Summary"] == "proxy IP (Mobile ISP); free email" and r["IpProxy"] == "yes"
+    # Nothing against the order still carries its detail columns (empty summary).
+    r = row_fallback({"id": "2", "fraud_ip_country": "US", "fraud_ip_usage_type": "Residential",
+                      "fraud_flagged_because": ""}, None)
+    assert r and r["IpCountry"] == "US" and r["Summary"] == ""
+    # The API wins when it carried anything; a row with no stored columns gives no fallback.
+    assert row_fallback(row, {"Summary": "free email", "FreeEmail": "yes"}) is None
+    assert row_fallback({"id": "3"}, None) is None
+
+
+EXPORTER = REPO_ROOT / "scripts" / "whmcs-orders-export.ps1"
+
+
+def test_the_export_never_writes_or_logs_the_raw_stored_result():
+    # The raw fraudoutput carries IP, email and city. Only Get-FraudLabsSignal's coarse fields
+    # may leave the export: no column may hold it, and no log line may name the raw variable.
+    import re
+    text = EXPORTER.read_text(encoding="utf-8")
+    assert "$rawFraud" in text and "Get-StoredFraudOutputShape $rawFraud" in text, "anchor moved"
+    emitters = [ln for ln in text.splitlines()
+                if re.search(r"\b(Write-Host|Write-Output|Write-Information|Write-Warning|Write-Error)\b", ln)]
+    assert emitters, "no log lines found -- the scan is not looking"
+    for ln in emitters:
+        assert "rawFraud" not in ln and "fraudoutput" not in ln.lower(), f"raw result logged: {ln.strip()}"
+    literal = text[text.index("[pscustomobject]@{"):]
+    literal = literal[: literal.index("\n        }")]
+    assert not re.search(r"^\s*fraudoutput\s*=", literal, re.MULTILINE | re.IGNORECASE)
+    assert "$rawFraud" not in literal and "$o.fraudoutput" not in literal
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

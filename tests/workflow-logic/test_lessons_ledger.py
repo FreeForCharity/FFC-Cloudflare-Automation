@@ -1442,6 +1442,15 @@ def test_the_1441_regression_a_shifted_bare_citation_is_reported():
     PR's own latest shift, not a number chosen to make the test pass — and the
     fact that it recurred within one PR is the argument for the anchor rule.
 
+    #1100/#1837 shifted the same file a FOURTH time, and by the smallest
+    possible amount: **+1**, from one line added to `WATCHED_WORKFLOWS`. Both of
+    L222's coordinates drifted (`:663` → `:664` anchored, `:544` → `:545` bare)
+    and the anchored one landed on a blank line, so CI named it. Worth recording
+    because of the size: a one-line insertion is the change least likely to
+    prompt anyone to go and re-derive a citation, and it is exactly as
+    destructive to a coordinate as #1447's +39. The `:544` → `:545` edit below
+    is that drift, which is why this fixture is derived from the live row.
+
     #1533 shifted the same file a third time, by +26, and this is the first
     shift the BARE citation did not survive: the anchored `:598` landed on
     `const recorded = existing ? recordedRun(…)` and the bare `:518` on a `//`
@@ -1451,7 +1460,7 @@ def test_the_1441_regression_a_shifted_bare_citation_is_reported():
     (`const failed`); a bare coordinate is bare of a PATH, not of an anchor,
     and once it carries one it is caught like any other. That is the rule
     earning its keep rather than a change in the failure shape. The live bare
-    citation is now `:544`; this fixture tracks it, which is the point of
+    citation is now `:545`; this fixture tracks it, which is the point of
     deriving it from the shipped row rather than freezing a copy.
     """
     row = next(
@@ -1459,11 +1468,11 @@ def test_the_1441_regression_a_shifted_bare_citation_is_reported():
         for line in LEDGER.read_text(encoding="utf-8").splitlines()
         if line.strip().startswith("| L222 ")
     )
-    assert "`:544`" in row, (
+    assert "`:545`" in row, (
         "L222 no longer carries the bare citation this regression is about — "
         "re-derive the fixture from whichever row does, or drop this test"
     )
-    shifted = _FIXTURE_HEADER + row.replace("`:544`", "`:507`") + "\n"
+    shifted = _FIXTURE_HEADER + row.replace("`:545`", "`:507`") + "\n"
     problems = citation_problems(shifted, label="planted.md")
     assert problems, (
         "the pre-#1441 coordinate must be reported; it is real code, so only "

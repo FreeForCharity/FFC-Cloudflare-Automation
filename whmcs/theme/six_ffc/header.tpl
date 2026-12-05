@@ -201,6 +201,38 @@
     </div>
 {/if}
 
+{if $showAdvancedSearchOptions}
+    <script>
+        $(document).ready(function() {
+            jQuery('#frmDomainHomepage .multiselect').each(function () {
+                const enableFiltering = $(this).hasClass('multiselect-filter');
+                const minSelection = jQuery(this).data('min-selection');
+                $(this).multiselect({
+                    onChange: function (element) {
+                        const closestSelect = element.closest('select');
+                        const selectedOptions = closestSelect.find('option:selected');
+                        if (minSelection === undefined) {
+                            return;
+                        }
+                        const atMinOptions = selectedOptions.length <= minSelection;
+                        const targetOptions = atMinOptions ? selectedOptions : closestSelect.find('option');
+                        targetOptions.each(function () {
+                            const inputElement = jQuery('input[value="' + jQuery(this).val() + '"]');
+                            inputElement.prop('disabled', atMinOptions ? 'disabled' : false);
+                        });
+                    },
+                    buttonText: function(options, select) {
+                        return select.data('placeholder');
+                    },
+                    maxHeight: 200,
+                    includeFilterClearBtn: false,
+                    enableCaseInsensitiveFiltering: enableFiltering,
+                });
+            })
+        });
+    </script>
+{/if}
+
 {include file="$template/includes/validateuser.tpl"}
 {include file="$template/includes/verifyemail.tpl"}
 

@@ -56,7 +56,12 @@ Wraps the three order state-change actions via `-Action accept|cancel|fraud`. Em
     line per Pending order to the job log, with no name column), uploads CSV artifacts, and can
     upsert one rolling `whmcs:triage` tracking issue (`open_tracking_issue: true`).
 - **211. WHMCS - Order Update** (`211-whmcs-order-update.yml`) — inputs `order_id`, `action`
-  (accept/cancel/fraud), `reason`, `dry_run` (default **true**). One explicit order per dispatch.
+  (accept/cancel/fraud/release), `reason`, `dry_run` (default **true**). One explicit order per
+  dispatch. `release` takes a **Fraud** order back to **Pending** (WHMCS `PendingOrder`) and is
+  refused on any other status; it does not accept or provision anything, so the order then goes
+  through the usual review and accept steps. WHMCS only cancels a **Pending** order, so cancelling a
+  Fraud order is two runs: `release`, then `cancel` (211 refuses a cancel on a Fraud order and says
+  so).
 
 ## Safety policy (no bulk automation)
 

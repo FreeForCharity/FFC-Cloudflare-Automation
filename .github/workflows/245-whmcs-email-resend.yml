@@ -94,6 +94,9 @@ jobs:
         env:
           WHMCS_API_URL: 'https://apim-ffc-gateway-prod.azure-api.net/whmcs/api.php'
           EXPECTED_COUNT: ${{ needs.plan.outputs.count }}
+          # One attempt only: the helper retries gateway timeouts, and a 504 after
+          # WHMCS already sent would email the charity a second time.
+          WHMCS_API_MAX_ATTEMPTS: '1'
         run: |
           $ErrorActionPreference = 'Stop'
           . ./scripts/whmcs-api-common.ps1
@@ -133,4 +136,7 @@ jobs:
           }
           $md = @('### Emails re-sent', '', '| # | template | id | result |', '| --- | --- | --- | --- |') + $rows
           $md -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          if ($failed -gt 0) { Write-Output "::error::$failed of $($plan.Count) emails failed."; exit 1 }
+          if ($failed -gt 0) {
+            Write-Output "::error::$failed of $($plan.Count) emails failed. Dispatch a NEW run with only the failed ids; never use Re-run, which would send the whole plan again."
+            exit 1
+          }

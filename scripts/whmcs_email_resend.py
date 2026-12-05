@@ -29,13 +29,16 @@ import sys
 MAX_EMAILS = 200
 
 # template name -> what its `id` is (shown to the approver).
+# Left out on purpose, because SendEmail cannot replay them faithfully:
+# "Order Confirmation" is a `general` template, so its id is a CLIENT id and the
+# order merge fields are empty (an order id would email whichever client has
+# that number); "Support Ticket Reply" by ticket id renders the ticket's
+# original message, not the staff reply that was lost.
 ALLOWED_TEMPLATES = {
     "Support Ticket Opened by Admin": "ticket id",
-    "Support Ticket Reply": "ticket id",
     "Invoice Created": "invoice id",
     "Invoice Payment Confirmation": "invoice id",
     "Credit Card Payment Confirmation": "invoice id",
-    "Order Confirmation": "order id",
     "Client Signup Email": "client id",
 }
 

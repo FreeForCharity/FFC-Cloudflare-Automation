@@ -56,22 +56,23 @@ def test_bad_json_and_wrong_shapes_refuse():
     refuses("{not json", "not valid JSON")
     refuses("[]", "non-empty JSON object")
     refuses("{}", "non-empty JSON object")
-    refuses({"Order Confirmation": []}, "non-empty list")
-    refuses({"Order Confirmation": "888"}, "non-empty list")
+    refuses({"Client Signup Email": []}, "non-empty list")
+    refuses({"Client Signup Email": "888"}, "non-empty list")
 
 
 def test_recurring_and_admin_templates_are_refused():
-    for name in ("Credit Card Payment Due", "Credit Card Payment Failed", "First Invoice Overdue Notice", "Support Ticket Change Notification", "Escalation Rule Notification"):
+    # Order Confirmation is a general template (id = CLIENT id): an order id would email the wrong client.
+    for name in ("Order Confirmation", "Support Ticket Reply", "Credit Card Payment Due", "Credit Card Payment Failed", "First Invoice Overdue Notice", "Support Ticket Change Notification", "Escalation Rule Notification"):
         refuses({name: [1]}, "not in the allowlist")
 
 
 def test_bad_ids_refuse_the_whole_batch():
     for bad in ("888", 0, -1, 1.5, True, None, 10**9):
-        refuses({"Order Confirmation": [888, bad]}, "not a positive integer")
+        refuses({"Client Signup Email": [888, bad]}, "not a positive integer")
 
 
 def test_a_duplicate_id_refuses_so_nobody_is_emailed_twice():
-    refuses({"Order Confirmation": [888, 888]}, "listed twice")
+    refuses({"Client Signup Email": [888, 888]}, "listed twice")
 
 
 def test_the_same_id_under_two_templates_is_allowed():
@@ -95,6 +96,9 @@ def test_the_workflow_keeps_send_behind_whmcs_prod_and_defaults_to_dry_run():
     assert "refusing to send a different set" in send_job
     # The API's own message is never echoed: it can carry a recipient address.
     assert "$resp.message" not in send_job
+    # A gateway retry after WHMCS already sent would email the charity twice.
+    assert "WHMCS_API_MAX_ATTEMPTS: '1'" in send_job
+    assert "never use Re-run" in send_job
 
 
 def test_the_workflow_is_not_in_the_gate_broker_policy():

@@ -392,16 +392,23 @@ jobs:
             row() { echo "| $repo | $planned | $1 | ${2:-—} |" >> "$GITHUB_STEP_SUMMARY"; }
 
             # Never stack a second rollout PR on a repo that already has one.
-            open="$(gh api "repos/${repo}/pulls?state=open&head=${ORG}:${BRANCH}" --jq '.[0].html_url // empty' 2>/dev/null || true)"
+            # An unreadable PR list is an error, never "no PR open" (ledger L02).
+            if ! open="$(gh api "repos/${repo}/pulls?state=open&head=${ORG}:${BRANCH}" --jq '.[0].html_url // empty' 2>"$tmpd/err")"; then
+              row "❌ open-PR read failed: $(head -c 150 "$tmpd/err" | tr '\n|' ' /')"; failures=$((failures + 1)); echo "::endgroup::"; continue
+            fi
             if [ -n "$open" ]; then row "♻️ PR already open" "$open"; echo "::endgroup::"; continue; fi
 
             rm -rf target-repo
             if ! GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 --branch "$branch" "https://github.com/${repo}.git" target-repo; then
               row "❌ clone failed"; failures=$((failures + 1)); echo "::endgroup::"; continue
             fi
-            gh api "repos/${repo}/rules/branches/${branch}" \
+            # A failed rules read must not become "nothing required": the rename
+            # guard depends on it.
+            if ! gh api "repos/${repo}/rules/branches/${branch}" \
               --jq '[.[] | select(.type=="required_status_checks") | .parameters.required_status_checks[].context]' \
-              > required.json 2>/dev/null || echo '[]' > required.json
+              > required.json 2>"$tmpd/err"; then
+              row "❌ rules read failed: $(head -c 150 "$tmpd/err" | tr '\n|' ' /')"; failures=$((failures + 1)); echo "::endgroup::"; continue
+            fi
 
             # Re-classify on the fresh clone: the repo may have changed since plan.
             node scripts/fleet-test-and-build.js apply target-repo required.json "$branch" > result.json 2>"$tmpd/err"

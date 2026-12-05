@@ -2310,3 +2310,55 @@ Prefer GraphQL here anyway, for an unrelated and still-true reason: it is the on
 reads for "is anything unresolved" and "is it enqueued", and it answers N PRs in one request. That
 is a request-count argument, **not** a correctness one, and it was the correctness claim that was
 wrong.
+
+## `--paginate` hands you a FRAGMENT on stdout and exits non-zero, so the mandated flag is itself a source of false absence (validated 2026-12-04, cloud worker)
+
+Both this file and `AGENTS.md` mandate `--paginate` for exactly the reads where truncation is most
+dangerous — "X is missing", "nothing is pending", "zero failures". The flag's own failure mode is
+that class: on a mid-loop error `gh` **writes the pages it already fetched to stdout** and exits
+non-zero. The data is well-formed, in range, and plausible; nothing in it says it is a prefix. Put
+it in the idiomatic `gh api … --paginate --jq '…' | grep …` and L50 throws the exit code away, so
+the fragment reads as the complete set. The remedy for false absence becomes a source of it.
+
+Use **`scripts/gh_paginate.py`** for any read that feeds a negative conclusion. It never returns a
+prefix: termination requires a **short final page** — a page holding fewer items than `per_page`,
+the only evidence the server offers that there is nothing after it. No short page, no return value,
+and the refusal says the already-read items are **discarded** rather than handed back.
+
+```bash
+python3 scripts/gh_paginate.py 'repos/OWNER/REPO/issues?state=open&labels=agentic-os' --count
+python3 scripts/gh_paginate.py 'repos/OWNER/REPO/actions/workflows' --field path
+python3 scripts/gh_paginate.py 'repos/OWNER/REPO/issues/719/comments'   # one valid JSON array
+```
+
+Three hazards already in this file are closed structurally rather than by habit: it **forces
+`per_page=100`** (the flag does not raise the page size and REST defaults to 30); it emits **one
+valid JSON array** instead of per-page outputs concatenated, so an array-building or whole-set
+aggregate filter cannot silently report a per-page answer; and it **unwraps envelope endpoints**
+(`actions/runs`, `actions/workflows`, `commits/{sha}/check-runs`), comparing their `total_count`
+against what it actually received and refusing when the two disagree.
+
+### ⚠️ The half of #1688 that got this filed has expired — and reading the issue alone would have you fix the wrong thing
+
+#1688 reported that `--paginate` **cannot fetch past page 1 from a cloud-worker sandbox**: GitHub
+served `Link: rel="next"` in the numeric-id form (`api.github.com/repositories/{id}/…`) and the
+egress proxy refuses that form outright, so the walk died at page 1 with rc=1. Re-measured
+2026-12-04 from that same session class, before writing anything:
+
+| probe                                                                                                                                           | then (2026-10-20)        | now (2026-12-04)                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | -------------------------------------------- |
+| `issues?labels=agentic-os --paginate`                                                                                                           | rc=1, 100 items (page 1) | **rc=0, 212 items, 3 pages**                 |
+| `Link: rel="next"` form, 10 repo-scoped endpoints (issues, pulls, comments, workflows, runs, labels, commits, branches, contributors, timeline) | numeric-id               | **`repos/{owner}/{repo}` path form, all 10** |
+| `repositories/1096827732/issues` requested directly                                                                                             | 403 at the proxy         | **403 at the proxy** (unchanged)             |
+
+So the proxy still refuses the numeric-id form, and GitHub has simply stopped putting it in the
+header. The hazard is **latent, not gone** — nothing in this repo or the proxy changed, and the
+header form is GitHub's to change back.
+
+The point worth keeping is which half was durable. The **proxy** half is a dated fact about one
+session class and expired in six weeks; the **truncation-reads-as-complete** half never depended on
+it and is a property of the flag. An issue filed from one measurement bundles the two, and an
+implementer who trusts the filed premise either builds for a defect that no longer reproduces or —
+worse — reads "works now" as "nothing to do" and leaves the durable half open. **Re-measure the
+premise before implementing, not only the facts quoted in it**, which is the same rule this file
+already carries for a mechanism claimed dead and for a `path:line` citation carried across a rebase.

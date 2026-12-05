@@ -209,9 +209,21 @@ function Get-FraudReviewRecommendation {
 }
 
 # FraudLabs' fixed IP usage-type vocabulary (a value may join several with '/').
-$script:FraudLabsUsageTerms = @('Commercial', 'Organization', 'Government', 'Military', 'University/College/School',
-    'Library', 'Content Delivery Network', 'Fixed Line ISP', 'Mobile ISP',
-    'Data Center/Web Hosting/Transit', 'Search Engine Spider', 'Residential', 'Reserved')
+$script:FraudLabsUsageTerms = @(
+    'Commercial'
+    'Organization'
+    'Government'
+    'Military'
+    'University/College/School'
+    'Library'
+    'Content Delivery Network'
+    'Fixed Line ISP'
+    'Mobile ISP'
+    'Data Center/Web Hosting/Transit'
+    'Search Engine Spider'
+    'Residential'
+    'Reserved'
+)
 
 function Get-FraudLabsSignal {
     <#
@@ -311,8 +323,9 @@ function Get-FraudLabsSignal {
             # country code, a score, a usage type); otherwise it may be a name, phone or street.
             $lhs = $Matches[1].Trim()
             $operand = $Matches[2].Trim()
-            $safeOperand = $operand -match '^(?i:anonymous proxy|proxy|vpn|tor|yes|no|true|false|free email|high risk country)$' -or
-                $operand -cmatch '^[A-Z]{2}$' -or $operand -match '^\d{1,3}$' -or $operand -in $script:FraudLabsUsageTerms
+            $safeWord = $operand -match '^(?i:anonymous proxy|proxy|vpn|tor|yes|no|true|false|free email|high risk country)$'
+            $safeCode = ($operand -cmatch '^[A-Z]{2}$') -or ($operand -match '^\d{1,3}$')
+            $safeOperand = $safeWord -or $safeCode -or ($operand -in $script:FraudLabsUsageTerms)
             if (-not $safeOperand) { $text = "$lhs (value withheld)" }
         }
         else {

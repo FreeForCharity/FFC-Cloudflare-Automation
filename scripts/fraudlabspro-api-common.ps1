@@ -277,8 +277,17 @@ function Get-FraudLabsSignal {
             $r
         }
         else {
-            # Tolerate an object per rule: use its string properties.
-            (@($r.PSObject.Properties | Where-Object { $_.Value -is [string] -and $_.Value }) | ForEach-Object { $_.Value }) -join ' '
+            # Tolerate an object per rule, but read only a name-like property: joining every
+            # string property would also pick up a matched value such as an IP or an email.
+            $named = @('rule_name', 'name', 'rule', 'description') |
+                Where-Object { $r.PSObject.Properties[$_] -and $r.$_ -is [string] -and $r.$_ } |
+                Select-Object -First 1
+            if ($named) { $r.$named } else { '' }
+        }
+        # A rule text that carries an identifier (an email, or an IPv4/IPv6 address) is dropped
+        # whole: the output is public, and a partial redaction is easy to get wrong.
+        if ($text -match '@' -or $text -match '\b\d{1,3}(\.\d{1,3}){3}\b' -or $text -match '\b[0-9A-Fa-f]{1,4}(:[0-9A-Fa-f]{0,4}){2,7}\b') {
+            $text = '(rule text withheld: contains an identifier)'
         }
         $cell = ConvertTo-Cell $text
         if ($cell -and -not $rules.Contains($cell)) { $rules.Add($cell) }
@@ -286,8 +295,10 @@ function Get-FraudLabsSignal {
     }
 
     $country = ConvertTo-Cell (Get-Nested $Response 'ip_geolocation' 'country_code') 3
-    if ($country -notmatch '^[A-Za-z]{2}$') { $country = '' }
+    # FraudLabs uses 'NA' / '-' for "not available"; an unknown location must not read as foreign.
+    if ($country -notmatch '^[A-Za-z]{2}$' -or $country -eq 'NA') { $country = '' }
     $usage = ConvertTo-Cell (Get-Nested $Response 'ip_geolocation' 'usage_type') 40
+    if ($usage -in @('NA', 'N/A', '-')) { $usage = '' }
     $proxyType = ConvertTo-Cell (Get-Nested $Response 'ip_geolocation' 'proxy_type') 8
     if ($proxyType -notmatch '^[A-Za-z]{2,8}$') { $proxyType = '' }
 

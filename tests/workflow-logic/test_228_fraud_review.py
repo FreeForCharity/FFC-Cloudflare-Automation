@@ -173,6 +173,24 @@ def test_signal_degrades_to_blanks_without_a_response():
     assert all(v == "" for v in s.values()), s
 
 
+def test_signal_rule_objects_and_strings_cannot_carry_identifiers():
+    s = signal(json.dumps({"fraudlabspro_rules": [
+        {"rule_name": "Velocity", "matched_value": "203.0.113.9 bob@example.test"},
+        "Email contains bob@example.test",
+        "Visitor IP Address EQUALS 198.51.100.4",
+        "IP EQUALS 2001:db8::1",
+    ]}))
+    for secret in ("203.0.113.9", "bob@example.test", "198.51.100.4", "2001:db8::1"):
+        assert secret not in json.dumps(s), f"{secret!r} leaked: {s}"
+    assert s["Rules"].startswith("Velocity; (rule text withheld")
+
+
+def test_signal_not_available_location_is_not_foreign():
+    s = signal(json.dumps({"ip_geolocation": {"country_code": "NA", "usage_type": "NA"}}))
+    assert s["IpCountry"] == "" and s["IpUsageType"] == ""
+    assert "outside the US" not in s["Summary"]
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

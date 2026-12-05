@@ -18,6 +18,7 @@ git repos, because the workflow calls the CLI.
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -436,6 +437,33 @@ def test_apply_reclassifies_and_fetches_branch_before_lease_push():
     apply_part = text[text.index("  apply:"):]
     assert "fleet-test-and-build.js apply target-repo" in apply_part
     assert apply_part.index("refs/remotes/origin/${BRANCH}") < apply_part.index("--force-with-lease")
+
+
+def test_plan_skips_a_commitless_repo_but_keeps_other_clone_failures_as_errors():
+    """FFC-Discussions has a default branch name and no commits, so its clone fails.
+
+    Runs the real snippet under a stub `gh` for all three commits-API outcomes."""
+    text = (REPO_ROOT / ".github/workflows" / WF_FILE).read_text(encoding="utf-8")
+    start = text.index('                if gh api "repos/${full}/commits?per_page=1"')
+    end = text.index("                fi\n", start) + len("                fi\n")
+    snippet = "\n".join(line[16:] for line in text[start:end].splitlines())
+    cases = {
+        "ok": ("exit 0", "error"),
+        "empty": ('echo \'{"message":"Git Repository is empty.","status":"409"}\' >&2; exit 1', "skip"),
+        "other": ('echo "HTTP 404: Not Found" >&2; exit 1', "error"),
+    }
+    for name, (gh_body, want) in cases.items():
+        with tempfile.TemporaryDirectory() as d:
+            stub = pathlib.Path(d) / "gh"
+            stub.write_text(f"#!/bin/bash\n{gh_body}\n", encoding="utf-8")
+            stub.chmod(0o755)
+            (pathlib.Path(d) / "err").write_text("fatal: Remote branch main not found\n", encoding="utf-8")
+            script = f'full=o/r; tmpd="{d}"\n{snippet}\njq -r .action <<<"$result"\n'
+            env = dict(os.environ)
+            env["PATH"] = f"{d}{os.pathsep}{env['PATH']}"
+            r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, encoding="utf-8", env=env)
+            assert r.returncode == 0, (name, r.stderr)
+            assert r.stdout.strip() == want, (name, r.stdout, r.stderr)
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]

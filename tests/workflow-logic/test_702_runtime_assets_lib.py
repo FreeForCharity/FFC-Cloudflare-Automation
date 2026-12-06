@@ -127,8 +127,10 @@ def test_page_links_and_other_hosts_are_not_assets():
 
 
 def test_wordpress_dynamic_endpoints_are_left_to_the_legacy_gate():
-    got = classify(["/wp-admin/admin-ajax.php (HTTP 400)", "/wp-json/wp/v2/pages (HTTP 401)"])
-    assert got == [True, True], got
+    got = classify(["/wp-admin/admin-ajax.php (HTTP 400)", "/wp-json/wp/v2/pages (HTTP 401)",
+                    # e2inc.org 2026-12-06: the REST root without /wp-json/ (?rest_route=)
+                    "/wp/v2/users/me (HTTP 403)"])
+    assert got == [True, True, True], got
 
 
 def decode_emails(html):
@@ -411,6 +413,21 @@ def test_wrapped_page_lifts_the_shells_relative_urls_one_level():
 def test_a_data_id_attribute_is_not_taken_for_the_content_region():
     shell = '<html><body><div data-id="content"><p>x</p></div></body></html>'
     assert wrap_call("m.contentRegion(a[0])", shell) is None
+
+
+def test_inline_script_url_calls_are_not_rewritten_but_css_urls_are():
+    shell = ('<html><head><title>Home</title><meta name="twitter:title" content="h">'
+             '<script>var u = new URL(location.href); c.toDataURL(x)</script>'
+             '<style>.a{background:url(wp-content/a.png)}</style></head><body>'
+             '<div style="background-image:url(&quot;wp-content/x.jpg&quot;)"></div>'
+             '<main><p>home</p></main></body></html>')
+    policy = TEMPLATE_POLICY.replace('<title>', "<title>$' $& ", 1) if '<title>' in TEMPLATE_POLICY else TEMPLATE_POLICY
+    out = wrap_call("m.wrapPolicyPage(a[0], a[1], 'privacy-policy')", shell, policy)
+    assert 'new URL(location.href)' in out and 'toDataURL(x)' in out, out
+    assert 'url(../wp-content/a.png)' in out, out
+    assert 'url(&quot;../wp-content/x.jpg&quot;)' in out, out
+    assert 'twitter:title' not in out, out
+    assert out.count('<title>') == 1 and '</html>' not in out.split('</title>')[0], out
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]

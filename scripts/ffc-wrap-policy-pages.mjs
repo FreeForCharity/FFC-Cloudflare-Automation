@@ -130,7 +130,25 @@ export function liftRelativeUrls(html, depth) {
           .map((c) => c.replace(/^(\s*)(\S+)/, (x, sp, url) => sp + lift(url, up)))
           .join(',')}${q}`,
     )
-    .replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (m, q, v) => `url(${q}${lift(v, up)}${q})`);
+    .replace(
+      /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,
+      (m, a, css, z) => a + liftCssUrls(css, up) + z,
+    )
+    .replace(/(\sstyle=)(?:"([^"]*)"|'([^']*)')/gi, (m, a, dq, sq) =>
+      dq !== undefined ? `${a}"${liftCssUrls(dq, up)}"` : `${a}'${liftCssUrls(sq, up)}'`,
+    );
+}
+
+/**
+ * CSS `url()` only: inside <style> and style="" — never inline JS, where
+ * `new URL(x)` would be rewritten into a syntax error. `&quot;`/`&#39;` count
+ * as quotes because style attributes carry them entity-encoded.
+ */
+function liftCssUrls(css, up) {
+  return css.replace(
+    /(?<![\w$.-])(url\(\s*)("|'|&quot;|&#39;|&#x27;)?([^"')&]+?)\2?(\s*\))/gi,
+    (m, a, q = '', v, z) => `${a}${q}${lift(v, up)}${q}${z}`,
+  );
 }
 
 function titleOf(html) {
@@ -158,11 +176,14 @@ export function wrapPolicyPage(shellHtml, policyHtml, route) {
     block +
     liftRelativeUrls(shell.slice(region[1]), depth);
   const title = titleOf(policyHtml);
-  if (title) out = out.replace(/<title[^>]*>[\s\S]*?<\/title>/i, `<title>${title}</title>`);
+  if (title) out = out.replace(/<title[^>]*>[\s\S]*?<\/title>/i, () => `<title>${title}</title>`);
   // The shell is the home page: its canonical and description describe `/`.
   out = out.replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/gi, '');
   out = out.replace(/<meta\b[^>]*name=["']description["'][^>]*>/gi, '');
-  out = out.replace(/<meta\b[^>]*property=["']og:(?:url|title|description)["'][^>]*>/gi, '');
+  out = out.replace(
+    /<meta\b[^>]*(?:property|name)=["'](?:og|twitter):(?:url|title|description)["'][^>]*>/gi,
+    '',
+  );
   out = out.replace(
     /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi,
     '',

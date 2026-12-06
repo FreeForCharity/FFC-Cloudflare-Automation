@@ -479,16 +479,21 @@ function countRoutablePages(dir) {
  */
 function ensurePublicIgnored(repo) {
   // Prettier still reads .prettierignore, so this half works as written.
+  ensurePrettierIgnores(repo, ['public/']);
+  ensureEslintIgnoresPublic(repo);
+}
+
+function ensurePrettierIgnores(repo, entries) {
   const ignorePath = join(repo, '.prettierignore');
   const existing = existsSync(ignorePath) ? readFileSync(ignorePath, 'utf8') : '';
-  if (!existing.split(/\r?\n/).includes('public/')) {
-    const sep = existing && !existing.endsWith('\n') ? '\n' : '';
-    writeFileSync(
-      ignorePath,
-      existing + sep + '# Static WordPress clone assets (not source)\npublic/\n',
-    );
-  }
-  ensureEslintIgnoresPublic(repo);
+  const lines = existing.split(/\r?\n/);
+  const want = entries.filter((e) => !lines.includes(e));
+  if (!want.length) return;
+  const sep = existing && !existing.endsWith('\n') ? '\n' : '';
+  writeFileSync(
+    ignorePath,
+    existing + sep + '# Static WordPress clone assets (not source)\n' + want.join('\n') + '\n',
+  );
 }
 
 /**
@@ -533,24 +538,32 @@ const ESLINT_FLAT_CONFIGS = [
  * goes where ESLint looks, and a config whose shape we cannot edit is a hard
  * error rather than another silent no-op.
  */
-function ensureEslintIgnoresPublic(repo) {
+function ensureEslintIgnoresPublic(repo, globs = ['public/**']) {
   const found = ESLINT_FLAT_CONFIGS.map((n) => join(repo, n)).filter((p) => existsSync(p));
   if (!found.length) {
     // No flat config: a legacy repo that genuinely still reads .eslintignore.
     const legacy = join(repo, '.eslintignore');
     const existing = existsSync(legacy) ? readFileSync(legacy, 'utf8') : '';
-    if (!existing.split(/\r?\n/).includes('public/')) {
+    const lines = existing.split(/\r?\n/);
+    const want = globs
+      .map((g) => (g === 'public/**' ? 'public/' : g))
+      .filter((g) => !lines.includes(g));
+    if (want.length) {
       const sep = existing && !existing.endsWith('\n') ? '\n' : '';
       writeFileSync(
         legacy,
-        existing + sep + '# Static WordPress clone assets (not source)\npublic/\n',
+        existing + sep + '# Static WordPress clone assets (not source)\n' + want.join('\n') + '\n',
       );
     }
     return;
   }
   const configPath = found[0];
   const src = readFileSync(configPath, 'utf8');
-  if (/["'`]public\/\*\*["'`]/.test(src)) return; // already excluded
+  const missing = globs.filter(
+    (g) => !new RegExp(`["'\`]${g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["'\`]`).test(src),
+  );
+  if (!missing.length) return; // already excluded
+  const quoted = missing.map((g) => `'${g}'`);
 
   // Extend an existing ignores array where there is one.
   const extend = /ignores:\s*\[/;
@@ -559,7 +572,8 @@ function ensureEslintIgnoresPublic(repo) {
       configPath,
       src.replace(
         extend,
-        "ignores: [\n      // Static WordPress clone assets (not source), added by workflow 706.\n      'public/**',",
+        () =>
+          `ignores: [\n      // Static WordPress clone assets (not source), added by workflow 706.\n      ${quoted.join(',\n      ')},`,
       ),
     );
     return;
@@ -568,14 +582,7 @@ function ensureEslintIgnoresPublic(repo) {
   // refusing it would break a conversion for a repo that has done nothing
   // wrong. A leading ignores-only element is the documented way to add global
   // ignores, and inserting one after the array's opening bracket needs no
-  // understanding of what follows.
-  //
-  // Both module systems, because this list carries `.cjs` and `.cts` and a
-  // plain `.js` is CommonJS in any package without `"type": "module"` — which
-  // is the default. Matching only `export default [` meant every one of those
-  // fell through to the throw below and failed a conversion for a repo whose
-  // config is perfectly valid. Caught in review on #1235; the filename list
-  // said the shapes were supported and the code only handled one of them.
+  // understanding of what follows. Both module systems (#1235).
   const prepend = /(?:export\s+default|module\.exports\s*=)\s*\[/;
   if (prepend.test(src)) {
     writeFileSync(
@@ -583,7 +590,7 @@ function ensureEslintIgnoresPublic(repo) {
       src.replace(
         prepend,
         (m) =>
-          `${m}\n  // Static WordPress clone assets (not source), added by workflow 706.\n  { ignores: ['public/**'] },`,
+          `${m}\n  // Static WordPress clone assets (not source), added by workflow 706.\n  { ignores: [${quoted.join(', ')}] },`,
       ),
     );
     return;
@@ -718,13 +725,18 @@ export function installPolicyWrap(repoArg, sourceScript = POLICY_WRAP_SOURCE) {
   const pkg = JSON.parse(raw);
   const build = pkg.scripts && pkg.scripts.build;
   if (typeof build !== 'string' || !/\bnext build\b/.test(build)) return false;
+  // Edit the one line, not JSON.stringify the file: a re-serialised
+  // package.json fails the repo's own prettier check on arrays it reflows.
+  const lineRe = /("build"\s*:\s*")((?:[^"\\]|\\.)*)(")/;
+  if (!build.includes(POLICY_WRAP_SCRIPT) && !lineRe.test(raw)) return false;
   mkdirSync(join(repo, 'scripts'), { recursive: true });
   cpSync(sourceScript, join(repo, POLICY_WRAP_SCRIPT));
+  // The copied script is in this repo's style (semicolons); FFC-EX repos run
+  // prettier (no semicolons) in format:check and in eslint. It is ours, not
+  // theirs, so keep it out of both rather than reformatting it.
+  ensurePrettierIgnores(repo, [POLICY_WRAP_SCRIPT]);
+  ensureEslintIgnoresPublic(repo, ['public/**', POLICY_WRAP_SCRIPT]);
   if (!build.includes(POLICY_WRAP_SCRIPT)) {
-    // Edit the one line, not JSON.stringify the file: a re-serialised
-    // package.json fails the repo's own prettier check on arrays it reflows.
-    const lineRe = /("build"\s*:\s*")((?:[^"\\]|\\.)*)(")/;
-    if (!lineRe.test(raw)) return false;
     writeFileSync(
       pkgPath,
       raw.replace(lineRe, (m, a, v, z) => `${a}${v} && ${POLICY_WRAP_STEP}${z}`),
@@ -767,6 +779,11 @@ export function smokePages(publicDir, max = 8) {
  * host for nothing. Only when the repo has a Playwright `tests/` dir; a spec
  * that already exists is replaced (it is ours). Returns the path or null.
  */
+/** A single-quoted TS string literal (the FFC-EX prettier style). */
+function tsString(v) {
+  return `'${String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+}
+
 export function writeCloneSmokeSpec(repoArg, publicDir, domain) {
   const repo = resolve(repoArg);
   if (
@@ -786,11 +803,17 @@ export function writeCloneSmokeSpec(repoArg, publicDir, domain) {
   const host = String(domain)
     .toLowerCase()
     .replace(/^www\./, '');
+  // Prettier's own rule: one line if it fits in printWidth 100, else one per line.
+  const oneLine = `const PAGES: string[] = [${pages.map(tsString).join(', ')}]`;
+  const pagesDecl =
+    oneLine.length <= 100
+      ? oneLine
+      : `const PAGES: string[] = [\n${pages.map((p) => `  ${tsString(p)},`).join('\n')}\n]`;
   const spec = `// Generated by integrate-clone-into-nextjs.mjs (workflow 702). Re-clones overwrite it.
 import { test, expect } from '@playwright/test'
 
-const OLD_HOST = ${JSON.stringify(host)}
-const PAGES: string[] = ${JSON.stringify(pages)}
+const OLD_HOST = ${tsString(host)}
+${pagesDecl}
 
 function isOldHost(url: string): boolean {
   try {
@@ -802,16 +825,19 @@ function isOldHost(url: string): boolean {
 }
 
 for (const path of PAGES) {
-  test(\`clone page \${path} loads with the FFC footer and no old-host requests\`, async ({ page, baseURL }) => {
+  test(\`clone page \${path} loads with the FFC footer\`, async ({ page, baseURL }) => {
     const legacy: string[] = []
     const broken: string[] = []
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(String(e)))
     page.on('request', (r) => {
       if (isOldHost(r.url())) legacy.push(r.url())
     })
     page.on('response', (r) => {
       const kind = r.request().resourceType()
       const sameOrigin = new URL(r.url()).origin === new URL(baseURL || r.url()).origin
-      if (sameOrigin && r.status() >= 400 && ['stylesheet', 'script', 'image', 'font'].includes(kind)) {
+      const asset = ['stylesheet', 'script', 'image', 'font'].includes(kind)
+      if (sameOrigin && asset && r.status() >= 400) {
         broken.push(\`\${r.status()} \${r.url()}\`)
       }
     })
@@ -822,12 +848,44 @@ for (const path of PAGES) {
     expect((await page.locator('body').innerText()).trim().length).toBeGreaterThan(20)
     expect(legacy).toEqual([])
     expect(broken).toEqual([])
+    // Reported, not asserted: a faithful copy keeps the live site's own JS
+    // errors, and failing on those would block the copy for the original's bugs.
+    for (const e of errors) test.info().annotations.push({ type: 'pageerror', description: e })
   })
 }
 `;
   const dest = join(repo, CLONE_SMOKE_SPEC);
   writeFileSync(dest, spec);
   return CLONE_SMOKE_SPEC;
+}
+
+/** GitHub refuses any file over 100 MiB at the push (GH001). */
+export const GITHUB_FILE_LIMIT = 100 * 1024 * 1024;
+
+/**
+ * Remove clone files GitHub will not accept, so one oversized upload (a 160 MB
+ * .qt video on nu4children.org, 2026-12-06) does not reject the whole push.
+ * Each is named in a workflow warning and in the report; the page that links
+ * to it keeps the link, which the side-by-side review shows.
+ */
+export function dropOversizeFiles(dir, repo = dir, limit = GITHUB_FILE_LIMIT) {
+  const dropped = [];
+  const walk = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.isFile() && statSync(p).size > limit) {
+        const mb = (statSync(p).size / 1048576).toFixed(1);
+        rmSync(p, { force: true });
+        dropped.push(`${relative(repo, p)} (${mb} MiB)`);
+        console.log(
+          `::warning::dropped ${relative(repo, p)} (${mb} MiB): over GitHub's 100 MiB file limit`,
+        );
+      }
+    }
+  };
+  walk(dir);
+  return dropped;
 }
 
 function countFiles(d) {
@@ -857,6 +915,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   mkdirSync(publicDir, { recursive: true });
   cpSync(clone, publicDir, { recursive: true });
   restorePreservedPublicFiles(publicDir, carried);
+  const droppedOversize = dropOversizeFiles(publicDir, repo);
 
   const appDir = join(repo, 'src', 'app');
   const backupDir = join(repo, '_disabled_template_routes');
@@ -887,6 +946,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   return {
     domain,
     publicFiles: countFiles(publicDir),
+    droppedOversizeFiles: droppedOversize,
     disabledTemplateRoutes: movedRoutes,
     strippedRedesignChrome: strippedChrome,
     ffcFooterPages: footerPages,
@@ -1627,8 +1687,8 @@ function selfTest() {
     check(
       'the smoke spec lists the pages, targets the bare old host, and checks the FFC footer',
       written === CLONE_SMOKE_SPEC &&
-        body.includes('"/about/team/"') &&
-        body.includes('const OLD_HOST = "example.org"') &&
+        body.includes("'/about/team/'") &&
+        body.includes("const OLD_HOST = 'example.org'") &&
         body.includes('#ffc-standard-footer'),
     );
     check(
@@ -1655,6 +1715,35 @@ function selfTest() {
     const other = mkdtempSync(join(tmpdir(), 'integrate-wrap-'));
     writeFileSync(join(other, 'package.json'), '{"scripts":{"build":"vite build"}}');
     check('a non-Next build script is left alone', installPolicyWrap(other) === false);
+    check(
+      'the copied re-wrap script is kept out of the repo prettier and legacy eslint runs, once',
+      readFileSync(join(pr, '.prettierignore'), 'utf8').split(POLICY_WRAP_SCRIPT).length === 2 &&
+        readFileSync(join(pr, '.eslintignore'), 'utf8').split(POLICY_WRAP_SCRIPT).length === 2,
+    );
+    const fr = mkdtempSync(join(tmpdir(), 'integrate-wrap-'));
+    writeFileSync(join(fr, 'package.json'), '{"scripts":{"build":"next build"}}');
+    writeFileSync(join(fr, 'eslint.config.mjs'), 'export default [\n  { rules: {} },\n]\n');
+    installPolicyWrap(fr);
+    installPolicyWrap(fr);
+    const flat = readFileSync(join(fr, 'eslint.config.mjs'), 'utf8');
+    check(
+      'a flat eslint config gains the re-wrap script in its ignores, once',
+      flat.split(`'${POLICY_WRAP_SCRIPT}'`).length === 2 && flat.includes("'public/**'"),
+    );
+  }
+  {
+    const od = mkdtempSync(join(tmpdir(), 'integrate-big-'));
+    mkdirSync(join(od, 'wp-content'), { recursive: true });
+    writeFileSync(join(od, 'wp-content', 'big.qt'), Buffer.alloc(2048));
+    writeFileSync(join(od, 'wp-content', 'small.jpg'), Buffer.alloc(10));
+    const dropped = dropOversizeFiles(od, od, 1024);
+    check(
+      'files over the GitHub limit are dropped and named; smaller ones stay',
+      dropped.length === 1 &&
+        dropped[0].startsWith(join('wp-content', 'big.qt')) &&
+        !existsSync(join(od, 'wp-content', 'big.qt')) &&
+        existsSync(join(od, 'wp-content', 'small.jpg')),
+    );
   }
   console.log(failures ? `\n${failures} self-test failure(s)` : '\nall self-tests passed');
   process.exit(failures ? 1 : 0);

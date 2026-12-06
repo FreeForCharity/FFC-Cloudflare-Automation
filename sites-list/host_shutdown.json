@@ -86,16 +86,16 @@
       "id": "azure-ffc-whm-01",
       "name": "Azure FFC-WHM-01 (52.184.222.116)",
       "issue": 1844,
-      "status": "in_progress",
+      "status": "cancelled",
       "backup": "n/a",
-      "summary": "Confirmed retired: Clarke's Azure sign-in found no VM, IP, disk or backup and no charge for it in 12 months. WHMCS no longer uses its server record, and five charity domains moved to GitHub Pages on 2026-12-06. Only the expired bboc4vets.org still points at the old IP.",
-      "next_step": "Clarke deciding bboc4vets.org (expired): remove its dead A record (recommended) or the whole zone.",
+      "summary": "Fully retired. Clarke's Azure sign-in found no VM, IP, disk or backup and no charge for it in 12 months. WHMCS no longer uses its server record, five charity domains moved to GitHub Pages on 2026-12-06, and the expired bboc4vets.org zone was removed from Cloudflare the same day. Nothing points at 52.184.222.116 any more.",
+      "next_step": "None. Nothing left to cancel: the Azure server and its cost were already gone.",
       "sites": [
         {
           "domain": "bboc4vets.org",
           "plan": "retire",
-          "stage": "todo",
-          "note": "Domain expired; remove the dead record or zone."
+          "stage": "done",
+          "note": "Domain expired; its Cloudflare zone (one dead A record) was removed on 2026-12-06, Clarke's choice."
         },
         {
           "domain": "cochiserobotics.org",

@@ -52,13 +52,16 @@ const PROTECTED = String.raw`(?:https?:\/\/[^"'#]*?)?(?:\.{1,2}\/)*\/?cdn-cgi\/l
  */
 export function decodeCloneEmails(html) {
   let decoded = 0;
+  // Placeholders: <span data-cfemail> (inside an existing link) and the
+  // <a class="__cf_email__" data-cfemail> form Cloudflare uses for an address
+  // that was not a link, which must come back as a link.
   let out = html.replace(
-    /<span\b[^>]*\bdata-cfemail\s*=\s*["']([0-9a-fA-F]+)["'][^>]*>[\s\S]*?<\/span>/gi,
-    (whole, hex) => {
+    /<(span|a)\b[^>]{0,2000}?\bdata-cfemail\s*=\s*["']([0-9a-fA-F]+)["'][^>]{0,2000}>[\s\S]*?<\/\1>/gi,
+    (whole, tag, hex) => {
       const addr = decodeHex(hex);
       if (!addr) return whole;
       decoded++;
-      return addr;
+      return tag.toLowerCase() === 'a' ? `<a href="mailto:${addr}">${addr}</a>` : addr;
     },
   );
   // href="…email-protection(.html)#<hex>"
@@ -88,7 +91,9 @@ export function decodeCloneEmails(html) {
 }
 
 /** A path segment that only exists because httrack read inline JS as a link. */
-const JS_STRING_NAME = /[$`'",\s]|&apos;|&quot;|^p,window\.location/;
+// Spaces and apostrophes are left out on purpose: a non-WordPress source can
+// legitimately publish "annual report.html".
+const JS_STRING_NAME = /[$`",]|&apos;|&quot;|^p,window\.location/;
 
 /**
  * Should this mirrored HTML file be dropped from public/?

@@ -76,6 +76,19 @@ def test_placeholder_span_becomes_the_address_text():
     assert got["html"] == "<p>run@canadatokeywestcoastalrun.org</p>", got
 
 
+def test_unlinked_address_anchor_placeholder_becomes_a_mailto_link():
+    hexed = encode("info@soulcap.org")
+    got = decode(
+        f'<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="{hexed}">[email&#160;protected]</a>'
+    )
+    assert got["html"] == '<a href="mailto:info@soulcap.org">info@soulcap.org</a>', got
+
+
+def test_a_file_name_with_a_space_is_not_treated_as_an_artifact():
+    assert reason("reports/annual report.html") is None
+    assert reason("o'brien/index.html") is None
+
+
 def test_hashless_link_uses_its_visible_address():
     got = decode('<a href="../cdn-cgi/l/email-protection.html">adwebb@nochaos.org</a>')
     assert got["html"] == '<a href="mailto:adwebb@nochaos.org">adwebb@nochaos.org</a>', got

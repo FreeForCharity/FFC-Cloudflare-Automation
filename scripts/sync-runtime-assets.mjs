@@ -216,10 +216,18 @@ async function fetchWithRetry(url, attempts = 4) {
         headers: { 'User-Agent': BROWSER_UA },
         signal: AbortSignal.timeout(20000),
       });
+      // Only real WebP bytes: a negotiating server may answer a plain request
+      // with the JPEG original, which must not be kept under .webp.
       if (res.ok && /^image\//i.test(res.headers.get('content-type') || '')) {
-        return { body: Buffer.from(await res.arrayBuffer()), isText: false };
+        const buf = Buffer.from(await res.arrayBuffer());
+        const isWebp =
+          buf.length >= 12 &&
+          buf.toString('latin1', 0, 4) === 'RIFF' &&
+          buf.toString('latin1', 8, 12) === 'WEBP';
+        if (isWebp) return { body: buf, isText: false };
+      } else {
+        await res.body?.cancel().catch(() => {});
       }
-      await res.body?.cancel().catch(() => {});
     } catch {
       /* fall through to the diagnosis */
     }

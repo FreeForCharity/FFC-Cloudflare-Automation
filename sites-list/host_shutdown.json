@@ -78,7 +78,13 @@
           "domain": "legion-in-the-woods.org",
           "plan": "redirect",
           "stage": "done",
-          "note": "Not hosted on the account. Its apex now points at the 192.0.2.1 edge placeholder (proxied, workflow 112) and a Cloudflare redirect rule 301s it to legioninthewoods.org (on Pages); mail is on M365."
+          "note": "Not hosted on the account. The apex points at the 192.0.2.1 edge placeholder and www now has a proxied record; a Cloudflare redirect rule 301s both to legioninthewoods.org (on Pages), checked with workflow 126 on 2026-12-06. Mail is on M365.",
+          "links": [
+            {
+              "label": "126 redirect check",
+              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/47617352625"
+            }
+          ]
         }
       ]
     },
@@ -184,7 +190,7 @@
       "backup": "done",
       "backup_note": "Full cPanel backups of all 22 accounts are in OneDrive 1-Backups\\HostPapa, each byte-compared against the download.",
       "summary": "The first host worked end to end. Four sites were cut over on scaffold repos and reverted the same night; every site now gets a 702 faithful copy and a side-by-side review before any cutover.",
-      "next_step": "Finish faithful copies (702), then show each one side by side with the old site for Clarke before any cutover.",
+      "next_step": "Review the eight open 702 draft copies (and nj4israel.org) side by side with the old sites for Clarke, add footer, policies and cookie notice, then cut over only with his yes.",
       "sites": [
         {
           "domain": "falloutshelterecovillage.org",
@@ -204,11 +210,11 @@
           "plan": "pages",
           "stage": "copy",
           "repo": "FFC-EX-makeacalendarinvite.org",
-          "note": "702 faithful copy running. Reverted from a scaffold cutover on 2026-12-06.",
+          "note": "702 faithful copy is open as draft PR 37; footer, policies and side-by-side still to do. Reverted from a scaffold cutover on 2026-12-06.",
           "links": [
             {
-              "label": "702 runs",
-              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/702-ffc-ex-clone-deploy.yml"
+              "label": "Draft PR 37",
+              "url": "https://github.com/FreeForCharity/FFC-EX-makeacalendarinvite.org/pull/37"
             }
           ]
         },
@@ -217,11 +223,11 @@
           "plan": "pages",
           "stage": "copy",
           "repo": "FFC-EX-armstrongacesbaseball.org",
-          "note": "702 faithful copy running. Email catch-all forward waiting on the club's Gmail verification.",
+          "note": "702 faithful copy is open as draft PR 97; footer, policies and side-by-side still to do. Email catch-all forward waiting on the club's Gmail verification.",
           "links": [
             {
-              "label": "702 runs",
-              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/702-ffc-ex-clone-deploy.yml"
+              "label": "Draft PR 97",
+              "url": "https://github.com/FreeForCharity/FFC-EX-armstrongacesbaseball.org/pull/97"
             }
           ]
         },
@@ -230,11 +236,11 @@
           "plan": "pages",
           "stage": "copy",
           "repo": "FFC-EX-browncanyonranch.org",
-          "note": "702 restarted after the old-theme font fix. Reverted from a scaffold cutover on 2026-12-06.",
+          "note": "702 faithful copy is open as draft PR 90; footer, policies and side-by-side still to do. Reverted from a scaffold cutover on 2026-12-06.",
           "links": [
             {
-              "label": "702 runs",
-              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/702-ffc-ex-clone-deploy.yml"
+              "label": "Draft PR 90",
+              "url": "https://github.com/FreeForCharity/FFC-EX-browncanyonranch.org/pull/90"
             }
           ]
         },
@@ -243,39 +249,78 @@
           "plan": "pages",
           "stage": "copy",
           "repo": "FFC-EX-coronadonationalforestheritagesociety.org",
-          "note": "702 restarted after the old-theme font fix. Reverted from a scaffold cutover on 2026-12-06.",
+          "note": "702 faithful copy is open as draft PR 100; footer, policies and side-by-side still to do. Reverted from a scaffold cutover on 2026-12-06.",
           "links": [
             {
-              "label": "702 runs",
-              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/702-ffc-ex-clone-deploy.yml"
+              "label": "Draft PR 100",
+              "url": "https://github.com/FreeForCharity/FFC-EX-coronadonationalforestheritagesociety.org/pull/100"
             }
           ]
         },
         {
           "domain": "bucktownbullsbaseball.org",
           "plan": "pages",
-          "stage": "backup",
+          "stage": "parity",
           "repo": "FFC-EX-bucktownbullsbaseball.org",
-          "note": "Backed up; faithful copy queued after the current batch."
+          "note": "Static copy built from the HostPapa backup and merged (PR 92) on the staging address only; theme demo text removed, FFC footer and policies added. Go-live needs the owner's confirmation and Clarke's yes.",
+          "links": [
+            {
+              "label": "PR 92 (merged)",
+              "url": "https://github.com/FreeForCharity/FFC-EX-bucktownbullsbaseball.org/pull/92"
+            }
+          ]
         },
         {
           "domain": "instituteofforgiveness.org",
           "plan": "pages",
-          "stage": "backup",
+          "stage": "copy",
           "repo": "FFC-EX-instituteofforgiveness.org",
-          "note": "Backed up; faithful copy queued after the current batch."
+          "note": "702 faithful copy is open as draft PR 103; footer, policies and side-by-side still to do.",
+          "links": [
+            {
+              "label": "Draft PR 103",
+              "url": "https://github.com/FreeForCharity/FFC-EX-instituteofforgiveness.org/pull/103"
+            }
+          ]
+        },
+        {
+          "domain": "nj4israel.org",
+          "plan": "pages",
+          "stage": "copy",
+          "repo": "FFC-EX-nj4israel.org",
+          "note": "Live WordPress on HostPapa; DNS is in the charity's own Cloudflare account. Backup checked in OneDrive. 702 copy is draft PR 100; the first side-by-side found layout and form defects, so one more 702 run is planned.",
+          "links": [
+            {
+              "label": "Draft PR 100",
+              "url": "https://github.com/FreeForCharity/FFC-EX-nj4israel.org/pull/100"
+            }
+          ]
         },
         {
           "domain": "aprilunlimited.com",
           "plan": "pages",
-          "stage": "backup",
-          "note": "Repo created; Pages custom domain step failed. Faithful copy queued."
+          "stage": "copy",
+          "note": "702 faithful copy is open as draft PR 8; footer, policies and side-by-side still to do. The Pages custom domain step failed when the repo was created.",
+          "links": [
+            {
+              "label": "Draft PR 8",
+              "url": "https://github.com/FreeForCharity/FFC-EX-aprilunlimited.com/pull/8"
+            }
+          ],
+          "repo": "FFC-EX-aprilunlimited.com"
         },
         {
           "domain": "focus-on-free.com",
           "plan": "pages",
-          "stage": "backup",
-          "note": "Repo created; Pages custom domain step failed. Faithful copy queued."
+          "stage": "copy",
+          "note": "702 faithful copy is open as draft PR 9; footer, policies and side-by-side still to do. The Pages custom domain step failed when the repo was created.",
+          "links": [
+            {
+              "label": "Draft PR 9",
+              "url": "https://github.com/FreeForCharity/FFC-EX-focus-on-free.com/pull/9"
+            }
+          ],
+          "repo": "FFC-EX-focus-on-free.com"
         },
         {
           "domain": "savewatersaveplanet.org",
@@ -362,30 +407,54 @@
         {
           "domain": "cvrs-us.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "copy",
           "repo": "FFC-EX-cvrs-us.org",
-          "note": "Waiting for the fixed workflow 702 before its faithful copy starts. Mail uses Cloudflare Email Routing, not this server."
+          "note": "702 copy is draft PR 17. Its first run captured only the host's bot-challenge page; fixes were pushed on 2026-12-06, and a rebuild from the account backup is still an option. Mail uses Cloudflare Email Routing, not this server.",
+          "links": [
+            {
+              "label": "Draft PR 17",
+              "url": "https://github.com/FreeForCharity/FFC-EX-cvrs-us.org/pull/17"
+            }
+          ]
         },
         {
           "domain": "exceptionalridersprogram.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "copy",
           "repo": "FFC-EX-exceptionalridersprogram.org",
-          "note": "Waiting for the fixed workflow 702 before its faithful copy starts. exceptionalridersprogram.com (Krystal) will redirect here after cutover."
+          "note": "702 faithful copy is draft PR 18. exceptionalridersprogram.com (Krystal) will redirect here after cutover.",
+          "links": [
+            {
+              "label": "Draft PR 18",
+              "url": "https://github.com/FreeForCharity/FFC-EX-exceptionalridersprogram.org/pull/18"
+            }
+          ]
         },
         {
           "domain": "southamptonfriends.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "copy",
           "repo": "FFC-EX-southamptonfriends.org",
-          "note": "Waiting for the fixed workflow 702 before its faithful copy starts."
+          "note": "702 faithful copy is draft PR 111.",
+          "links": [
+            {
+              "label": "Draft PR 111",
+              "url": "https://github.com/FreeForCharity/FFC-EX-southamptonfriends.org/pull/111"
+            }
+          ]
         },
         {
           "domain": "harmonycenterfoundation.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "copy",
           "repo": "FFC-EX-harmonycenterfoundation.org",
-          "note": "Waiting for the fixed workflow 702 before its faithful copy starts. A staging copy is also on this server."
+          "note": "702 faithful copy is draft PR 18. A staging copy is also on this server.",
+          "links": [
+            {
+              "label": "Draft PR 18",
+              "url": "https://github.com/FreeForCharity/FFC-EX-harmonycenterfoundation.org/pull/18"
+            }
+          ]
         },
         {
           "domain": "dropletsoflove.org",
@@ -397,9 +466,15 @@
         {
           "domain": "emc-professional.com",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "copy",
           "repo": "FFC-EX-emc-professional.com",
-          "note": "Clarke chose a Pages copy (2026-12-06). Waiting for the fixed workflow 702 before its faithful copy starts."
+          "note": "Clarke chose a Pages copy (2026-12-06). 702 faithful copy is draft PR 16.",
+          "links": [
+            {
+              "label": "Draft PR 16",
+              "url": "https://github.com/FreeForCharity/FFC-EX-emc-professional.com/pull/16"
+            }
+          ]
         },
         {
           "domain": "cortesdesignworks.com",
@@ -412,25 +487,25 @@
           "domain": "amplifiedaid.org",
           "plan": "pages",
           "stage": "todo",
-          "note": "DNS is in a charity-owned Cloudflare account. Waiting for the fixed workflow 702 before its faithful copy starts."
+          "note": "DNS is in a charity-owned Cloudflare account. No 702 copy yet."
         },
         {
           "domain": "avengedfastpitch.org",
           "plan": "pages",
           "stage": "todo",
-          "note": "DNS is in a charity-owned Cloudflare account. Waiting for the fixed workflow 702 before its faithful copy starts."
+          "note": "DNS is in a charity-owned Cloudflare account. No 702 copy yet."
         },
         {
           "domain": "cucu-il.org",
           "plan": "pages",
           "stage": "todo",
-          "note": "DNS is in a charity-owned Cloudflare account. Waiting for the fixed workflow 702 before its faithful copy starts."
+          "note": "DNS is in a charity-owned Cloudflare account. No 702 copy yet."
         },
         {
           "domain": "greenrecon.org",
           "plan": "pages",
           "stage": "todo",
-          "note": "DNS is in a charity-owned Cloudflare account. Waiting for the fixed workflow 702 before its faithful copy starts."
+          "note": "DNS is in a charity-owned Cloudflare account. No 702 copy yet."
         },
         {
           "domain": "nittanypost245.org",
@@ -465,8 +540,8 @@
       "issue": 1847,
       "status": "in_progress",
       "backup": "in_progress",
-      "summary": "15 cPanel accounts plus an Online Impacts reseller account. 10 sites are really served from Krystal; the rest are copies or dead. Only viewpointministriesinternational.org and exceptionalridersprogram.com have DNS in FFC Cloudflare.",
-      "next_step": "Start faithful copies (702) of the 8 live charity sites, redirect the two FFC-controlled domains after parity, and decide on the reseller staging account.",
+      "summary": "15 cPanel accounts plus an Online Impacts reseller account. 10 sites are really served from Krystal; the rest are copies or dead. Only viewpointministriesinternational.org and exceptionalridersprogram.com have DNS in FFC Cloudflare. All 15 site accounts are backed up to OneDrive and byte-checked; the reseller staging account is not.",
+      "next_step": "702 faithful copies of e2inc, movewithcompassion, nu4children and scwcinc wait on a dispatch Clarke approves; teamwrangell.com, tribute-aviation.com, muckfichiganfactory.org and lighthouseycs.org need repos first. Decide on the reseller staging account before cancelling.",
       "sites": [
         {
           "domain": "viewpointministriesinternational.org",
@@ -600,19 +675,40 @@
           "domain": "canadatokeywestcoastalrun.org",
           "plan": "pages",
           "stage": "todo",
-          "repo": "FFC-EX-canadatokeywestcoastalrun.org"
+          "repo": "FFC-EX-canadatokeywestcoastalrun.org",
+          "note": "main is still the template scaffold; an older static clone sits unmerged in PR 68.",
+          "links": [
+            {
+              "label": "PR 68",
+              "url": "https://github.com/FreeForCharity/FFC-EX-canadatokeywestcoastalrun.org/pull/68"
+            }
+          ]
         },
         {
           "domain": "educationandempowerment.org",
           "plan": "pages",
-          "stage": "todo",
-          "repo": "FFC-EX-educationandempowerment.org"
+          "stage": "copy",
+          "repo": "FFC-EX-educationandempowerment.org",
+          "note": "Repo re-seeded from the template so 702 can build; 702 faithful copy is draft PR 18. Side-by-side still to do.",
+          "links": [
+            {
+              "label": "Draft PR 18",
+              "url": "https://github.com/FreeForCharity/FFC-EX-educationandempowerment.org/pull/18"
+            }
+          ]
         },
         {
           "domain": "facinggiantsnc.org",
           "plan": "pages",
-          "stage": "todo",
-          "repo": "FFC-EX-facinggiantsnc.org"
+          "stage": "copy",
+          "repo": "FFC-EX-facinggiantsnc.org",
+          "note": "Repo re-seeded from the template so 702 can build; 702 faithful copy is draft PR 18. Side-by-side still to do.",
+          "links": [
+            {
+              "label": "Draft PR 18",
+              "url": "https://github.com/FreeForCharity/FFC-EX-facinggiantsnc.org/pull/18"
+            }
+          ]
         },
         {
           "domain": "letsdanceactivities.org",
@@ -624,26 +720,41 @@
           "domain": "lifelessonslearned.us.org",
           "plan": "pages",
           "stage": "todo",
-          "repo": "FFC-EX-lifelessonslearned.us.org"
+          "repo": "FFC-EX-lifelessonslearned.us.org",
+          "note": "Repo re-seeded from the template on 2026-12-06 so 702 can build; no copy yet."
         },
         {
           "domain": "my-missions.org",
           "plan": "pages",
-          "stage": "todo",
-          "repo": "FFC-EX-my-missions.org"
+          "stage": "copy",
+          "repo": "FFC-EX-my-missions.org",
+          "note": "Repo re-seeded from the template so 702 can build; 702 faithful copy is draft PR 18. Side-by-side still to do.",
+          "links": [
+            {
+              "label": "Draft PR 18",
+              "url": "https://github.com/FreeForCharity/FFC-EX-my-missions.org/pull/18"
+            }
+          ]
         },
         {
           "domain": "nochaos.org",
           "plan": "pages",
-          "stage": "backup",
-          "repo": "FFC-EX-nochaos.org"
+          "stage": "copy",
+          "repo": "FFC-EX-nochaos.org",
+          "note": "Repo re-seeded from the template so 702 can build; 702 faithful copy is draft PR 21. Side-by-side still to do.",
+          "links": [
+            {
+              "label": "Draft PR 21",
+              "url": "https://github.com/FreeForCharity/FFC-EX-nochaos.org/pull/21"
+            }
+          ]
         },
         {
           "domain": "theeverythingproject.org",
           "plan": "pages",
           "stage": "todo",
           "repo": "FFC-EX-theeverythingproject.org",
-          "note": "theeverythingproject.org: confirm who controls the Hostinger account (#75)."
+          "note": "Repo holds a real conversion: parity-check it, do not regenerate it. Who controls the Hostinger account: #75."
         },
         {
           "domain": "ambofoundation.org",

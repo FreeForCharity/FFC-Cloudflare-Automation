@@ -470,13 +470,13 @@
           "domain": "viewpointministriesinternational.org",
           "plan": "redirect",
           "stage": "backup",
-          "note": "Live on Krystal. vpmin.org is already on Pages; redirect after a parity check. FFC controls DNS (priority)."
+          "note": "Live on Krystal. vpmin.org is already on Pages; redirect after a parity check. FFC controls DNS (priority). See #1225."
         },
         {
           "domain": "exceptionalridersprogram.com",
           "plan": "redirect",
           "stage": "backup",
-          "note": "Live on Krystal. Duplicate of exceptionalridersprogram.org; redirect to the .org once the .org is on Pages. FFC controls DNS (priority)."
+          "note": "Live on Krystal. Duplicate of exceptionalridersprogram.org; redirect to the .org once the .org is on Pages. FFC controls DNS (priority). Conversion issue #1525."
         },
         {
           "domain": "e2inc.org",

@@ -92,11 +92,27 @@ export function policyBody(policyHtml) {
   if (end === -1) return null;
   let inner = s.slice(r.index + r[0].length, s.lastIndexOf('</', end - 1));
   // Next's RSC payload and any template scripts stay behind.
-  inner = inner.replace(/<script\b[\s\S]*?<\/script>/gi, '');
+  inner = stripUntilStable(inner, /<script\b[\s\S]*?<\/script\b[^>]*>/gi);
   // Template colours, sizes and fonts live in class/style; the site's own CSS
   // styles bare h1/h2/p/ul/a, which is the point.
   inner = inner.replace(/\s(class|style)=("[^"]*"|'[^']*')/gi, '');
   return inner.trim();
+}
+
+/**
+ * Remove every match, again until nothing changes, so a removal cannot splice
+ * a new match together (`<scr<script></script>ipt>`). The input is this
+ * site's own build output, not user content, but the copy should not depend
+ * on that.
+ */
+function stripUntilStable(html, re) {
+  let prev;
+  let cur = html;
+  do {
+    prev = cur;
+    cur = cur.replace(re, '');
+  } while (cur !== prev);
+  return cur;
 }
 
 const URL_ATTRS =
@@ -146,7 +162,7 @@ export function liftRelativeUrls(html, depth) {
  */
 function liftCssUrls(css, up) {
   return css.replace(
-    /(?<![\w$.-])(url\(\s*)("|'|&quot;|&#39;|&#x27;)?([^"')&]+?)\2?(\s*\))/gi,
+    /(?<![\w$.-])(url\(\s*)("|'|&quot;|&#39;|&#x27;)?((?:(?!&quot;|&#39;|&#x27;)[^"')])+?)\2?(\s*\))/gi,
     (m, a, q = '', v, z) => `${a}${q}${lift(v, up)}${q}${z}`,
   );
 }
@@ -184,14 +200,19 @@ export function wrapPolicyPage(shellHtml, policyHtml, route) {
     /<meta\b[^>]*(?:property|name)=["'](?:og|twitter):(?:url|title|description)["'][^>]*>/gi,
     '',
   );
-  out = out.replace(
-    /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi,
-    '',
+  out = stripUntilStable(
+    out,
+    /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script\b[^>]*>/gi,
   );
   if (route) {
     out = out.replace(/<\/title>/i, `</title><link rel="canonical" href="/${route}/">`);
   }
   return out;
+}
+
+/** A page Next.js rendered (it loads /_next/ chunks), not a cloned WordPress page. */
+export function isNextBuilt(html) {
+  return /<script\b[^>]*\ssrc=["'][^"']*\/_next\/static\//i.test(String(html));
 }
 
 /** Re-wrap every policy page present in outDir. Returns the routes changed. */
@@ -205,6 +226,9 @@ export function wrapPolicyPages(outDir) {
     if (!existsSync(p)) continue;
     const page = readFileSync(p, 'utf8');
     if (page.includes(`id="${WRAP_MARKER}"`)) continue;
+    // Only the template's own (Next-built) policy pages. A policy page the
+    // cloned site had itself is already in its design (instituteofforgiveness.org).
+    if (!isNextBuilt(page)) continue;
     const wrapped = wrapPolicyPage(shell, page, route);
     if (!wrapped) continue;
     writeFileSync(p, wrapped);

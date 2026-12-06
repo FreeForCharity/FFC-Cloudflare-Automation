@@ -972,6 +972,16 @@ if (process.argv.includes('--self-test')) {
       null,
     ],
     [
+      'a hop to another page of the copy itself does not count as a redirect',
+      selfRedirectTarget(
+        'http://127.0.0.1:1/x?y',
+        'http://127.0.0.1:1',
+        '/please-donate/',
+        'a.org',
+      ),
+      null,
+    ],
+    [
       'a home page that redirects itself still fails',
       selfRedirectTarget('https://givebutter.com/x', 'http://127.0.0.1:1', '/', 'a.org'),
       null,
@@ -1059,7 +1069,8 @@ function selfRedirectTarget(destUrl, origin, pagePath, siteDomain) {
     return null;
   }
   if (!/^https?:$/.test(u.protocol)) return null;
-  if (destUrl === origin + pagePath) return null;
+  // Same origin (a reload or a hop to another local page) skips the checks.
+  if (u.origin === new URL(origin).origin) return null;
   if (isLegacyFor(destUrl, siteDomain)) return null;
   return destUrl;
 }
@@ -1341,11 +1352,12 @@ async function main() {
       }
     });
 
-    // The last main-frame navigation this page asked for: if it sends itself
-    // to an outside host that CI cannot reach, tab.url() ends on an error page.
-    let lastNav = null;
-    tab.on('request', (r) => {
-      if (r.isNavigationRequest() && r.frame() === tab.mainFrame()) lastNav = r.url();
+    // Status of the last main-frame response: a self-redirect only passes when
+    // its destination actually loaded (an unreachable or dead host stays fatal).
+    let lastNavStatus = 0;
+    tab.on('response', (r) => {
+      const q = r.request();
+      if (q.isNavigationRequest() && q.frame() === tab.mainFrame()) lastNavStatus = r.status();
     });
 
     const problems = [];
@@ -1392,10 +1404,14 @@ async function main() {
       const destroyed = /Execution context was destroyed/i.test(err.message);
       let hop = null;
       if (!stub && destroyed) {
-        await tab.waitForLoadState('domcontentloaded', { timeout: 15000 }).catch(() => {});
+        // The hop may not have committed yet: wait for the URL to change first.
+        await tab.waitForURL((u) => u.href !== origin + path, { timeout: 15000 }).catch(() => {});
+        await tab.waitForLoadState('load', { timeout: 15000 }).catch(() => {});
+        const dest = tab.url();
         hop =
-          selfRedirectTarget(tab.url(), origin, path, domain) ||
-          selfRedirectTarget(lastNav, origin, path, domain);
+          lastNavStatus > 0 && lastNavStatus < 400
+            ? selfRedirectTarget(dest, origin, path, domain)
+            : null;
       }
       if (stub && destroyed) {
         console.log(`        redirect stub (not a defect): ${path} -> ${stub}`);

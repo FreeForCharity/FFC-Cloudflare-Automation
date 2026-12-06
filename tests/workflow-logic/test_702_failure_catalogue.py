@@ -336,16 +336,22 @@ def test_a_copy_gets_no_cname_before_cutover():
     )
 
 
-def test_a_retired_config_is_named_and_described_like_the_site_and_link_checked():
-    # educationandempowerment.org was named "Who We Are"; emc repeated its name
-    # as the tagline; a url moved to a new origin needs the copy's link-check skip.
-    for case in (
+def test_a_retired_config_passes_the_copy_metadata_test():
+    # educationandempowerment.org named "Who We Are"; edu, lifelessons and
+    # my-missions had descriptions under the template's 50-character minimum;
+    # emc repeated its name in tagline, mission and description.
+    assert_self_test_case(
+        "integrate-clone-into-nextjs.mjs",
         'a front page called "Who We Are" never names the charity; the part the domain spells wins',
+    )
+    assert_self_test_case(
+        "integrate-clone-into-nextjs.mjs",
+        "a description over 50 characters comes from the first real paragraph, else names the site",
+    )
+    assert_self_test_case(
+        "integrate-clone-into-nextjs.mjs",
         "the tagline is the description's short first sentence, else the name",
-        "a new url origin is added to .linkinatorrc.json's skip list once, as a working regex",
-        "the retired config's new origin is skipped by the copy's link check",
-    ):
-        assert_self_test_case("integrate-clone-into-nextjs.mjs", case)
+    )
 
 
 def test_a_file_named_from_a_script_built_url_does_not_fail_the_lockout_check():

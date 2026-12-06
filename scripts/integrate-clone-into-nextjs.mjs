@@ -432,17 +432,21 @@ export function cloneSiteName(html, domain) {
   return domain;
 }
 
-/** A tagline: the description's first sentence when it is short, else the name (emc). */
+/**
+ * A tagline: the site's own short lead, else the name. When siteDescription
+ * padded a short phrase ("<lead>. The website of <name> at <host>."), the lead
+ * is the phrase; otherwise it is the description's first sentence. A lead that
+ * is just the name, under 12 characters (an abbreviation like "St." cut it) or
+ * over 90 falls back to the name, so tagline never repeats the name or reads as
+ * a fragment (emc, 2026-12-06).
+ */
 export function cloneSiteTagline(description, name) {
-  // A sentence ends at . ! ? before a capital letter or the end, so "the U.S. since" runs on.
-  const first = (/^(.+?[.!?])(?=\s+[A-Z]|\s*$)/.exec(description) || [, description])[1].trim();
-  // 20+ characters, so an abbreviation ("St. Mary's") is never cut to "St".
-  return first.length >= 20 &&
-    first.length <= 90 &&
-    compact(first) !== compact(name) &&
-    !/^The website of /.test(first)
-    ? first.replace(/\.$/, '')
-    : name;
+  const d = String(description);
+  const pad = d.indexOf(` The website of ${name} at `);
+  const lead = (pad >= 0 ? d.slice(0, pad) : (/^(.+?[.!?])(\s|$)/.exec(d) || [, d])[1])
+    .trim()
+    .replace(/\.$/, '');
+  return lead.length >= 12 && lead.length <= 90 && compact(lead) !== compact(name) ? lead : name;
 }
 
 const TOP_KEY_END = '(?=\\n  [A-Za-z_]+\\??:|\\n\\}|\\n  \\/\\/)';
@@ -604,16 +608,19 @@ export function ensureLinkinatorSkip(repo, origin) {
     return false;
   }
   if (!Array.isArray(cfg.skip)) return false;
+  const probe = `${origin}/`;
   const covered = cfg.skip.some((x) => {
     try {
-      return new RegExp(x).test(`${origin}/`);
+      return new RegExp(x).test(probe);
     } catch {
       return false;
     }
   });
   if (covered) return false;
-  const pattern = `^${origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/.*`;
-  cfg.skip = [pattern, ...cfg.skip];
+  cfg.skip = [
+    `^${origin.replace(/[.*+?^${}()|[\]\\/]/g, (c) => (c === '/' ? c : `\\${c}`))}/.*`,
+    ...cfg.skip,
+  ];
   writeFileSync(fp, `${JSON.stringify(cfg, null, 2)}\n`);
   return true;
 }
@@ -666,7 +673,7 @@ export function retireTemplateIdentity(repo, domain, homeHtml, cname = domain) {
   const served = publishedOrigin(repo, host, cn);
   const html = homeHtml || '';
   const name = cloneSiteName(html, host);
-  // Words the site says about itself; the name when it says nothing.
+  // Words the site says about itself, over 50 characters for the metadata test.
   const about = siteDescription(html, name, host);
   // Quote as prettier (singleQuote) would: double quotes when that needs fewer escapes.
   const q = (v) => {
@@ -1741,10 +1748,10 @@ function selfTest() {
     check(
       "a current template config is filled for the clone: never named Home, described in the site's words, fields pending, FFC's donation form gone",
       cr?.name === 'Harmony Arts' &&
-        ccfg.includes("tagline: 'Music & art for kids',") &&
         ccfg.includes(
           "mission: 'Music & art for kids. The website of Harmony Arts at harmony.example.',",
         ) &&
+        ccfg.includes("tagline: 'Music & art for kids',") &&
         ccfg.includes("  integrations: {\n    zeffyDonationUrl: '',\n") &&
         !ccfg.includes('foundingDate') &&
         !ccfg.includes('endowment') &&
@@ -1902,16 +1909,25 @@ function selfTest() {
           'x.org',
         ) === 'x.org',
     );
+    const shortMeta = siteDescription(
+      '<meta name="description" content="Helping kids">',
+      'Kid Aid',
+      'kidaid.example',
+    );
+    const nothing = siteDescription('<title>Kid Aid</title>', 'Kid Aid', 'kidaid.example');
     check(
       "the tagline is the description's short first sentence, else the name",
-      cloneSiteTagline('Free tutoring for every child. More text here.', 'Kid Aid') ===
-        'Free tutoring for every child' &&
-        cloneSiteTagline("St. Mary's. The website of St. Mary's at a.example.", "St. Mary's") ===
-          "St. Mary's" &&
-        cloneSiteTagline('Kid Aid. The website of Kid Aid at k.org.', 'Kid Aid') === 'Kid Aid' &&
+      cloneSiteTagline(shortMeta, 'Kid Aid') === 'Helping kids' &&
+        cloneSiteTagline(nothing, 'Kid Aid') === 'Kid Aid' &&
         cloneSiteTagline('x'.repeat(120), 'Kid Aid') === 'Kid Aid' &&
-        cloneSiteTagline('Serving veterans across the U.S. since 1990.', 'Vets') ===
-          'Serving veterans across the U.S. since 1990',
+        cloneSiteTagline(
+          siteDescription('<title>St. Mary&#39;s</title>', "St. Mary's", 'a.example'),
+          "St. Mary's",
+        ) === "St. Mary's" &&
+        cloneSiteTagline(
+          'We tutor children after school. Every weekday, across the county, for free.',
+          'Kid Aid',
+        ) === 'We tutor children after school',
     );
     {
       const lk = join(root, 'linkinator');

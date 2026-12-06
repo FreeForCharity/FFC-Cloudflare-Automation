@@ -64,6 +64,11 @@ Recommended Cloudflare API token permissions:
 - Zone WAF: **Write** (required by workflow 111)
 - Dynamic URL Redirects: **Write** (required by workflow 111)
 
+- Zone Settings: **Edit**, Email Routing Rules: **Edit**, and the account-level Email Routing
+  Addresses: **Edit** (required by workflow 127 — Cloudflare - Email Routing Setup; the read token
+  needs the **Read** level of the same three for 127's preview). See
+  `docs/cloudflare-email-routing.md`.
+
 Without the Rulesets/WAF/Dynamic-URL-Redirects permissions, workflow 111's apply step fails with
 Cloudflare error code `10000 "Authentication error"`. The dry-run / preview job still works because
 GET on the entrypoint URL doesn't require write scope.

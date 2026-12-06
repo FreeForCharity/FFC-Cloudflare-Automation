@@ -444,6 +444,89 @@ function remainingFfcIdentity(repo) {
   return hits;
 }
 
+/**
+ * security.txt names where it is published: rebuild its Canonical, Policy and
+ * Acknowledgments lines for `host`, and (for a template's file) drop FFC's
+ * contact. Both copies get the same lines, as check-drift.mjs requires.
+ */
+function rebuildSecurityTxt(repo, host, configObj, dropFfcContact) {
+  const vdp =
+    (/\n  vulnerabilityDisclosurePath:\s*['"]([^'"]+)['"]/.exec(configObj) || [])[1] ||
+    '/vulnerability-disclosure-policy';
+  for (const rel of ['public/.well-known/security.txt', 'public/security.txt']) {
+    const fp = join(repo, ...rel.split('/'));
+    if (!existsSync(fp)) continue;
+    let t = readFileSync(fp, 'utf8').replace(/^(Canonical|Policy|Acknowledgments):.*\n?/gm, '');
+    if (dropFfcContact) t = t.replace(/^Contact:.*freeforcharity\.org.*\n?/gim, '');
+    t =
+      t.replace(/\n*$/, '\n') +
+      `Canonical: https://${host}/.well-known/security.txt\n` +
+      `Canonical: https://${host}/security.txt\n` +
+      `Policy: https://${host}${vdp}\n` +
+      `Acknowledgments: https://${host}/security-acknowledgements\n`;
+    writeFileSync(fp, t);
+  }
+}
+
+/**
+ * check-drift.mjs wants .linkinatorrc.json to skip siteConfig.url's origin, so
+ * the link check validates this commit, not the previous deploy. Add the skip
+ * when the url moves to the published host. Returns true when it was added.
+ */
+function ensureLinkinatorSkip(repo, host) {
+  const fp = join(repo, '.linkinatorrc.json');
+  if (!existsSync(fp)) return false;
+  let cfg;
+  try {
+    cfg = JSON.parse(readFileSync(fp, 'utf8'));
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(cfg.skip)) return false;
+  const origin = `https://${host}`;
+  const matches = cfg.skip.some((pat) => {
+    try {
+      return new RegExp(pat).test(`${origin}/`);
+    } catch {
+      return false;
+    }
+  });
+  if (matches) return false;
+  cfg.skip.unshift(`^https://${host.replace(/\./g, '\\.')}/.*`);
+  writeFileSync(fp, `${JSON.stringify(cfg, null, 2)}\n`);
+  return true;
+}
+
+/**
+ * A charity-edited site.config (so retireTemplateIdentity leaves it alone) can
+ * still carry the pre-domain placeholder url https://freeforcharity.github.io,
+ * with security.txt naming the repo's project path. The copy writes
+ * public/CNAME for the domain, so siteUrl, security.txt and CNAME disagree and
+ * the repo's drift check and security-artifacts test fail (nu4children.org,
+ * 2026-12-06). Point url and security.txt at the published host. Any other url
+ * the charity set is theirs and is left alone.
+ */
+export function alignPublishedUrl(repo, domain) {
+  const p = join(repo, 'src', 'lib', 'site.config.ts');
+  if (!existsSync(p)) return null;
+  const host = String(domain).trim().toLowerCase();
+  if (!/^[a-z0-9.-]+$/.test(host)) return null;
+  const src = readFileSync(p, 'utf8');
+  const start = src.search(/export const siteConfig\b[^=]*=\s*\{/);
+  if (start < 0) return null;
+  const close = src.indexOf('\n}', start);
+  if (close < 0) return null;
+  const end = close + 2;
+  const obj = src.slice(start, end);
+  const m = /\n  url:\s*['"](https:\/\/freeforcharity\.github\.io(?:\/[^'"]*)?)['"]/.exec(obj);
+  if (!m) return null;
+  const next = setTopLevelKey(obj, 'url', `'https://${host}'`);
+  writeFileSync(p, src.slice(0, start) + next + src.slice(end));
+  rebuildSecurityTxt(repo, host, next, false);
+  ensureLinkinatorSkip(repo, host);
+  return { file: 'src/lib/site.config.ts', from: m[1], to: `https://${host}` };
+}
+
 export function retireTemplateIdentity(repo, domain, homeHtml) {
   const p = join(repo, 'src', 'lib', 'site.config.ts');
   if (!existsSync(p)) return null;
@@ -523,23 +606,8 @@ export function retireTemplateIdentity(repo, domain, homeHtml) {
   writeFileSync(p, src.slice(0, start) + obj + src.slice(end));
   // security.txt names where it is published. Rebuild those lines for the
   // domain (a template's carry the repo's project path) and drop FFC's contact.
-  const vdp =
-    (/\n  vulnerabilityDisclosurePath:\s*['"]([^'"]+)['"]/.exec(obj) || [])[1] ||
-    '/vulnerability-disclosure-policy';
-  for (const rel of ['public/.well-known/security.txt', 'public/security.txt']) {
-    const fp = join(repo, ...rel.split('/'));
-    if (!existsSync(fp)) continue;
-    let t = readFileSync(fp, 'utf8')
-      .replace(/^(Canonical|Policy|Acknowledgments):.*\n?/gm, '')
-      .replace(/^Contact:.*freeforcharity\.org.*\n?/gim, '');
-    t =
-      t.replace(/\n*$/, '\n') +
-      `Canonical: https://${host}/.well-known/security.txt\n` +
-      `Canonical: https://${host}/security.txt\n` +
-      `Policy: https://${host}${vdp}\n` +
-      `Acknowledgments: https://${host}/security-acknowledgements\n`;
-    writeFileSync(fp, t);
-  }
+  rebuildSecurityTxt(repo, host, obj, true);
+  ensureLinkinatorSkip(repo, host);
   const team = retireTemplateTeam(repo);
   const left = remainingFfcIdentity(repo);
   if (left.length)
@@ -1212,6 +1280,8 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
     keptCname || domain,
     existsSync(homePath) ? readFileSync(homePath, 'utf8') : '',
   );
+  // A charity's own config keeps its identity, but not a placeholder url.
+  const publishedUrl = identity ? null : alignPublishedUrl(repo, keptCname || domain);
 
   ensurePublicIgnored(repo);
 
@@ -1233,6 +1303,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
     removedDeadSentinels: removedSentinels.map((p) => relative(repo, p)),
     appRoutesRemaining: countRoutablePages(appDir),
     cname: keptCname || domain,
+    ...(publishedUrl ? { publishedUrl } : {}),
     templateIdentityRetired: identity,
     note: 'Run `npm ci && npm run build` in the repo; the static export (out/) serves the clone.',
   };
@@ -1419,6 +1490,71 @@ function selfTest() {
       "an existing site.config is the charity's and is never overwritten",
       readFileSync(join(own, 'src', 'lib', 'site.config.ts'), 'utf8') === 'CHARITY-OWNED\n' &&
         !r.cloneSourceFilesWritten.includes('src/lib/site.config.ts'),
+    );
+  }
+  // A charity's own config with the pre-domain placeholder url follows the CNAME.
+  {
+    const cr = join(root, 'charity-url-repo');
+    mkdirSync(join(cr, 'src', 'lib'), { recursive: true });
+    mkdirSync(join(cr, 'public', '.well-known'), { recursive: true });
+    const cfgSrc = [
+      'export const siteConfig: SiteConfig = {',
+      "  name: 'Nurses United 4 Children',",
+      "  url: 'https://freeforcharity.github.io',",
+      "  contactEmail: 'nurses@example.org',",
+      '  supportedBy: {',
+      "    name: 'Free For Charity',",
+      "    url: 'https://freeforcharity.org',",
+      "    hubUrl: 'https://freeforcharity.org/hub/',",
+      '  },',
+      '}',
+      '',
+    ].join('\n');
+    writeFileSync(join(cr, 'src', 'lib', 'site.config.ts'), cfgSrc);
+    const sec =
+      '# comment\nContact: mailto:nurses@example.org\n' +
+      'Canonical: https://freeforcharity.github.io/FFC-EX-nu4.org/.well-known/security.txt\n' +
+      'Policy: https://freeforcharity.github.io/FFC-EX-nu4.org/vulnerability-disclosure-policy\n';
+    writeFileSync(join(cr, 'public', '.well-known', 'security.txt'), sec);
+    writeFileSync(join(cr, 'public', 'security.txt'), sec);
+    writeFileSync(
+      join(cr, '.linkinatorrc.json'),
+      '{\n  "skip": ["^https://freeforcharity\\\\.github\\\\.io/.*"],\n  "timeout": 10000\n}\n',
+    );
+    const res = alignPublishedUrl(cr, 'nu4.example');
+    const lk = JSON.parse(readFileSync(join(cr, '.linkinatorrc.json'), 'utf8'));
+    const cfg = readFileSync(join(cr, 'src', 'lib', 'site.config.ts'), 'utf8');
+    const s1 = readFileSync(join(cr, 'public', '.well-known', 'security.txt'), 'utf8');
+    const s2 = readFileSync(join(cr, 'public', 'security.txt'), 'utf8');
+    check(
+      "a charity config's placeholder url and security.txt follow the published domain",
+      res?.to === 'https://nu4.example' &&
+        cfg.includes("url: 'https://nu4.example',") &&
+        cfg.includes("name: 'Nurses United 4 Children',") &&
+        cfg.includes("url: 'https://freeforcharity.org',") &&
+        s1 === s2 &&
+        s1.includes('Contact: mailto:nurses@example.org\n') &&
+        s1.includes('Canonical: https://nu4.example/.well-known/security.txt\n') &&
+        s1.includes('Policy: https://nu4.example/vulnerability-disclosure-policy\n') &&
+        !s1.includes('github.io/FFC-EX'),
+    );
+    check(
+      'the link check skips the new origin, once',
+      lk.skip.filter((x) => new RegExp(x).test('https://nu4.example/a')).length === 1 &&
+        lk.skip.length === 2 &&
+        lk.timeout === 10000 &&
+        !ensureLinkinatorSkip(cr, 'nu4.example'),
+    );
+    writeFileSync(
+      join(cr, 'src', 'lib', 'site.config.ts'),
+      cfgSrc.replace('https://freeforcharity.github.io', 'https://www.nurses.example'),
+    );
+    check(
+      'a url the charity set itself is left alone',
+      alignPublishedUrl(cr, 'nu4.example') === null &&
+        readFileSync(join(cr, 'src', 'lib', 'site.config.ts'), 'utf8').includes(
+          "url: 'https://www.nurses.example',",
+        ),
     );
   }
   // A 720-made repo keeps the template's FFC identity; the copy names the site.

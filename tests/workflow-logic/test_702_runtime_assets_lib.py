@@ -225,6 +225,22 @@ def test_httrack_renamed_google_fonts_css_is_traced_to_its_real_url():
     ), url
 
 
+def test_a_css2_stylesheet_google_rejects_is_retried_on_the_v1_api():
+    # southamptonfriends.org, 2026-12-06: the theme sends v1 family syntax to css2,
+    # which answers 400; /css serves the same fonts.
+    src = (
+        "https://fonts.googleapis.com/css2?family=Aleo%3A400%2C400i%7CMontserrat%3A700"
+        "&display=swap&ver=1.1.1"
+    )
+    got = lib_call("m.googleFontFallbackUrl(a[0])", src)
+    assert got == (
+        "https://fonts.googleapis.com/css?family=Aleo%3A400%2C400i%7CMontserrat%3A700"
+        "&display=swap&ver=1.1.1"
+    ), got
+    # A v1 URL has nothing to fall back to, so a 400 there stays a miss.
+    assert lib_call("m.googleFontFallbackUrl(a[0])", "https://fonts.googleapis.com/css?family=A") is None
+
+
 def test_gstatic_font_urls_are_rewritten_to_self_hosted_paths():
     css = "@font-face{src:url(https://fonts.gstatic.com/s/opensans/v40/a.woff2) format('woff2')}"
     got = lib_call("m.localizeGstatic(a[0])", css)

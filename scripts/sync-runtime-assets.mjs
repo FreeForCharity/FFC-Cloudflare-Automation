@@ -42,6 +42,7 @@ import {
   stripHostAnalytics,
   googleFontRefs,
   googleFontSourceUrl,
+  googleFontFallbackUrl,
   localizeGstatic,
 } from './runtime-assets-lib.mjs';
 
@@ -376,7 +377,12 @@ async function main() {
     if (!dest || (await exists(dest))) continue;
     const src = googleFontSourceUrl(file, query);
     try {
-      const res = await fetch(src, { headers: { 'User-Agent': BROWSER_UA } });
+      let res = await fetch(src, { headers: { 'User-Agent': BROWSER_UA } });
+      const v1 = res.status === 400 ? googleFontFallbackUrl(src) : null;
+      if (v1) {
+        await res.body?.cancel();
+        res = await fetch(v1, { headers: { 'User-Agent': BROWSER_UA } });
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const { css, urls } = localizeGstatic(await res.text());
       for (const u of urls) {

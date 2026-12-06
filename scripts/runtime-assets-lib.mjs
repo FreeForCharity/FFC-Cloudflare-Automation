@@ -147,6 +147,17 @@ export function googleFontSourceUrl(file, query) {
 }
 
 /**
+ * The v1 (`/css`) URL to retry when Google answers a `/css2` request with 400.
+ * Some WordPress themes send v1 family syntax (`Aleo:400,400i|Montserrat:700`)
+ * to css2, which rejects it, while /css serves the same fonts
+ * (southamptonfriends.org, 2026-12-06). Null when there is nothing to retry.
+ */
+export function googleFontFallbackUrl(url) {
+  const m = /^https:\/\/fonts\.googleapis\.com\/css2\?(.*)$/i.exec(String(url));
+  return m ? `https://fonts.googleapis.com/css?${m[1]}` : null;
+}
+
+/**
  * Point every fonts.gstatic.com URL in a Google Fonts stylesheet at a local copy
  * under /fonts.gstatic.com/, so the copy self-hosts its fonts. Returns the new
  * CSS and the gstatic URLs to download.

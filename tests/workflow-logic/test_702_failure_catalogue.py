@@ -1,0 +1,277 @@
+"""Regression anchors for every way workflow 702 failed on 2026-12-06.
+
+That night 702 ran 97 times for about 25 sites, 29 runs failed and 2 hit the
+30-minute timeout. The full catalogue (cause, run ids, fix, coverage) is
+docs/702-failure-catalogue.md. This module holds one test per cause that is
+fixed in code, each pinned to the run it came from, so that a later refactor
+which quietly drops the fix fails here, by name, before it fails a gated run.
+
+Three kinds of anchor:
+
+* **Fixture tests** call the exported function that carries the fix with the
+  input shape that failed.
+* **Self-test anchors** assert that a script's own `--self-test` still runs a
+  named case and still passes, for fixes whose function is not exported. A
+  case that is deleted or renamed fails here.
+* **Pending anchors** cover fixes in PR #1916, which had not merged when this
+  was written. Each prints `SKIP` (and says why) while the fix is absent from
+  the scripts, and runs for real the moment it lands, with no edit here.
+
+The causes with no code fix yet (Gutenverse lazy CSS, the timeout input, the
+GraphQL fallback, plain-HTML targets) are covered by the preflight script's
+tests and the workflow tests, or listed as open in the catalogue.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
+REPO = pathlib.Path(__file__).resolve().parents[2]
+SCRIPTS = REPO / "scripts"
+NODE = shutil.which("node") or "node"
+
+
+class Pending(Exception):
+    """The fix this anchor covers has not landed yet (reported as SKIP)."""
+
+
+def node_eval(module: str, expr: str, *args) -> object:
+    """Evaluate `expr` with `m` = the module and `a` = the JSON-decoded args."""
+    code = (
+        "import(process.env.FFC_MODULE_URL).then(async m => {"
+        " const a = JSON.parse(process.env.FFC_ARGS);"
+        f" const r = await ({expr});"
+        " console.log(JSON.stringify(r === undefined ? null : r));"
+        "})"
+    )
+    r = subprocess.run(
+        # Module and arguments travel in the environment, not argv: the CLI
+        # scripts run their main() when process.argv[1] names them.
+        [NODE, "-e", code],
+        capture_output=True, text=True, encoding="utf-8", timeout=120,
+        env={**os.environ, "FFC_MODULE_URL": (SCRIPTS / module).as_uri(), "FFC_ARGS": json.dumps(list(args))},
+    )
+    assert r.returncode == 0, f"node failed rc={r.returncode}: {r.stderr[:400]}"
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+def exports(module: str) -> list[str]:
+    return node_eval(module, "Object.keys(m)")  # type: ignore[return-value]
+
+
+def require_export(module: str, name: str) -> None:
+    if name not in exports(module):
+        raise Pending(f"{module} does not export {name} yet (PR #1916)")
+
+
+_SELF_TEST_CACHE: dict[str, subprocess.CompletedProcess] = {}
+
+
+def self_test(script: str) -> subprocess.CompletedProcess:
+    if script not in _SELF_TEST_CACHE:
+        _SELF_TEST_CACHE[script] = subprocess.run(
+            [NODE, str(SCRIPTS / script), "--self-test"],
+            capture_output=True, text=True, encoding="utf-8", env=dict(os.environ), timeout=300,
+        )
+    return _SELF_TEST_CACHE[script]
+
+
+def assert_self_test_case(script: str, label: str) -> None:
+    proc = self_test(script)
+    out = proc.stdout + proc.stderr
+    assert proc.returncode == 0, f"{script} --self-test failed rc={proc.returncode}: {out[-800:]}"
+    assert label in out, f"{script} --self-test no longer runs the case {label!r}"
+
+
+# ---------------------------------------------------------------- self-tests
+
+
+def test_clone_site_static_self_test_passes():
+    # Not in 722's "Script self-tests" list, so until this module it ran nowhere
+    # in CI: a broken case would first show up inside a gated 702 run.
+    proc = self_test("clone-site-static.mjs")
+    assert proc.returncode == 0, (proc.stdout + proc.stderr)[-800:]
+    assert "passed" in proc.stdout, proc.stdout[-400:]
+
+
+def test_rsc_prefetch_of_a_static_clone_route_is_not_a_missing_asset():
+    # browncanyonranch.org 47600769544 / 47612054028, nj4israel.org 47613500831:
+    # every exported page failed the gate on `<route>/__next._tree.txt?_rsc=`,
+    # which Next's router requests for in-view links and a static page never has.
+    assert_self_test_case("verify-no-legacy.mjs", "an RSC prefetch of a static clone route is excused")
+    # ...and the excuse is narrow: a route with no local page still fails.
+    assert_self_test_case("verify-no-legacy.mjs", "an RSC prefetch of a route with no local page is not")
+
+
+def test_a_repo_without_site_config_still_builds():
+    # armstrongacesbaseball.org 47599540415, falloutshelterecovillage.org 47599545672:
+    # `Module not found: ./src/lib/site.config` from src/app/sitemap.ts.
+    assert_self_test_case("integrate-clone-into-nextjs.mjs", "a repo with no site.config gets one naming the cloned domain")
+
+
+def test_template_tests_for_moved_routes_are_parked():
+    # makeacalendarinvite.org 47599538710 / 47600766362 / 47604918844: TS2307
+    # "Cannot find module '../../src/app/<policy>/page'" from template tests.
+    assert_self_test_case(
+        "integrate-clone-into-nextjs.mjs",
+        "tests importing a moved route are parked with a .disabled suffix, not deleted",
+    )
+    # 47604918844 was the relative --repo path variant of the same bug.
+    assert_self_test_case("integrate-clone-into-nextjs.mjs", "orphaned tests are parked when --repo is a relative path")
+
+
+# ---------------------------------------------------------------- fixtures
+
+
+def test_runtime_sync_misses_no_origin_can_serve_are_not_fatal():
+    # The exact `unavailable` lists that failed "Mirror runtime-loaded assets":
+    # browncanyonranch.org 47599542276, coronado... 47599543979 / 47600771197.
+    unavailable = [
+        "/fonts.googleapis.com/cssded4.css (HTTP 403)",
+        "/cdn-cgi/rum (HTTP 404)",
+        "/fonts.googleapis.com/cssded4.css (HTTP 404)",
+        "/fonts.googleapis.com/css5bd2.css (HTTP 404)",
+        "/wp-admin/admin-ajax.php (HTTP 400)",
+    ]
+    got = node_eval(
+        "runtime-assets-lib.mjs", "a[0].map(x => m.isNonFatalMiss(x, a[1]))",
+        unavailable, "coronadonationalforestheritagesociety.org",
+    )
+    assert got == [True] * len(unavailable), got
+    # The guard must still bite on a real first-party miss.
+    assert node_eval(
+        "runtime-assets-lib.mjs", "m.isNonFatalMiss(a[0], a[1])",
+        "/wp-content/uploads/2024/08/18-3.png (HTTP 403)", "armstrongacesbaseball.org",
+    ) is False
+
+
+def test_divi_font_named_only_in_css_is_found_for_localizing():
+    # coronado... 47602878634 / armstrongacesbaseball.org 47600767996: the gate
+    # saw the clone still loading Divi's modules.woff/.ttf from the live host.
+    css = (
+        "@font-face{font-family:ETmodules;"
+        "src:url(//coronadonationalforestheritagesociety.org/wp-content/themes/Divi/core/admin/fonts/modules/all/modules.woff) format('woff'),"
+        "url(https://coronadonationalforestheritagesociety.org/wp-content/themes/Divi/core/admin/fonts/modules/all/modules.ttf) format('truetype')}"
+    )
+    got = node_eval("runtime-assets-lib.mjs", "m.ownOriginAssetPaths(a[0], a[1])", css,
+                    "coronadonationalforestheritagesociety.org")
+    assert "/wp-content/themes/Divi/core/admin/fonts/modules/all/modules.woff" in got, got
+    assert "/wp-content/themes/Divi/core/admin/fonts/modules/all/modules.ttf" in got, got
+
+
+def test_cloudflare_email_obfuscation_is_decoded():
+    # makeacalendarinvite.org 47606945937 / browncanyonranch.org 47602876501:
+    # /cdn-cgi/scripts/.../email-decode.min.js is edge-only, so every page using
+    # Cloudflare email protection failed the gate.
+    email = "info@example.org"
+    key = 0x2A
+    enc = f"{key:02x}" + "".join(f"{ord(c) ^ key:02x}" for c in email)
+    html = (
+        f'<a href="/cdn-cgi/l/email-protection#{enc}">[email&#160;protected]</a>'
+        '<script src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>'
+    )
+    out = node_eval("runtime-assets-lib.mjs", "m.decodeCfEmails(a[0])", html)
+    text = out if isinstance(out, str) else json.dumps(out)
+    assert "mailto:info@example.org" in text, text
+    assert "email-decode.min.js" not in text, text
+
+
+def test_anchor_only_menus_are_seeded_from_the_sitemap():
+    # Menus that link only #anchors left most pages unreachable to httrack, so
+    # the clone shipped a home page and little else. The fix seeds the crawl
+    # with every page the site's own sitemap lists. clone-site-static.mjs runs
+    # its CLI at import (no main guard), so its exports are only reachable
+    # through its own --self-test.
+    assert_self_test_case(
+        "clone-site-static.mjs", "sitemap: child sitemaps and same-site pages are split; other hosts dropped"
+    )
+
+
+def test_a_redesign_header_and_footer_are_removed_from_the_layout():
+    # browncanyonranch.org 47612054028 (footer linked /visitor-info/) and
+    # soulcap.org 47613524760 (404 page linked /news-events/, /community/,
+    # /resources/, /contact/): the redesign's own chrome linked routes the
+    # integration had just removed. Self-test anchor for the same reason as
+    # above: integrate-clone-into-nextjs.mjs runs its CLI at import.
+    assert_self_test_case("integrate-clone-into-nextjs.mjs", "a redesign Header/Footer is removed from the root layout")
+
+
+def test_a_host_bot_challenge_page_is_not_accepted_as_the_site():
+    # cvrs-us.org 47616153940 "succeeded" with an Imunify360 "One moment,
+    # please..." page as its whole copy: a challenge page is self-contained.
+    label = "a host challenge page is recognised; a normal page is not"
+    proc = self_test("clone-site-static.mjs")
+    if label not in proc.stdout + proc.stderr:
+        raise Pending("clone-site-static.mjs has no challenge-page check yet (PR #1916)")
+    assert_self_test_case("clone-site-static.mjs", label)
+
+
+def test_wpmu_dev_analytics_are_stripped_from_copies():
+    # nj4israel.org: analytics.wpmucdn.com beacons left in the copy.
+    require_export("runtime-assets-lib.mjs", "stripHostAnalytics")
+    html = '<head><script src="https://analytics.wpmucdn.com/v1/beacon.js" async></script><title>x</title></head>'
+    out = node_eval("runtime-assets-lib.mjs", "m.stripHostAnalytics(a[0])", html)
+    text = out if isinstance(out, str) else json.dumps(out)
+    assert "wpmucdn" not in text, text
+    assert "<title>x</title>" in text, text
+
+
+def test_divi_entrance_animations_are_revealed():
+    # nj4israel.org: `.et_animated` content stays at opacity 0 without Divi's JS.
+    require_export("runtime-assets-lib.mjs", "revealDiviAnimations")
+    html = '<html><head></head><body><div class="et_pb_module et_animated">Our history</div></body></html>'
+    out = node_eval("runtime-assets-lib.mjs", "m.revealDiviAnimations(a[0])", html)
+    text = out if isinstance(out, str) else json.dumps(out)
+    assert "Our history" in text, text
+    assert text != json.dumps(html) and text != html, "revealDiviAnimations left the page unchanged"
+
+
+def test_an_aborted_request_for_a_present_video_is_not_missing():
+    # lifelessonslearned.us.org 47617061470: Chromium aborts its first range
+    # request for lllt1.mp4, which IS in the export.
+    proc = self_test("verify-no-legacy.mjs")
+    if "an aborted request for a present video is excused" not in proc.stdout + proc.stderr:
+        raise Pending("verify-no-legacy.mjs has no video-abort case yet (PR #1916)")
+    assert_self_test_case("verify-no-legacy.mjs", "an aborted request for a present video is excused")
+
+
+def test_every_cloned_page_gets_the_ffc_footer_and_cookie_notice():
+    # Footer/cookie step was added late on 2026-12-06, so earlier copies lack it.
+    lib = SCRIPTS / "ffc-footer-lib.mjs"
+    if not lib.exists():
+        raise Pending("scripts/ffc-footer-lib.mjs does not exist yet (PR #1916)")
+    names = exports("ffc-footer-lib.mjs")
+    assert "injectFfcFooter" in names and "FFC_FOOTER_MARKER" in names, names
+    marker = node_eval("ffc-footer-lib.mjs", "m.FFC_FOOTER_MARKER")
+    html = "<html><body><main>Charity</main></body></html>"
+    once = node_eval("ffc-footer-lib.mjs", "m.injectFfcFooter(a[0], [])", html)
+    text = once if isinstance(once, str) else json.dumps(once)
+    assert marker in text and "Charity" in text, text
+    twice = node_eval("ffc-footer-lib.mjs", "m.injectFfcFooter(a[0], [])", text)
+    assert (twice if isinstance(twice, str) else json.dumps(twice)).count(marker) == text.count(marker), "footer injected twice"
+
+
+TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+
+if __name__ == "__main__":
+    harden_report_streams()
+    failures = 0
+    for t in TESTS:
+        try:
+            t()
+            print(f"  PASS {t.__name__}")
+        except Pending as e:
+            print(f"  SKIP {t.__name__}: {e}")
+        except AssertionError as e:
+            failures += 1
+            print(f"  FAIL {t.__name__}: {str(e)[:600]}")
+    sys.exit(1 if failures else 0)

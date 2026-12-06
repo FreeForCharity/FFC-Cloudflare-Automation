@@ -64,8 +64,8 @@
       "issue": 1842,
       "status": "in_progress",
       "backup": "done",
-      "summary": "One DirectAdmin account. No site visitors see is served from it and it holds no mail. The final full backup is in OneDrive and verified.",
-      "next_step": "Point legion-in-the-woods.org's leftover apex A record at the edge placeholder (workflow 112), then ask Clarke about cancelling before the next invoice.",
+      "summary": "One DirectAdmin account. Nothing visitors see is served from it, it holds no mail, and no DNS record points at it any more. The final full backup is in OneDrive and verified.",
+      "next_step": "Ask Clarke about cancelling the account before the next invoice.",
       "sites": [
         {
           "domain": "technologymonastery.org",
@@ -77,8 +77,8 @@
         {
           "domain": "legion-in-the-woods.org",
           "plan": "redirect",
-          "stage": "backup",
-          "note": "Not hosted on the account; a Cloudflare redirect rule already 301s it to legioninthewoods.org (on Pages) and mail is on M365. Only the apex A record still points at the RS1 IP."
+          "stage": "done",
+          "note": "Not hosted on the account. Its apex now points at the 192.0.2.1 edge placeholder (proxied, workflow 112) and a Cloudflare redirect rule 301s it to legioninthewoods.org (on Pages); mail is on M365."
         }
       ]
     },

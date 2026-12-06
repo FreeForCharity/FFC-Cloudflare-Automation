@@ -382,19 +382,58 @@ function metaContent(html, attr, value) {
   return m ? decodeEntities(m[1] ?? m[2]) : '';
 }
 
+// Page names a WordPress front page is often called; never a charity's name
+// ("Who We Are" named educationandempowerment.org's copy, 2026-12-06).
+const GENERIC_PAGE_NAME =
+  /^(home|home ?page|welcome|about|about us|who we are|our mission|mission|our story|contact|contact us|index)$/i;
+
+const compact = (t) =>
+  String(t)
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+
 export function cloneSiteName(html, domain) {
   const og = metaContent(html, 'property', 'og:site_name');
-  if (og) return og;
+  if (og && !GENERIC_PAGE_NAME.test(og)) return og;
   const title = /<title[^>]*>([^<]+)<\/title>/i.exec(html);
   if (title) {
     // WordPress titles read "Page - Site"; the home page's is often "Site - Tagline"
-    // or "Home - Site". Never name a charity "Home".
+    // or "Home - Site". Never name a charity "Home" or "Who We Are".
     const parts = decodeEntities(title[1])
-      .split(/\s+[-|:]\s+/)
-      .filter((x) => x && !/^(home|home ?page|welcome)$/i.test(x));
+      .split(/\s+[-|:\u00b7\u00bb\u2022]\s+/)
+      .filter((x) => x && !GENERIC_PAGE_NAME.test(x));
+    // The part the domain spells out wins (Education and Empowerment for
+    // educationandempowerment.org), whichever side of the separator it sits.
+    const stem = compact(
+      String(domain)
+        .replace(/^www\./i, '')
+        .replace(/\.[^.]+$/, ''),
+    );
+    const spelled = parts.find((x) => {
+      const c = compact(x);
+      return c.length >= 4 && stem.length >= 4 && (stem.includes(c) || c.includes(stem));
+    });
+    if (spelled) return spelled;
     if (parts.length) return parts[0];
   }
   return domain;
+}
+
+/**
+ * A tagline: the site's own short lead, else the name. When siteDescription
+ * padded a short phrase ("<lead>. The website of <name> at <host>."), the lead
+ * is the phrase; otherwise it is the description's first sentence. A lead that
+ * is just the name, under 12 characters (an abbreviation like "St." cut it) or
+ * over 90 falls back to the name, so tagline never repeats the name or reads as
+ * a fragment (emc, 2026-12-06).
+ */
+export function cloneSiteTagline(description, name) {
+  const d = String(description);
+  const pad = d.indexOf(` The website of ${name} at `);
+  const lead = (pad >= 0 ? d.slice(0, pad) : (/^(.+?[.!?])(\s|$)/.exec(d) || [, d])[1])
+    .trim()
+    .replace(/\.$/, '');
+  return lead.length >= 12 && lead.length <= 90 && compact(lead) !== compact(name) ? lead : name;
 }
 
 const TOP_KEY_END = '(?=\\n  [A-Za-z_]+\\??:|\\n\\}|\\n  \\/\\/)';
@@ -541,6 +580,38 @@ function rebuildSecurityTxt(repo, base, vdp, dropFfcContact) {
   }
 }
 
+/**
+ * The copy's drift check wants .linkinatorrc.json to skip siteConfig.url's own
+ * origin. When url changes (template origin to github.io or the domain), add
+ * the skip for the new origin, in the file's own JSON layout.
+ */
+export function ensureLinkinatorSkip(repo, origin) {
+  const fp = join(repo, '.linkinatorrc.json');
+  if (!existsSync(fp)) return false;
+  let cfg;
+  try {
+    cfg = JSON.parse(readFileSync(fp, 'utf8'));
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(cfg.skip)) return false;
+  const probe = `${origin}/`;
+  const covered = cfg.skip.some((x) => {
+    try {
+      return new RegExp(x).test(probe);
+    } catch {
+      return false;
+    }
+  });
+  if (covered) return false;
+  cfg.skip = [
+    `^${origin.replace(/[.*+?^${}()|[\]\\/]/g, (c) => (c === '/' ? c : `\\${c}`))}/.*`,
+    ...cfg.skip,
+  ];
+  writeFileSync(fp, `${JSON.stringify(cfg, null, 2)}\n`);
+  return true;
+}
+
 function disclosurePath(obj) {
   return (
     (/\n  vulnerabilityDisclosurePath:\s*['"]([^'"]+)['"]/.exec(obj) || [])[1] ||
@@ -566,6 +637,7 @@ function alignCharityConfig(repo, src, start, end, cname) {
     src.slice(0, start) + next + src.slice(end),
   );
   rebuildSecurityTxt(repo, want, disclosurePath(next), false);
+  ensureLinkinatorSkip(repo, want);
   return { file: 'src/lib/site.config.ts', urlAlignedTo: want };
 }
 
@@ -588,7 +660,7 @@ export function retireTemplateIdentity(repo, domain, homeHtml, cname = domain) {
   const served = publishedOrigin(repo, host, cn);
   const html = homeHtml || '';
   const name = cloneSiteName(html, host);
-  // Words the site says about itself; the name when it says nothing.
+  // Words the site says about itself, over 50 characters for the metadata test.
   const about = siteDescription(html, name, host);
   // Quote as prettier (singleQuote) would: double quotes when that needs fewer escapes.
   const q = (v) => {
@@ -599,7 +671,7 @@ export function retireTemplateIdentity(repo, domain, homeHtml, cname = domain) {
   let obj = src.slice(start, end);
   const fields = {
     name: q(name),
-    tagline: q(name),
+    tagline: q(cloneSiteTagline(about, name)),
     mission: q(about),
     description: q(about),
     shortDescription: q(about),
@@ -649,6 +721,7 @@ export function retireTemplateIdentity(repo, domain, homeHtml, cname = domain) {
   // security.txt names where it is published: the domain's root once a CNAME
   // exists, else the github.io project path. Drop FFC's contact either way.
   rebuildSecurityTxt(repo, served.origin + served.path, disclosurePath(obj), true);
+  ensureLinkinatorSkip(repo, served.origin);
   const team = retireTemplateTeam(repo);
   const left = remainingFfcIdentity(repo);
   if (left.length)
@@ -1662,10 +1735,10 @@ function selfTest() {
     check(
       "a current template config is filled for the clone: never named Home, described in the site's words, fields pending, FFC's donation form gone",
       cr?.name === 'Harmony Arts' &&
-        ccfg.includes("tagline: 'Harmony Arts',") &&
         ccfg.includes(
           "mission: 'Music & art for kids. The website of Harmony Arts at harmony.example.',",
         ) &&
+        ccfg.includes("tagline: 'Music & art for kids',") &&
         ccfg.includes("  integrations: {\n    zeffyDonationUrl: '',\n") &&
         !ccfg.includes('foundingDate') &&
         !ccfg.includes('endowment') &&
@@ -1743,6 +1816,7 @@ function selfTest() {
       join(pre, 'public', '.well-known', 'security.txt'),
       'Contact: mailto:help@freeforcharity.org\nCanonical: https://ffcworkingsite1.org/FFC-IN-Footer_Only_Template/security.txt\n',
     );
+    writeFileSync(join(pre, '.linkinatorrc.json'), '{ "skip": ["^mailto:.*"] }\n');
     retireTemplateIdentity(pre, 'pre.example', '<title>Pre</title>', '');
     const pcfg = readFileSync(join(pre, 'src', 'lib', 'site.config.ts'), 'utf8');
     const psec = readFileSync(join(pre, 'public', '.well-known', 'security.txt'), 'utf8');
@@ -1756,6 +1830,12 @@ function selfTest() {
           'Policy: https://freeforcharity.github.io/FFC-EX-Pre.example/vulnerability-disclosure-policy\n',
         ) &&
         !/pre\.example\/|FFC-IN-|freeforcharity\.org/.test(psec),
+    );
+    check(
+      "the retired config's new origin is skipped by the copy's link check",
+      readFileSync(join(pre, '.linkinatorrc.json'), 'utf8').includes(
+        '"^https://freeforcharity\\\\.github\\\\.io/.*"',
+      ),
     );
     check(
       'with no drift check to read, the project path is FFC-EX-<domain>',
@@ -1793,6 +1873,61 @@ function selfTest() {
         asec.includes('Canonical: https://nu.example/.well-known/security.txt\n') &&
         !asec.includes('github.io'),
     );
+    check(
+      'a front page called "Who We Are" never names the charity; the part the domain spells wins',
+      cloneSiteName(
+        '<title>Who We Are &#8211; Education and Empowerment</title>',
+        'educationandempowerment.org',
+      ) === 'Education and Empowerment' &&
+        cloneSiteName('<title>Teach Kids | Bright Futures Fund</title>', 'brightfutures.org') ===
+          'Bright Futures Fund' &&
+        cloneSiteName(
+          '<meta property="og:site_name" content="About Us"><title>About Us</title>',
+          'x.org',
+        ) === 'x.org',
+    );
+    const shortMeta = siteDescription(
+      '<meta name="description" content="Helping kids">',
+      'Kid Aid',
+      'kidaid.example',
+    );
+    const nothing = siteDescription('<title>Kid Aid</title>', 'Kid Aid', 'kidaid.example');
+    check(
+      "the tagline is the description's short first sentence, else the name",
+      cloneSiteTagline(shortMeta, 'Kid Aid') === 'Helping kids' &&
+        cloneSiteTagline(nothing, 'Kid Aid') === 'Kid Aid' &&
+        cloneSiteTagline('x'.repeat(120), 'Kid Aid') === 'Kid Aid' &&
+        cloneSiteTagline(
+          siteDescription('<title>St. Mary&#39;s</title>', "St. Mary's", 'a.example'),
+          "St. Mary's",
+        ) === "St. Mary's" &&
+        cloneSiteTagline(
+          'We tutor children after school. Every weekday, across the county, for free.',
+          'Kid Aid',
+        ) === 'We tutor children after school',
+    );
+    {
+      const lk = join(root, 'linkinator');
+      mkdirSync(lk, { recursive: true });
+      const rc = join(lk, '.linkinatorrc.json');
+      writeFileSync(
+        rc,
+        '{\n  "skip": ["^https://ffcworkingsite1\\\\.org/.*", "^mailto:.*"],\n  "timeout": 10000\n}\n',
+      );
+      const added = ensureLinkinatorSkip(lk, 'https://freeforcharity.github.io');
+      const again = ensureLinkinatorSkip(lk, 'https://freeforcharity.github.io');
+      const after = JSON.parse(readFileSync(rc, 'utf8'));
+      check(
+        "a new url origin is added to .linkinatorrc.json's skip list once, as a working regex",
+        added === true &&
+          again === false &&
+          after.skip[0] === '^https://freeforcharity\\.github\\.io/.*' &&
+          new RegExp(after.skip[0]).test('https://freeforcharity.github.io/FFC-EX-x/') &&
+          !new RegExp(after.skip[0]).test('https://freeforcharityXgithub.io/') &&
+          after.timeout === 10000 &&
+          after.skip.length === 3,
+      );
+    }
     const apo = join(root, 'identity-apostrophe');
     mkdirSync(join(apo, 'src', 'lib'), { recursive: true });
     writeFileSync(

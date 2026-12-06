@@ -266,6 +266,34 @@ def test_template_e2e_specs_that_open_the_home_page_are_parked():
     assert_self_test_case("integrate-clone-into-nextjs.mjs", "a spec that opens '/' is parked; one that opens only a policy page stays")
 
 
+def test_a_hacked_site_can_be_copied_by_listed_pages_only():
+    # tribute-aviation.com: 8 real pages among 631 spam posts at root-level
+    # slugs; sitemap seeding pulled all 639 and run 47626161540 timed out.
+    for label in (
+        "--only: links to copied pages stay, links to uncopied pages are unlinked",
+        "--only: httrack filters admit the listed pages and WordPress assets only",
+        "--only: paths are normalized and a wildcard or foreign URL is refused",
+    ):
+        assert_self_test_case("clone-site-static.mjs", label)
+
+
+def test_a_stalled_asset_gives_up_after_30_seconds_and_the_log_says_where():
+    # soulcap.org hit httrack's 600 s budget twice (~12 s a page) with no
+    # record of which links stalled.
+    src = (SCRIPTS / "clone-site-static.mjs").read_text(encoding="utf-8")
+    assert "'-T30'," in src and "'-R1'," in src, "per-link timeout/retry missing from the httrack args"
+    assert "hts-log.txt" in src and "by host:" in src, "timeout diagnostics missing"
+
+
+def test_off_host_uploads_are_carried_with_the_copy():
+    # Krystal copies (teamwrangell #8, lighthouseycs #9, muckfichigan #9) load
+    # images from *.oidev.org / *.oitemplates.org, which die with the reseller.
+    assert_self_test_case(
+        "clone-site-static.mjs",
+        "off-host uploads: another host's /wp-content/ and pasted-image hosts are carried; own host and others are not",
+    )
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

@@ -2383,7 +2383,8 @@
         "ffc_ex_repo",
         "force",
         "force_sibling",
-        "job_timeout_minutes"
+        "job_timeout_minutes",
+        "only_paths"
       ],
       "environments": [
         "github-prod",

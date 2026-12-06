@@ -114,8 +114,6 @@ block — verified to be the whole fix on that pair, 48 PASS / rc=0, nothing els
 touched.
 
 <!-- reserved-ids
-L376 #1839
-L377 #1839
 L378 #1874
 L379 #1874
 -->

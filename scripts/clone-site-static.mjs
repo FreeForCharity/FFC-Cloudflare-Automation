@@ -78,13 +78,12 @@ export function localizeLegacyUrls(html, domain) {
 
 /**
  * Matches a `srcset`/`imagesrcset` attribute and captures its name, quote and value.
- * The lazy-load forms (`data-srcset`, `data-lazy-srcset`: WPMU Smush, Divi, a3 Lazy
- * Load) are captured WITH their prefix. `\b` already matched the `srcset` inside
+ * The lazy-load forms (`data-srcset`, `data-lazy-srcset`, `data-original-srcset`: WPMU
+ * Smush, Divi, a3 Lazy Load) are captured WITH their prefix. `\b` already matched the `srcset` inside
  * them, so they were always counted, but an edit then rewrote or blanked only the
  * suffix and left a dangling `data-` behind (browncanyonranch.org gallery, 2026-12-06).
  */
-export const SRCSET_ATTR_RE =
-  /\b((?:data-(?:lazy-)?)?srcset|imagesrcset)\s*=\s*(["'])([\s\S]*?)\2/gi;
+export const SRCSET_ATTR_RE = /\b((?:data-[a-z-]*)?srcset|imagesrcset)\s*=\s*(["'])([\s\S]*?)\2/gi;
 
 /**
  * Parse a srcset attribute into candidates, per the WHATWG image-candidate
@@ -150,19 +149,35 @@ export function isCollapsedSrcset(value) {
  * which render a broken image. `exists` is injectable for the self-test.
  */
 export function srcsetHasMissingCandidate(value, pageDir, exists = existsSync) {
+  return srcsetExistingCandidates(value, pageDir, exists).length < parseSrcset(value).length;
+}
+
+/**
+ * The candidates of a srcset that are usable: absolute, data: or external URLs,
+ * plus page-local ones whose file is in the mirror. A raw `%` in a real filename
+ * (`100%-off.jpg`) is tried undecoded when it does not decode.
+ */
+export function srcsetExistingCandidates(value, pageDir, exists = existsSync) {
+  const keep = [];
   for (const c of parseSrcset(value)) {
     const u = c.url;
-    if (!u || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(u)) continue; // absolute / data: / external
-    let path = u.split('#')[0].split('?')[0];
-    try {
-      path = decodeURIComponent(path);
-    } catch {
-      return true; // a malformed escape is httrack debris, never a real file
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(u)) {
+      keep.push(c); // absolute / data: / external
+      continue;
     }
-    const full = path.startsWith('/') ? join(siteRootForCheck(pageDir), path) : join(pageDir, path);
-    if (!exists(full)) return true;
+    const raw = u.split('#')[0].split('?')[0];
+    const paths = [raw];
+    try {
+      const d = decodeURIComponent(raw);
+      if (d !== raw) paths.unshift(d);
+    } catch {
+      // keep only the undecoded form
+    }
+    const resolve = (p) =>
+      p.startsWith('/') ? join(siteRootForCheck(pageDir), p) : join(pageDir, p);
+    if (paths.some((p) => exists(resolve(p)))) keep.push(c);
   }
-  return false;
+  return keep;
 }
 
 // Resolve the site root for a root-relative candidate: the nearest ancestor that
@@ -394,6 +409,31 @@ if (process.argv.includes('--self-test')) {
       !srcsetHasMissingCandidate('../a-300.jpg 300w, https://cdn.x/b.jpg 600w', '/m/p', () => true),
     ],
     [
+      'data-original-srcset is captured with its whole prefix',
+      (() => {
+        SRCSET_ATTR_RE.lastIndex = 0;
+        const m = SRCSET_ATTR_RE.exec('<img data-original-srcset="a.jpg 1x">');
+        return m && m[1] === 'data-original-srcset';
+      })(),
+    ],
+    [
+      'candidates resolve against the page dir, the site root, query/fragment and percent-decoding',
+      (() => {
+        setSiteRootForCheck('/m');
+        const files = new Set(['/m/p/a b.jpg', '/m/wp-content/c.jpg', '/m/p/100%-off.jpg']);
+        const keep = srcsetExistingCandidates(
+          'a%20b.jpg 1x, /wp-content/c.jpg?ver=2#x 2x, 100%-off.jpg 3x, missing.jpg 4x, //cdn.x/d.jpg 5x',
+          '/m/p',
+          (f) => files.has(f.split(sep).join('/')),
+        );
+        setSiteRootForCheck(null);
+        return (
+          serializeSrcset(keep) ===
+          'a%20b.jpg 1x, /wp-content/c.jpg?ver=2#x 2x, 100%-off.jpg 3x, //cdn.x/d.jpg 5x'
+        );
+      })(),
+    ],
+    [
       'artifact detection spares a normal sized-image filename',
       !isSrcsetArtifactPath('public/uploads/a-300x169.jpg'),
     ],
@@ -595,9 +635,10 @@ if (missingSeeds.length) {
   }
 }
 
-if (isChallengePage(readFileSync(join(siteRoot, 'index.html'), 'utf8'))) {
+const homeBlocked = blockedPageReason(readFileSync(join(siteRoot, 'index.html'), 'utf8'));
+if (homeBlocked) {
   console.error(
-    `[clone] ERROR: the home page is the host's bot challenge, not the site (${htmlPages} HTML page(s) captured).` +
+    `[clone] ERROR: the home page is a ${homeBlocked} screen, not the site (${htmlPages} HTML page(s) captured).` +
       ' Allowlist the runner on the host, or build the copy from the account backup.',
   );
   process.exit(1);
@@ -763,9 +804,21 @@ for (const page of htmlFiles) {
     // Cannot align live markup with the mirror. A collapsed attribute left in
     // place renders a broken image, so drop it and let `src` serve.
     srcsetUnalignable++;
-    for (const a of attrs)
-      if (isCollapsedSrcset(a.value) || srcsetHasMissingCandidate(a.value, dirname(page)))
+    // A lazy-load attribute may be the only real image on a placeholder `src`,
+    // so keep the candidates that exist and drop the attribute only when none do.
+    for (const a of attrs) {
+      if (isCollapsedSrcset(a.value)) {
         edits.push({ ...a, text: '' });
+        continue;
+      }
+      const all = parseSrcset(a.value);
+      const keep = srcsetExistingCandidates(a.value, dirname(page));
+      if (keep.length === all.length) continue;
+      edits.push({
+        ...a,
+        text: keep.length ? `${a.attr}=${a.quote}${serializeSrcset(keep)}${a.quote}` : '',
+      });
+    }
     console.error(
       `[clone] srcset: could not align ${page} (live=${liveValues.length}, mirror=${attrs.length})`,
     );

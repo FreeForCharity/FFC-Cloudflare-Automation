@@ -15,6 +15,7 @@ import pathlib
 import shutil
 import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_report import harden_report_streams
@@ -72,17 +73,62 @@ def test_the_self_test_passes_and_says_so():
         env=dict(os.environ),
     )
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "6/6 passed" in r.stdout, r.stdout
+    assert "FAIL" not in r.stdout and " passed" in r.stdout, r.stdout
 
 
 def test_clone_checks_every_captured_page_and_exits():
     src = CLONE.read_text(encoding="utf-8")
     assert "import { blockedPageReason, findBlockedPages } from './clone-blocked-pages.mjs';" in src
     assert "return blockedPageReason(html) !== null;" in src, "home-page gate must share the signatures"
+    assert "const homeBlocked = blockedPageReason(" in src, "the home-page error names the reason"
     at = src.index("const blockedPages = findBlockedPages(htmlFiles);")
     block = src[at : at + 1200]
     assert "process.exit(1)" in block, "a blocked page must fail the clone"
     assert src.index("walk(out);") < at, "the check must run after every page is collected"
+
+
+def test_content_pages_that_look_like_a_screen_are_not_flagged():
+    long_quote = (
+        "<head><title>Fixing WP | Blog</title></head><body><p>If you see \"There has been a"
+        " critical error on this website\", check plugins.</p><p>"
+        + "Lorem ipsum dolor sit amet. " * 120
+        + "</p></body>"
+    )
+    got = reasons(
+        [
+            "<head><title>Just a Moment of Silence | Post 64</title></head><body>Hi</body>",
+            "<head><title>Attention Required: Volunteers Needed | Food Bank</title></head>",
+            "<head></head><body><svg><title>Just a moment</title></svg></body>",
+            long_quote,
+        ]
+    )
+    assert got == [None, None, None, None], got
+
+
+def test_find_blocked_pages_on_a_real_tree_names_only_the_screens():
+    with tempfile.TemporaryDirectory() as d:
+        root = pathlib.Path(d)
+        (root / "shop").mkdir()
+        (root / "index.html").write_text(REAL, encoding="utf-8")
+        (root / "index3350.html").write_text(DEFENDER, encoding="utf-8")
+        (root / "shop" / "index.html").write_text(CRITICAL, encoding="utf-8")
+        files = [str(p) for p in sorted(root.rglob("*.html"))]
+        code = (
+            "import(process.argv[1]).then(m => {"
+            " const hits = m.findBlockedPages(JSON.parse(process.argv[2]));"
+            " console.log(JSON.stringify(hits.map(h => [h.file, h.reason])));"
+            "})"
+        )
+        r = subprocess.run(
+            [NODE, "-e", code, LIB.as_uri(), json.dumps(files)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env=dict(os.environ),
+        )
+        assert r.returncode == 0, r.stderr[:300]
+        got = {pathlib.Path(f).relative_to(root).as_posix(): why for f, why in json.loads(r.stdout)}
+        assert got == {"index3350.html": "WPMU Defender lockout", "shop/index.html": "WordPress critical error"}, got
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]

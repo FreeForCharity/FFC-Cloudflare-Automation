@@ -23,13 +23,20 @@
  */
 import { readFileSync } from 'node:fs';
 
+// Challenge and error screens have a fixed, whole title. Anchoring matters: these
+// checks run on every page, and a content page titled "Just a Moment of Silence |
+// Post 64" must not fail the clone.
 const TITLE_RES = [
-  // Host and CDN bot challenges, matched on <title> (Imunify360, Cloudflare,
-  // Sucuri, generic "DDoS protection" interstitials).
-  /one moment,? please|just a moment|checking your browser|attention required|verifying you are human|ddos protection/i,
+  // Host and CDN bot challenges (Imunify360, Cloudflare, Sucuri, generic DDoS
+  // interstitials), optionally followed by "| Cloudflare" or similar.
+  /^\s*(?:one moment,? please|just a moment|checking your browser(?: before accessing)?[^|]*|attention required!?|verifying you are human|ddos protection by [^|]+)\s*(?:\.\.\.|…|&hellip;|&#8230;)?\s*(?:\|\s*(?:cloudflare|sucuri[^|]*))?\s*$/i,
   // WordPress's fatal-error screen.
-  /wordpress\s*(?:&rsaquo;|›|&#8250;)\s*error/i,
+  /^\s*wordpress\s*(?:&rsaquo;|›|&#8250;)\s*error\s*$/i,
 ];
+
+// Lockout and error screens are tiny. A blog post that quotes the WordPress
+// error text is not one, so body phrases count only on a short page.
+const MAX_SCREEN_TEXT = 2500;
 
 const BODY_RES = [
   [/you have been blocked from accessing this website/i, 'WPMU Defender lockout'],
@@ -57,10 +64,16 @@ export function visibleText(html) {
  */
 export function blockedPageReason(html) {
   const s = String(html);
-  const title = (s.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
+  // The document title lives in <head>; an inline <svg><title> in the body is not it.
+  const head = (s.match(/<head\b[\s\S]*?<\/head>/i) || [s.split(/<body\b/i)[0]])[0];
+  const title = ((head.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '').replace(
+    /\s+/g,
+    ' ',
+  );
   if (TITLE_RES[0].test(title)) return 'bot challenge';
   if (TITLE_RES[1].test(title)) return 'WordPress critical error';
   const text = visibleText(s);
+  if (text.length > MAX_SCREEN_TEXT) return null;
   for (const [re, why] of BODY_RES) if (re.test(text)) return why;
   return null;
 }
@@ -115,6 +128,36 @@ if (
       blockedPageReason('<title>One moment, please...</title>') === 'bot challenge',
     ],
     ['look-alike phrases inside scripts do not flag a real page', blockedPageReason(real) === null],
+    [
+      'content pages whose titles start like a challenge are not flagged',
+      [
+        'Just a Moment of Silence | Post 64',
+        'Attention Required: Volunteers Needed | Food Bank',
+        'DDoS Protection for Nonprofits | Blog',
+      ]
+        .map((t) => blockedPageReason(`<head><title>${t}</title></head><body><p>Hello</p></body>`))
+        .every((r) => r === null),
+    ],
+    [
+      'Cloudflare "Attention Required! | Cloudflare" is caught',
+      blockedPageReason('<head><title>Attention Required! | Cloudflare</title></head>') ===
+        'bot challenge',
+    ],
+    [
+      'an inline svg title in the body is not the page title',
+      blockedPageReason(
+        '<head></head><body><svg><title>Just a moment</title></svg><p>Hi</p></body>',
+      ) === null,
+    ],
+    [
+      'a long article quoting the WordPress error text is not flagged',
+      blockedPageReason(
+        '<head><title>Fixing WP | Blog</title></head><body><p>If you see "There has been a critical error on this website", check plugins.</p>' +
+          '<p>' +
+          'Lorem ipsum dolor sit amet. '.repeat(120) +
+          '</p></body>',
+      ) === null,
+    ],
     [
       'findBlockedPages names every blocked file, including indexXXXX.html stubs',
       JSON.stringify(

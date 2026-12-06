@@ -273,6 +273,10 @@ def test_an_httrack_localized_email_link_is_decoded():
 def test_a_page_mentioning_email_protection_in_prose_is_untouched():
     html = '<p>We use email-protection.html links</p><a href="/about/">About</a>'
     assert decode_emails(html) == html
+    # Near misses in a real quoted href: not the cdn-cgi/l/ path, so left alone.
+    for href in ("/mycdn-cgi/l/email-protection#abcd", "/blog/email-protection.html#abcd"):
+        near = f'<a href="{href}">x</a>'
+        assert decode_emails(near) == near, near
 
 
 def test_a_malformed_percent_escape_in_a_refresh_target_is_ignored():

@@ -721,9 +721,14 @@ export function installPolicyWrap(repoArg, sourceScript = POLICY_WRAP_SOURCE) {
   mkdirSync(join(repo, 'scripts'), { recursive: true });
   cpSync(sourceScript, join(repo, POLICY_WRAP_SCRIPT));
   if (!build.includes(POLICY_WRAP_SCRIPT)) {
-    pkg.scripts.build = `${build} && ${POLICY_WRAP_STEP}`;
-    const indent = /^(\s+)"/m.exec(raw)?.[1] ?? '  ';
-    writeFileSync(pkgPath, JSON.stringify(pkg, null, indent) + (raw.endsWith('\n') ? '\n' : ''));
+    // Edit the one line, not JSON.stringify the file: a re-serialised
+    // package.json fails the repo's own prettier check on arrays it reflows.
+    const lineRe = /("build"\s*:\s*")((?:[^"\\]|\\.)*)(")/;
+    if (!lineRe.test(raw)) return false;
+    writeFileSync(
+      pkgPath,
+      raw.replace(lineRe, (m, a, v, z) => `${a}${v} && ${POLICY_WRAP_STEP}${z}`),
+    );
   }
   return true;
 }
@@ -797,10 +802,18 @@ function isOldHost(url: string): boolean {
 }
 
 for (const path of PAGES) {
-  test(\`clone page \${path} loads with the FFC footer and no old-host requests\`, async ({ page }) => {
+  test(\`clone page \${path} loads with the FFC footer and no old-host requests\`, async ({ page, baseURL }) => {
     const legacy: string[] = []
+    const broken: string[] = []
     page.on('request', (r) => {
       if (isOldHost(r.url())) legacy.push(r.url())
+    })
+    page.on('response', (r) => {
+      const kind = r.request().resourceType()
+      const sameOrigin = new URL(r.url()).origin === new URL(baseURL || r.url()).origin
+      if (sameOrigin && r.status() >= 400 && ['stylesheet', 'script', 'image', 'font'].includes(kind)) {
+        broken.push(\`\${r.status()} \${r.url()}\`)
+      }
     })
     const res = await page.goto(path)
     expect(res?.status() ?? 0).toBeLessThan(400)
@@ -808,6 +821,7 @@ for (const path of PAGES) {
     await expect(page.locator('#ffc-standard-footer')).toContainText('Free For Charity')
     expect((await page.locator('body').innerText()).trim().length).toBeGreaterThan(20)
     expect(legacy).toEqual([])
+    expect(broken).toEqual([])
   })
 }
 `;
@@ -1627,7 +1641,7 @@ function selfTest() {
     const pr = mkdtempSync(join(tmpdir(), 'integrate-wrap-'));
     writeFileSync(
       join(pr, 'package.json'),
-      '{\n  "scripts": {\n    "build": "next build"\n  }\n}\n',
+      '{\n  "files": ["out"],\n  "scripts": {\n    "build": "next build"\n  }\n}\n',
     );
     installPolicyWrap(pr);
     installPolicyWrap(pr);
@@ -1635,6 +1649,7 @@ function selfTest() {
     check(
       'the policy re-wrap is copied in and appended to the build script exactly once',
       pkg.scripts.build === `next build && node ${POLICY_WRAP_SCRIPT} out` &&
+        readFileSync(join(pr, 'package.json'), 'utf8').includes('"files": ["out"],') &&
         existsSync(join(pr, POLICY_WRAP_SCRIPT)),
     );
     const other = mkdtempSync(join(tmpdir(), 'integrate-wrap-'));

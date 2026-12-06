@@ -391,6 +391,28 @@ def test_wrap_refuses_rather_than_guessing_when_no_region_exists():
     assert wrap_call("m.wrapPolicyPage(a[0], a[1], 'x')", "<html><body>plain</body></html>", TEMPLATE_POLICY) is None
 
 
+def test_wrapped_page_lifts_the_shells_relative_urls_one_level():
+    shell = ('<html><head><link rel="stylesheet" href="wp-content/a.css">'
+             '<meta property="og:url" content="https://site.org/"></head><body>'
+             '<a href="about/index.html">About</a><a href="#top">Top</a>'
+             '<img src="wp-content/logo.gif" srcset="wp-content/l1.gif 1x, wp-content/l2.gif 2x">'
+             '<div style="background:url(\'wp-content/bg.jpg\')"></div>'
+             '<a href="/root/">R</a><a href="https://x.org/">X</a><a href="mailto:a@b.org">M</a>'
+             '<main><p>home</p></main><footer><a href="donate/index.html">D</a></footer></body></html>')
+    out = wrap_call("m.wrapPolicyPage(a[0], a[1], 'privacy-policy')", shell, TEMPLATE_POLICY)
+    for want in ('href="../wp-content/a.css"', 'href="../about/index.html"', 'href="#top"',
+                 'src="../wp-content/logo.gif"', '../wp-content/l1.gif 1x', ' ../wp-content/l2.gif 2x',
+                 "url('../wp-content/bg.jpg')", 'href="/root/"', 'href="https://x.org/"',
+                 'href="mailto:a@b.org"', 'href="../donate/index.html"'):
+        assert want in out, (want, out)
+    assert "og:url" not in out, out
+
+
+def test_a_data_id_attribute_is_not_taken_for_the_content_region():
+    shell = '<html><body><div data-id="content"><p>x</p></div></body></html>'
+    assert wrap_call("m.contentRegion(a[0])", shell) is None
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

@@ -64,10 +64,10 @@ function matchingClose(html, start, tag) {
 export function contentRegion(html) {
   const candidates = [
     /<main(?=[\s>])[^>]*>/i,
-    /<(div|section)\b[^>]*\bid=["']?main-content(?=["'\s>])[^>]*>/i,
-    /<(div|section)\b[^>]*\bid=["']?content(?=["'\s>])[^>]*>/i,
-    /<(div|section)\b[^>]*\bclass=["'](?:[^"']*\s)?site-content(?=["'\s])[^>]*>/i,
-    /<(div|section)\b[^>]*\bid=["']?primary(?=["'\s>])[^>]*>/i,
+    /<(div|section)\b[^>]*(?<![\w-])id=["']?main-content(?=["'\s>])[^>]*>/i,
+    /<(div|section)\b[^>]*(?<![\w-])id=["']?content(?=["'\s>])[^>]*>/i,
+    /<(div|section)\b[^>]*(?<![\w-])class=["'](?:[^"']*\s)?site-content(?=["'\s])[^>]*>/i,
+    /<(div|section)\b[^>]*(?<![\w-])id=["']?primary(?=["'\s>])[^>]*>/i,
     /<article(?=[\s>])[^>]*>/i,
   ];
   for (const re of candidates) {
@@ -99,6 +99,40 @@ export function policyBody(policyHtml) {
   return inner.trim();
 }
 
+const URL_ATTRS =
+  /(\s(?:src|href|poster|action|data-src|data-bg|data-background|data-lazy-src)=)(["'])([^"']*)\2/gi;
+const SRCSET_ATTRS = /(\s(?:srcset|data-srcset|data-lazy-srcset)=)(["'])([^"']*)\2/gi;
+
+/** Prefix a document-relative URL with `up`; leave absolute, root, fragment and scheme URLs. */
+function lift(url, up) {
+  const u = url.trim();
+  if (!u || /^(?:[a-z][a-z0-9+.-]*:|\/|#|\?|\{)/i.test(u)) return url;
+  return up + u;
+}
+
+/**
+ * httrack writes document-relative links (`wp-content/...`, `about/index.html`).
+ * The shell is the home page, but the wrapped page lives `depth` folders down,
+ * so every relative reference has to climb back up or it 404s. Rewriting
+ * (rather than a <base> tag) keeps in-page `#anchors` working and stays
+ * correct under a Pages basePath.
+ */
+export function liftRelativeUrls(html, depth) {
+  const up = '../'.repeat(depth);
+  if (!up) return html;
+  return String(html)
+    .replace(URL_ATTRS, (m, a, q, v) => `${a}${q}${lift(v, up)}${q}`)
+    .replace(
+      SRCSET_ATTRS,
+      (m, a, q, v) =>
+        `${a}${q}${v
+          .split(',')
+          .map((c) => c.replace(/^(\s*)(\S+)/, (x, sp, url) => sp + lift(url, up)))
+          .join(',')}${q}`,
+    )
+    .replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (m, q, v) => `url(${q}${lift(v, up)}${q})`);
+}
+
 function titleOf(html) {
   const m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(String(html));
   return m ? m[1].trim() : null;
@@ -113,16 +147,26 @@ export function wrapPolicyPage(shellHtml, policyHtml, route) {
   const shell = String(shellHtml);
   const body = policyBody(policyHtml);
   const region = contentRegion(shell);
+  const depth = route ? String(route).split('/').filter(Boolean).length : 0;
   if (!body || !region) return null;
   const block =
     `<div id="${WRAP_MARKER}" style="max-width:860px;margin:40px auto;padding:0 20px;` +
     `line-height:1.7">${body}</div>`;
-  let out = shell.slice(0, region[0]) + block + shell.slice(region[1]);
+  // Lift only the shell's own URLs; the policy body's links are root-relative.
+  let out =
+    liftRelativeUrls(shell.slice(0, region[0]), depth) +
+    block +
+    liftRelativeUrls(shell.slice(region[1]), depth);
   const title = titleOf(policyHtml);
   if (title) out = out.replace(/<title[^>]*>[\s\S]*?<\/title>/i, `<title>${title}</title>`);
   // The shell is the home page: its canonical and description describe `/`.
   out = out.replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/gi, '');
   out = out.replace(/<meta\b[^>]*name=["']description["'][^>]*>/gi, '');
+  out = out.replace(/<meta\b[^>]*property=["']og:(?:url|title|description)["'][^>]*>/gi, '');
+  out = out.replace(
+    /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi,
+    '',
+  );
   if (route) {
     out = out.replace(/<\/title>/i, `</title><link rel="canonical" href="/${route}/">`);
   }

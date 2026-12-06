@@ -23,17 +23,22 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "scripts" / "Create-GitHubRepo.ps1"
 
 
-def dry_run(template: str) -> str:
+def run_script(template: str, *extra: str) -> subprocess.CompletedProcess:
     env = dict(os.environ)
-    proc = subprocess.run(
+    return subprocess.run(
         [
             "pwsh", "-NoProfile", "-File", str(SCRIPT),
             "-RepoName", "FFC-IN-Example-Skills",
             "-TemplateRepo", template,
             "-DryRun",
+            *extra,
         ],
         capture_output=True, text=True, encoding="utf-8", env=env, timeout=120,
     )
+
+
+def dry_run(template: str) -> str:
+    proc = run_script(template)
     out = proc.stdout + proc.stderr
     assert proc.returncode == 0, out
     return out
@@ -50,6 +55,14 @@ def test_none_creates_an_empty_repo_with_a_readme():
     assert "--add-readme" in line, line
     assert "--template" not in line, line
     assert '"FreeForCharity/FFC-IN-Example-Skills"' in line, line
+
+
+def test_none_refuses_to_enable_pages():
+    proc = run_script("none", "-EnablePages")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "cannot be combined with EnablePages" in out, out
+    assert "gh repo create" not in out, out
 
 
 def test_a_real_template_is_still_used():

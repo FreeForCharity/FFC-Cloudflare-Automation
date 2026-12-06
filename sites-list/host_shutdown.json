@@ -62,10 +62,10 @@
       "id": "interserver-rs1",
       "name": "InterServer RS1 (DirectAdmin account)",
       "issue": 1842,
-      "status": "in_progress",
-      "backup": "todo",
-      "summary": "Only a redirect stub is left. It becomes a Cloudflare edge redirect, then the plan can be cancelled.",
-      "next_step": "Remove the leftover apex A record, back up the account, then ask Clarke to cancel before the next invoice.",
+      "status": "ready_to_cancel",
+      "backup": "done",
+      "summary": "One DirectAdmin account. Nothing visitors see is served from it, it holds no mail, and no DNS record points at it any more. The final full backup is in OneDrive and verified.",
+      "next_step": "Clarke decides on cancelling before the 2026-12-21 renewal. Two old WordPress installs (technologymonastery.org, a canadatokeywestcoastalrun.org staging copy) are kept in the backup.",
       "sites": [
         {
           "domain": "technologymonastery.org",
@@ -77,8 +77,8 @@
         {
           "domain": "legion-in-the-woods.org",
           "plan": "redirect",
-          "stage": "todo",
-          "note": "A Cloudflare redirect rule already 301s it to legioninthewoods.org (on Pages); mail is on M365. Only the apex A record still points at RS1."
+          "stage": "done",
+          "note": "Not hosted on the account. Its apex now points at the 192.0.2.1 edge placeholder (proxied, workflow 112) and a Cloudflare redirect rule 301s it to legioninthewoods.org (on Pages); mail is on M365."
         }
       ]
     },

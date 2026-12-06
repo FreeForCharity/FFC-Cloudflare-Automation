@@ -38,9 +38,11 @@ THE ALLOWLIST IS THE ASSERTION, NOT A DENYLIST
     classification is forced at the moment the field appears, by the person who
     added it, instead of defaulting silently in either direction.
 
-    `ipaddress` is the one worth naming out loud: it is on the record today, it
-    is personal data under GDPR, and it is exactly the kind of field a
-    debugging session adds to a log line.
+    `ipaddress` is the one worth naming out loud: it is personal data under
+    GDPR, and it is exactly the kind of field a debugging session adds back.
+    Since #1914 the exporter no longer writes it at all (the CSV is a public run
+    artifact); it stays in LOG_FORBIDDEN through NEVER_EXPORTED so the job-log
+    scan still flags it, and the artifact tests below keep it out of the CSV.
 
 DISCRIMINATION IS CHECKED, NOT ASSUMED
     `test_the_scan_catches_a_leak_it_was_not_shown` runs the same extractor over
@@ -269,27 +271,48 @@ def exporter_record_lines() -> dict[str, str]:
     return dict(re.findall(r"^\s*([A-Za-z_]\w*)\s*=\s*(.+?)\s*$", literal, re.MULTILINE))
 
 
+MASKED_NAME = "Format-MaskedName ([string]$o.name)"
+RAW_IDENTIFIER = re.compile(r"\$o\.(name|ipaddress|email|phonenumber|firstname|lastname)\b", re.I)
+
+
+def artifact_leaks(rhs: dict[str, str]) -> list[str]:
+    """Every way a parsed record literal would put an applicant identifier in the CSV."""
+    leaks = []
+    if rhs.get("name") != MASKED_NAME:
+        leaks.append(f"name is not masked at the source: {rhs.get('name')!r}")
+    leaks += [f"identifier column exported: {c}" for c in sorted(rhs) if c in NEVER_EXPORTED]
+    for c, v in sorted(rhs.items()):
+        if c == "name" and v == MASKED_NAME:
+            continue
+        if RAW_IDENTIFIER.search(v):
+            leaks.append(f"value built from a raw identifier: {c} = {v}")
+    return leaks
+
+
 def test_the_exported_csv_carries_no_raw_name_or_ip_address():
     # The CSV is a run artifact, and on this public repo any signed-in GitHub
     # user can download it. So the record itself must hold no applicant
     # identifier: the name is masked at the source and the IP is not exported.
     rhs = exporter_record_lines()
-    assert rhs, "no record lines parsed -- the check is not looking"
-    assert rhs.get("name") == "Format-MaskedName ([string]$o.name)", (
-        f"the exported `name` is no longer masked at the source: {rhs.get('name')!r}"
-    )
-    leaked = sorted(c for c in rhs if c in NEVER_EXPORTED)
-    assert not leaked, f"{EXPORTER.name} exports identifier column(s) {leaked} again"
-    raw = sorted(f"{c} = {v}" for c, v in rhs.items()
-                 if re.search(r"\$o\.(ipaddress|email|phonenumber|firstname|lastname)\b", v, re.I))
-    assert not raw, f"a record value is built from a raw identifier: {raw}"
+    assert "name" in rhs and "products" in rhs, "record lines not parsed -- the check is not looking"
+    leaks = artifact_leaks(rhs)
+    assert not leaks, f"{EXPORTER.name} would leak into the public artifact: {leaks}"
 
 
 def test_the_artifact_check_catches_a_leak_it_was_not_shown():
-    # Discrimination: the same rules must flag a plausible regression.
-    bad = {"name": "$o.name", "ipaddress": "$o.ipaddress"}
-    assert bad["name"] != "Format-MaskedName ([string]$o.name)"
-    assert [c for c in bad if c in NEVER_EXPORTED] == ["ipaddress"]
+    # Discrimination: each plausible regression, applied to the REAL record,
+    # must be reported by the same function the check above uses.
+    real = exporter_record_lines()
+    assert not artifact_leaks(real), "baseline is not clean; fix the exporter first"
+    mutations = {
+        "raw name": {"name": "$o.name"},
+        "ip column back": {"ipaddress": "$o.ipaddress"},
+        "ip under another name": {"client_ip": "$o.ipaddress"},
+        "second raw-name column": {"applicant": "$o.name"},
+        "raw email": {"contact": "[string]$o.email"},
+    }
+    for label, change in mutations.items():
+        assert artifact_leaks({**real, **change}), f"the artifact check missed the {label!r} leak"
 
 
 def test_every_exporter_column_is_classified():

@@ -263,6 +263,42 @@ Describe 'Invoke-WhmcsApi retry path' {
         Should -Invoke Invoke-RestMethod -Times 1 -Exactly
     }
 
+    It 'parses a response whose rows carry keys differing only in case' {
+        # Issue 1886, the real cause: WHMCS 9.1 GetActivityLog rows hold both userId
+        # and userid, which the default ConvertFrom-Json refuses.
+        Mock Invoke-RestMethod {
+            '{"result":"success","totalresults":2,"activity":{"entry":[{"id":7,"userId":3,"userid":44,"description":"Email Sent to A"},{"id":8,"userId":0,"userid":0,"description":"Email Sending Failed"}]}}'
+        }
+
+        $resp = Invoke-WhmcsApi -ApiUrl $script:ApiUrl -Body @{ action = 'GetActivityLog' }
+
+        $resp.result | Should -Be 'success'
+        $resp.PSObject.Properties['activity'] | Should -Not -BeNullOrEmpty
+        @($resp.activity.entry).Count | Should -Be 2
+        $resp.activity.entry[0].description | Should -Be 'Email Sent to A'
+        $resp.activity.entry[0].userId | Should -Be 3
+        $resp.activity.entry[0].userid_2 | Should -Be 44
+        Should -Invoke Invoke-RestMethod -Times 1 -Exactly
+    }
+
+    It 'still reports an error result that arrives with case-colliding keys' {
+        Mock Invoke-RestMethod { '{"result":"error","message":"Invalid Permissions","Message":"x"}' }
+
+        { Invoke-WhmcsApi -ApiUrl $script:ApiUrl -Body @{ action = 'GetActivityLog' } } |
+            Should -Throw '*Invalid Permissions*'
+    }
+
+    It 'keeps a single-row list a list through the case-tolerant parse' {
+        $o = ConvertFrom-WhmcsJsonCaseTolerant -Json '{"a":{"entry":[{"k":1,"K":2}]},"empty":[]}'
+
+        ($o.a.entry -is [System.Array]) | Should -BeTrue
+        @($o.a.entry).Count | Should -Be 1
+        $o.a.entry[0].k | Should -Be 1
+        $o.a.entry[0].K_2 | Should -Be 2
+        ($o.empty -is [System.Array]) | Should -BeTrue
+        @($o.empty).Count | Should -Be 0
+    }
+
     It 'still rejects a non-JSON body that arrives behind a byte-order mark' {
         Mock Invoke-RestMethod { [string][char]0xFEFF + 'Warning: something went wrong on line 12' }
 

@@ -88,8 +88,8 @@
       "issue": 1844,
       "status": "in_progress",
       "backup": "n/a",
-      "summary": "Confirmed retired: Clarke's Azure sign-in found no VM, IP, disk or backup and no charge for it in 12 months. Left: 6 FFC zones have dead apex records pointing at the old IP.",
-      "next_step": "Clarke deciding the 6 dead apex records (recommended: remove the A records, keep the mail records, build the real sites separately).",
+      "summary": "Confirmed retired: Clarke's Azure sign-in found no VM, IP, disk or backup and no charge for it in 12 months. WHMCS no longer uses its server record, and five charity domains moved to GitHub Pages on 2026-12-06. Only the expired bboc4vets.org still points at the old IP.",
+      "next_step": "Clarke deciding bboc4vets.org (expired): remove its dead A record (recommended) or the whole zone.",
       "sites": [
         {
           "domain": "bboc4vets.org",
@@ -100,23 +100,41 @@
         {
           "domain": "cochiserobotics.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "done",
           "repo": "FFC-EX-cochiserobotics.org",
-          "note": "Dead apex record; repo is still a 732 stub, not a site copy."
+          "note": "Live on GitHub Pages (stub site, Clarke's choice), cut over 2026-12-06; 121 reports cutover complete.",
+          "links": [
+            {
+              "label": "121 verify run",
+              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/47611156175"
+            }
+          ]
         },
         {
           "domain": "hasbeensandgonnabees.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "done",
           "repo": "FFC-EX-hasbeensandgonnabees.org",
-          "note": "Dead apex record; repo is still a 732 stub."
+          "note": "Live on GitHub Pages (stub site, Clarke's choice), cut over 2026-12-06; 121 reports cutover complete.",
+          "links": [
+            {
+              "label": "121 verify run",
+              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/47611156175"
+            }
+          ]
         },
         {
           "domain": "pantryforadaircounty.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "done",
           "repo": "FFC-EX-pantryforadaircounty.org",
-          "note": "Dead apex record; repo is still a 732 stub, not a site copy."
+          "note": "Live on GitHub Pages (stub site, Clarke's choice), cut over 2026-12-06; 121 reports cutover complete.",
+          "links": [
+            {
+              "label": "121 verify run",
+              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/47611156175"
+            }
+          ]
         },
         {
           "domain": "root2stem-edu.org",
@@ -127,16 +145,28 @@
         {
           "domain": "roottostem.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "done",
           "repo": "FFC-EX-roottostem.org",
-          "note": "Dead apex record; repo is still a 732 stub, not a site copy."
+          "note": "Live on GitHub Pages (stub site, Clarke's choice), cut over 2026-12-06; 121 reports cutover complete.",
+          "links": [
+            {
+              "label": "121 verify run",
+              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/47611156175"
+            }
+          ]
         },
         {
           "domain": "soulfoodwhangarei.org",
-          "plan": "retire",
-          "stage": "todo",
+          "plan": "pages",
+          "stage": "done",
           "repo": "FFC-EX-soulfoodwhangarei.org",
-          "note": "Non-US wind-down (#473)."
+          "note": "Live on GitHub Pages (stub site, Clarke's choice), cut over 2026-12-06; 121 reports cutover complete.",
+          "links": [
+            {
+              "label": "121 verify run",
+              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/47611156175"
+            }
+          ]
         },
         {
           "domain": "ucanmadison.org",

@@ -186,12 +186,16 @@ function Get-ForeignMxRecord {
         [Parameter()][AllowEmptyCollection()][object[]]$Records,
         [Parameter(Mandatory = $true)][string]$Domain
     )
-    return @(
-        @($Records) | Where-Object {
-            $_ -and $_.type -eq 'MX' -and ([string]$_.name).ToLowerInvariant().TrimEnd('.') -eq $Domain -and
-            ([string]$_.content).ToLowerInvariant().TrimEnd('.') -notmatch '(^|\.)mx\.cloudflare\.net$'
-        }
-    )
+    $foreign = @()
+    foreach ($r in @($Records)) {
+        if (-not $r -or $r.type -ne 'MX') { continue }
+        $name = ([string]$r.name).ToLowerInvariant().TrimEnd('.')
+        $target = ([string]$r.content).ToLowerInvariant().TrimEnd('.')
+        if ($name -ne $Domain) { continue }
+        if ($target -match '(^|\.)mx\.cloudflare\.net$') { continue }
+        $foreign += $r
+    }
+    return $foreign
 }
 
 function Get-PermissionHint {
@@ -316,8 +320,9 @@ function New-EmailRoutingPlan {
     if ($CatchAll) {
         $ca = $State.CatchAll
         $caForwards = $ca -and (Test-ForwardsTo -Actions $ca.actions -Email $dest)
-        $caActiveElsewhere = $ca -and $ca.enabled -and -not $caForwards -and
-            (@($ca.actions | Where-Object { $_ -and $_.type -ne 'drop' }).Count -gt 0)
+        $caNonDrop = @()
+        if ($ca) { $caNonDrop = @($ca.actions | Where-Object { $_ -and $_.type -ne 'drop' }) }
+        $caActiveElsewhere = $ca -and $ca.enabled -and -not $caForwards -and ($caNonDrop.Count -gt 0)
         if ($caForwards -and $ca.enabled) {
             $notes += "The catch-all already forwards to $destShown."
         }
@@ -358,18 +363,18 @@ function New-CatchAllBody {
 # The verdict is built up as the run goes, so a failure part-way still reports
 # what was read and done.
 $verdict = [ordered]@{
-    domain       = $null
-    destination  = $null
-    dryRun       = [bool]$DryRun
-    account      = $null
-    state        = $null
-    plan         = @()
-    blockers     = @()
-    notes        = @()
-    applied      = @()
-    final        = $null
-    success      = $false
-    error        = $null
+    domain      = $null
+    destination = $null
+    dryRun      = [bool]$DryRun
+    account     = $null
+    state       = $null
+    plan        = @()
+    blockers    = @()
+    notes       = @()
+    applied     = @()
+    final       = $null
+    success     = $false
+    error       = $null
 }
 
 function Invoke-ErRead {
@@ -446,12 +451,14 @@ function Get-EmailRoutingState {
 }
 
 function ConvertTo-StateSummary {
-    param([Parameter(Mandatory = $true)]$State, [Parameter(Mandatory = $true)][string]$Domain)
-    $aliasRules = @(@($State.Rules) | ForEach-Object {
-            $to = @($_.matchers | Where-Object { $_.type -eq 'literal' -and $_.field -eq 'to' } | ForEach-Object { [string]$_.value })
-            $fwd = @($_.actions | Where-Object { $_.type -eq 'forward' } | ForEach-Object { @($_.value) } | ForEach-Object { Format-RedactedEmail -Value ([string]$_) })
-            [ordered]@{ to = ($to -join ','); enabled = [bool]$_.enabled; forwardsTo = ($fwd -join ',') }
-        })
+    param([Parameter(Mandatory = $true)]$State)
+    $aliasRules = @()
+    foreach ($rule in @($State.Rules)) {
+        if (-not $rule) { continue }
+        $to = @($rule.matchers | Where-Object { $_.type -eq 'literal' -and $_.field -eq 'to' } | ForEach-Object { [string]$_.value })
+        $fwd = @($rule.actions | Where-Object { $_.type -eq 'forward' } | ForEach-Object { @($_.value) } | ForEach-Object { Format-RedactedEmail -Value ([string]$_) })
+        $aliasRules += [ordered]@{ to = ($to -join ','); enabled = [bool]$rule.enabled; forwardsTo = ($fwd -join ',') }
+    }
     $ca = $null
     if ($State.CatchAll) {
         $ca = [ordered]@{
@@ -495,10 +502,15 @@ try {
     if (-not $accountId) { throw "Zone '$Domain' did not report its account id." }
 
     $state = Get-EmailRoutingState -ZoneId $zone.ZoneId -AccountId $accountId -Token $zone.Token -Domain $Domain -Email $DestinationEmail
-    $verdict.state = ConvertTo-StateSummary -State $state -Domain $Domain
+    $verdict.state = ConvertTo-StateSummary -State $state
 
-    $plan = New-EmailRoutingPlan -State $state -Domain $Domain -DestinationEmail $DestinationEmail `
-        -Aliases $aliasList -CatchAll (-not $NoCatchAll) -ReplaceExisting ([bool]$ReplaceExisting)
+    $planArgs = @{
+        Domain           = $Domain
+        DestinationEmail = $DestinationEmail
+        Aliases          = $aliasList
+        CatchAll         = (-not $NoCatchAll)
+    }
+    $plan = New-EmailRoutingPlan -State $state -ReplaceExisting ([bool]$ReplaceExisting) @planArgs
     $verdict.plan = @($plan.Actions | ForEach-Object { $_.detail })
     $verdict.blockers = @($plan.Blockers)
     $verdict.notes = @($plan.Notes)
@@ -546,9 +558,8 @@ try {
 
         # Read back: the only evidence the writes took effect.
         $after = Get-EmailRoutingState -ZoneId $zone.ZoneId -AccountId $accountId -Token $zone.Token -Domain $Domain -Email $DestinationEmail
-        $verdict.final = ConvertTo-StateSummary -State $after -Domain $Domain
-        $recheck = New-EmailRoutingPlan -State $after -Domain $Domain -DestinationEmail $DestinationEmail `
-            -Aliases $aliasList -CatchAll (-not $NoCatchAll) -ReplaceExisting $false
+        $verdict.final = ConvertTo-StateSummary -State $after
+        $recheck = New-EmailRoutingPlan -State $after -ReplaceExisting $false @planArgs
         if (@($recheck.Actions).Count -gt 0) {
             throw "Read-back still shows $(@($recheck.Actions).Count) step(s) not in place: $((@($recheck.Actions) | ForEach-Object { $_.detail }) -join '; ')"
         }

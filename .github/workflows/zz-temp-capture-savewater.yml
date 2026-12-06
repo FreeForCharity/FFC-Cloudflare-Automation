@@ -16,7 +16,7 @@ jobs:
         with: { node-version: 22 }
       - name: Capture
         run: |
-          cd scratch-capture && sed -i 's#scratch-capture/live#live#' livecheck.mjs
+          cd scratch-capture
           npm init -y >/dev/null
           npm i playwright@1.64.1 >/dev/null
           npx playwright install --with-deps chromium >/dev/null

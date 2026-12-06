@@ -15,7 +15,9 @@ inventories that read WHMCS (104, 115, 601):
   aggregate counts only.
 
 EXEMPT_PENDING lists uploads whose retention is being changed by another open
-PR; the stale-exemption test fails once they comply, so the list cannot rot.
+PR; the stale-exemption test fails once they comply (or the workflow is gone),
+so the list cannot rot. Whichever of this guard and #1923 lands second removes
+the 208/213 entries.
 """
 from __future__ import annotations
 
@@ -92,7 +94,11 @@ def test_every_in_scope_upload_declares_a_short_retention():
 
 def test_no_exemption_is_stale():
     stale = []
+    in_scope = [wf.name for wf in WORKFLOWS.iterdir() if IN_SCOPE.match(wf.name)]
     for prefix, why in EXEMPT_PENDING.items():
+        if not any(name.startswith(prefix) for name in in_scope):
+            stale.append(f"{prefix} ({why}) matches no in-scope workflow; remove it from EXEMPT_PENDING")
+            continue
         ups = [(f, d) for f, _, _, d in _uploads() if f.startswith(prefix)]
         if ups and all(d is not None and str(d).strip().isdigit() and int(str(d)) <= MAX_DAYS for _, d in ups):
             stale.append(f"{prefix} ({why}) now complies; remove it from EXEMPT_PENDING")

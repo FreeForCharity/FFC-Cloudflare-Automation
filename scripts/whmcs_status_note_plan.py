@@ -38,6 +38,7 @@ PHRASES = {
     "CANCEL-DUPLICATE": "cancelled, duplicate of an approved order",
     "CANCEL-DOMAIN-ONLY": "cancelled, domain-only order",
     "CANCEL-NO-RESPONSE": "cancelled, no reply after 30 days",
+    "CANCEL-UNPAID": "cancelled automatically, invoice not paid",
     "CANCEL-WITHDRAWN": "cancelled, withdrawn by the applicant",
     "DECLINED": "declined",
     "ACCEPTED": "accepted",

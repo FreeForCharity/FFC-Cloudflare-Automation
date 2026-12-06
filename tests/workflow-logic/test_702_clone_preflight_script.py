@@ -270,6 +270,66 @@ def test_active_runs_unreadable_list_is_not_a_clear():
     assert "could not list 702 runs" in proc.stdout, proc.stdout
 
 
+# ------------------------------------------------------------ budget
+
+NOW_TS = 1796536800  # 2026-12-06T06:00:00Z
+
+
+def budget_fx(remaining, reset_in=1500, login="clarkemoyer", limit=5000):
+    return {"user": {"login": login},
+            "rate_limit": {"resources": {"core": {"limit": limit, "remaining": remaining, "reset": NOW_TS + reset_in}}}}
+
+
+def run_budget(fx, *args):
+    with tempfile.TemporaryDirectory() as td:
+        p = pathlib.Path(td) / "fx.json"
+        p.write_text(json.dumps(fx), encoding="utf-8")
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), "--fixtures", str(p), "--now", NOW, "budget", "--expect-login", "clarkemoyer", *args],
+            capture_output=True, text=True, encoding="utf-8", timeout=60,
+            env={**os.environ, "CLONE_702_FAKE_SLEEP": "1"},
+        )
+
+
+def test_budget_passes_with_room_and_reports_the_pool_owner():
+    proc = run_budget(budget_fx(4200))
+    assert proc.returncode == 0, proc.stdout
+    assert "budget for `clarkemoyer`: 4200 of 5000 calls left this hour (resets 06:25 UTC)" in proc.stdout, proc.stdout
+
+
+def test_budget_refuses_when_the_shared_pool_is_spent():
+    # 2026-12-06 06:56Z: x-ratelimit-remaining=0 on the write PAT; runs 47619220957,
+    # 47619724055 and 47619524880 failed at "Load the GitHub PAT" after their gate taps.
+    proc = run_budget(budget_fx(0))
+    assert proc.returncode == 4, proc.stdout
+    assert "Only 0 of 5000 GitHub API calls are left for clarkemoyer until 06:25 UTC (about 25 min)" in proc.stdout, proc.stdout
+    assert "waste the tap" in proc.stdout, proc.stdout
+
+
+def test_budget_waits_for_a_reset_that_is_close_enough():
+    proc = run_budget(budget_fx(10, reset_in=120), "--wait-max-seconds", "240")
+    assert "(test) would sleep 125s" in proc.stdout, proc.stdout
+    # The fixture still says 10 after the "wait", so it refuses: a wait is never a pass by itself.
+    assert proc.returncode == 4, proc.stdout
+
+
+def test_budget_does_not_wait_for_a_distant_reset():
+    proc = run_budget(budget_fx(10, reset_in=1500), "--wait-max-seconds", "240")
+    assert "would sleep" not in proc.stdout and proc.returncode == 4, proc.stdout
+
+
+def test_budget_unreadable_is_not_a_pass():
+    proc = run_budget({"user": {"login": "clarkemoyer"}})
+    assert proc.returncode == 2, proc.stdout
+    assert "could not read the GitHub API budget" in proc.stdout, proc.stdout
+
+
+def test_budget_warns_when_the_token_is_someone_elses():
+    proc = run_budget(budget_fx(4000, login="ffc-automation"))
+    assert proc.returncode == 0, proc.stdout
+    assert "measures a different pool" in proc.stdout, proc.stdout
+
+
 def test_a_bad_repo_argument_is_a_usage_error():
     proc, _, _ = run(base_fixtures(), "repo-checks", "--repo", "FFC-EX-example.org")
     assert proc.returncode == 2, proc.stdout

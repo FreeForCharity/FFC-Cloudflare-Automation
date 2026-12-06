@@ -42,6 +42,19 @@ answers those questions so the ungated preflight can act on them:
     nj4israel.org twice) and then read each other's run ids. Exit 3 when an
     active run exists, so a dispatcher can refuse.
 
+``budget``
+    Reads the REST rate limit of whatever token ``GH_TOKEN`` holds (the
+    ``rate_limit`` endpoint does not count against it) and the login it
+    belongs to. Every PAT and app user token of one GitHub user share that
+    user's budget, and a higher-limit app's calls reduce what is left for a
+    lower-limit PAT, so a read token of the same user reports the same pool the
+    gated job's write token will draw from. On 2026-12-06 the write PAT sat at
+    ``x-ratelimit-remaining=0`` from 06:56Z while overnight agent sessions used
+    the same user's allowance, and every 702 run approved then failed at "Load
+    the GitHub PAT" after a gate tap. Exit 0 when at least ``--min`` calls
+    remain (after waiting up to ``--wait-max-seconds`` for a reset that close),
+    4 when not, 2 when the budget could not be read.
+
 Reads only, through ``gh api``. ``--fixtures FILE`` replaces every read with a
 JSON map of ``path -> response`` (a path absent from the map is a FAILED read),
 which is how the tests drive it.
@@ -396,6 +409,63 @@ def active_runs(args: argparse.Namespace, runner: Runner) -> int:
     return 0
 
 
+# ---------------------------------------------------------------- budget
+
+
+def read_budget(runner: Runner) -> tuple[int, int, int]:
+    data = read_one(runner, "rate_limit")
+    core = (data.get("resources") or {}).get("core") or data.get("rate") or {}
+    try:
+        return int(core["limit"]), int(core["remaining"]), int(core["reset"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise LookupFailed(f"rate_limit: no core limit/remaining/reset in the response ({exc})") from exc
+
+
+def budget(args: argparse.Namespace, runner: Runner, sleep: Callable[[float], None]) -> int:
+    now = parse_time(args.now) if args.now else dt.datetime.now(dt.timezone.utc)
+    assert now is not None
+    try:
+        login = str(read_one(runner, "user").get("login") or "?")
+    except LookupFailed:
+        login = "?"
+    try:
+        limit, remaining, reset = read_budget(runner)
+    except LookupFailed as exc:
+        print(f"::error::could not read the GitHub API budget, so whether the gated job can run is unknown: {exc}")
+        return 2
+    wait = reset - int(now.timestamp())
+    if remaining < args.min and 0 <= wait <= args.wait_max_seconds:
+        print(f"Only {remaining} of {limit} calls left for {login}; the window resets in {wait}s, waiting for it.")
+        sleep(wait + 5)
+        try:
+            limit, remaining, reset = read_budget(runner)
+        except LookupFailed as exc:
+            print(f"::error::could not re-read the GitHub API budget after waiting: {exc}")
+            return 2
+        wait = reset - int(now.timestamp()) - (wait + 5)
+    reset_at = dt.datetime.fromtimestamp(reset, dt.timezone.utc).strftime("%H:%M UTC")
+    line = f"- GitHub API budget for `{login}`: {remaining} of {limit} calls left this hour (resets {reset_at})"
+    if args.expect_login and login.lower() != args.expect_login.lower():
+        line += f" — **this token belongs to `{login}`, not `{args.expect_login}`, so it measures a different pool**"
+        print(f"::warning::the budget token belongs to {login}, not {args.expect_login}; the check measures a different pool")
+    rc = 0
+    if remaining < args.min:
+        mins = max(0, (reset - int(now.timestamp())) // 60)
+        line += f" — ⛔ **below the {args.min} this run needs**"
+        print(
+            f"::error::Only {remaining} of {limit} GitHub API calls are left for {login} until {reset_at} "
+            f"(about {mins} min). Every token of this user shares that budget, including the one the gated "
+            "job uses, so approving now would waste the tap. Re-dispatch after the reset, and check what is "
+            "using the allowance (agent sessions count too)."
+        )
+        rc = 4
+    print(line)
+    if args.summary:
+        with open(args.summary, "a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+    return rc
+
+
 # ---------------------------------------------------------------- main
 
 
@@ -415,6 +485,11 @@ def main(argv: list[str] | None = None) -> int:
     ar.add_argument("--repo", default=AUTOMATION_REPO)
     ar.add_argument("--hours", type=int, default=24)
     ar.add_argument("--exclude-run", help="a run id to leave out (your own)")
+    bu = sub.add_parser("budget")
+    bu.add_argument("--min", type=int, default=300, help="calls the run needs (default 300)")
+    bu.add_argument("--wait-max-seconds", type=int, default=0, help="wait this long for a reset (default 0)")
+    bu.add_argument("--expect-login", default="", help="warn when the token belongs to someone else")
+    bu.add_argument("--summary", help="append the markdown line here (GITHUB_STEP_SUMMARY)")
     args = p.parse_args(argv)
     if args.cmd == "repo-checks" and not re.fullmatch(r"[\w.-]+/[\w.-]+", args.repo):
         print(f"::error::--repo must be owner/name, got {args.repo!r}")
@@ -422,6 +497,14 @@ def main(argv: list[str] | None = None) -> int:
     runner = fixture_runner(args.fixtures) if args.fixtures else gh_paginate.run_gh
     if args.cmd == "repo-checks":
         return repo_checks(args, runner)
+    if args.cmd == "budget":
+        import os
+        import time
+
+        def fake_sleep(sec: float) -> None:  # tests: never really wait
+            print(f"(test) would sleep {int(sec)}s")
+
+        return budget(args, runner, fake_sleep if os.environ.get("CLONE_702_FAKE_SLEEP") else time.sleep)
     return active_runs(args, runner)
 
 

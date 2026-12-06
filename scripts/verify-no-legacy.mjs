@@ -1387,6 +1387,16 @@ async function main() {
   // output will show it — that pass reports only what it can parse.
   const missingPaths = new Set();
   for (const r of results) {
+    // A legacy request the export never names in plain form was built at
+    // runtime or written in an encoding the localizers miss; where its
+    // basename appears is the same question (cortesdesignworks.com, 2026-12-06).
+    for (const u of r.fatalLegacy) {
+      try {
+        missingPaths.add(new URL(u).pathname);
+      } catch {
+        /* the legacy: line above still names it */
+      }
+    }
     for (const m of r.fatalMissing) {
       try {
         missingPaths.add(new URL(m.url).pathname);

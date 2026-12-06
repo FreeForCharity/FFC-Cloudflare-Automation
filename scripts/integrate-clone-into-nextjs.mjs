@@ -596,6 +596,39 @@ function ensureEslintIgnoresPublic(repo) {
   );
 }
 
+/**
+ * A redesign repo's own Header/Footer (capitalised `@/components/Header`,
+ * `@/components/Footer`) link to the redesign's routes, which integration has
+ * just removed. Left in the root layout they render on every page Next still
+ * builds (404, policies) and link dead routes: browncanyonranch.org's footer
+ * linked /visitor-info/ (702 run 47612054028). Only those two imports are
+ * removed; the Footer-only template's lowercase `components/footer` and its
+ * cookie consent are left alone. Returns the components removed.
+ */
+export function stripRedesignChrome(appDir) {
+  const layout = ['layout.tsx', 'layout.jsx', 'layout.js']
+    .map((f) => join(appDir, f))
+    .find((f) => existsSync(f));
+  if (!layout) return [];
+  let src = readFileSync(layout, 'utf8');
+  const removed = [];
+  for (const name of ['Header', 'Footer']) {
+    const imp = new RegExp(
+      `^import\\s+(\\w+)\\s+from\\s+['"]@/components/${name}['"];?[ \\t]*\\r?\\n`,
+      'm',
+    );
+    const m = src.match(imp);
+    if (!m) continue;
+    const local = m[1];
+    src = src.replace(imp, '');
+    src = src.replace(new RegExp(`^[ \\t]*<${local}\\s*/>[ \\t]*\\r?\\n`, 'gm'), '');
+    src = src.replace(new RegExp(`<${local}\\s*/>`, 'g'), '');
+    removed.push(name);
+  }
+  if (removed.length) writeFileSync(layout, src);
+  return removed;
+}
+
 function countFiles(d) {
   let n = 0;
   for (const e of readdirSync(d, { withFileTypes: true }))
@@ -624,6 +657,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
 
   const removedSentinels = removeDeadSentinel(appDir, backupDir);
   const movedRoutes = disableTemplatePages(appDir, backupDir, publicDir);
+  const strippedChrome = stripRedesignChrome(appDir);
   // Order-independent of the two lines above, deliberately: the sitemap this
   // installs reads `public/` at build time and never looks at `src/app`, and
   // `disableTemplatePages` moves only `page.*` files, so neither step can see
@@ -643,6 +677,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
     domain,
     publicFiles: countFiles(publicDir),
     disabledTemplateRoutes: movedRoutes,
+    strippedRedesignChrome: strippedChrome,
     cloneSourceFilesWritten: sitemapFiles,
     parkedTemplateTests: parkedTests,
     removedDeadSentinels: removedSentinels.map((p) => relative(repo, p)),
@@ -1284,6 +1319,35 @@ function selfTest() {
   );
 
   rmSync(root, { recursive: true, force: true });
+  {
+    // Redesign chrome is stripped; the Footer-only template's footer is not.
+    const ra = join(mkdtempSync(join(tmpdir(), 'chrome-')), 'app');
+    mkdirSync(ra, { recursive: true });
+    writeFileSync(
+      join(ra, 'layout.tsx'),
+      "import './globals.css'\nimport Header from '@/components/Header'\nimport Footer from '@/components/Footer'\n" +
+        'export default function L({ children }) {\n  return (\n    <body>\n      <Header />\n      <main>{children}</main>\n      <Footer />\n    </body>\n  )\n}\n',
+    );
+    const got = stripRedesignChrome(ra);
+    const out = readFileSync(join(ra, 'layout.tsx'), 'utf8');
+    check(
+      'a redesign Header/Footer is removed from the root layout',
+      got.join(',') === 'Header,Footer' &&
+        !out.includes('Header') &&
+        !out.includes('Footer') &&
+        out.includes('<main>{children}</main>'),
+    );
+    const ta = join(mkdtempSync(join(tmpdir(), 'chrome-')), 'app');
+    mkdirSync(ta, { recursive: true });
+    const tpl =
+      "import Footer from './../components/footer'\nimport CookieConsent from './../components/cookie-consent'\n" +
+      'export default function L({ children }) {\n  return (<body>{children}<Footer /><CookieConsent /></body>)\n}\n';
+    writeFileSync(join(ta, 'layout.tsx'), tpl);
+    check(
+      "the template's own footer and cookie consent are left alone",
+      stripRedesignChrome(ta).length === 0 && readFileSync(join(ta, 'layout.tsx'), 'utf8') === tpl,
+    );
+  }
   console.log(failures ? `\n${failures} self-test failure(s)` : '\nall self-tests passed');
   process.exit(failures ? 1 : 0);
 }

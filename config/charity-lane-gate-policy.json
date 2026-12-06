@@ -239,6 +239,25 @@
       }
     },
     {
+      "id": "702-clone",
+      "purpose": "Faithful static copy of a charity's live WordPress site into its existing FFC-EX repo as a NEW branch + DRAFT PR (Clarke, 2026-12-06: run 702 through the broker rather than split it). Since #983 702 builds in an ungated job and only its publish job waits on github-prod; this rule approves that publish gate. 702 itself refuses a target that already serves a live site and a sibling-domain repo; force and force_sibling are deliberately absent, so the broker can never pass them. Never pushes the default branch, never merges.",
+      "workflow": "702-ffc-ex-clone-deploy.yml",
+      "environments": ["github-prod"],
+      "required": ["domain"],
+      "inputs": {
+        "domain": {
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
+        },
+        "dry_run": { "enum": ["true", "false"] },
+        "ffc_ex_repo": { "pattern": "^(FFC-EX-[a-z0-9.-]{3,100})?$" },
+        "depth": { "pattern": "^([1-9]|1[0-2])$" },
+        "exclude": {
+          "pattern": "^(/[A-Za-z0-9._~-][A-Za-z0-9._~/-]{0,99}(,/[A-Za-z0-9._~-][A-Za-z0-9._~/-]{0,99}){0,19})?$"
+        },
+        "build_check": { "enum": ["true", "false"] }
+      }
+    },
+    {
       "id": "232-verdicts",
       "purpose": "Gate 1/2 input: the read-only verdicts run that `advance` reads (ungated; listed so the broker may dispatch it)",
       "workflow": "232-whmcs-charity-lane-verdicts.yml",

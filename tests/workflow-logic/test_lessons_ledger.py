@@ -1464,19 +1464,20 @@ def test_the_1441_regression_a_shifted_bare_citation_is_reported():
     (`const failed`); a bare coordinate is bare of a PATH, not of an anchor,
     and once it carries one it is caught like any other. That is the rule
     earning its keep rather than a change in the failure shape. The live bare
-    citation is now `:546`; this fixture tracks it, which is the point of
-    deriving it from the shipped row rather than freezing a copy.
+    citation is now `:547` (757 joined `WATCHED_WORKFLOWS`, +1); this fixture
+    tracks it, which is the point of deriving it from the shipped row rather
+    than freezing a copy.
     """
     row = next(
         line
         for line in LEDGER.read_text(encoding="utf-8").splitlines()
         if line.strip().startswith("| L222 ")
     )
-    assert "`:546`" in row, (
+    assert "`:547`" in row, (
         "L222 no longer carries the bare citation this regression is about — "
         "re-derive the fixture from whichever row does, or drop this test"
     )
-    shifted = _FIXTURE_HEADER + row.replace("`:546`", "`:507`") + "\n"
+    shifted = _FIXTURE_HEADER + row.replace("`:547`", "`:507`") + "\n"
     problems = citation_problems(shifted, label="planted.md")
     assert problems, (
         "the pre-#1441 coordinate must be reported; it is real code, so only "

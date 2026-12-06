@@ -210,12 +210,12 @@ export function wrapPolicyPage(shellHtml, policyHtml, route) {
   return out;
 }
 
-/** Re-wrap every policy page present in outDir. Returns the routes changed. */
 /** A page Next.js rendered (it loads /_next/ chunks), not a cloned WordPress page. */
 export function isNextBuilt(html) {
   return /<script\b[^>]*\ssrc=["'][^"']*\/_next\/static\//i.test(String(html));
 }
 
+/** Re-wrap every policy page present in outDir. Returns the routes changed. */
 export function wrapPolicyPages(outDir) {
   const shellPath = join(outDir, 'index.html');
   if (!existsSync(shellPath)) return [];

@@ -537,9 +537,14 @@ const dropFilters = [
   '-*/cat_ids_*',
   '-*/tag_ids_*',
   '-*/exact_date*',
-  '-*ical=*',
-  '-*tribe-bar-date=*',
-  '-*eventDisplay=*',
+  '-*?ical=*',
+  '-*&ical=*',
+  '-*?tribe-bar-date=*',
+  '-*&tribe-bar-date=*',
+  '-*?eventDisplay=*',
+  '-*&eventDisplay=*',
+  // Uploads are files, never calendar views: keep `action_day.jpg` (last match wins).
+  `+${domain}/wp-content/uploads/*`,
   ...extraExcludes.map((p) => `-${domain}${p.startsWith('/') ? '' : '/'}${p.replace(/^\//, '')}/*`),
 ];
 

@@ -13,7 +13,9 @@
     shows the module keys results by a different id (validated at live-test time — see #813).
 
     Outputs:
-      -OutputFile   CSV of the review (order, client, masked name, amount, statuses, score, rec)
+      -OutputFile   CSV of the review (order, client, masked name, amount, statuses, score, the
+                    signals FraudLabs flagged - rules fired, IP country / usage type / proxy flag,
+                    free email - and rec). Never the IP, email, ISP or anything finer than country.
       -SummaryFile  optional Markdown appended (e.g. $env:GITHUB_STEP_SUMMARY)
       exit 0        review completed (even if some per-order lookups failed — those rows say so)
 
@@ -100,6 +102,7 @@ if ($orders.Count -gt 0) {
     $key = Resolve-FraudLabsProApiKey -KeyParam $ApiKey
 }
 
+$script:loggedKeys = $false
 $reviewRows = [System.Collections.Generic.List[object]]::new()
 foreach ($o in $orders) {
     $orderId = [string]$o.$OrderIdField
@@ -112,6 +115,7 @@ foreach ($o in $orders) {
     $flStatus = ''
     $flScore = ''
     $flError = ''
+    $signal = Get-FraudLabsSignal $null
     if ([string]::IsNullOrWhiteSpace($orderId)) {
         $flError = "order row has no '$OrderIdField' value"
     }
@@ -120,6 +124,7 @@ foreach ($o in $orders) {
             $resp = Invoke-FraudLabsProApi -OrderId $orderId -ApiKey $key
             $flStatus = Get-FlpField $resp @('fraudlabspro_status')
             $flScore = Get-FlpField $resp @('fraudlabspro_score')
+            $signal = Get-FraudLabsSignal $resp
             $errCode = Get-FlpField $resp @('fraudlabspro_error_code')
             $errMsg = Get-FlpField $resp @('fraudlabspro_message')
             if (-not [string]::IsNullOrWhiteSpace($errCode)) {
@@ -129,6 +134,17 @@ foreach ($o in $orders) {
         catch {
             # A single failed lookup must not abort the whole review — record it and move on.
             $flError = $_.Exception.Message
+        }
+    }
+
+    # FraudLabs' order/result API returns no detail on FFC's plan, so fall back to the reasons the
+    # orders export read from WHMCS's stored screening result (already coarse and identifier-free).
+    $storedSignal = Get-StoredFraudSignalFromRow -Row $o -ApiSignal $signal
+    if ($null -ne $storedSignal) {
+        $signal = $storedSignal
+        if (-not $script:loggedKeys) {
+            Write-Host 'FraudLabs API returned no reasons; using the stored WHMCS screening result.'
+            $script:loggedKeys = $true
         }
     }
 
@@ -147,6 +163,13 @@ foreach ($o in $orders) {
             whmcs_status     = [string]$o.status
             fraudlabs_status = $flStatus
             fraudlabs_score  = $flScore
+            flagged_because  = $signal.Summary
+            fraudlabs_rules  = $signal.Rules
+            ip_country       = $signal.IpCountry
+            ip_usage_type    = $signal.IpUsageType
+            ip_proxy         = $signal.IpProxy
+            ip_proxy_type    = $signal.IpProxyType
+            free_email       = $signal.FreeEmail
             recommendation   = $rec.Recommendation
             reason           = $reason
         })
@@ -167,11 +190,11 @@ if (-not [string]::IsNullOrWhiteSpace($SummaryFile)) {
         $clear = @($reviewRows | Where-Object { $_.recommendation -eq 'clear-recommended' }).Count
         $lines.Add("Reviewed **$($reviewRows.Count)** Fraud-status order(s); **$clear** recommended for clearing (via workflow 211).")
         $lines.Add('')
-        $lines.Add('| order | client | name | amount | WHMCS | FraudLabs | score | recommendation | reason |')
-        $lines.Add('| --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+        $lines.Add('| order | client | name | amount | WHMCS | FraudLabs | score | flagged because | recommendation | reason |')
+        $lines.Add('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
         foreach ($r in $reviewRows) {
             $reasonCell = ([string]$r.reason) -replace '\|', '\\|'
-            $lines.Add("| $($r.ordernum) (id $($r.orderid)) | $($r.userid) | $($r.name) | $($r.amount) | $($r.whmcs_status) | $($r.fraudlabs_status) | $($r.fraudlabs_score) | $($r.recommendation) | $reasonCell |")
+            $lines.Add("| $($r.ordernum) (id $($r.orderid)) | $($r.userid) | $($r.name) | $($r.amount) | $($r.whmcs_status) | $($r.fraudlabs_status) | $($r.fraudlabs_score) | $($r.flagged_because) | $($r.recommendation) | $reasonCell |")
         }
     }
     $lines.Add('')

@@ -1,0 +1,9 @@
+# Free For Charity child theme of the WHMCS Nexus theme.
+# Only the files in this folder override Nexus; everything else is inherited,
+# so WHMCS updates to Nexus flow through without a rebase.
+
+name: "FFC Nexus"
+description: "Free For Charity look on top of the WHMCS Nexus theme"
+author: "Free For Charity"
+config:
+  parent: nexus

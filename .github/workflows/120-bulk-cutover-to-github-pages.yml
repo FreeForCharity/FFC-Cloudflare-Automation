@@ -557,3 +557,85 @@ jobs:
             exit 1
           fi
           echo "All $dispatched smoke tests passed post-cutover."
+
+      # Enforce HTTPS once the Pages cert is issued, so a plain http:// visit is
+      # redirected to https:// (Clarke 2026-12-06: a site cut over by this
+      # workflow still served http:// unencrypted). GitHub
+      # refuses https_enforced=true until the cert exists, so wait for it. Runs
+      # after the smokes even if one failed: enforcing HTTPS is independent of
+      # page content. A domain whose cert is not ready in time gets a warning,
+      # never a silent pass.
+      - name: Enforce HTTPS on each Pages site
+        if: ${{ !cancelled() }}
+        shell: bash
+        # `domains` via env, not interpolation -- see the cname-flip job above.
+        env:
+          IN_DOMAINS: ${{ inputs.domains }}
+        run: |
+          set -uo pipefail
+          # See the bind step above (L02/#889): detect errors by exit code.
+          gh_get() {
+            local out rc
+            out=$(gh "$@" 2>&1); rc=$?
+            if [ "$rc" -ne 0 ]; then
+              printf '%s\n' "$out" >&2
+              return "$rc"
+            fi
+            printf '%s' "$out"
+          }
+          default_domains=$(jq -r '.domains | join(" ")' config/ffc-ex-cutover-domains.json)
+          domains_input="$IN_DOMAINS"
+          if [ -z "$domains_input" ]; then
+            domains="$default_domains"
+          else
+            domains=$(echo "$domains_input" | tr ',' ' ')
+          fi
+          not_enforced=0
+          for d in $domains; do
+            repo="FreeForCharity/FFC-EX-${d}"
+            echo "::group::Enforce HTTPS: $d"
+            enforced=unknown
+            puts=0
+            deadline=$(( $(date +%s) + 600 ))   # up to 10 min per domain for the cert
+            while [ "$(date +%s)" -lt "$deadline" ]; do
+              if ! cur=$(gh_get api "repos/$repo/pages" --jq '"\(.https_enforced) \(.https_certificate.state // "none")"'); then
+                echo "::warning::Could not read Pages settings for $repo"
+                break
+              fi
+              read -r enforced cert <<< "$cur"
+              echo "https_enforced=$enforced cert=$cert"
+              [ "$enforced" = "true" ] && break
+              case "$cert" in
+                approved|issued)
+                  # At most 3 PUTs per domain: a PUT that "succeeds" without
+                  # taking effect must not loop writes against the shared
+                  # secondary rate limit.
+                  if [ "$puts" -ge 3 ]; then
+                    echo "::warning::$repo: 3 PUTs accepted but https_enforced still false"
+                    break
+                  fi
+                  puts=$(( puts + 1 ))
+                  if gh_get api -X PUT "repos/$repo/pages" -F https_enforced=true >/dev/null; then
+                    sleep 10
+                    continue   # re-read to confirm, never trust the PUT alone
+                  fi
+                  echo "::warning::PUT https_enforced=true failed for $repo"
+                  break
+                  ;;
+                errored)
+                  # GitHub will not reissue an errored cert without a re-bind.
+                  echo "::warning::$repo: Pages certificate state is errored"
+                  break
+                  ;;
+              esac
+              sleep 30
+            done
+            if [ "$enforced" = "true" ]; then
+              echo "✓ $d: HTTPS enforced"
+            else
+              echo "::warning::$d: HTTPS NOT enforced yet (last read: ${cur:-none}). Tick Enforce HTTPS in Settings -> Pages once the cert is issued (or re-run this workflow with skip_cname)."
+              not_enforced=$(( not_enforced + 1 ))
+            fi
+            echo "::endgroup::"
+          done
+          echo "$not_enforced domain(s) without HTTPS enforcement."

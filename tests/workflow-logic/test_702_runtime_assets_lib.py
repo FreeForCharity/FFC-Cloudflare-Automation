@@ -219,6 +219,19 @@ def test_gstatic_font_urls_are_rewritten_to_self_hosted_paths():
     assert "https://" not in got["css"], got
 
 
+def test_httrack_redirect_stub_target_is_resolved_on_site_only():
+    # browncanyonranch.org /beta/visitors/ is an httrack "Page has moved" stub.
+    stub = '<META HTTP-EQUIV="Refresh" CONTENT="0; URL=../../visitors/index.html"><TITLE>Page has moved</TITLE>'
+    got = lib_call("m.metaRefreshTarget(a[0], a[1], a[2])", stub, "/beta/visitors/", "browncanyonranch.org")
+    assert got == "/visitors/index.html", got
+    own = '<meta http-equiv="refresh" content="0; url=https://www.browncanyonranch.org/visitors/">'
+    got = lib_call("m.metaRefreshTarget(a[0], a[1], a[2])", own, "/x/", "browncanyonranch.org")
+    assert got == "/visitors/", got
+    off = '<meta http-equiv="refresh" content="0; url=https://elsewhere.example/">'
+    assert lib_call("m.metaRefreshTarget(a[0], a[1], a[2])", off, "/x/", "browncanyonranch.org") is None
+    assert lib_call("m.metaRefreshTarget(a[0], a[1], a[2])", "<p>hi</p>", "/x/", "b.org") is None
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

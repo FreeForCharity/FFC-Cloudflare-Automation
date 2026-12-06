@@ -144,3 +144,30 @@ export function localizeGstatic(css) {
   });
   return { css: out, urls: [...urls] };
 }
+
+/**
+ * The same-site target of a meta-refresh redirect stub, as a root-relative path
+ * without query, or null when the page has no meta refresh or it leaves the site.
+ * httrack writes such a stub ("Page has moved") for every URL the live site
+ * 301-redirects, e.g. browncanyonranch.org /beta/visitors/ -> /visitors/. Loading
+ * one in the browser navigates away mid-check, which the self-contained gate used
+ * to report as a navigation error (2026-12-06).
+ */
+export function metaRefreshTarget(html, pagePath, domain) {
+  const m = String(html).match(
+    /<meta[^>]+http-equiv\s*=\s*["']?refresh["']?[^>]*content\s*=\s*["']\s*\d+\s*;\s*url\s*=\s*([^"'>]+)/i,
+  );
+  if (!m) return null;
+  let target;
+  try {
+    target = new URL(m[1].trim().replace(/&amp;/g, '&'), `http://local.invalid${pagePath}`);
+  } catch {
+    return null;
+  }
+  const host = target.hostname.toLowerCase().replace(/^www\./, '');
+  const own = String(domain)
+    .toLowerCase()
+    .replace(/^www\./, '');
+  if (host !== 'local.invalid' && host !== own) return null;
+  return decodeURIComponent(target.pathname);
+}

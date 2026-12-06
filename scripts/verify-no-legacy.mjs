@@ -58,6 +58,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir, readdir, stat } from 'node:fs/promises';
 import { join, dirname, extname, relative, resolve, isAbsolute, sep } from 'node:path';
 import { existsSync } from 'node:fs';
+import { metaRefreshTarget } from './runtime-assets-lib.mjs';
 
 /**
  * Paths the CLONE owns, which the source cannot speak to.
@@ -1044,6 +1045,29 @@ function startServer(root) {
   return new Promise((resolve) => server.listen(0, () => resolve(server)));
 }
 
+/** Local target of a meta-refresh stub page, or null if it is not one / target missing. */
+async function redirectStubTarget(root, pagePath) {
+  const file = resolveWithin(root, pagePath.endsWith('/') ? `${pagePath}index.html` : pagePath);
+  if (!file) return null;
+  let html;
+  try {
+    html = await readFile(file, 'utf8');
+  } catch {
+    return null;
+  }
+  const target = metaRefreshTarget(html, pagePath, domain);
+  if (!target) return null;
+  const candidates = target.endsWith('/')
+    ? [`${target}index.html`]
+    : [target, `${target}/index.html`];
+  return candidates.some((c) => {
+    const f = resolveWithin(root, c);
+    return f && existsSync(f);
+  })
+    ? target
+    : null;
+}
+
 /** Every directory containing an index.html becomes a page path to check. */
 async function discoverPages(root) {
   const found = [];
@@ -1189,7 +1213,16 @@ async function main() {
         await tab.screenshot({ path: join(shots, `${name}.png`) });
       }
     } catch (err) {
-      problems.push(`navigation error: ${err.message}`);
+      // An httrack redirect stub (meta refresh to another page of this copy)
+      // navigates away by design; it passes when its target exists locally.
+      // Never for the home page: a home that redirects (bucktownbullsbaseball.org
+      // bounces to a password-protected login) means there is no public site.
+      const stub = dir && path !== '/' ? await redirectStubTarget(dir, path) : null;
+      if (stub && /Execution context was destroyed|navigation/i.test(err.message)) {
+        console.log(`        redirect stub (not a defect): ${path} -> ${stub}`);
+      } else {
+        problems.push(`navigation error: ${err.message}`);
+      }
     }
 
     // NEITHER the legacy-hit nor the missing-asset problem is added here. Both

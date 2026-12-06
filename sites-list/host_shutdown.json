@@ -151,17 +151,17 @@
       "name": "HostPapa shared (reseller cPanel)",
       "issue": 1845,
       "status": "in_progress",
-      "backup": "in_progress",
-      "backup_note": "Full cPanel backups of all 22 accounts: 21 downloaded and size-checked, copying into OneDrive 1-Backups\\HostPapa.",
+      "backup": "done",
+      "backup_note": "Full cPanel backups of all 22 accounts are in OneDrive 1-Backups\\HostPapa, each byte-compared against the download.",
       "summary": "The first host worked end to end. Four sites were cut over on scaffold repos and reverted the same night; every site now gets a 702 faithful copy and a side-by-side review before any cutover.",
-      "next_step": "Finish the 702 copies, show each one side by side with the old site, then cut over with Clarke's yes.",
+      "next_step": "Finish faithful copies (702), then show each one side by side with the old site for Clarke before any cutover.",
       "sites": [
         {
           "domain": "falloutshelterecovillage.org",
           "plan": "pages",
-          "stage": "parity",
+          "stage": "copy",
           "repo": "FFC-EX-falloutshelterecovillage.org",
-          "note": "Faithful copy built; being compared with the old site.",
+          "note": "Draft PR FFC-EX #85; footer, policies and side-by-side still to do.",
           "links": [
             {
               "label": "Draft PR 85",
@@ -250,9 +250,9 @@
         {
           "domain": "savewatersaveplanet.org",
           "plan": "pages",
-          "stage": "done",
+          "stage": "cutover",
           "repo": "FFC-EX-savewatersaveplanet.org",
-          "note": "Live on Pages with the restored design. The WordPress copy stays up until Clarke says it can go."
+          "note": "Live on Pages; WordPress copy kept until confirmed."
         },
         {
           "domain": "trendylittlegeek.com",

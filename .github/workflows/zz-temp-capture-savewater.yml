@@ -1,8 +1,8 @@
-name: 'TEMP - capture old savewatersaveplanet WordPress (do not merge)'
+name: 'TEMP - live check / capture savewatersaveplanet WordPress (do not merge)'
 on:
   push:
     branches: [claude/project-thread-2wk6gp]
-    paths: ['.github/workflows/zz-temp-capture-savewater.yml', 'scratch-capture/capture.mjs']
+    paths: ['.github/workflows/zz-temp-capture-savewater.yml', 'scratch-capture/capture.mjs', 'scratch-capture/livecheck.mjs']
 permissions:
   contents: write
 concurrency: { group: temp-capture-savewater, cancel-in-progress: false }
@@ -16,15 +16,15 @@ jobs:
         with: { node-version: 22 }
       - name: Capture
         run: |
-          cd scratch-capture
+          cd scratch-capture && sed -i 's#scratch-capture/live#live#' livecheck.mjs
           npm init -y >/dev/null
           npm i playwright@1.64.1 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
-          node capture.mjs
+          node livecheck.mjs
       - name: Commit capture back to branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add scratch-capture/out
-          git commit -m "chore: temp capture output [skip ci]" || exit 0
+          git add scratch-capture/live
+          git commit -m "chore: temp live check output [skip ci]" || exit 0
           git push origin HEAD:${GITHUB_REF_NAME}

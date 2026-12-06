@@ -127,7 +127,9 @@ def test_an_unreadable_root_listing_is_unknown_not_seed():
     fx = base_fixtures()
     del fx[f"repos/{TARGET}/contents"]
     proc, _, out = checks(fx)
-    assert proc.returncode == 0, proc.stdout
+    # Refused (exit 1) since the #1928 review: the listing also carries the
+    # earlier-clone marker. The build mode is still reported, never "seed".
+    assert proc.returncode == 1, proc.stdout
     assert "build_mode=unknown" in out, out
 
 
@@ -235,9 +237,9 @@ def runs_fixture(*runs):
         "total_count": len(runs), "workflow_runs": list(runs)}}
 
 
-def wf_run(rid, domain, status, conclusion=None):
+def wf_run(rid, domain, status, conclusion=None, created="2026-12-06T05:00:00Z"):
     return {"id": rid, "display_title": f"Clone+deploy {domain} -> FFC-EX-{domain} (dry_run=false)",
-            "status": status, "conclusion": conclusion, "created_at": "2026-12-06T05:00:00Z",
+            "status": status, "conclusion": conclusion, "created_at": created,
             "head_branch": "main", "html_url": f"https://example/{rid}"}
 
 
@@ -246,7 +248,7 @@ def test_active_runs_finds_a_waiting_run_for_the_same_domain():
                       wf_run(3, "nj4israel.org", "queued"))
     proc, _, _ = run(fx, "active-runs", "--domain", "SoulCap.org")
     assert proc.returncode == 3, proc.stdout
-    assert "1 active, 1 finished" in proc.stdout, proc.stdout
+    assert "1 active (any age), 1 finished" in proc.stdout, proc.stdout
     assert "  1  waiting/-" in proc.stdout and "nj4israel" not in proc.stdout, proc.stdout
 
 
@@ -254,7 +256,17 @@ def test_active_runs_excludes_your_own_run_and_passes_when_nothing_is_live():
     fx = runs_fixture(wf_run(1, "soulcap.org", "in_progress"), wf_run(2, "soulcap.org", "completed", "success"))
     proc, _, _ = run(fx, "active-runs", "--domain", "soulcap.org", "--exclude-run", "1")
     assert proc.returncode == 0, proc.stdout
-    assert "0 active, 1 finished" in proc.stdout, proc.stdout
+    assert "0 active (any age), 1 finished" in proc.stdout, proc.stdout
+
+
+def test_active_runs_finds_a_run_waiting_at_the_gate_for_days():
+    # Review finding on #1928: a created>= window missed a run parked at the
+    # github-prod gate since before the window, and the next dispatch cancels it.
+    fx = runs_fixture(wf_run(1, "soulcap.org", "waiting", created="2026-12-01T05:00:00Z"),
+                      wf_run(2, "soulcap.org", "completed", "success", created="2026-12-01T06:00:00Z"))
+    proc, _, _ = run(fx, "active-runs", "--domain", "soulcap.org", "--hours", "24")
+    assert proc.returncode == 3, proc.stdout
+    assert "1 active (any age), 0 finished" in proc.stdout, proc.stdout
 
 
 def test_active_runs_does_not_match_a_longer_domain():
@@ -262,6 +274,15 @@ def test_active_runs_does_not_match_a_longer_domain():
     fx = runs_fixture(wf_run(1, "letsdanceactivities.com", "waiting"), wf_run(2, "my-letsdanceactivities.org", "queued"))
     proc, _, _ = run(fx, "active-runs", "--domain", "letsdanceactivities.org")
     assert proc.returncode == 0, proc.stdout
+
+
+def test_an_unreadable_root_listing_refuses_because_an_old_clone_could_hide():
+    # Review finding on #1928: the root listing carries the earlier-clone
+    # marker, and merged-PR evidence only reaches back --since-days.
+    fx = base_fixtures(**{f"repos/{TARGET}/contents": {"__error__": "Server Error (HTTP 502)"}})
+    proc, _, summary = run(fx, "repo-checks", "--repo", TARGET)
+    assert proc.returncode == 1, proc.stdout
+    assert "whether an earlier 702 clone landed is unknown" in proc.stdout + summary, proc.stdout
 
 
 def test_active_runs_unreadable_list_is_not_a_clear():

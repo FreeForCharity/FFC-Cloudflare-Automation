@@ -69,6 +69,7 @@ import json
 import pathlib
 import re
 import sys
+import urllib.parse
 from typing import Any, Callable
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -115,7 +116,7 @@ def fixture_runner(path: pathlib.Path) -> Runner:
     def run(args: list[str]) -> tuple[int, str, str]:
         target = args[-1]
         base, _, query = target.partition("?")
-        params = dict(p.split("=", 1) for p in query.split("&") if "=" in p)
+        params = {k: urllib.parse.unquote(v) for k, v in (p.split("=", 1) for p in query.split("&") if "=" in p)}
         page = int(params.get("page", "1"))
         if base not in data:
             return 1, "", f"gh: Not Found (HTTP 404) [no fixture for {base}]"
@@ -124,6 +125,15 @@ def fixture_runner(path: pathlib.Path) -> Runner:
             return 1, "", f"gh: {value['__error__']}"
         if isinstance(value, list) and page > 1:
             value = []
+        if isinstance(value, dict) and isinstance(value.get("workflow_runs"), list):
+            # Honour the two run filters active-runs uses, so a test can prove
+            # an old run waiting at the gate is still found.
+            rows = value["workflow_runs"] if page == 1 else []
+            if "status" in params:
+                rows = [r for r in rows if r.get("status") == params["status"]]
+            if params.get("created", "").startswith(">="):
+                rows = [r for r in rows if (r.get("created_at") or "") >= params["created"][2:]]
+            value = {**value, "total_count": len(rows), "workflow_runs": rows}
         return 0, json.dumps(value), ""
 
     return run
@@ -277,7 +287,9 @@ def repo_checks(args: argparse.Namespace, runner: Runner) -> int:
         root_names = [e.get("name", "") for e in root] if isinstance(root, list) else []
         mode, why = build_mode(root_names)
     except LookupFailed as exc:
-        if "empty" in str(exc).lower():
+        # Match GitHub's own wording only: the message also carries the path,
+        # and a repo with "empty" in its name must not read as an empty repo.
+        if "this repository is empty" in str(exc).lower():
             root_names = None
             mode, why = build_mode(None)
         else:
@@ -285,6 +297,10 @@ def repo_checks(args: argparse.Namespace, runner: Runner) -> int:
             # so this is reported, not refused.
             root_names = []
             mode, why = "unknown", f"root listing unreadable ({exc}); the build step decides"
+            # The earlier-clone marker lives in this listing, and the merged-PR
+            # evidence only reaches back --since-days, so an unreadable root
+            # leaves an old clone undetectable. Fail closed.
+            refusals.append(f"the repo root could not be listed, so whether an earlier 702 clone landed is unknown: {exc}")
     lines.append(f"- Build mode: **{mode}** — {why}")
 
     # 2-4. people, prior clones, PR mix
@@ -335,7 +351,7 @@ def repo_checks(args: argparse.Namespace, runner: Runner) -> int:
     mix = pr_mix(reads["issues"], now)
     lines.append(
         f"- PR velocity: {mix['last_30d']} in 30 days, {mix['last_90d']} in 90, {mix['last_180d']} in "
-        f"{args.since_days}; {mix['merged']} merged, {mix['open']} open; last PR {mix['last_pr'] or 'none'}"
+        f"180; {mix['merged']} merged, {mix['open']} open; last PR {mix['last_pr'] or 'none'}"
     )
     lines.append(
         "- PR mix by author: " + ", ".join(f"{k} {v}" for k, v in mix["by_author"].items())
@@ -382,18 +398,24 @@ def active_runs(args: argparse.Namespace, runner: Runner) -> int:
     now = parse_time(args.now) if args.now else dt.datetime.now(dt.timezone.utc)
     assert now is not None
     since = (now - dt.timedelta(hours=args.hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    base = f"repos/{args.repo}/actions/workflows/{WORKFLOW_FILE}/runs"
     try:
-        runs = read_all(
-            runner,
-            f"repos/{args.repo}/actions/workflows/{WORKFLOW_FILE}/runs?created=>={since}",
-        )
+        # Active runs are read by status with NO time window: a run can wait at
+        # the github-prod gate for days, and a created>= filter would miss it.
+        by_id: dict[Any, dict[str, Any]] = {}
+        for status in sorted(ACTIVE_STATUSES):
+            for r in read_all(runner, f"{base}?status={status}"):
+                by_id.setdefault(r.get("id"), r)
+        for r in read_all(runner, f"{base}?created=>={since}"):
+            by_id.setdefault(r.get("id"), r)
+        runs = list(by_id.values())
     except LookupFailed as exc:
         print(f"::error::could not list 702 runs, so whether one is already active for {domain} is unknown: {exc}")
         return 2
     mine = [r for r in runs if run_domain(r.get("display_title", "")) == domain and str(r.get("id")) != str(args.exclude_run or "")]
     active = [r for r in mine if r.get("status") in ACTIVE_STATUSES]
     done = [r for r in mine if r.get("status") not in ACTIVE_STATUSES]
-    print(f"702 runs for {domain} in the last {args.hours}h: {len(active)} active, {len(done)} finished")
+    print(f"702 runs for {domain}: {len(active)} active (any age), {len(done)} finished in the last {args.hours}h")
     for r in active + done:
         print(
             f"  {r['id']}  {r.get('status')}/{r.get('conclusion') or '-'}  {r.get('created_at')}  "
@@ -428,6 +450,7 @@ def budget(args: argparse.Namespace, runner: Runner, sleep: Callable[[float], No
         login = str(read_one(runner, "user").get("login") or "?")
     except LookupFailed:
         login = "?"
+        print("::warning::could not read the token's login, so whether it shares clarkemoyer's pool is unverified")
     try:
         limit, remaining, reset = read_budget(runner)
     except LookupFailed as exc:
@@ -442,7 +465,7 @@ def budget(args: argparse.Namespace, runner: Runner, sleep: Callable[[float], No
         except LookupFailed as exc:
             print(f"::error::could not re-read the GitHub API budget after waiting: {exc}")
             return 2
-        wait = reset - int(now.timestamp()) - (wait + 5)
+        now = now + dt.timedelta(seconds=wait + 5)
     reset_at = dt.datetime.fromtimestamp(reset, dt.timezone.utc).strftime("%H:%M UTC")
     line = f"- GitHub API budget for `{login}`: {remaining} of {limit} calls left this hour (resets {reset_at})"
     if args.expect_login and login.lower() != args.expect_login.lower():

@@ -298,6 +298,12 @@ function Invoke-WhmcsApi {
                         $transientReason = "$rawLabel (non-JSON response)"
                     }
                     else {
+                        # Say WHY the parse failed (#1886). The parser's own message names
+                        # a key, a position or one offending character, never a value, but
+                        # it is scrubbed and capped anyway because job logs are public.
+                        $why = "$($_.Exception.Message)" -replace '\S+@\S+', '[address]' -replace 'https?://\S+', '[url]' -replace '[^\x20-\x7E]', ' '
+                        if ($why.Length -gt 240) { $why = $why.Substring(0, 240) }
+                        Write-Host "WHMCS API JSON parse error: $why"
                         $snippet = if ($raw.Length -gt 400) { $raw.Substring(0, 400) + '...' } else { $raw }
                         throw "WHMCS API returned a non-JSON response: $snippet"
                     }

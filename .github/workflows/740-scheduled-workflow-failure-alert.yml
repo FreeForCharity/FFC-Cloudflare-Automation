@@ -124,6 +124,7 @@ jobs:
             748. Repo - Template Provisioning Matrix [Repo]
             753. Repo - Charity-Lane Gate Broker (policy-bound approvals) [GH]
             755. Repo - Dependabot Advisory Deadlock Audit [Org]
+            757. Repo - Fleet Font Source Audit [Org]
           # Scheduled workflows in OTHER repositories, one `owner/repo :: Workflow name` per
           # line. Same byte-exact name rule as the hub list, and the same loud failure when an
           # entry resolves to nothing.

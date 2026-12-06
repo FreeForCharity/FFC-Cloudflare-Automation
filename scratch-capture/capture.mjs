@@ -1,3 +1,4 @@
+// rev 2
 // TEMP: capture the old WordPress site still on HostPapa (216.222.200.253) by
 // mapping the domain to that IP inside Chromium, plus the new Pages site, for a parity review.
 import { chromium } from 'playwright';

@@ -65,7 +65,7 @@
       "status": "in_progress",
       "backup": "todo",
       "summary": "Only a redirect stub is left. It becomes a Cloudflare edge redirect, then the plan can be cancelled.",
-      "next_step": "Remove the leftover apex A record, back up the account, then ask Clarke to cancel before the next invoice.",
+      "next_step": "Back up the account, then ask Clarke to cancel before the next invoice.",
       "sites": [
         {
           "domain": "technologymonastery.org",
@@ -77,8 +77,8 @@
         {
           "domain": "legion-in-the-woods.org",
           "plan": "redirect",
-          "stage": "todo",
-          "note": "A Cloudflare redirect rule already 301s it to legioninthewoods.org (on Pages); mail is on M365. Only the apex A record still points at RS1."
+          "stage": "done",
+          "note": "Edge redirect live: apex A is now a proxied 192.0.2.1 placeholder and a Cloudflare redirect rule 301s apex and www to legioninthewoods.org (on Pages); mail is on M365. Verified 2026-12-06."
         }
       ]
     },
@@ -95,7 +95,7 @@
           "domain": "bboc4vets.org",
           "plan": "retire",
           "stage": "done",
-          "note": "Domain expired; its Cloudflare zone (one dead A record) was removed on 2026-12-06, Clarke's choice."
+          "note": "Its Cloudflare zone (one dead A record) was removed from the FFC account on 2026-12-06, Clarke's choice. Registry still lists the domain until 2027-05-26."
         },
         {
           "domain": "cochiserobotics.org",
@@ -217,7 +217,7 @@
           "plan": "pages",
           "stage": "copy",
           "repo": "FFC-EX-armstrongacesbaseball.org",
-          "note": "702 faithful copy running. Email catch-all forward waiting on the club's Gmail verification.",
+          "note": "Still live WordPress on HostPapa (not cut over). 702 faithful copy running. Email catch-all forward waiting on the club's Gmail verification. www returns a WordPress error.",
           "links": [
             {
               "label": "702 runs",
@@ -254,9 +254,9 @@
         {
           "domain": "bucktownbullsbaseball.org",
           "plan": "pages",
-          "stage": "backup",
+          "stage": "cutover",
           "repo": "FFC-EX-bucktownbullsbaseball.org",
-          "note": "Backed up; faithful copy queued after the current batch."
+          "note": "Apex moved to Pages 2026-12-06, but the Pages custom domain was not set (the cutover run's last job failed on a GitHub rate limit), so the site was down at 07:09Z. Re-run that job."
         },
         {
           "domain": "instituteofforgiveness.org",
@@ -280,9 +280,9 @@
         {
           "domain": "savewatersaveplanet.org",
           "plan": "pages",
-          "stage": "cutover",
+          "stage": "done",
           "repo": "FFC-EX-savewatersaveplanet.org",
-          "note": "Live on Pages; WordPress copy kept until confirmed."
+          "note": "Live on Pages with HTTPS enforced, verified 2026-12-06. Old WordPress URLs ending in / (e.g. /about/) return 404 on the copy."
         },
         {
           "domain": "trendylittlegeek.com",
@@ -406,7 +406,7 @@
           "plan": "pages",
           "stage": "todo",
           "repo": "FFC-EX-cortesdesignworks.com",
-          "note": "Clarke chose a Pages copy (2026-12-06). New repo and an FFC Cloudflare zone are being created; domain is registered through FFC."
+          "note": "Clarke chose a Pages copy (2026-12-06). FFC Cloudflare zone created and nameservers switched 2026-12-06; site still served from InterServer DA through the proxy. Zone still needs MX, mail, www and SPF records."
         },
         {
           "domain": "amplifiedaid.org",

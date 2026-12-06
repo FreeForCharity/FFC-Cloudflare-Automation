@@ -1,0 +1,89 @@
+# Host shutdown playbook (one page)
+
+The checklist for retiring a hosting account FFC pays for. The reasoning behind each step is in the
+[`host-shutdown` skill](../../.claude/skills/host-shutdown/SKILL.md) and in the ledger section "Host
+shutdowns and site migrations" (`docs/lessons-ledger.md`, L380 onward). Every cancel, delete, live
+DNS change and billing change needs Clarke's own yes.
+
+## Before you start
+
+- [ ] Read the `host-shutdown` skill and section 0 of the `wordpress-to-pages-migration` skill. Do
+      not start from a workflow search.
+- [ ] Find the host's issue under epic #1852 and its entry in `sites-list/host_shutdown.json`. Check
+      which thread owns each site, so two threads never work the same one.
+- [ ] Identify the service by **vendor service id and IP**, never by name ("RS ONE" is not "RS1").
+      Read price and renewal date from the vendor's billing page.
+
+## 1. Inventory (from the host and live DNS, not the sheet)
+
+- [ ] List accounts and domains from the panel (WHM `listaccts`, DirectAdmin, hPanel).
+- [ ] For each domain: does the apex resolve to this host now, and does the panel show traffic this
+      month? A file copy with no traffic is not a hosted site.
+- [ ] A site is on GitHub only if the apex resolves to Pages **and** the response carries
+      `x-github-request-id`. Staging records and repo settings prove nothing. From the cloud, read
+      DNS with workflows 121 and 109.
+- [ ] Record who holds DNS: FFC Cloudflare (do these first), the CM account, a charity's own account
+      (cutover is a dashboard edit in Clarke's browser), or a registrar.
+- [ ] Record mail: MX on the host, **or no MX at all** (mail then lands in a host mailbox). Plan
+      Email Routing (workflow 127) and get the destination's verification click early.
+- [ ] Run redirect forensics (workflow 126): a redirect living on the old origin dies with it.
+- [ ] Fix wrong `sites-list/sites_list.csv` rows in a small data PR.
+
+## 2. Final backups (before anything is deleted)
+
+- [ ] Full backup per account on the server. If it does not start within minutes (quota, stalled
+      placeholder), stream the home directory plus each database dump instead.
+- [ ] Ask Clarke up front to allow multiple downloads for the panel's site in Chrome, and to keep
+      the PC awake and plugged in if the work runs overnight.
+- [ ] One browser tab per download and one panel session at a time. Check the first file arrived
+      before queueing the rest.
+- [ ] Copy into `C:\Users\clark\OneDrive - Free For Charity\1-Backups\<Host>\`, in chunks of 1 GiB
+      or less, and verify **every byte** with `cmp` (or a sha256 manifest). A matching size is not
+      proof.
+- [ ] Keep a manifest of verified files, so a resumed session skips them.
+
+## 3. Faithful copy per site
+
+- [ ] Pick the pipeline from the decision table: **702** for a live WordPress/Divi site; 705 for the
+      page inventory; 706 only when a clone cannot render; 111 for redirect-only domains.
+- [ ] Classify the target repo first: Next app, plain static mirror (seed it from
+      FFC-IN-Footer_Only_Template through a PR before 702), or template scaffold. An existing repo
+      is never assumed to be a copy.
+- [ ] If the pipeline was just fixed: prove **one site end to end** (an ungated, secret-less test
+      workflow on your branch is fine), then dispatch in small waves.
+- [ ] Before asking for a gate tap, check the run's `head_sha` is the commit with the fix. Cancel
+      and redispatch stale runs yourself.
+- [ ] Relay run links with the domain beside them, read from the API by `display_title`.
+- [ ] If a run fails only at a GraphQL step after its push, open the draft PR through REST instead
+      of rerunning.
+- [ ] Walled, WAF-blocked or bot-challenged sites: build from the verified backup rendered locally.
+
+## 4. Parity review with Clarke
+
+- [ ] Every page in the live inventory is in the copy, with the same text (a one-page copy of a
+      multi-page site is a failed capture, often a bot challenge).
+- [ ] Same design, images, embeds (YouTube, maps), links; compare each page visually (Divi
+      animations, lazy page-builder CSS and fonts hide content from a link check).
+- [ ] `scripts/verify-no-legacy.mjs` passes. When it fails, fix capture, never the guard.
+- [ ] Only FFC additions: footer ("Supported by Free For Charity"), six policy pages, cookie notice.
+      Site config and `security.txt` filled from the WHMCS application; unknowns marked pending.
+- [ ] Forms, logins and password walls listed with a proposed replacement, each on a decision card.
+- [ ] Clarke picks sites **one by one** after seeing the side by side.
+
+## 5. Cutover (gated)
+
+- [ ] Each target repo has `public/CNAME`, `security.txt` and the site URL committed on main.
+- [ ] 121 preflight, then 120 cutover. A READY is plumbing only.
+- [ ] For broad or destructive steps, ask Clarke for one written line naming the action and every
+      target; a card tap or a relayed yes is not accepted by the safety check.
+- [ ] Keep the old site reachable until the new one is confirmed live.
+
+## 6. Cancel and record
+
+- [ ] Every site is live with parity or retired with Clarke's yes, and every backup is verified.
+- [ ] Present service id, IP, price and renewal date; cancel only on Clarke's explicit yes.
+- [ ] Revert temporary changes (quotas, test workflows). Delete server-side backups only on his
+      word.
+- [ ] Update the host entry and site stages in `sites-list/host_shutdown.json` (no prices or email
+      addresses: the file is public) and the private tracker; write any new lesson into the skill
+      and the ledger before you finish.

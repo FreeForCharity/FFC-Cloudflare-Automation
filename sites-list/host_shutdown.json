@@ -355,9 +355,9 @@
       "name": "InterServer DirectAdmin",
       "issue": 1846,
       "status": "in_progress",
-      "backup": "in_progress",
+      "backup": "done",
       "summary": "28 accounts on the reseller. Eleven sites are still served from it (six with FFC Cloudflare zones, five in other Cloudflare accounts; cortesdesignworks.com is moving into FFC Cloudflare); two more (facinggiantsnc.org, canadatokeywestcoastalrun.org, tracked under Hostinger) are staging copies only, and the rest already moved. A full backup of every account was made on the server on 2026-12-06.",
-      "next_step": "Copy the 2026-12-06 backup set into OneDrive 1-Backups and size-check it, run the 702 faithful copies once the fixed 702 is on main, then parity review with Clarke.",
+      "next_step": "Final backups of all 29 accounts are in OneDrive 1-Backups (byte-verified 2026-12-06). Next: finish the faithful copies (Cortes rerun, cvrs from backup), side-by-side parity review with Clarke, then gated cutovers.",
       "sites": [
         {
           "domain": "cvrs-us.org",

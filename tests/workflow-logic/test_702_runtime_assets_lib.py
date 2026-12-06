@@ -269,12 +269,16 @@ def test_relative_wordpress_assets_in_a_page_are_found_for_the_static_pass():
         '<a href="../other-page/">x</a><img src="https://cdn.example/x.png">'
         '<link href="../wp-includes/css/dashicons.min.css?ver=6" rel="stylesheet">'
         '<img src="data:image/gif;base64,R0lGOD"><a href="../../../../etc/passwd.js">'
+        '<img src="../wp-content/uploads/c,d.png" srcset="../wp-content/uploads/e.png 1x,../wp-content/uploads/f.png 2x">'
     )
     got = sorted(lib_call("m.relativeAssetPaths(a[0], a[1])", html, "/635/"))
     assert got == [
         "/wp-content/smush-webp/2015/07/a-169x300.jpg.webp",
         "/wp-content/uploads/b-300x169.jpg",
         "/wp-content/uploads/b.jpg",
+        "/wp-content/uploads/c,d.png",
+        "/wp-content/uploads/e.png",
+        "/wp-content/uploads/f.png",
         "/wp-includes/css/dashicons.min.css",
     ], got
 

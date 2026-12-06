@@ -219,8 +219,20 @@ async function fetchWithRetry(url, attempts = 4) {
     try {
       // A browser UA: WordPress security plugins 403 a bot UA on plugin files
       // the live page loads fine (instituteofforgiveness.org, 2026-12-06).
-      const res = await fetch(url, { headers: headersFor(url) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const res = await fetch(url, {
+        headers: headersFor(url),
+        signal: AbortSignal.timeout(60000),
+      });
+      if (!res.ok) {
+        await res.body?.cancel().catch(() => {});
+        const err = new Error(`HTTP ${res.status}`);
+        // A 404 or 410 will not change on a retry; skip the backoff.
+        if (res.status === 404 || res.status === 410) {
+          lastErr = err;
+          break;
+        }
+        throw err;
+      }
       const type = res.headers.get('content-type') || '';
       const isText = /javascript|css|json|xml|svg/.test(type);
       return {

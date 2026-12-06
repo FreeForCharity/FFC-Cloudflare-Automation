@@ -75,9 +75,9 @@ export function ownOriginAssetPaths(text, domain) {
 }
 
 /**
- * Relative WordPress asset references in a cloned page (`../wp-content/...`),
- * resolved against the page's own path. httrack rewrites a reference relative
- * even when its download failed, so neither ownOriginAssetPaths (absolute URLs
+ * WordPress asset references in a cloned page, relative (`../wp-content/...`)
+ * or root-relative (`/wp-content/...`), resolved against the page's own path.
+ * httrack rewrites a reference relative even when its download failed, so neither ownOriginAssetPaths (absolute URLs
  * only) nor a browser pass that never reaches the image finds the gap
  * (canadatokeywestcoastalrun.org /635/, 2026-12-06). Only /wp-content/ and
  * /wp-includes/ files with an asset extension; returns root-relative paths.
@@ -86,11 +86,13 @@ export function relativeAssetPaths(html, pagePath) {
   const base = `http://clone.invalid${pagePath.endsWith('/') ? pagePath : `${pagePath}/`}`;
   const values = [];
   for (const m of String(html).matchAll(
-    /\s(?:src|href|data-src|data-lazy-src|srcset|data-srcset)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
+    /\s(src|href|data-src|data-lazy-src|srcset|data-srcset)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
   )) {
-    const v = (m[1] ?? m[2]).replace(/&amp;/g, '&');
-    // srcset holds "url size, url size"; a plain src is one url.
-    for (const part of v.split(/,\s+/)) values.push(part.trim().split(/\s+/)[0]);
+    const v = (m[2] ?? m[3]).replace(/&amp;/g, '&');
+    // srcset holds "url size, url size" (the space after a comma is optional);
+    // any other attribute is one url, which may itself contain a comma.
+    const parts = /srcset$/i.test(m[1]) ? v.split(/,\s*(?=[^,\s])/) : [v];
+    for (const part of parts) values.push(part.trim().split(/\s+/)[0]);
   }
   const out = new Set();
   for (const v of values) {

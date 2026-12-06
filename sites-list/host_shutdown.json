@@ -325,10 +325,82 @@
       "name": "InterServer DirectAdmin",
       "issue": 1846,
       "status": "in_progress",
-      "backup": "todo",
-      "summary": "Seven live charity sites, all with repos and most with FFC Cloudflare zones. Repos from the 2026-05 wave are scaffolds, so each needs a 702 faithful copy first. Check WHMCS is not still provisioning here.",
-      "next_step": "Finish the four 702 copies already started, decide the for-profit sites with Clarke, back up each account, then parity review.",
+      "backup": "in_progress",
+      "summary": "28 accounts on the reseller. Eleven sites are still served from it (seven with FFC Cloudflare zones, four in charity-owned Cloudflare accounts); two more (facinggiantsnc.org, canadatokeywestcoastalrun.org, tracked under Hostinger) are staging copies only, and the rest already moved. A full backup of every account was made on the server on 2026-12-06.",
+      "next_step": "Copy the 2026-12-06 backup set into OneDrive 1-Backups and size-check it, run the 702 faithful copies once the fixed 702 is on main, then parity review with Clarke.",
       "sites": [
+        {
+          "domain": "cvrs-us.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-cvrs-us.org",
+          "note": "Waiting for the fixed workflow 702 before its faithful copy starts. Mail uses Cloudflare Email Routing, not this server."
+        },
+        {
+          "domain": "exceptionalridersprogram.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-exceptionalridersprogram.org",
+          "note": "Waiting for the fixed workflow 702 before its faithful copy starts. exceptionalridersprogram.com (Krystal) will redirect here after cutover."
+        },
+        {
+          "domain": "southamptonfriends.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-southamptonfriends.org",
+          "note": "Waiting for the fixed workflow 702 before its faithful copy starts."
+        },
+        {
+          "domain": "harmonycenterfoundation.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-harmonycenterfoundation.org",
+          "note": "Waiting for the fixed workflow 702 before its faithful copy starts. A staging copy is also on this server."
+        },
+        {
+          "domain": "dropletsoflove.org",
+          "plan": "pages",
+          "stage": "todo",
+          "note": "The live origin returns an error, so the copy is rebuilt from the account backup. Mail is Google."
+        },
+        {
+          "domain": "emc-professional.com",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-emc-professional.com",
+          "note": "Clarke chose a Pages copy (2026-12-06). Waiting for the fixed workflow 702 before its faithful copy starts."
+        },
+        {
+          "domain": "cortesdesignworks.com",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-cortesdesignworks.com",
+          "note": "Clarke chose a Pages copy (2026-12-06). New repo and an FFC Cloudflare zone are being created; domain is registered through FFC."
+        },
+        {
+          "domain": "amplifiedaid.org",
+          "plan": "pages",
+          "stage": "todo",
+          "note": "DNS is in a charity-owned Cloudflare account. Waiting for the fixed workflow 702 before its faithful copy starts."
+        },
+        {
+          "domain": "avengedfastpitch.org",
+          "plan": "pages",
+          "stage": "todo",
+          "note": "DNS is in a charity-owned Cloudflare account. Waiting for the fixed workflow 702 before its faithful copy starts."
+        },
+        {
+          "domain": "cucu-il.org",
+          "plan": "pages",
+          "stage": "todo",
+          "note": "DNS is in a charity-owned Cloudflare account. Waiting for the fixed workflow 702 before its faithful copy starts."
+        },
+        {
+          "domain": "greenrecon.org",
+          "plan": "pages",
+          "stage": "todo",
+          "note": "DNS is in a charity-owned Cloudflare account. Waiting for the fixed workflow 702 before its faithful copy starts."
+        },
         {
           "domain": "nittanypost245.org",
           "plan": "pages",
@@ -337,93 +409,22 @@
           "note": "Already on GitHub Pages."
         },
         {
-          "domain": "southamptonfriends.org",
-          "plan": "pages",
-          "stage": "copy",
-          "repo": "FFC-EX-southamptonfriends.org",
-          "note": "702 faithful copy started 2026-12-06 (waiting on its github-prod gate).",
-          "links": [
-            {
-              "label": "702 runs",
-              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/702-ffc-ex-clone-deploy.yml"
-            }
-          ]
-        },
-        {
-          "domain": "cvrs-us.org",
-          "plan": "pages",
-          "stage": "copy",
-          "repo": "FFC-EX-cvrs-us.org",
-          "note": "702 faithful copy started 2026-12-06 (waiting on its github-prod gate).",
-          "links": [
-            {
-              "label": "702 runs",
-              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/702-ffc-ex-clone-deploy.yml"
-            }
-          ]
-        },
-        {
-          "domain": "emc-professional.com",
-          "plan": "pages",
-          "stage": "todo",
-          "repo": "FFC-EX-emc-professional.com"
-        },
-        {
-          "domain": "exceptionalridersprogram.org",
-          "plan": "pages",
-          "stage": "copy",
-          "repo": "FFC-EX-exceptionalridersprogram.org",
-          "note": "702 faithful copy started 2026-12-06 (waiting on its github-prod gate).",
-          "links": [
-            {
-              "label": "702 runs",
-              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/702-ffc-ex-clone-deploy.yml"
-            }
-          ]
-        },
-        {
-          "domain": "harmonycenterfoundation.org",
-          "plan": "pages",
-          "stage": "copy",
-          "repo": "FFC-EX-harmonycenterfoundation.org",
-          "note": "702 faithful copy started 2026-12-06 (waiting on its github-prod gate).",
-          "links": [
-            {
-              "label": "702 runs",
-              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/702-ffc-ex-clone-deploy.yml"
-            }
-          ]
-        },
-        {
-          "domain": "dropletsoflove.org",
-          "plan": "pages",
-          "stage": "todo",
-          "repo": "FFC-EX-dropletsoflove.org",
-          "note": "Origin returns HTTP 500."
-        },
-        {
-          "domain": "cortesdesignworks.com",
-          "plan": "pages",
-          "stage": "todo",
-          "note": "For-profit site; DNS in a non-FFC Cloudflare account; conversion issue #1523."
-        },
-        {
           "domain": "causevay.com",
-          "plan": "confirm",
+          "plan": "retire",
           "stage": "done",
-          "note": "No longer points at the DirectAdmin server (checked 2026-12-06)."
+          "note": "No longer served from this server; account kept in the backup set."
         },
         {
           "domain": "communitytechsupply.com",
           "plan": "retire",
           "stage": "done",
-          "note": "No longer points at the DirectAdmin server (checked 2026-12-06)."
+          "note": "No longer served from this server; account kept in the backup set."
         },
         {
           "domain": "redlionchimneysweep.com",
           "plan": "retire",
           "stage": "done",
-          "note": "No longer points at the DirectAdmin server (checked 2026-12-06)."
+          "note": "No longer served from this server; account kept in the backup set."
         }
       ]
     },

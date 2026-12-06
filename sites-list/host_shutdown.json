@@ -88,8 +88,8 @@
       "issue": 1844,
       "status": "in_progress",
       "backup": "n/a",
-      "summary": "Confirmed retired: Clarke's Azure sign-in found no VM, IP, disk or backup and no charge for it in 12 months. Left: WHMCS still lists 2 services on its server record, and 6 FFC zones have dead apex records pointing at the old IP.",
-      "next_step": "Move WHMCS services 103 and 171 off the ffc-whm-01 server record (Clarke choosing the target), then decide each dead domain: build a real site or remove the record.",
+      "summary": "Confirmed retired: Clarke's Azure sign-in found no VM, IP, disk or backup and no charge for it in 12 months. Left: 6 FFC zones have dead apex records pointing at the old IP.",
+      "next_step": "Clarke deciding the 6 dead apex records (recommended: remove the A records, keep the mail records, build the real sites separately).",
       "sites": [
         {
           "domain": "bboc4vets.org",
@@ -121,8 +121,8 @@
         {
           "domain": "root2stem-edu.org",
           "plan": "confirm",
-          "stage": "todo",
-          "note": "WHMCS-only: service 171 still on server record ffc-whm-01."
+          "stage": "done",
+          "note": "WHMCS service moved to server Unknown 2026-12-06; site host to be validated."
         },
         {
           "domain": "roottostem.org",
@@ -141,8 +141,8 @@
         {
           "domain": "ucanmadison.org",
           "plan": "confirm",
-          "stage": "todo",
-          "note": "WHMCS-only: service 103 still on server record ffc-whm-01."
+          "stage": "done",
+          "note": "WHMCS service moved to server Unknown 2026-12-06; site host to be validated."
         }
       ]
     },

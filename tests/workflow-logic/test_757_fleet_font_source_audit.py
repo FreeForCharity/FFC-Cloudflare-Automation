@@ -23,7 +23,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from wf_extract import child_env, load_workflow, step_run
+from wf_extract import child_env, forward_slashes, load_workflow, step_run
 from wf_report import harden_report_streams
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -295,8 +295,8 @@ def _run_scan(repos: str, list_fail: bool = False):
         env = child_env(
             bin_dir,
             ORG="FreeForCharity",
-            RUNNER_TEMP=str(td),
-            GITHUB_OUTPUT=str(out),
+            RUNNER_TEMP=forward_slashes(str(td)),
+            GITHUB_OUTPUT=forward_slashes(str(out)),
             TEST_GH_REPOS=repos,
         )
         if list_fail:

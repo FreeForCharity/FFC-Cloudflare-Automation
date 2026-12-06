@@ -74,6 +74,42 @@ export function ownOriginAssetPaths(text, domain) {
   return [...out];
 }
 
+/**
+ * Relative WordPress asset references in a cloned page (`../wp-content/...`),
+ * resolved against the page's own path. httrack rewrites a reference relative
+ * even when its download failed, so neither ownOriginAssetPaths (absolute URLs
+ * only) nor a browser pass that never reaches the image finds the gap
+ * (canadatokeywestcoastalrun.org /635/, 2026-12-06). Only /wp-content/ and
+ * /wp-includes/ files with an asset extension; returns root-relative paths.
+ */
+export function relativeAssetPaths(html, pagePath) {
+  const base = `http://clone.invalid${pagePath.endsWith('/') ? pagePath : `${pagePath}/`}`;
+  const values = [];
+  for (const m of String(html).matchAll(
+    /\s(?:src|href|data-src|data-lazy-src|srcset|data-srcset)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
+  )) {
+    const v = (m[1] ?? m[2]).replace(/&amp;/g, '&');
+    // srcset holds "url size, url size"; a plain src is one url.
+    for (const part of v.split(/,\s+/)) values.push(part.trim().split(/\s+/)[0]);
+  }
+  const out = new Set();
+  for (const v of values) {
+    if (!v || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(v)) continue;
+    let u;
+    try {
+      u = new URL(v, base);
+    } catch {
+      continue;
+    }
+    if (u.origin !== 'http://clone.invalid') continue;
+    const path = u.pathname;
+    if (!/^\/wp-(?:content|includes)\//.test(path)) continue;
+    if (!/\.(?:jpe?g|png|gif|webp|avif|svg|ico|css|js|woff2?|ttf|eot)$/i.test(path)) continue;
+    out.add(path);
+  }
+  return [...out];
+}
+
 /** Decode one Cloudflare email-obfuscation hex string (first byte is the XOR key). */
 export function cfDecode(hex) {
   const key = parseInt(hex.slice(0, 2), 16);

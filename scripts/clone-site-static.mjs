@@ -425,6 +425,7 @@ let htmlPages = 0,
   images = 0,
   totalBytes = 0;
 const htmlFiles = [];
+const cssFiles = [];
 const artifactFiles = [];
 function walk(dir) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -443,7 +444,8 @@ function walk(dir) {
     if (ext === '.html' || ext === '.htm') {
       htmlPages++;
       htmlFiles.push(p);
-    } else if (IMG.has(ext)) images++;
+    } else if (ext === '.css') cssFiles.push(p);
+    else if (IMG.has(ext)) images++;
   }
 }
 walk(out);
@@ -460,8 +462,12 @@ walk(out);
 // a global replace resumes scanning after the whole match, so a pattern that
 // runs past `&quot;` swallows the rest of the JSON blob and every following URL
 // in it silently goes unrewritten.
+// Stylesheets too: cache plugins (WP Hummingbird, Autoptimize) write minified
+// CSS with absolute `url(https://<host>/wp-content/...)` backgrounds, which
+// httrack neither rewrites nor downloads. cortesdesignworks.com's Divi hero
+// image kept the page calling the old host (702 run 47613523123).
 let localizedInPlace = 0;
-for (const f of htmlFiles) {
+for (const f of [...htmlFiles, ...cssFiles]) {
   const html = readFileSync(f, 'utf8');
   const rewritten = localizeLegacyUrls(html, domain);
   if (rewritten !== html) {

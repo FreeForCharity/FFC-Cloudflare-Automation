@@ -28,8 +28,16 @@ BeforeAll {
         param([hashtable]$Extra = @{})
         $env:WHMCS_API_IDENTIFIER = 'test-id'
         $env:WHMCS_API_SECRET = 'test-secret'
-        $out = & $script:Target -Domain 'example.com' -NameServer1 'ns1.freeforcharity.org' -NameServer2 'ns2.freeforcharity.org' -ApiUrl 'https://freeforcharity.org/hub/includes/api.php' @Extra *>&1 | Out-String
-        return [pscustomobject]@{ Output = $out; Exit = $LASTEXITCODE }
+        # The script reports failure by throwing. In-process, a throw surfaces
+        # here as an exception, so map it to the exit code pwsh -File would give.
+        $exit = 0
+        $out = try {
+            & $script:Target -Domain 'example.com' -NameServer1 'ns1.freeforcharity.org' -NameServer2 'ns2.freeforcharity.org' -ApiUrl 'https://freeforcharity.org/hub/includes/api.php' @Extra *>&1 | Out-String
+        } catch {
+            $exit = 1
+            $_.Exception.Message
+        }
+        return [pscustomobject]@{ Output = ($out -join "`n"); Exit = $exit }
     }
 
     function global:Invoke-RestMethod {

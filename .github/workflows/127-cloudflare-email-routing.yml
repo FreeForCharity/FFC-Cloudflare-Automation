@@ -1,0 +1,222 @@
+name: '127. Cloudflare - Email Routing Setup (Admin) [CF]'
+run-name: 'Email Routing: ${{ inputs.domain }} (dry_run=${{ inputs.dry_run }})'
+
+# Sets up Cloudflare Email Routing for a charity domain so mail to the domain
+# forwards to an inbox the charity already has (usually Gmail), with no hosted
+# mailbox. Wraps scripts/cloudflare-email-routing.ps1. Steps, each skipped when
+# already in place:
+#
+#   1. enable Email Routing on the zone (Cloudflare adds its MX/SPF/DKIM records)
+#   2. add the destination address (Cloudflare emails it a verification link)
+#   3. one forwarding rule per alias (info@, contact@ ...)
+#   4. the catch-all rule (every other address on the domain)
+#
+# Refuses, before writing anything: a zone that is not active yet; routing (or
+# rules beside it) while the zone's MX still points at another mail provider
+# (M365, cPanel ...); re-pointing an alias or catch-all set to send mail
+# elsewhere unless replace_existing=true; an alias with several rules.
+#
+# Token permissions this needs, on top of the usual Zone + DNS: Zone > Zone
+# Settings, Zone > Email Routing Rules, Account > Email Routing Addresses
+# (Read on the read token, Edit on the write token). A token without them is
+# named in the preview's error. See docs/cloudflare-email-routing.md.
+#
+# The destination address is shown redacted (j***@gmail.com) in the log: this
+# repository is public and so are its run logs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      domain:
+        description: 'Charity domain (zone apex), e.g. example.org'
+        required: true
+        type: string
+      destination_email:
+        description: "Inbox to forward to, e.g. the charity's Gmail address"
+        required: true
+        type: string
+      aliases:
+        description:
+          'Optional addresses to forward, comma separated local parts (e.g. info,contact). Leave
+          empty to rely on the catch-all only.'
+        required: false
+        type: string
+        default: ''
+      catch_all:
+        description: 'Forward every other address on the domain to the destination (catch-all)'
+        required: false
+        type: boolean
+        default: true
+      replace_existing:
+        description:
+          'Allow re-pointing an alias rule or catch-all that already forwards to a DIFFERENT address'
+        required: false
+        type: boolean
+        default: false
+      dry_run:
+        description: 'Dry Run (read the current setup and print the plan, change nothing)'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+# Serialize runs per domain: two setups racing on one zone would both see
+# "rule missing" and create it twice.
+concurrency:
+  group: 127-cloudflare-email-routing-${{ inputs.domain }}
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    environment: cloudflare-prod-read
+    steps:
+      # This repository is public and so are its run logs, and every step's log
+      # header prints its env: values. Mask the charity's inbox address before any
+      # step maps it into env:. Read from the event payload so the value never
+      # appears in this step's own header or command line.
+      - name: Mask destination address
+        shell: bash
+        run: |
+          addr=$(jq -r '.inputs.destination_email // empty' "$GITHUB_EVENT_PATH" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          if [ -n "$addr" ]; then
+            echo "::add-mask::$addr"
+            lower=$(printf '%s' "$addr" | tr '[:upper:]' '[:lower:]')
+            if [ "$lower" != "$addr" ]; then echo "::add-mask::$lower"; fi
+          fi
+          echo "Destination address masked for this job."
+
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/cloudflare-tokens-from-kv
+        with:
+          scope: read
+          azure-client-id: ${{ secrets.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ secrets.READ_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Preview Email Routing plan (always runs)
+        shell: pwsh
+        env:
+          INPUT_DOMAIN: ${{ inputs.domain }}
+          INPUT_DEST: ${{ inputs.destination_email }}
+          INPUT_ALIASES: ${{ inputs.aliases }}
+          INPUT_CATCH_ALL: ${{ inputs.catch_all }}
+          INPUT_REPLACE: ${{ inputs.replace_existing }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          # Fail closed on an empty mapping (#1150, ledger L214). The inputs below are
+          # `required: true`, so a real dispatch cannot blank them -- a deleted or
+          # misspelled `env:` mapping can. `pwsh -File ... @scriptArgs` is a NATIVE command,
+          # so an empty value is not an empty argument -- it is no argument at all:
+          # `-Domain` binds the NEXT token and every later parameter shifts one position
+          # left. The interpolation guard stays green either way, because nothing is
+          # interpolated.
+          if ([string]::IsNullOrWhiteSpace($env:INPUT_DOMAIN)) {
+            Write-Output '::error::INPUT_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain. Refusing to call cloudflare-email-routing.ps1 with an empty -Domain.'
+            exit 1
+          }
+          if ([string]::IsNullOrWhiteSpace($env:INPUT_DEST)) {
+            Write-Output '::error::INPUT_DEST is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank destination_email. Refusing to call cloudflare-email-routing.ps1 with an empty -DestinationEmail.'
+            exit 1
+          }
+          $scriptArgs = @('-Domain', $env:INPUT_DOMAIN, '-DestinationEmail', $env:INPUT_DEST, '-DryRun')
+          # `aliases` is optional; only pass it when non-empty, so an empty value never
+          # leaves `-Aliases` to bind the next token.
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_ALIASES)) { $scriptArgs += @('-Aliases', $env:INPUT_ALIASES) }
+          if ($env:INPUT_CATCH_ALL -ne 'true') { $scriptArgs += '-NoCatchAll' }
+          if ($env:INPUT_REPLACE -eq 'true') { $scriptArgs += '-ReplaceExisting' }
+
+          # stdout is the JSON verdict, stderr is the human log.
+          $ErrorActionPreference = 'Continue'
+          $out = & pwsh -NoProfile -File scripts/cloudflare-email-routing.ps1 @scriptArgs
+          $exit = $LASTEXITCODE
+          $ErrorActionPreference = 'Stop'
+
+          $summary = ($out | Out-String)
+          Write-Host $summary
+          $fence = [string][char]0x60 * 3
+          $lines = @("### Email Routing preview ($env:INPUT_DOMAIN)", '', ($fence + 'json'), $summary.TrimEnd(), $fence)
+          $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+          if ($exit -ne 0) {
+            throw "Email Routing preview failed (exit $exit). Nothing was changed."
+          }
+
+  apply:
+    needs: preview
+    if: inputs.dry_run == false
+    runs-on: ubuntu-latest
+    environment: cloudflare-prod-write
+    steps:
+      # This repository is public and so are its run logs, and every step's log
+      # header prints its env: values. Mask the charity's inbox address before any
+      # step maps it into env:. Read from the event payload so the value never
+      # appears in this step's own header or command line.
+      - name: Mask destination address
+        shell: bash
+        run: |
+          addr=$(jq -r '.inputs.destination_email // empty' "$GITHUB_EVENT_PATH" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          if [ -n "$addr" ]; then
+            echo "::add-mask::$addr"
+            lower=$(printf '%s' "$addr" | tr '[:upper:]' '[:lower:]')
+            if [ "$lower" != "$addr" ]; then echo "::add-mask::$lower"; fi
+          fi
+          echo "Destination address masked for this job."
+
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/cloudflare-tokens-from-kv
+        with:
+          scope: write
+          azure-client-id: ${{ secrets.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ secrets.WR_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Apply Email Routing setup
+        shell: pwsh
+        env:
+          INPUT_DOMAIN: ${{ inputs.domain }}
+          INPUT_DEST: ${{ inputs.destination_email }}
+          INPUT_ALIASES: ${{ inputs.aliases }}
+          INPUT_CATCH_ALL: ${{ inputs.catch_all }}
+          INPUT_REPLACE: ${{ inputs.replace_existing }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          # Fail closed on an empty mapping (#1150, ledger L214). The inputs below are
+          # `required: true`, so a real dispatch cannot blank them -- a deleted or
+          # misspelled `env:` mapping can. `pwsh -File ... @scriptArgs` is a NATIVE command,
+          # so an empty value is not an empty argument -- it is no argument at all:
+          # `-Domain` binds the NEXT token and every later parameter shifts one position
+          # left. The interpolation guard stays green either way, because nothing is
+          # interpolated.
+          if ([string]::IsNullOrWhiteSpace($env:INPUT_DOMAIN)) {
+            Write-Output '::error::INPUT_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain. Refusing to call cloudflare-email-routing.ps1 with an empty -Domain.'
+            exit 1
+          }
+          if ([string]::IsNullOrWhiteSpace($env:INPUT_DEST)) {
+            Write-Output '::error::INPUT_DEST is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank destination_email. Refusing to call cloudflare-email-routing.ps1 with an empty -DestinationEmail.'
+            exit 1
+          }
+          $scriptArgs = @('-Domain', $env:INPUT_DOMAIN, '-DestinationEmail', $env:INPUT_DEST)
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_ALIASES)) { $scriptArgs += @('-Aliases', $env:INPUT_ALIASES) }
+          if ($env:INPUT_CATCH_ALL -ne 'true') { $scriptArgs += '-NoCatchAll' }
+          if ($env:INPUT_REPLACE -eq 'true') { $scriptArgs += '-ReplaceExisting' }
+
+          $ErrorActionPreference = 'Continue'
+          $out = & pwsh -NoProfile -File scripts/cloudflare-email-routing.ps1 @scriptArgs
+          $exit = $LASTEXITCODE
+          $ErrorActionPreference = 'Stop'
+
+          $summary = ($out | Out-String)
+          Write-Host $summary
+          $fence = [string][char]0x60 * 3
+          $lines = @("### Email Routing applied ($env:INPUT_DOMAIN)", '', ($fence + 'json'), $summary.TrimEnd(), $fence)
+          $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+          if ($exit -ne 0) {
+            throw "Email Routing setup failed (exit $exit). Read the verdict above for what was applied before the failure."
+          }

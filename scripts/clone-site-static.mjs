@@ -162,6 +162,99 @@ export function originUrlForPage(pageRelPath, domain) {
   return `https://${domain}/${rel}`;
 }
 
+/**
+ * Same-site <loc> URLs in a sitemap document, split into child sitemaps and
+ * pages. WordPress menus that link only #anchors leave most pages unreachable
+ * by link-following (soulcap.org: 23 of ~67 captured), so 702 seeds httrack
+ * with every page the site's own sitemap lists.
+ */
+export function sitemapLocs(xml, domain) {
+  const host = (h) => h === domain || h === `www.${domain}`;
+  const sitemaps = [];
+  const pages = [];
+  for (const m of String(xml).matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]+)/gi)) {
+    let u;
+    try {
+      u = new URL(m[1].replace(/&amp;/g, '&'));
+    } catch {
+      continue;
+    }
+    if (!/^https?:$/.test(u.protocol) || !host(u.hostname.toLowerCase())) continue;
+    u.hash = '';
+    // httrack only admits the apex host, so a www <loc> would land outside the
+    // served folder; seed the apex form.
+    u.hostname = domain;
+    if (/\.xml\.gz$/i.test(u.pathname)) continue;
+    // Category/tag archives and author pages are reached from the posts
+    // themselves and cost httrack budget that real pages need (soulcap.org).
+    if (/wp-sitemap-(taxonomies|users)-/i.test(u.pathname)) continue;
+    (/\.xml$/i.test(u.pathname) ? sitemaps : pages).push(u.href);
+  }
+  return { sitemaps, pages };
+}
+
+/** Every page URL the site's sitemaps list (bounded); [] when it has none. */
+async function sitemapSeeds(
+  domain,
+  ua,
+  { maxSitemaps = 50, maxPages = 2000, budgetMs = 120_000 } = {},
+) {
+  const roots = ['/wp-sitemap.xml', '/sitemap_index.xml', '/sitemap.xml'];
+  const deadline = Date.now() + budgetMs;
+  for (const root of roots) {
+    if (Date.now() > deadline) break;
+    const queue = [`https://${domain}${root}`];
+    const seen = new Set();
+    const pages = new Set();
+    while (
+      queue.length &&
+      seen.size < maxSitemaps &&
+      pages.size < maxPages &&
+      Date.now() < deadline
+    ) {
+      const url = queue.shift();
+      if (seen.has(url)) continue;
+      seen.add(url);
+      let xml;
+      try {
+        const r = await fetch(url, {
+          headers: { 'user-agent': ua },
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (!r.ok) continue;
+        xml = await r.text();
+      } catch {
+        continue;
+      }
+      const { sitemaps, pages: found } = sitemapLocs(xml, domain);
+      queue.push(...sitemaps);
+      for (const p of found) if (pages.size < maxPages) pages.add(p);
+    }
+    if (pages.size) return [...pages];
+  }
+  return [];
+}
+
+/** Where httrack writes a seeded page URL under the site root. */
+export function seedLocalPath(url) {
+  const p = decodeURIComponent(new URL(url).pathname).replace(/^\/+/, '');
+  if (p === '') return 'index.html';
+  return p.endsWith('/') ? `${p}index.html` : /\.[a-z0-9]{2,5}$/i.test(p) ? p : `${p}/index.html`;
+}
+
+/**
+ * True when a captured page is a host's bot challenge or interstitial rather
+ * than the site (Imunify360 "One moment, please...", Cloudflare "Just a
+ * moment..."). cvrs-us.org's whole copy was one such page and passed every
+ * gate because a challenge page is self-contained (702 run 47616153940).
+ */
+export function isChallengePage(html) {
+  const t = (String(html).match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
+  return /one moment,? please|just a moment|checking your browser|attention required|verifying you are human|ddos protection/i.test(
+    t,
+  );
+}
+
 if (process.argv.includes('--self-test')) {
   const cases = [
     {
@@ -262,6 +355,42 @@ if (process.argv.includes('--self-test')) {
       originUrlForPage('blog/post/index.html', 'x.org') === 'https://x.org/blog/post/',
     ],
     [
+      'sitemap: child sitemaps and same-site pages are split; other hosts dropped',
+      (() => {
+        const r = sitemapLocs(
+          '<sitemapindex><sitemap><loc>https://x.org/wp-sitemap-posts-page-1.xml</loc></sitemap>' +
+            '<url><loc>https://www.x.org/people/#top</loc></url>' +
+            '<url><loc><![CDATA[https://x.org/a/?p=1&amp;q=2]]></loc></url>' +
+            '<url><loc>https://evil.example/x/</loc></url><url><loc>not a url</loc></url></sitemapindex>',
+          'x.org',
+        );
+        return (
+          r.sitemaps.join() === 'https://x.org/wp-sitemap-posts-page-1.xml' &&
+          r.pages.join() === 'https://x.org/people/,https://x.org/a/?p=1&q=2'
+        );
+      })(),
+    ],
+    [
+      'seed URLs map to the files httrack writes',
+      seedLocalPath('https://x.org/') === 'index.html' &&
+        seedLocalPath('https://x.org/people/jo/') === 'people/jo/index.html' &&
+        seedLocalPath('https://x.org/about') === 'about/index.html' &&
+        seedLocalPath('https://x.org/a/file.pdf') === 'a/file.pdf',
+    ],
+    [
+      'taxonomy and user sub-sitemaps are not followed',
+      sitemapLocs(
+        '<loc>https://x.org/wp-sitemap-taxonomies-category-1.xml</loc><loc>https://x.org/wp-sitemap-users-1.xml</loc><loc>https://x.org/wp-sitemap-posts-page-1.xml</loc>',
+        'x.org',
+      ).sitemaps.join() === 'https://x.org/wp-sitemap-posts-page-1.xml',
+    ],
+    [
+      'a host challenge page is recognised; a normal page is not',
+      isChallengePage('<html><head><title>One moment, please...</title>') &&
+        isChallengePage('<title>Just a moment...</title>') &&
+        !isChallengePage('<title>Home | Coastal Run</title>'),
+    ],
+    [
       'the site root maps to the apex',
       originUrlForPage('index.html', 'x.org') === 'https://x.org/',
     ],
@@ -308,8 +437,19 @@ const dropFilters = [
 // while -%e0 stops httrack from following <a> links into external HTML sites.
 const filters = ['-*', `+${domain}/*`, ...assetHostFilters, ...dropFilters];
 
+// Seed with the sitemap's pages (deduped against the root, which stays first).
+const excludedPrefixes = extraExcludes.map((p) => '/' + p.replace(/^\/+|\/+$/g, '') + '/');
+const seeds = (await sitemapSeeds(domain, UA)).filter((u) => {
+  if (u === `https://${domain}/`) return false;
+  const path = new URL(u).pathname;
+  const dir = path.endsWith('/') ? path : path + '/';
+  return !excludedPrefixes.some((p) => dir.startsWith(p));
+});
+console.error(`[clone] sitemap seeds: ${seeds.length} page(s)`);
+
 const args = [
   `https://${domain}/`,
+  ...seeds,
   '-O',
   out,
   '--mirror',
@@ -349,6 +489,7 @@ let htmlPages = 0,
   images = 0,
   totalBytes = 0;
 const htmlFiles = [];
+const cssFiles = [];
 const artifactFiles = [];
 function walk(dir) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -367,10 +508,40 @@ function walk(dir) {
     if (ext === '.html' || ext === '.htm') {
       htmlPages++;
       htmlFiles.push(p);
-    } else if (IMG.has(ext)) images++;
+    } else if (ext === '.css') cssFiles.push(p);
+    else if (IMG.has(ext)) images++;
   }
 }
 walk(out);
+
+// A sitemap page that never made it into the mirror. After a timeout that is a
+// silent partial copy (soulcap.org: 47 of 83 seeds), so it fails the run.
+const missingSeeds = seeds.filter((u) => {
+  try {
+    return !existsSync(join(siteRoot, seedLocalPath(u)));
+  } catch {
+    return false;
+  }
+});
+if (missingSeeds.length) {
+  console.error(`[clone] ${missingSeeds.length} sitemap page(s) are not in the mirror:`);
+  for (const u of missingSeeds.slice(0, 40)) console.error(`   - ${u}`);
+  if (timedOut) {
+    console.error(
+      '[clone] ERROR: httrack ran out of time before capturing every sitemap page. ' +
+        'Rerun with a smaller depth (every page is already a seed) or a larger timeout.',
+    );
+    process.exit(1);
+  }
+}
+
+if (isChallengePage(readFileSync(join(siteRoot, 'index.html'), 'utf8'))) {
+  console.error(
+    `[clone] ERROR: the home page is the host's bot challenge, not the site (${htmlPages} HTML page(s) captured).` +
+      ' Allowlist the runner on the host, or build the copy from the account backup.',
+  );
+  process.exit(1);
+}
 
 // Localize legacy URLs httrack could not see, then count what is still external.
 //
@@ -384,8 +555,12 @@ walk(out);
 // a global replace resumes scanning after the whole match, so a pattern that
 // runs past `&quot;` swallows the rest of the JSON blob and every following URL
 // in it silently goes unrewritten.
+// Stylesheets too: cache plugins (WP Hummingbird, Autoptimize) write minified
+// CSS with absolute `url(https://<host>/wp-content/...)` backgrounds, which
+// httrack neither rewrites nor downloads. cortesdesignworks.com's Divi hero
+// image kept the page calling the old host (702 run 47613523123).
 let localizedInPlace = 0;
-for (const f of htmlFiles) {
+for (const f of [...htmlFiles, ...cssFiles]) {
   const html = readFileSync(f, 'utf8');
   const rewritten = localizeLegacyUrls(html, domain);
   if (rewritten !== html) {

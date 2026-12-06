@@ -34,6 +34,16 @@ import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, readdir, access } from 'node:fs/promises';
 import { join, dirname, extname, relative, resolve, isAbsolute, sep } from 'node:path';
 import { existsSync } from 'node:fs';
+import {
+  isNonFatalMiss,
+  ownOriginAssetPaths,
+  decodeCfEmails,
+  revealDiviAnimations,
+  stripHostAnalytics,
+  googleFontRefs,
+  googleFontSourceUrl,
+  localizeGstatic,
+} from './runtime-assets-lib.mjs';
 
 function arg(name, def = undefined) {
   const i = process.argv.indexOf(`--${name}`);
@@ -127,6 +137,20 @@ function startServer(root) {
   return new Promise((resolve) => server.listen(0, () => resolve(server)));
 }
 
+/** Every .html/.css/.js/.json file under root (the clone's text). */
+async function listTextFiles(root) {
+  const out = [];
+  async function walk(d) {
+    for (const e of await readdir(d, { withFileTypes: true })) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) await walk(p);
+      else if (/\.(html?|css|m?js|json)$/i.test(e.name)) out.push(p);
+    }
+  }
+  await walk(root);
+  return out;
+}
+
 async function discoverPages(root) {
   const found = [];
   async function walk(d) {
@@ -145,11 +169,17 @@ async function discoverPages(root) {
   return found.sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
 }
 
+// Google Fonts serves woff2 only to a browser user agent.
+const BROWSER_UA =
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+
 async function fetchWithRetry(url, attempts = 4) {
   let lastErr;
   for (let i = 0; i < attempts; i++) {
     try {
-      const res = await fetch(url, { headers: { 'User-Agent': 'FFC static-clone bot' } });
+      // A browser UA: WordPress security plugins 403 a bot UA on plugin files
+      // the live page loads fine (instituteofforgiveness.org, 2026-12-06).
+      const res = await fetch(url, { headers: { 'User-Agent': BROWSER_UA } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const type = res.headers.get('content-type') || '';
       const isText = /javascript|css|json|xml|svg/.test(type);
@@ -172,7 +202,10 @@ async function fetchWithRetry(url, attempts = 4) {
  */
 function localizeLegacy(text) {
   return text.replace(
-    new RegExp(`https?:(?:\\\\?/){2}(?:www\\.)?${domain.replace(/\./g, '\\.')}`, 'g'),
+    new RegExp(
+      `(?:https?:)?(?:\\\\?/|\\\\u002[fF]|&#x0*2[fF];|&#0*47;){2}(?:www\\.)?${domain.replace(/\./g, '\\.')}(?![a-z0-9.-])`,
+      'gi',
+    ),
     '',
   );
 }
@@ -231,7 +264,105 @@ async function main() {
 
   const fetched = [];
   const unavailable = [];
+  const staticUnavailable = [];
   const seen = new Set();
+
+  // Static pass: absolute own-origin references the browser never requests
+  // (fonts inside unparsed CSS). Fetch each missing file, then make every such
+  // reference root-relative so the copy cannot call back to the old host.
+  const textFiles = await listTextFiles(dir);
+  const staticPaths = new Set();
+  for (const f of textFiles) {
+    for (const p of ownOriginAssetPaths(await readFile(f, 'utf8'), domain)) staticPaths.add(p);
+  }
+  for (const pathOnly of staticPaths) {
+    let dest;
+    try {
+      dest = resolveWithin(dir, decodeURIComponent(pathOnly));
+    } catch {
+      dest = null; // malformed %-escape: not fetchable, left to the gate
+    }
+    if (!dest) {
+      staticUnavailable.push(`${pathOnly} (refused: unresolvable or escapes clone directory)`);
+      continue;
+    }
+    if (await exists(dest)) {
+      seen.add(pathOnly);
+      continue;
+    }
+    try {
+      const { body, isText } = await fetchWithRetry(ORIGIN + pathOnly);
+      const payload = isText ? localizeLegacy(body) : body;
+      await mkdir(dirname(dest), { recursive: true });
+      await writeFile(dest, Buffer.isBuffer(payload) ? payload : Buffer.from(payload, 'utf8'));
+      fetched.push(pathOnly);
+      // Only a success is "seen": a failed static fetch must not hide the same
+      // path from the browser pass, where a confirmed miss stays fatal.
+      seen.add(pathOnly);
+      console.error(`   + ${pathOnly} (static reference)`);
+    } catch (err) {
+      // Not fatal here: the browser never asked for it, so a miss may be a dead
+      // reference on an old page (instituteofforgiveness.org: plugin CSS a browser
+      // gets 404 for, the runner 403). verify-no-legacy is the real check: if a page
+      // does load it, the gate reports it as missing.
+      staticUnavailable.push(`${pathOnly} (${err.message})`);
+      console.error(`   ! ${pathOnly} (${err.message}; static reference, left to the gate)`);
+    }
+  }
+  // Google Fonts stylesheets httrack renamed but could not fetch (Google 403s
+  // its user agent): fetch the real stylesheet and its font files, self-hosted.
+  const fontRefs = new Map();
+  for (const f of textFiles) {
+    for (const r of googleFontRefs(await readFile(f, 'utf8'))) {
+      if (!fontRefs.has(r.file)) fontRefs.set(r.file, r.query);
+    }
+  }
+  for (const [file, query] of fontRefs) {
+    const dest = resolveWithin(dir, file);
+    if (!dest || (await exists(dest))) continue;
+    const src = googleFontSourceUrl(file, query);
+    try {
+      const res = await fetch(src, { headers: { 'User-Agent': BROWSER_UA } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const { css, urls } = localizeGstatic(await res.text());
+      for (const u of urls) {
+        const fontDest = resolveWithin(dir, u.replace('https://', ''));
+        if (!fontDest || (await exists(fontDest))) continue;
+        const { body } = await fetchWithRetry(u);
+        await mkdir(dirname(fontDest), { recursive: true });
+        await writeFile(fontDest, Buffer.isBuffer(body) ? body : Buffer.from(body));
+      }
+      await mkdir(dirname(dest), { recursive: true });
+      await writeFile(dest, css);
+      fetched.push(`/${file}`);
+      console.error(`   + /${file} (Google Fonts, ${urls.length} font file(s) self-hosted)`);
+    } catch (err) {
+      unavailable.push(`/${file} (${err.message})`);
+      console.error(`   ! /${file} from ${src} (${err.message})`);
+    }
+  }
+
+  let emailPages = 0;
+  for (const f of textFiles) {
+    const before = await readFile(f, 'utf8');
+    let after = staticPaths.size ? localizeLegacy(before) : before;
+    // Cloudflare Email Obfuscation only works at the old edge; decode it here.
+    if (/\.html?$/i.test(f)) {
+      after = revealDiviAnimations(stripHostAnalytics(after));
+      const decoded = decodeCfEmails(after);
+      if (decoded !== after) emailPages++;
+      after = decoded;
+    }
+    if (after !== before) await writeFile(f, after);
+  }
+  if (staticPaths.size) {
+    console.error(
+      `[runtime-sync] static pass: ${staticPaths.size} own-origin reference(s) localized`,
+    );
+  }
+  if (emailPages) {
+    console.error(`[runtime-sync] decoded Cloudflare-obfuscated emails in ${emailPages} page(s)`);
+  }
 
   for (let round = 1; round <= maxRounds; round++) {
     const misses = await collectMisses(origin, browser, pages);
@@ -245,7 +376,15 @@ async function main() {
     for (const miss of fresh) {
       seen.add(miss);
       const pathOnly = miss.split('?')[0];
-      const dest = resolveWithin(dir, decodeURIComponent(pathOnly));
+      let decoded;
+      try {
+        decoded = decodeURIComponent(pathOnly);
+      } catch {
+        unavailable.push(`${pathOnly} (refused: malformed percent-escape)`);
+        console.error(`   ! ${pathOnly} (refused: malformed percent-escape)`);
+        continue;
+      }
+      const dest = resolveWithin(dir, decoded);
       if (!dest) {
         // The clone's own JavaScript asked for a path outside the clone dir.
         // Never fetch-and-write that; record it and move on.
@@ -271,14 +410,16 @@ async function main() {
   await browser.close();
   server.close();
 
-  const report = { domain, fetched: fetched.length, unavailable };
+  const report = { domain, fetched: fetched.length, unavailable, staticUnavailable };
   await writeFile(join(dir, '..', 'runtime-assets-report.json'), JSON.stringify(report, null, 2));
   console.error('[runtime-sync] ' + JSON.stringify(report, null, 2));
 
   // A 404 on the live origin means the reference is already broken upstream —
   // worth reporting, but there is nothing to mirror and it is not this script's
   // failure. Anything else is.
-  if (unavailable.some((u) => !u.includes('HTTP 404'))) process.exitCode = 1;
+  // /cdn-cgi/ edge endpoints and httrack's external-host directories are not
+  // fetchable from the origin either; see runtime-assets-lib.mjs.
+  if (unavailable.some((u) => !isNonFatalMiss(u, domain))) process.exitCode = 1;
 }
 
 main().catch((err) => {

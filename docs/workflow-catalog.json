@@ -550,6 +550,27 @@
       "categoryCode": "CF"
     },
     {
+      "number": 127,
+      "title": "Cloudflare - Email Routing Setup (Admin)",
+      "apis": [
+        "CF"
+      ],
+      "file": "127-cloudflare-email-routing.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "cloudflare-prod-read",
+        "cloudflare-prod-write"
+      ],
+      "description": "Sets up Cloudflare Email Routing for a charity domain so mail to the domain forwards to an inbox the charity already has (usually Gmail), with no hosted mailbox. Wraps scripts/cloudflare-email-routing.ps1. Steps, each skipped when already in place:  1. enable Email Routing on the zone (Cloudflare adds its MX/SPF/DKIM records) 2. add the destination address (Cloudflare emails it a verification link) 3. one forwarding rule per alias (info@, contact@ ...) 4. the catch-all rule (every other address on the domain)  Refuses, before writing anything: a zone that is not active yet; routing (or rules beside it) while the zone's MX still points at another mail provider (M365, cPanel ...); re-pointing an alias or catch-all set to send mail elsewhere unless replace_existing=true; an alias with several rules.  Token permissions this needs, on top of the usual Zone + DNS: Zone > Zone Settings, Zone > Email Routing Rules, Account > Email Routing Addresses (Read on the read token, Edit on the write token). A token without them is named in the preview's error. See docs/cloudflare-email-routing.md.  The destination address is shown redacted (j***@gmail.com) in the log: this repository is public and so are its run logs.",
+      "safetyLevel": "Writes (dry-run default)",
+      "approvalEnv": "cloudflare-prod-read / \u2705 cloudflare-prod-write",
+      "guard": "`dry_run` (default true); preview job always runs read-only and prints the plan; serialized per domain; refuses to enable routing while MX points at another mail provider, and to re-point an alias/catch-all that forwards elsewhere unless `replace_existing=true`; destination address masked in logs",
+      "category": "Cloudflare / DNS / Domain",
+      "categoryCode": "CF"
+    },
+    {
       "number": 201,
       "title": "WHMCS - Export Domains (Report)",
       "apis": [
@@ -1871,7 +1892,7 @@
       "environments": [
         "github-prod"
       ],
-      "description": "Regenerates an FFC-EX site as a faithful static clone of the live WordPress site and opens a PR on the target FFC-EX repo. Pipeline (all proven locally): clone-site-static.mjs (httrack) -> integrate-clone-into-nextjs.mjs -> next build (output: 'export') so the Next.js app serves the exact clone. See docs/ffc-ex-static-clone-runbook.md.  Auth: uses CBM_TOKEN (cross-repo PAT, same secret create-repo.yml uses) to check out the FFC-EX repo and push a branch + open a PR there. Non-destructive: it never pushes to the FFC-EX default branch, only opens a PR for review.  The github-prod approval is the only human stop, and the approver sees nothing but the run name and the run summary before clicking \"Approve\". So the ungated preflight writes the whole plan into that summary once every check has passed: the resolved target repo, the credential the gate releases, every input, the steps in order, and -- in one unmissable line -- whether this run writes (dry_run=false: push a NEW branch + open a DRAFT PR) or writes nothing.",
+      "description": "Regenerates an FFC-EX site as a faithful static clone of the live WordPress site and opens a PR on the target FFC-EX repo. Pipeline (all proven locally): clone-site-static.mjs (httrack) -> integrate-clone-into-nextjs.mjs -> next build (output: 'export') so the Next.js app serves the exact clone. See docs/ffc-ex-static-clone-runbook.md.  Jobs: preflight (ungated) -> build (ungated, NO credentials: clone, integrate, build, self-contained gate, package one commit) -> publish (github-prod gate: push that commit to a NEW branch and open a DRAFT PR). A dry run stops after build, so it parks on no gate and mints no credential (#983).  Auth: only `publish` loads the cross-repo PAT (CBM_TOKEN role, from Key Vault), to push a branch + open a PR on the FFC-EX repo. Non-destructive: it never pushes to the FFC-EX default branch, only opens a PR for review.  The github-prod approval is the only human stop, and the approver sees nothing but the run name and the run summary before clicking \"Approve\". So the ungated preflight writes the whole plan into that summary once every check has passed: the resolved target repo, the credential the gate releases, every input, the steps in order, and -- in one unmissable line -- whether this run writes (dry_run=false: push a NEW branch + open a DRAFT PR) or writes nothing.",
       "safetyLevel": "Writes (gated)",
       "approvalEnv": "\u2705 github-prod",
       "guard": "ungated preflight (repo must exist; refuses live sites unless `force=true`, and sibling-domain repos unless `force_sibling=true`) that prints the approver's plan into the run summary (target repo, branch, draft PR, credential, every input, and whether the run writes); opens a draft PR (never pushes to `main`); serialized",
@@ -2706,6 +2727,25 @@
       "safetyLevel": "Writes (dry-run default)",
       "approvalEnv": "\u2705 github-prod (apply job only)",
       "guard": "gets every non-archived FreeForCharity repo producing the **Test and Build** status check on both `pull_request` and `merge_group`, the precondition for requiring it in org-wide ruleset 16767884 (a required check a repo never produces blocks every merge; one missing from `merge_group` stalls the queue); per repo it adds `merge_group:` to the producing workflow, renames an older template's `Build + Unit` job, or adds `.github/workflows/test-and-build.yml` sized to the repo (node build/test, static-site, Python/JS/PowerShell syntax checks, hygiene); anything unusual (inline `on:`, `paths` filters, an unfiltered `workflow_run` listener, a ruleset already requiring the old job name) is reported `manual`, never guessed; `dry_run` (default true) runs only the ungated read-lane `plan` job; `apply` re-classifies each fresh clone, opens one PR per repo, never pushes a default branch and never stacks a second PR; does **not** change the ruleset itself",
+      "category": "GitHub (Website + Repo)",
+      "categoryCode": "GH"
+    },
+    {
+      "number": 757,
+      "title": "Repo - Fleet Font Source Audit",
+      "apis": [
+        "Org"
+      ],
+      "file": "757-fleet-font-source-audit.yml",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "environments": [],
+      "description": "Weekly source audit: does any fleet site still load fonts from Google? `next/font/google` downloads every font from fonts.googleapis.com during `next build`, so a slow or failed Google response fails CI, Lighthouse and the Pages deploy. The templates moved to next/font/local on 2026-09-27, but the fleet rollout stalled for two months without anyone noticing (#1405): the ffcadmin fleet audit reads live HTML, where a build-time fetch leaves no trace. This workflow reads the SOURCE instead. It sparse-clones each repo's src/, flags any non-comment import of next/font/google or any Google Fonts stylesheet/font URL, and upserts one rolling issue (auto-closing when the fleet is clean and every repo could be scanned).  Read-only: anonymous public clones plus GITHUB_TOKEN to list the org's public repos; the only write is the rolling issue in THIS repo. No external API, no environment gate. Scan/classify/report logic lives in scripts/fleet-font-source-lib.js (unit-tested under tests/workflow-logic/).",
+      "safetyLevel": "Reads",
+      "approvalEnv": "\u2014",
+      "guard": "weekly source audit of every non-archived FFC-EX/FFC-IN repo for fonts loaded from Google (non-comment `next/font/google` imports, Google Fonts stylesheet/font URLs) via anonymous sparse clones of `src/`; rolling issue upsert/close (closes only on a clean AND complete scan; an unclonable repo is unreadable, never clean); GITHUB_TOKEN (public repo list + own-repo issue), no external API, ungated (#1405)",
       "category": "GitHub (Website + Repo)",
       "categoryCode": "GH"
     },

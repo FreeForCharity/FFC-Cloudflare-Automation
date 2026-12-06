@@ -29,6 +29,68 @@ Read alongside:
 - For an already-migrated site's cutover: workflow **120** (bulk cutover) and **121** (preflight),
   and the `ffc-cutover` skill where available.
 
+## 0. Pick the pipeline first (read before anything else)
+
+**The goal is a faithful copy of the live site plus FFC additions, never a redesign.** Clarke,
+2026-12-06: "We need to be adding features and capabilities like the footer and policies and cookies
+but not destroying content and design", and no page may still call back to WordPress. A repo that
+merely exists, builds and serves is **not** a migration.
+
+| Situation                                                                                | Use                                                                                                                                                                                                                                                                                             | Not                              |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Live WordPress/Divi site, any host (HostPapa, Hostinger, InterServer, Krystal, WPMU DEV) | **702** `FFC-EX Clone + Deploy` (httrack faithful clone → Next.js export → draft PR), per [`docs/ffc-ex-static-clone-runbook.md`](../../../docs/ffc-ex-static-clone-runbook.md). Dispatch `dry_run=false`, and `force=true` when the FFC-EX repo already holds a scaffold. Gate: `github-prod`. | 701 template scaffold, 706 alone |
+| You need the page/post inventory or a completeness number                                | **705** capture (`mode=inspect` first) → compare its page list with the clone                                                                                                                                                                                                                   | treating 705 output as the site  |
+| WordPress.com-hosted or a clone that cannot render (password wall, WAF)                  | **706** REST + scrape convert, then the same parity review                                                                                                                                                                                                                                      | —                                |
+| Domain has no site of its own, only redirects                                            | **111** redirect rule                                                                                                                                                                                                                                                                           | a repo                           |
+| Repo exists and parity is proven, now flip DNS                                           | **121** preflight → **120** cutover (gated)                                                                                                                                                                                                                                                     | 120 on a READY verdict alone     |
+
+Why this table exists: on 2026-12-06 four HostPapa sites were cut over by 120 because 121 said
+READY. 121 checks plumbing only (Pages origin, DNS, CAA, HTTPS). The FFC-EX repos were **2026-05
+template scaffolds**, which
+[`docs/ffc-ex-clone-fidelity-audit.md`](../../../docs/ffc-ex-clone-fidelity-audit.md) had already
+flagged in June ("Cutover is on hold pending real clones"). The sites lost their design, pages and a
+YouTube embed and were reverted the same night. Tracked in
+[#1892](https://github.com/FreeForCharity/FFC-Cloudflare-Automation/issues/1892).
+
+**Before any cutover, all of these, and show Clarke the side-by-side:**
+
+1. Every page in the live site's WordPress inventory (705, or `?rest_route=/wp/v2/pages`) exists in
+   the copy, with the same text.
+2. Same images, embeds (YouTube, maps, forms) and outbound links; visual comparison of each page.
+3. `scripts/verify-no-legacy.mjs` passes: no request to the old host or `wp-content`.
+4. FFC additions only: footer standard ("supported by" FFC, never "A project of"), the six policy
+   pages, cookie consent.
+5. Clarke's yes on the comparison. A green 121 is necessary, never sufficient.
+
+If the old host's DNS already moved, view the WordPress site at the host's per-account URL (cPanel:
+`https://<server-hostname>/~<cpuser>/`, REST works there) or pin the old IP in a runner (see the
+project's parity notes).
+
+**Before you dispatch 702, and while you review its draft PR** (learned on the 2026-12-06 host
+shutdowns; ledger L380 onward, checklist in
+[`docs/runbooks/host-shutdown-playbook.md`](../../../docs/runbooks/host-shutdown-playbook.md)):
+
+- **Classify the target repo.** Next app: dispatch. Plain static mirror (root `index.html`, no
+  `package.json`): seed it from FFC-IN-Footer_Only_Template through a PR first, or 702 fails at
+  `npm ci` after the gate tap; then fill the site config and both `security.txt` files from the
+  WHMCS application, unknowns marked pending. Scaffold: 702 regenerates it on a new branch.
+- **`force=true` is not a git force push.** It only skips the preflight refusal for a target that
+  looks already live (and the refusal when that probe cannot reach it). The write step always pushes
+  a new `clone/static-from-live-<timestamp>` branch and opens a draft PR.
+- **Prove one site end to end after any 702 fix**, then dispatch in small waves. Check each run's
+  `head_sha` holds the fix before asking for a tap; cancel and redispatch stale ones.
+- **Review the copy, not just the gate.** A one-page copy of a multi-page site is usually a bot
+  challenge (Imunify360 "One moment, please..."), which the self-contained gate passes. Compare page
+  count and titles with 705. Look at every page: Divi `.et_animated` stays invisible without its
+  script, Gutenverse writes page CSS only on first visit, Divi fonts load protocol-relative from the
+  old domain, and Cloudflare-protected emails need decoding to `mailto:`.
+- **When `verify-no-legacy` fails, fix capture, never the gate.**
+- **Forms, logins, password walls and members areas** cannot run on Pages: list each in the parity
+  report with a proposed replacement (for example an "Email us" button) and ask Clarke on a card.
+- **A site you cannot crawl** (password wall, WAF, dead origin) can be copied from its verified
+  cPanel backup rendered locally (Apache + MariaDB), then cloned with the 702 scripts; Bucktown came
+  out within 0.12% visually. Ask Clarke what should be public before it goes live.
+
 ## 1. Preconditions — is this site in scope?
 
 1. **In the sites list.** The canonical inventory is
@@ -55,10 +117,13 @@ Three capture paths; the verification gate is the same for all of them. **Start 
 C inspect** — it is read-only, takes seconds, and tells you which of the three the site can actually
 support before you spend a mirror on it.
 
-> **Not cPanel.** A cPanel/FTP backup is not a starting point for this work, and on a
-> WordPress.com-hosted site there is no cPanel to take one from. A backup yields PHP, a database
-> dump and a plugin tree — the inputs to a rendering engine that will not exist after the migration.
-> What is being migrated is the rendered artifact, and the live site is the only place that exists.
+> **Not cPanel, while the live site renders.** A cPanel/FTP backup is not a starting point for this
+> work when the live site can be crawled, and on a WordPress.com-hosted site there is no cPanel to
+> take one from. (The exception, added 2026-12-06: a site that cannot be crawled at all can be
+> rendered locally from its verified backup and cloned from that render; see section 0.) A backup
+> yields PHP, a database dump and a plugin tree — the inputs to a rendering engine that will not
+> exist after the migration. What is being migrated is the rendered artifact, and the live site is
+> the only place that exists.
 
 **Path C — WordPress REST API + rendered scrape** (workflow
 **`705. Website - Capture WordPress Site (REST API + Scrape)`**,
@@ -324,6 +389,8 @@ domain. The `staging.<domain>` / apex custom-domain stage comes later, with cuto
 
 A site is **DNS-ready** when both of these hold:
 
+0. **Parity with the live site is proven and Clarke has seen the side-by-side** (section 0). 121
+   cannot detect a scaffold.
 1. **Workflow `121. DNS + GH Pages - Fleet Cutover Preflight`** returns a **READY verdict** for the
    domain (dispatch with `domains=<domain>`, optionally `marker=<charity name>`). It is read-only
    and ungated: confirms the Pages origin is healthy, reads live apex/www DNS over DoH, checks CAA

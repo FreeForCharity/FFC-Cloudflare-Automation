@@ -251,6 +251,84 @@ Describe 'Invoke-WhmcsApi retry path' {
         $script:Warnings.Count | Should -Be 0
     }
 
+    It 'parses a JSON response that arrives behind a byte-order mark' {
+        # Issue 1886: GetActivityLog on WHMCS 9.1.2 answers with U+FEFF in front of
+        # valid JSON, so Invoke-RestMethod hands back a string.
+        Mock Invoke-RestMethod { [string][char]0xFEFF + '{"result":"success","totalresults":3}' }
+
+        $resp = Invoke-WhmcsApi -ApiUrl $script:ApiUrl -Body @{ action = 'GetActivityLog' }
+
+        $resp.result | Should -Be 'success'
+        $resp.totalresults | Should -Be 3
+        Should -Invoke Invoke-RestMethod -Times 1 -Exactly
+    }
+
+    It 'parses a response whose rows carry keys differing only in case' {
+        # Issue 1886, the real cause: WHMCS 9.1 GetActivityLog rows hold both userId
+        # and userid, which the default ConvertFrom-Json refuses.
+        Mock Invoke-RestMethod {
+            '{"result":"success","totalresults":2,"activity":{"entry":[{"id":7,"userId":3,"userid":44,"description":"Email Sent to A"},{"id":8,"userId":0,"userid":0,"description":"Email Sending Failed"}]}}'
+        }
+
+        $resp = Invoke-WhmcsApi -ApiUrl $script:ApiUrl -Body @{ action = 'GetActivityLog' } -AllowCaseCollidingKeys
+
+        $resp.result | Should -Be 'success'
+        $resp.PSObject.Properties['activity'] | Should -Not -BeNullOrEmpty
+        @($resp.activity.entry).Count | Should -Be 2
+        $resp.activity.entry[0].description | Should -Be 'Email Sent to A'
+        # The all-lowercase key keeps its name even though WHMCS sent userId first.
+        $resp.activity.entry[0].userid | Should -Be 44
+        $resp.activity.entry[0].userId_2 | Should -Be 3
+        Should -Invoke Invoke-RestMethod -Times 1 -Exactly
+    }
+
+    It 'refuses case-colliding keys unless the caller opted in' {
+        # A caller reading .userid as the client id must fail loudly, not get the
+        # wrong one of two ids.
+        Mock Invoke-RestMethod { '{"result":"success","orders":{"order":[{"userId":3,"userid":44}]}}' }
+
+        { Invoke-WhmcsApi -ApiUrl $script:ApiUrl -Body @{ action = 'GetOrders' } } |
+            Should -Throw '*non-JSON response*'
+    }
+
+    It 'still reports an error result that arrives with case-colliding keys' {
+        Mock Invoke-RestMethod { '{"result":"error","message":"Invalid Permissions","Message":"x"}' }
+
+        { Invoke-WhmcsApi -ApiUrl $script:ApiUrl -Body @{ action = 'GetActivityLog' } -AllowCaseCollidingKeys } |
+            Should -Throw '*Invalid Permissions*'
+    }
+
+    It 'gives the same shape as the default parse when no keys collide' {
+        $json = '{"result":"success","n":null,"list":[1,[2,3],{"a":"b"}],"one":[{"x":1}],"none":[],"obj":{}}'
+
+        $a = ConvertFrom-WhmcsJsonCaseTolerant -Json $json | ConvertTo-Json -Depth 8 -Compress
+        $b = $json | ConvertFrom-Json | ConvertTo-Json -Depth 8 -Compress
+
+        $a | Should -Be $b
+    }
+
+    It 'keeps a single-row list a list through the case-tolerant parse' {
+        $o = ConvertFrom-WhmcsJsonCaseTolerant -Json '{"a":{"entry":[{"k":1,"K":2}]},"empty":[]}'
+
+        ($o.a.entry -is [System.Array]) | Should -BeTrue
+        @($o.a.entry).Count | Should -Be 1
+        $o.a.entry[0].k | Should -Be 1
+        $o.a.entry[0].K_2 | Should -Be 2
+        # Same result when the upper-case spelling arrives first.
+        $r = ConvertFrom-WhmcsJsonCaseTolerant -Json '{"K":2,"k":1}'
+        $r.k | Should -Be 1
+        $r.K_2 | Should -Be 2
+        ($o.empty -is [System.Array]) | Should -BeTrue
+        @($o.empty).Count | Should -Be 0
+    }
+
+    It 'still rejects a non-JSON body that arrives behind a byte-order mark' {
+        Mock Invoke-RestMethod { [string][char]0xFEFF + 'Warning: something went wrong on line 12' }
+
+        { Invoke-WhmcsApi -ApiUrl $script:ApiUrl -Body @{ action = 'GetActivityLog' } } |
+            Should -Throw '*non-JSON response*'
+    }
+
     It 'keeps the response body out of the error raised for an unrecognised response' {
         Mock Invoke-RestMethod {
             '{"result":"error","ticketid":502,"email":"donor@example.org","message":""}' | ConvertFrom-Json

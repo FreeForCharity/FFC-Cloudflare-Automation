@@ -34,7 +34,14 @@ import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, readdir, access } from 'node:fs/promises';
 import { join, dirname, extname, relative, resolve, isAbsolute, sep } from 'node:path';
 import { existsSync } from 'node:fs';
-import { isNonFatalMiss, ownOriginAssetPaths, decodeCfEmails } from './runtime-assets-lib.mjs';
+import {
+  isNonFatalMiss,
+  ownOriginAssetPaths,
+  decodeCfEmails,
+  googleFontRefs,
+  googleFontSourceUrl,
+  localizeGstatic,
+} from './runtime-assets-lib.mjs';
 
 function arg(name, def = undefined) {
   const i = process.argv.indexOf(`--${name}`);
@@ -160,6 +167,10 @@ async function discoverPages(root) {
   return found.sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
 }
 
+// Google Fonts serves woff2 only to a browser user agent.
+const BROWSER_UA =
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+
 async function fetchWithRetry(url, attempts = 4) {
   let lastErr;
   for (let i = 0; i < attempts; i++) {
@@ -275,6 +286,39 @@ async function main() {
       console.error(`   ! ${pathOnly} (${err.message})`);
     }
   }
+  // Google Fonts stylesheets httrack renamed but could not fetch (Google 403s
+  // its user agent): fetch the real stylesheet and its font files, self-hosted.
+  const fontRefs = new Map();
+  for (const f of textFiles) {
+    for (const r of googleFontRefs(await readFile(f, 'utf8'))) {
+      if (!fontRefs.has(r.file)) fontRefs.set(r.file, r.query);
+    }
+  }
+  for (const [file, query] of fontRefs) {
+    const dest = resolveWithin(dir, file);
+    if (!dest || (await exists(dest))) continue;
+    const src = googleFontSourceUrl(file, query);
+    try {
+      const res = await fetch(src, { headers: { 'User-Agent': BROWSER_UA } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const { css, urls } = localizeGstatic(await res.text());
+      for (const u of urls) {
+        const fontDest = resolveWithin(dir, u.replace('https://', ''));
+        if (!fontDest || (await exists(fontDest))) continue;
+        const { body } = await fetchWithRetry(u);
+        await mkdir(dirname(fontDest), { recursive: true });
+        await writeFile(fontDest, Buffer.isBuffer(body) ? body : Buffer.from(body));
+      }
+      await mkdir(dirname(dest), { recursive: true });
+      await writeFile(dest, css);
+      fetched.push(`/${file}`);
+      console.error(`   + /${file} (Google Fonts, ${urls.length} font file(s) self-hosted)`);
+    } catch (err) {
+      unavailable.push(`/${file} (${err.message})`);
+      console.error(`   ! /${file} from ${src} (${err.message})`);
+    }
+  }
+
   let emailPages = 0;
   for (const f of textFiles) {
     const before = await readFile(f, 'utf8');

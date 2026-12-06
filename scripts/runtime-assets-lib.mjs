@@ -106,3 +106,41 @@ export function decodeCfEmails(html) {
   s = s.replace(/<script\b[^>]*email-decode\.min\.js[^>]*>\s*<\/script>/g, '');
   return s;
 }
+
+/**
+ * Google Fonts stylesheets httrack renamed but could not fetch: references like
+ * `fonts.googleapis.com/cssded4.css?family=Open+Sans:...` left in a page, where
+ * Google answered httrack's request with 403 (browncanyonranch.org, 2026-12-06).
+ * Returns [{ file, query }] — `file` relative to the clone root
+ * (`fonts.googleapis.com/cssded4.css`), `query` with HTML entities undone.
+ */
+export function googleFontRefs(text) {
+  const re = /fonts\.googleapis\.com\/(css2?[a-z0-9]*\.css)\?([^"'\s)<>]+)/gi;
+  const out = new Map();
+  for (const m of String(text).matchAll(re)) {
+    const file = `fonts.googleapis.com/${m[1]}`;
+    const query = m[2].replace(/&amp;/g, '&').replace(/&#0?38;/g, '&');
+    if (!out.has(file)) out.set(file, query);
+  }
+  return [...out].map(([file, query]) => ({ file, query }));
+}
+
+/** The real Google Fonts URL a renamed `css*.css` stood for (css2 keeps its API). */
+export function googleFontSourceUrl(file, query) {
+  const api = /\/css2/i.test(file) ? 'css2' : 'css';
+  return `https://fonts.googleapis.com/${api}?${query}`;
+}
+
+/**
+ * Point every fonts.gstatic.com URL in a Google Fonts stylesheet at a local copy
+ * under /fonts.gstatic.com/, so the copy self-hosts its fonts. Returns the new
+ * CSS and the gstatic URLs to download.
+ */
+export function localizeGstatic(css) {
+  const urls = new Set();
+  const out = String(css).replace(/https:\/\/fonts\.gstatic\.com(\/[^)'"\s]+)/g, (m, p) => {
+    urls.add(m);
+    return `/fonts.gstatic.com${p}`;
+  });
+  return { css: out, urls: [...urls] };
+}

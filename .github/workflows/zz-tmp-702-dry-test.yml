@@ -16,14 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         domain:
-          - makeacalendarinvite.org
-          - armstrongacesbaseball.org
           - browncanyonranch.org
-          - coronadonationalforestheritagesociety.org
           - bucktownbullsbaseball.org
-          - instituteofforgiveness.org
-          - aprilunlimited.com
-          - focus-on-free.com
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -46,6 +40,13 @@ jobs:
         env:
           D: ${{ matrix.domain }}
         run: node scripts/sync-runtime-assets.mjs --domain "$D" --dir "$RUNNER_TEMP/clone/$D"
+      - name: Debug - home page redirects
+        env:
+          D: ${{ matrix.domain }}
+        run: |
+          f="$RUNNER_TEMP/clone/$D/index.html"
+          wc -c "$f"; grep -oiE '<meta[^>]*refresh[^>]*>|location(\.href)? *=[^;]{0,120}|window\.location[^;]{0,120}' "$f" | head -20 || true
+          head -c 1500 "$f"
       - name: Check out FFC-EX repo (public, or template if none)
         env:
           D: ${{ matrix.domain }}

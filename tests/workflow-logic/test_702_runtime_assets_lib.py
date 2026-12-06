@@ -175,6 +175,50 @@ def test_a_page_without_obfuscation_is_returned_byte_for_byte():
     assert decode_emails(html) == html
 
 
+def lib_call(expr, *args):
+    code = (
+        "import(process.argv[1]).then(m => { const a = process.argv.slice(2);"
+        f" console.log(JSON.stringify({expr})); }})"
+    )
+    r = subprocess.run(
+        [NODE, "-e", code, LIB.as_uri(), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=dict(os.environ),
+    )
+    assert r.returncode == 0, f"node failed rc={r.returncode}: {r.stderr[:300]}"
+    return json.loads(r.stdout)
+
+
+def test_httrack_renamed_google_fonts_css_is_traced_to_its_real_url():
+    # browncanyonranch.org, 2026-12-06: Google 403'd httrack, leaving cssded4.css missing.
+    html = (
+        "<link href='../fonts.googleapis.com/cssded4.css?family=Open+Sans:300,400"
+        "&amp;subset=latin,latin-ext&amp;display=swap' rel='stylesheet'>"
+    )
+    refs = lib_call("m.googleFontRefs(a[0])", html)
+    assert refs == [
+        {
+            "file": "fonts.googleapis.com/cssded4.css",
+            "query": "family=Open+Sans:300,400&subset=latin,latin-ext&display=swap",
+        }
+    ], refs
+    url = lib_call("m.googleFontSourceUrl(a[0], a[1])", refs[0]["file"], refs[0]["query"])
+    assert url == (
+        "https://fonts.googleapis.com/css?family=Open+Sans:300,400&subset=latin,latin-ext"
+        "&display=swap"
+    ), url
+
+
+def test_gstatic_font_urls_are_rewritten_to_self_hosted_paths():
+    css = "@font-face{src:url(https://fonts.gstatic.com/s/opensans/v40/a.woff2) format('woff2')}"
+    got = lib_call("m.localizeGstatic(a[0])", css)
+    assert got["urls"] == ["https://fonts.gstatic.com/s/opensans/v40/a.woff2"], got
+    assert "url(/fonts.gstatic.com/s/opensans/v40/a.woff2)" in got["css"], got
+    assert "https://" not in got["css"], got
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

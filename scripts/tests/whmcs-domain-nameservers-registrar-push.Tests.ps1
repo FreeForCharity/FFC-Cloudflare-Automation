@@ -33,7 +33,8 @@ BeforeAll {
         $exit = 0
         try {
             $out = & $script:Target -Domain 'example.com' -NameServer1 'ns1.freeforcharity.org' -NameServer2 'ns2.freeforcharity.org' -ApiUrl 'https://freeforcharity.org/hub/includes/api.php' @Extra *>&1 | Out-String
-        } catch {
+        }
+        catch {
             $exit = 1
             $out = $_.Exception.Message
         }

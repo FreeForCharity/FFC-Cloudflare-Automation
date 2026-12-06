@@ -9,9 +9,14 @@ run-name:
 #   next build (output: 'export') so the Next.js app serves the exact clone.
 # See docs/ffc-ex-static-clone-runbook.md.
 #
-# Auth: uses CBM_TOKEN (cross-repo PAT, same secret create-repo.yml uses) to
-# check out the FFC-EX repo and push a branch + open a PR there. Non-destructive:
-# it never pushes to the FFC-EX default branch, only opens a PR for review.
+# Jobs: preflight (ungated) -> build (ungated, NO credentials: clone, integrate,
+# build, self-contained gate, package one commit) -> publish (github-prod gate:
+# push that commit to a NEW branch and open a DRAFT PR). A dry run stops after
+# build, so it parks on no gate and mints no credential (#983).
+#
+# Auth: only `publish` loads the cross-repo PAT (CBM_TOKEN role, from Key Vault),
+# to push a branch + open a PR on the FFC-EX repo. Non-destructive: it never
+# pushes to the FFC-EX default branch, only opens a PR for review.
 #
 # The github-prod approval is the only human stop, and the approver sees nothing
 # but the run name and the run summary before clicking "Approve". So the ungated
@@ -256,7 +261,7 @@ jobs:
           IN_FORCE: ${{ inputs.force }}
           IN_FORCE_SIBLING: ${{ inputs.force_sibling }}
           # The remaining inputs are read here ONLY to print the approver's plan
-          # (below); the gated job reads them again itself. Through `env:` so
+          # (below); the build and publish jobs read them again themselves. Through `env:` so
           # they arrive as data, like the three above (#1080).
           IN_DRY_RUN: ${{ inputs.dry_run }}
           IN_BUILD_CHECK: ${{ inputs.build_check }}
@@ -541,8 +546,8 @@ jobs:
             exit 1
           fi
           if [ "$IN_DRY_RUN" = "true" ]; then
-            write_line="**dry_run=true — nothing is written.** The clone, the integration and the build all run; the last step only lists the files it *would* have committed. No branch is pushed and no PR is opened."
-            notice="dry_run=true: approving runs the clone + build against FreeForCharity/$canonical_name and writes NOTHING (no branch, no PR)."
+            write_line="**dry_run=true — nothing is written, and there is no gate to approve.** The clone, the integration and the build all run in the ungated \`build\` job; its last step only lists the files it *would* have committed. No branch is pushed and no PR is opened: the gated \`publish\` job is skipped."
+            notice="dry_run=true: no approval needed. The ungated build job clones and builds against FreeForCharity/$canonical_name and writes NOTHING (no branch, no PR)."
           else
             write_line="**dry_run=false — this run WRITES.** It commits the clone to a NEW branch \`clone/static-from-live-<timestamp>\`, pushes that branch to \`$canonical\`, and opens a **draft** pull request against \`main\` titled \`Static clone of live $IN_DOMAIN (replaces template scaffold)\`. Nothing is merged; the PR waits for review."
             notice="dry_run=false: approving pushes a NEW branch clone/static-from-live-<timestamp> to FreeForCharity/$canonical_name and opens a DRAFT PR against main. It never pushes to main."
@@ -570,16 +575,16 @@ jobs:
             echo "| --- | --- |"
             echo "| Source (read only) | \`https://$IN_DOMAIN/\` — mirrored with httrack and a headless browser; nothing on the live site is changed |"
             echo "| Target repo | [\`$canonical\`](https://github.com/$canonical) |"
-            echo "| Credential the gate releases | the cross-repo GitHub PAT (CBM_TOKEN), loaded from Key Vault \`kv-ffc-admin-prod-cbm\` by the gated job and used only to check out, push a branch to, and open a PR on the target repo |"
+            echo "| Credential the gate releases | the cross-repo GitHub PAT (CBM_TOKEN), loaded from Key Vault \`kv-ffc-admin-prod-cbm\` by the gated \`publish\` job only, and used only to push one branch to and open a PR on the target repo |"
             echo "| dry_run | \`$IN_DRY_RUN\` |"
             echo "| build_check | \`${IN_BUILD_CHECK:-true}\` |"
-            echo "| Target build mode | \`${IN_BUILD_MODE:-unknown}\`$([ "${IN_BUILD_MODE:-}" = "seed" ] && echo ' — no package.json: the gated job lays the Footer-only template down on the PR branch first') |"
+            echo "| Target build mode | \`${IN_BUILD_MODE:-unknown}\`$([ "${IN_BUILD_MODE:-}" = "seed" ] && echo ' — no package.json: the build job lays the Footer-only template down (outside .github/) before integrating') |"
             echo "| httrack depth / exclude | \`$depth_display\` / \`$exclude_display\` |"
-            echo "| Timeouts | httrack \`${IN_CLONE_TIMEOUT:-20}\` min, whole job \`${IN_JOB_TIMEOUT:-60}\` min |"
+            echo "| Timeouts | httrack \`${IN_CLONE_TIMEOUT:-20}\` min, build job \`${IN_JOB_TIMEOUT:-60}\` min |"
             echo "| force | \`${IN_FORCE:-false}\`$force_note |"
             echo "| force_sibling | \`${IN_FORCE_SIBLING:-false}\`$force_sibling_note |"
             echo ""
-            echo "After approval, the \`clone-deploy\` job runs these steps in order:"
+            echo "The ungated \`build\` job runs steps 1-3 BEFORE the gate appears, with no credential; the \`github-prod\` gate appears only if they all pass, and approving it runs step 4 in the \`publish\` job:"
             echo ""
             echo "1. Clone \`https://$IN_DOMAIN/\` with httrack (depth $depth_display, exclude: $exclude_display), then mirror the assets the pages only request at runtime."
             echo "2. Check out \`$canonical\` (its default branch) and integrate the clone into its Next.js app: the clone goes into \`public/\`, the template's page routes move to \`_disabled_template_routes/\`, and \`public/CNAME\` is written as \`$IN_DOMAIN\`."
@@ -594,111 +599,36 @@ jobs:
 
           echo "repo_name=$canonical_name" >> "$GITHUB_OUTPUT"
 
-  clone-deploy:
-    name: Clone + deploy (github-prod gate - the preflight summary says exactly what it writes)
+  # Everything that can fail runs HERE, ungated and without any credential:
+  # the clone, the runtime-asset mirror, the Next.js integration, the build and
+  # the self-contained gate. On 2026-12-06, 28 of the 29 approved 702 runs that
+  # failed died in exactly these steps, after Clarke had already tapped Approve
+  # (counts in the PR that made this split). Moving them in
+  # front of the gate means a tap is only ever spent on a clone that already
+  # built and passed the gate, and a dry run needs no tap at all.
+  #
+  # It is also the safer shape. These steps run `npm ci`/`pnpm install` in the
+  # target repo and drive a headless browser over third-party pages; before the
+  # split they ran in the same job that held the cross-repo write PAT. Now that
+  # PAT exists only in `publish`, which runs git and gh and nothing else.
+  build:
+    name: Clone + build (ungated, no credentials) - the gate comes after this
     runs-on: ubuntu-latest
     # Validated (10-180, whole minutes) by the preflight before the gate.
     timeout-minutes: ${{ fromJSON(inputs.job_timeout_minutes || '60') }}
     needs: preflight
-    # CBM_TOKEN (cross-repo PAT) lives in the github-prod environment.
-    environment: github-prod
+    # No `environment:` and no id-token: this job can read public repos and
+    # nothing else. FFC-EX charity repos are public by policy (the preflight
+    # already relies on that), so github.token can check one out.
+    permissions:
+      contents: read
+    outputs:
+      repo: ${{ steps.target.outputs.repo }}
+      branch: ${{ steps.target.outputs.branch }}
+      base_sha: ${{ steps.package.outputs.base_sha }}
+      bundle_sha256: ${{ steps.package.outputs.bundle_sha256 }}
+      changed_paths: ${{ steps.package.outputs.changed_paths }}
     steps:
-      - name: Azure login (OIDC)
-        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
-        with:
-          client-id: ${{ vars.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
-          tenant-id: ${{ vars.WR_ALL_FFC_AZURE_TENANT_ID }}
-          allow-no-subscriptions: true
-
-      # Key Vault is the single source of truth for credentials (#844).
-      - name: Load the GitHub PAT from Key Vault
-        shell: bash
-        env:
-          JOB_TIMEOUT_MIN: ${{ inputs.job_timeout_minutes }}
-        run: |
-          set -euo pipefail
-          token="$(az keyvault secret show             --vault-name kv-ffc-admin-prod-cbm             --name wr-all-cbm-ffc-copilot-mcp-github-pat             --query value -o tsv)"
-          if [ -z "$token" ]; then
-            echo "::error::wr-all-cbm-ffc-copilot-mcp-github-pat came back empty from Key Vault."
-            exit 1
-          fi
-          echo "::add-mask::$token"
-          # Liveness, not just presence (#1102). A revoked-but-present PAT clears the
-          # emptiness check above and fails two to four steps later inside a script,
-          # naming the wrong subsystem -- that is how 502's dead credential was read as
-          # a Key Vault RBAC problem for nine days (#848). The two causes have different
-          # remedies (role assignment vs remint), so both checks stay and their messages
-          # stay distinguishable.
-          #
-          # Probe by status code only: the token goes into a request header and never
-          # into output. `-o /dev/null` discards the body; `-D` keeps the RESPONSE
-          # headers, which carry no credential and are what separates a throttled token
-          # from a rejected one below.
-          #
-          # `|| true` is load-bearing, not defensive habit. The runner invokes this body
-          # under `-e`, and `set -euo pipefail` above keeps it: without it a curl that
-          # cannot reach the network aborts the assignment and the step dies before the
-          # branch below ever runs, with no message of ours (L73). With it, curl's own
-          # `000` reaches the check and fails closed.
-          #
-          # A 200 proves the token AUTHENTICATES. It proves nothing about SCOPE -- a
-          # read-scoped PAT answers 200 here and 403 on a write -- so a green probe is
-          # not a licence to assume the later write will work.
-          hdrs="$(mktemp)"
-          probe() {
-            code="$(curl -sS -o /dev/null -D "$hdrs" -w '%{http_code}' \
-              -H "Authorization: Bearer $token" \
-              -H "Accept: application/vnd.github+json" \
-              -H "X-GitHub-Api-Version: 2022-11-28" \
-              https://api.github.com/user || true)"
-          }
-          probe
-          # The approval has already been spent by the time this runs, so a rate
-          # limit whose window resets soon is waited out (up to 20 minutes) rather
-          # than thrown away. The preflight refuses a spent budget before the gate;
-          # this covers the budget draining while the run waited for approval.
-          reset_at="$(awk 'tolower($1) == "x-ratelimit-reset:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
-          left="$(awk 'tolower($1) == "x-ratelimit-remaining:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
-          if [ "$code" = "403" ] && [ "$left" = "0" ] && printf '%s' "$reset_at" | grep -qE '^[0-9]+$'; then
-            wait_s=$(( reset_at - $(date +%s) + 5 ))
-            # At most a third of the job's own timeout (and never over 20 minutes),
-            # so the wait cannot eat the time the clone and build still need.
-            max_wait=$(( ${JOB_TIMEOUT_MIN:-60} * 60 / 3 ))
-            if [ "$max_wait" -gt 1200 ]; then max_wait=1200; fi
-            if [ "$wait_s" -gt 0 ] && [ "$wait_s" -le "$max_wait" ]; then
-              echo "::notice::The GitHub API budget is spent until $(date -u -d "@$reset_at" +%H:%M) UTC; waiting ${wait_s}s instead of wasting the approval."
-              sleep "$wait_s"
-              probe
-            fi
-          fi
-          # GitHub answers a PRIMARY rate limit with 403 + `x-ratelimit-remaining: 0`
-          # and a SECONDARY one with 403 + `retry-after`. Either way the credential is
-          # LIVE, so it must not be handed the revoked wording below: prescribing a
-          # remint for a throttled token is the same wrong-subsystem failure this guard
-          # exists to remove. 321 draws the same line for Cloudflare, where a 403 on a
-          # resource endpoint is authenticated-but-unauthorized and never "dead".
-          remaining="$(awk 'tolower($1) == "x-ratelimit-remaining:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
-          retry_after="$(awk 'tolower($1) == "retry-after:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
-          rm -f "$hdrs"
-          if [ "$code" = "403" ] && { [ "$remaining" = "0" ] || [ -n "$retry_after" ]; }; then
-            echo "::error::wr-all-cbm-ffc-copilot-mcp-github-pat returned 403 from GET /user with x-ratelimit-remaining='$remaining' retry-after='$retry_after' -- that is a rate limit, not a credential fault. The token is live: do not remint it, re-run once the window resets."
-            exit 1
-          fi
-          if [ "$code" = "401" ] || [ "$code" = "403" ]; then
-            echo "::error::wr-all-cbm-ffc-copilot-mcp-github-pat returned $code from GET /user: the token is revoked, expired, or its access was removed -- it is not missing, and it is not throttled (the rate-limit headers were checked first). Key Vault returned a value. Remedy is a new version of the secret in kv-ffc-admin-prod-cbm, not a role change."
-            exit 1
-          fi
-          if [ "$code" != "200" ]; then
-            echo "::error::wr-all-cbm-ffc-copilot-mcp-github-pat could not be verified: GET /user answered $code (000 means the request never completed). Refusing to continue with an unverified credential rather than failing later inside a script."
-            exit 1
-          fi
-          d="GHTOKEN_EOF_${RANDOM}${RANDOM}"
-          {
-            echo "GH_TOKEN<<${d}"
-            echo "$token"
-            echo "${d}"
-          } >> "$GITHUB_ENV"
-
       - name: Check out automation repo (clone + integration scripts)
         uses: actions/checkout@v7.0.1
         with:
@@ -751,8 +681,9 @@ jobs:
         # `domain`, `depth` and `exclude` are free-text dispatch inputs. Read
         # through `env:` they arrive as DATA; interpolated into the body they are
         # substituted as script TEXT before bash ever runs, and `$( )` executes
-        # inside a double-quoted argument — with this job's Key Vault PAT already
-        # in reach through GITHUB_ENV (#1080).
+        # inside a double-quoted argument (#1080). Since the build/publish split
+        # this job holds no PAT, but the rule stands: a runner token and the
+        # artifact this job hands to the gated job are still worth protecting.
         #
         # `exclude` was the worst of the three: it was interpolated UNQUOTED, so a
         # payload needed no quote-breaking at all. The conditional `--exclude` the
@@ -812,12 +743,14 @@ jobs:
             --domain "$IN_DOMAIN" \
             --dir "$RUNNER_TEMP/clone/$IN_DOMAIN"
 
-      - name: Check out target FFC-EX repo
+      - name: Check out target FFC-EX repo (read only)
         uses: actions/checkout@v7.0.1
         with:
           repository: 'FreeForCharity/${{ steps.target.outputs.repo }}'
-          # Set from Key Vault by the "Load the GitHub PAT" step above.
-          token: ${{ env.GH_TOKEN }}
+          # Public repo, read with this run's own token. No write credential
+          # exists in this job, and none is persisted into .git/config.
+          token: ${{ github.token }}
+          persist-credentials: false
           path: ffc-ex
           fetch-depth: 0
 
@@ -848,8 +781,11 @@ jobs:
             echo "::error::The Footer-only template clone has no package.json; refusing to seed from it."
             exit 1
           fi
-          find ffc-ex -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          (cd "$tpl" && tar --exclude=./.git -cf - .) | (cd ffc-ex && tar -xf -)
+          # .git and .github stay as they are: the publish job refuses any bundle whose
+          # .github/ differs from the default branch, and workflow files need a
+          # credential scope this run does not use.
+          find ffc-ex -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
+          (cd "$tpl" && tar --exclude=./.git --exclude=./.github -cf - .) | (cd ffc-ex && tar -xf -)
           # The template's CNAME names the template; keep the repo's own, else the
           # integration writes the dispatched domain.
           rm -f ffc-ex/public/CNAME ffc-ex/CNAME
@@ -859,24 +795,6 @@ jobs:
             echo "### Seeded from FFC-IN-Footer_Only_Template"
             echo "The repo had no package.json (a plain static mirror). This PR replaces it with the template plus the fresh clone; the old mirror remains in main's history."
           } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Integrate clone into the Next.js app
-        shell: bash
-        # First step AFTER the target repo is checked out with the Key Vault PAT,
-        # so an injected body here reaches a working tree it can also push from.
-        # `domain` arrives as data (#1080).
-        env:
-          IN_DOMAIN: ${{ inputs.domain }}
-        run: |
-          set -euo pipefail
-          if [ -z "${IN_DOMAIN:-}" ]; then
-            echo "::error::IN_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain. Refusing to integrate a clone for an unresolved host."
-            exit 1
-          fi
-          node automation/scripts/integrate-clone-into-nextjs.mjs \
-            --clone "$RUNNER_TEMP/clone/$IN_DOMAIN" \
-            --repo ffc-ex \
-            --domain "$IN_DOMAIN"
 
       - name: Flag FFC identity left in a seeded site.config
         if: ${{ steps.seed.outputs.seeded == 'true' }}
@@ -895,6 +813,24 @@ jobs:
               echo "- ⚠️ **Seeded site.config still names Free For Charity** in \`$(printf '%s' "$hits" | tr '\n' ' ')\`. Fix it on the PR branch before merging."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      - name: Integrate clone into the Next.js app
+        shell: bash
+        # First step AFTER the target repo is checked out, so an injected body
+        # here shapes the commit the gated job will push. `domain` arrives as
+        # data (#1080).
+        env:
+          IN_DOMAIN: ${{ inputs.domain }}
+        run: |
+          set -euo pipefail
+          if [ -z "${IN_DOMAIN:-}" ]; then
+            echo "::error::IN_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain. Refusing to integrate a clone for an unresolved host."
+            exit 1
+          fi
+          node automation/scripts/integrate-clone-into-nextjs.mjs \
+            --clone "$RUNNER_TEMP/clone/$IN_DOMAIN" \
+            --repo ffc-ex \
+            --domain "$IN_DOMAIN"
 
       - name: Verify Next.js static export builds
         if: ${{ inputs.build_check }}
@@ -933,8 +869,9 @@ jobs:
         shell: bash
         # This step is the GATE, which is the reason it matters most: a payload
         # substituted here runs in the process deciding whether the clone is
-        # acceptable, so it can both steal the PAT and report a pass. `domain`
-        # arrives as data (#1080).
+        # acceptable, so it could report a false pass. (This job holds no PAT
+        # since #983; publish re-verifies what it is handed.) `domain` arrives
+        # as data (#1080).
         env:
           IN_DOMAIN: ${{ inputs.domain }}
         run: |
@@ -997,42 +934,259 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::notice::dry_run=true — clone and build completed, nothing was written to the target repo."
 
-      - name: Commit and open PR on the FFC-EX repo
+      # Turns the integrated tree into ONE commit and ships it to `publish` as a
+      # git bundle. `publish` re-checks everything it can about that commit
+      # (single commit, parent is the base recorded here, no workflow files),
+      # because this job is unprivileged and its output is data to it.
+      - name: Package the clone for the gated publish job
+        id: package
         if: ${{ !inputs.dry_run }}
         working-directory: ffc-ex
         shell: bash
         env:
-          # Same reason as the dry-run step above: this is the WRITE path, on
-          # `github-prod` with the Key Vault PAT already loaded, so a value
-          # substituted into this body as text executes with that credential in
-          # reach (#1241).
-          TARGET_REPO: ${{ steps.target.outputs.repo }}
           TARGET_BRANCH: ${{ steps.target.outputs.branch }}
-          # `domain` itself, for the same reason and on the same path: it was
-          # interpolated into the `git commit -m` and `gh pr create --title`
-          # arguments below, both double-quoted, both executed by the step that
-          # holds the PAT (#1080).
+          TARGET_REPO: ${{ steps.target.outputs.repo }}
           IN_DOMAIN: ${{ inputs.domain }}
         run: |
           set -euo pipefail
-          if [ -z "${TARGET_REPO:-}" ] || [ -z "${TARGET_BRANCH:-}" ]; then
-            echo "::error::TARGET_REPO / TARGET_BRANCH is empty — the 'Resolve target repo' step published nothing."
+          if [ -z "${TARGET_BRANCH:-}" ] || [ -z "${TARGET_REPO:-}" ] || [ -z "${IN_DOMAIN:-}" ]; then
+            echo "::error::TARGET_BRANCH / IN_DOMAIN is empty; refusing to package an unnamed clone."
             exit 1
           fi
-          if [ -z "${IN_DOMAIN:-}" ]; then
-            echo "::error::IN_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain. Refusing to open a PR whose title names no site."
-            exit 1
-          fi
+          base_sha="$(git rev-parse HEAD)"
           git config user.name 'ffc-clone-bot'
           git config user.email 'noreply@freeforcharity.org'
-          branch="$TARGET_BRANCH"
-          git checkout -b "$branch"
+          git checkout -b "$TARGET_BRANCH"
           git add -A
           # --no-verify: the cloned WordPress assets must not run through the
           # FFC-EX repo's husky/lint-staged pre-commit hooks (minified CSS/JS).
           git commit --no-verify \
             -m "Replace template scaffold with faithful static clone of live $IN_DOMAIN" \
-            -m "Generated by automation workflow 27 (clone-site-static.mjs + integrate-clone-into-nextjs.mjs). The Next.js output:'export' build now serves the exact live WordPress visuals; template page routes moved to _disabled_template_routes/."
+            -m "Generated by automation workflow 702 (clone-site-static.mjs + integrate-clone-into-nextjs.mjs). The Next.js output:'export' build now serves the exact live WordPress visuals; template page routes moved to _disabled_template_routes/."
+          changed="$(git diff --name-only "$base_sha" HEAD | wc -l | tr -d ' ')"
+          mkdir -p "$RUNNER_TEMP/clone-result"
+          git bundle create "$RUNNER_TEMP/clone-result/clone.bundle" "$TARGET_BRANCH" "^$base_sha"
+          sum="$(sha256sum "$RUNNER_TEMP/clone-result/clone.bundle" | cut -d' ' -f1)"
+          {
+            echo "base_sha=$base_sha"
+            echo "bundle_sha256=$sum"
+            echo "changed_paths=$changed"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "## Clone built and passed the gate"
+            echo ""
+            echo "- Target: \`FreeForCharity/$TARGET_REPO\`, base \`$base_sha\`"
+            echo "- Changed paths: $changed"
+            echo "- Bundle sha256: \`$sum\`"
+            echo ""
+            echo "Approving \`github-prod\` now runs only the \`publish\` job: push this one commit to a NEW branch and open a DRAFT PR."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the packaged clone
+        if: ${{ !inputs.dry_run }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: clone-result
+          path: ${{ runner.temp }}/clone-result/clone.bundle
+          # Long enough for a gate that waits overnight or over a weekend.
+          retention-days: 30
+          if-no-files-found: error
+
+  # The ONLY gated job. It holds the cross-repo PAT and does nothing but move
+  # one already-built, already-verified commit: download, verify, push a new
+  # branch, open a draft PR. A dry run never reaches it, so a dry run parks on
+  # no gate and mints no credential (#983).
+  publish:
+    name: Publish (github-prod gate - push one new branch + open a draft PR)
+    runs-on: ubuntu-latest
+    # 30, not 15: the PAT step may wait up to 10 minutes for a rate-limit reset.
+    timeout-minutes: 30
+    needs: [preflight, build]
+    if: ${{ !inputs.dry_run }}
+    # CBM_TOKEN (cross-repo PAT) lives in the github-prod environment.
+    environment: github-prod
+    steps:
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ vars.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          tenant-id: ${{ vars.WR_ALL_FFC_AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      # Key Vault is the single source of truth for credentials (#844).
+      - name: Load the GitHub PAT from Key Vault
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="$(az keyvault secret show             --vault-name kv-ffc-admin-prod-cbm             --name wr-all-cbm-ffc-copilot-mcp-github-pat             --query value -o tsv)"
+          if [ -z "$token" ]; then
+            echo "::error::wr-all-cbm-ffc-copilot-mcp-github-pat came back empty from Key Vault."
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          # Liveness, not just presence (#1102). A revoked-but-present PAT clears the
+          # emptiness check above and fails two to four steps later inside a script,
+          # naming the wrong subsystem -- that is how 502's dead credential was read as
+          # a Key Vault RBAC problem for nine days (#848). The two causes have different
+          # remedies (role assignment vs remint), so both checks stay and their messages
+          # stay distinguishable.
+          #
+          # Probe by status code only: the token goes into a request header and never
+          # into output. `-o /dev/null` discards the body; `-D` keeps the RESPONSE
+          # headers, which carry no credential and are what separates a throttled token
+          # from a rejected one below.
+          #
+          # `|| true` is load-bearing, not defensive habit. The runner invokes this body
+          # under `-e`, and `set -euo pipefail` above keeps it: without it a curl that
+          # cannot reach the network aborts the assignment and the step dies before the
+          # branch below ever runs, with no message of ours (L73). With it, curl's own
+          # `000` reaches the check and fails closed.
+          #
+          # A 200 proves the token AUTHENTICATES. It proves nothing about SCOPE -- a
+          # read-scoped PAT answers 200 here and 403 on a write -- so a green probe is
+          # not a licence to assume the later write will work.
+          hdrs="$(mktemp)"
+          probe() {
+            code="$(curl -sS -o /dev/null -D "$hdrs" -w '%{http_code}' \
+              -H "Authorization: Bearer $token" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              https://api.github.com/user || true)"
+          }
+          probe
+          # The approval has already been spent by the time this runs, so a rate
+          # limit whose window resets soon is waited out (up to 10 minutes, inside
+          # this job's 30) rather than thrown away. The preflight refuses a spent
+          # budget before the gate; this covers it draining while the run waited.
+          reset_at="$(awk 'tolower($1) == "x-ratelimit-reset:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          left="$(awk 'tolower($1) == "x-ratelimit-remaining:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          if [ "$code" = "403" ] && [ "$left" = "0" ] && printf '%s' "$reset_at" | grep -qE '^[0-9]+$'; then
+            wait_s=$(( reset_at - $(date +%s) + 5 ))
+            max_wait=600
+            if [ "$wait_s" -gt 0 ] && [ "$wait_s" -le "$max_wait" ]; then
+              echo "::notice::The GitHub API budget is spent until $(date -u -d "@$reset_at" +%H:%M) UTC; waiting ${wait_s}s instead of wasting the approval."
+              sleep "$wait_s"
+              probe
+            fi
+          fi
+          # GitHub answers a PRIMARY rate limit with 403 + `x-ratelimit-remaining: 0`
+          # and a SECONDARY one with 403 + `retry-after`. Either way the credential is
+          # LIVE, so it must not be handed the revoked wording below: prescribing a
+          # remint for a throttled token is the same wrong-subsystem failure this guard
+          # exists to remove. 321 draws the same line for Cloudflare, where a 403 on a
+          # resource endpoint is authenticated-but-unauthorized and never "dead".
+          remaining="$(awk 'tolower($1) == "x-ratelimit-remaining:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          retry_after="$(awk 'tolower($1) == "retry-after:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          rm -f "$hdrs"
+          if [ "$code" = "403" ] && { [ "$remaining" = "0" ] || [ -n "$retry_after" ]; }; then
+            echo "::error::wr-all-cbm-ffc-copilot-mcp-github-pat returned 403 from GET /user with x-ratelimit-remaining='$remaining' retry-after='$retry_after' -- that is a rate limit, not a credential fault. The token is live: do not remint it, re-run once the window resets."
+            exit 1
+          fi
+          if [ "$code" = "401" ] || [ "$code" = "403" ]; then
+            echo "::error::wr-all-cbm-ffc-copilot-mcp-github-pat returned $code from GET /user: the token is revoked, expired, or its access was removed -- it is not missing, and it is not throttled (the rate-limit headers were checked first). Key Vault returned a value. Remedy is a new version of the secret in kv-ffc-admin-prod-cbm, not a role change."
+            exit 1
+          fi
+          if [ "$code" != "200" ]; then
+            echo "::error::wr-all-cbm-ffc-copilot-mcp-github-pat could not be verified: GET /user answered $code (000 means the request never completed). Refusing to continue with an unverified credential rather than failing later inside a script."
+            exit 1
+          fi
+          d="GHTOKEN_EOF_${RANDOM}${RANDOM}"
+          {
+            echo "GH_TOKEN<<${d}"
+            echo "$token"
+            echo "${d}"
+          } >> "$GITHUB_ENV"
+
+      - name: Download the packaged clone
+        uses: actions/download-artifact@v8
+        with:
+          name: clone-result
+          path: ${{ runner.temp }}/clone-result
+
+      - name: Check out target FFC-EX repo
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: 'FreeForCharity/${{ needs.preflight.outputs.repo_name }}'
+          # Set from Key Vault by the "Load the GitHub PAT" step above.
+          token: ${{ env.GH_TOKEN }}
+          path: ffc-ex
+          fetch-depth: 0
+
+      # The build job is unprivileged, so everything it hands over is checked
+      # here before the PAT touches it: the bundle is the one the build job
+      # hashed, its base is on the FFC-EX default branch, it holds exactly one
+      # commit on top of that base, and its .github/ is identical to the
+      # default branch's today. 702 never writes there, so any difference means
+      # the bundle is not what the build job was meant to make. Known limit, as
+      # before the split: the commit can still change site build files that
+      # the FFC-EX repo's own CI runs on push.
+      - name: Verify the packaged clone
+        id: verify
+        working-directory: ffc-ex
+        shell: bash
+        env:
+          WANT_SHA256: ${{ needs.build.outputs.bundle_sha256 }}
+          BASE_SHA: ${{ needs.build.outputs.base_sha }}
+          TARGET_BRANCH: ${{ needs.build.outputs.branch }}
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/clone-result/clone.bundle"
+          if ! printf '%s' "${TARGET_BRANCH:-}" | grep -Eq '^clone/static-from-live-[0-9]{14}$'; then
+            echo "::error::Branch name '${TARGET_BRANCH:-}' from the build job is not clone/static-from-live-<14 digits>. Refusing."
+            exit 1
+          fi
+          if ! printf '%s' "${BASE_SHA:-}" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::Base sha '${BASE_SHA:-}' from the build job is not a full commit sha. Refusing."
+            exit 1
+          fi
+          got="$(sha256sum "$bundle" | cut -d' ' -f1)"
+          if [ -z "${WANT_SHA256:-}" ] || [ "$got" != "$WANT_SHA256" ]; then
+            echo "::error::Bundle sha256 $got does not match the build job's $WANT_SHA256. Refusing to publish."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$BASE_SHA" HEAD 2>/dev/null; then
+            echo "::error::Base sha $BASE_SHA is not on the FFC-EX default branch. Refusing to publish."
+            exit 1
+          fi
+          git bundle verify "$bundle"
+          git fetch "$bundle" "refs/heads/$TARGET_BRANCH:refs/heads/$TARGET_BRANCH"
+          count="$(git rev-list --count "$BASE_SHA..$TARGET_BRANCH")"
+          parent="$(git rev-parse "$TARGET_BRANCH^")"
+          if [ "$count" != "1" ] || [ "$parent" != "$BASE_SHA" ]; then
+            echo "::error::Expected exactly one commit on top of $BASE_SHA; got $count commit(s), parent $parent. Refusing."
+            exit 1
+          fi
+          # Compare .github/ with the CURRENT default branch (HEAD here), not
+          # with BASE_SHA: a branch built on an older base would carry that
+          # base's workflows, and pushing it would run them. Asked by pathspec,
+          # so quoted (non-ASCII) file names cannot slip past a name match.
+          if ! git diff --quiet --no-renames HEAD "$TARGET_BRANCH" -- .github; then
+            blocked="$(git -c core.quotePath=false diff --no-renames --name-only HEAD "$TARGET_BRANCH" -- .github | tr '\n' ' ')"
+            echo "::error::The clone's .github/ differs from the FFC-EX default branch, and 702 never writes there: ${blocked}. Rebuild from the current default branch. Refusing to push."
+            exit 1
+          fi
+          git checkout -q "$TARGET_BRANCH"
+          echo "branch=$TARGET_BRANCH" >> "$GITHUB_OUTPUT"
+
+      - name: Push the branch and open a draft PR on the FFC-EX repo
+        working-directory: ffc-ex
+        shell: bash
+        env:
+          # Through env so they arrive as DATA, not script text (#1241, #1080).
+          TARGET_REPO: ${{ needs.preflight.outputs.repo_name }}
+          TARGET_BRANCH: ${{ steps.verify.outputs.branch }}
+          IN_DOMAIN: ${{ inputs.domain }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TARGET_REPO:-}" ] || [ -z "${TARGET_BRANCH:-}" ]; then
+            echo "::error::TARGET_REPO / TARGET_BRANCH is empty. Refusing to push."
+            exit 1
+          fi
+          if [ -z "${IN_DOMAIN:-}" ]; then
+            echo "::error::IN_DOMAIN is empty: refusing to open a PR whose title names no site."
+            exit 1
+          fi
+          branch="$TARGET_BRANCH"
           git push -u origin "$branch"
           pr_title="Static clone of live $IN_DOMAIN (replaces template scaffold)"
           pr_body="Automated faithful static clone of the live WordPress site, served via the existing Next.js \`output: 'export'\` build. See the automation repo's docs/ffc-ex-static-clone-runbook.md. Review the visual fidelity against the live site before merging/cutover."

@@ -119,12 +119,14 @@ notice annotation beside the **Review deployments** button.
 
 Read that line before approving:
 
-- **`dry_run=true`** — nothing is written. The clone, the integration and the build all run, and the
-  last step only lists the files it _would_ have committed.
+- **`dry_run=true`** — nothing is written and there is **no gate**. The clone, the integration and
+  the build all run in the ungated `build` job, and its last step only lists the files it _would_
+  have committed. The gated `publish` job is skipped.
 - **`dry_run=false`** — the run commits the clone to a **new** branch
   `clone/static-from-live-<timestamp>`, pushes it to the target repo, and opens a **draft** PR
-  against `main`. Nothing is merged. Once it has written, the `clone-deploy` summary records the
-  branch and the PR URL.
+  against `main`. Nothing is merged. The clone, integration, build and self-contained gate run in
+  the ungated `build` job first; the `github-prod` gate appears only after they pass, and approving
+  it runs only the `publish` job, whose summary records the branch and the PR URL.
 
 A refused preflight (target missing, archived, already live, sibling repo, probe failure) prints no
 plan, so a summary without that section is a run that never reached the gate. The plan calls out

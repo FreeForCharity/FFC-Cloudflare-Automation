@@ -51,15 +51,15 @@ def test_timeout_inputs_exist_with_defaults():
     assert inputs["job_timeout_minutes"]["default"] == "60", inputs["job_timeout_minutes"]
 
 
-def test_the_gated_job_timeout_comes_from_the_input():
-    job = load_workflow(WF)["jobs"]["clone-deploy"]
+def test_the_build_job_timeout_comes_from_the_input():
+    job = load_workflow(WF)["jobs"]["build"]
     assert "inputs.job_timeout_minutes" in str(job["timeout-minutes"]), job["timeout-minutes"]
 
 
 def test_httrack_gets_the_clone_timeout_in_seconds():
-    run = step_run(WF, "clone-deploy", "Clone the live site")
+    run = step_run(WF, "build", "Clone the live site")
     assert '--timeout "$(( ${IN_CLONE_TIMEOUT:-20} * 60 ))"' in run, run
-    step = find_step(load_workflow(WF), "clone-deploy", "Clone the live site")
+    step = find_step(load_workflow(WF), "build", "Clone the live site")
     assert step["env"]["IN_CLONE_TIMEOUT"] == "${{ inputs.clone_timeout_minutes }}", step["env"]
 
 
@@ -137,20 +137,22 @@ def test_the_approvers_plan_shows_build_mode_and_timeouts():
 
 
 def test_a_spent_budget_after_approval_is_waited_out_not_wasted():
-    run = step_run(WF, "clone-deploy", "Load the GitHub PAT")
+    run = step_run(WF, "publish", "Load the GitHub PAT")
     assert "x-ratelimit-reset:" in run and 'sleep "$wait_s"' in run, run
-    assert 'max_wait=1200' in run and '-le "$max_wait"' in run, "the wait must be bounded"
+    assert 'max_wait=600' in run and '-le "$max_wait"' in run, "the wait must be bounded"
     # The rate-limit message still fires if the wait did not help.
     assert "that is a rate limit, not a credential fault" in run, run
 
 
 def test_seed_step_sits_between_checkout_and_integration_and_needs_no_credential():
-    names = steps_of("clone-deploy")
-    i_co = names.index("Check out target FFC-EX repo")
+    names = steps_of("build")
+    i_co = names.index("Check out target FFC-EX repo (read only)")
     i_seed = names.index("Seed the Footer-only template into a plain static repo")
     i_int = names.index("Integrate clone into the Next.js app")
     assert i_co < i_seed < i_int, names
-    step = find_step(load_workflow(WF), "clone-deploy", "Seed the Footer-only template")
+    step = find_step(load_workflow(WF), "build", "Seed the Footer-only template")
+    # The publish job refuses a bundle whose .github/ differs from the default branch.
+    assert "! -name .github" in step["run"] and "--exclude=./.github" in step["run"], step["run"]
     assert "env" not in step or "GH_TOKEN" not in str(step["env"]), step
     assert "https://github.com/FreeForCharity/FFC-IN-Footer_Only_Template.git" in step["run"], step["run"]
 
@@ -163,7 +165,7 @@ def test_seed_step_leaves_a_next_app_alone():
         (ffc / "index.html").write_text("keep", encoding="utf-8")
         out = pathlib.Path(td) / "out.txt"
         out.touch()
-        script = step_run(WF, "clone-deploy", "Seed the Footer-only template")
+        script = step_run(WF, "build", "Seed the Footer-only template")
         proc = subprocess.run(["bash", "-c", script], cwd=td, capture_output=True, text=True, encoding="utf-8",
                               env=child_env(GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(out), RUNNER_TEMP=forward_slashes(td)))
         assert proc.returncode == 0, proc.stdout + proc.stderr
@@ -172,20 +174,20 @@ def test_seed_step_leaves_a_next_app_alone():
 
 
 def test_build_uses_npm_install_only_when_there_is_no_lockfile():
-    run = step_run(WF, "clone-deploy", "Verify Next.js static export builds")
+    run = step_run(WF, "build", "Verify Next.js static export builds")
     assert "elif [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then\n  npm ci" in run, run
     assert "npm install --no-audit --no-fund" in run, run
     assert run.index("pnpm-lock.yaml") < run.index("\n  npm ci") < run.index("npm install --no-audit"), run
 
 
 def test_seeded_ffc_identity_is_flagged():
-    step = find_step(load_workflow(WF), "clone-deploy", "Flag FFC identity left in a seeded site.config")
+    step = find_step(load_workflow(WF), "build", "Flag FFC identity left in a seeded site.config")
     assert step["if"] == "${{ steps.seed.outputs.seeded == 'true' }}", step["if"]
     assert "46-2471893" in step["run"] and "ffcworkingsite1" in step["run"], step["run"]
 
 
 def test_pr_create_falls_back_to_rest_when_graphql_is_limited():
-    run = step_run(WF, "clone-deploy", "Commit and open PR")
+    run = step_run(WF, "publish", "Push the branch and open a draft PR")
     assert "gh pr create" in run, run
     assert 'gh api "repos/FreeForCharity/$TARGET_REPO/pulls" --method POST --input -' in run, run
     assert "draft: true" in run, "the REST fallback must still open a DRAFT"
@@ -203,11 +205,11 @@ def test_timeout_inputs_refuse_a_leading_zero():
         assert (proc.returncode == 0) == ok, (val, proc.stdout + proc.stderr)
 
 
-def test_the_rate_limit_wait_after_the_gate_is_bounded_by_the_job_timeout():
-    step = find_step(load_workflow(WF), "clone-deploy", "Load the GitHub PAT from Key Vault")
-    assert step["env"]["JOB_TIMEOUT_MIN"] == "${{ inputs.job_timeout_minutes }}", step.get("env")
-    assert "max_wait=$(( ${JOB_TIMEOUT_MIN:-60} * 60 / 3 ))" in step["run"], step["run"]
-    assert '-le "$max_wait"' in step["run"], step["run"]
+def test_the_rate_limit_wait_after_the_gate_fits_inside_the_publish_job():
+    job = load_workflow(WF)["jobs"]["publish"]
+    step = find_step(load_workflow(WF), "publish", "Load the GitHub PAT from Key Vault")
+    assert "max_wait=600" in step["run"], step["run"]
+    assert int(job["timeout-minutes"]) * 60 >= 600 + 600, job["timeout-minutes"]
 
 
 def test_720_checks_the_shared_budget_before_its_gate_too():

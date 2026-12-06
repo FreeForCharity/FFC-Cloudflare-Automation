@@ -130,7 +130,7 @@ jobs:
           for pair in "clone_timeout_minutes=${IN_CLONE_TIMEOUT:-20}:1:170" "job_timeout_minutes=${IN_JOB_TIMEOUT:-60}:10:180"; do
             name="${pair%%=*}"; rest="${pair#*=}"; val="${rest%%:*}"; bounds="${rest#*:}"
             lo="${bounds%%:*}"; hi="${bounds#*:}"
-            if ! printf '%s' "$val" | grep -qE '^[0-9]{1,3}$' || [ "$val" -lt "$lo" ] || [ "$val" -gt "$hi" ]; then
+            if ! printf '%s' "$val" | grep -qE '^[1-9][0-9]{0,2}$' || [ "$val" -lt "$lo" ] || [ "$val" -gt "$hi" ]; then
               echo "::error::$name must be a whole number of minutes from $lo to $hi (got '$val')."
               exit 1
             fi
@@ -613,6 +613,8 @@ jobs:
       # Key Vault is the single source of truth for credentials (#844).
       - name: Load the GitHub PAT from Key Vault
         shell: bash
+        env:
+          JOB_TIMEOUT_MIN: ${{ inputs.job_timeout_minutes }}
         run: |
           set -euo pipefail
           token="$(az keyvault secret show             --vault-name kv-ffc-admin-prod-cbm             --name wr-all-cbm-ffc-copilot-mcp-github-pat             --query value -o tsv)"
@@ -659,7 +661,11 @@ jobs:
           left="$(awk 'tolower($1) == "x-ratelimit-remaining:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
           if [ "$code" = "403" ] && [ "$left" = "0" ] && printf '%s' "$reset_at" | grep -qE '^[0-9]+$'; then
             wait_s=$(( reset_at - $(date +%s) + 5 ))
-            if [ "$wait_s" -gt 0 ] && [ "$wait_s" -le 1200 ]; then
+            # At most a third of the job's own timeout (and never over 20 minutes),
+            # so the wait cannot eat the time the clone and build still need.
+            max_wait=$(( ${JOB_TIMEOUT_MIN:-60} * 60 / 3 ))
+            if [ "$max_wait" -gt 1200 ]; then max_wait=1200; fi
+            if [ "$wait_s" -gt 0 ] && [ "$wait_s" -le "$max_wait" ]; then
               echo "::notice::The GitHub API budget is spent until $(date -u -d "@$reset_at" +%H:%M) UTC; waiting ${wait_s}s instead of wasting the approval."
               sleep "$wait_s"
               probe

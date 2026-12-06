@@ -139,7 +139,7 @@ def test_the_approvers_plan_shows_build_mode_and_timeouts():
 def test_a_spent_budget_after_approval_is_waited_out_not_wasted():
     run = step_run(WF, "clone-deploy", "Load the GitHub PAT")
     assert "x-ratelimit-reset:" in run and 'sleep "$wait_s"' in run, run
-    assert '-le 1200' in run, "the wait must be bounded"
+    assert 'max_wait=1200' in run and '-le "$max_wait"' in run, "the wait must be bounded"
     # The rate-limit message still fires if the wait did not help.
     assert "that is a rate limit, not a credential fault" in run, run
 
@@ -191,6 +191,23 @@ def test_pr_create_falls_back_to_rest_when_graphql_is_limited():
     assert "draft: true" in run, "the REST fallback must still open a DRAFT"
     assert run.index("gh pr create") < run.index("--method POST"), run
     assert "no PR could be opened" in run, run
+
+
+def test_timeout_inputs_refuse_a_leading_zero():
+    # Review on #1936: "08" passed a decimal [ -lt ] check, then the gated job's
+    # $(( 08 * 60 )) died as an invalid octal number after the approval was spent.
+    run = step_run(WF, "preflight", "Validate the timeout inputs")
+    for val, ok in (("08", False), ("010", False), ("0", False), ("8", True), ("170", True)):
+        env = child_env(IN_CLONE_TIMEOUT=val, IN_JOB_TIMEOUT="180")
+        proc = subprocess.run(["bash", "-c", run], capture_output=True, text=True, encoding="utf-8", env=env)
+        assert (proc.returncode == 0) == ok, (val, proc.stdout + proc.stderr)
+
+
+def test_the_rate_limit_wait_after_the_gate_is_bounded_by_the_job_timeout():
+    step = find_step(load_workflow(WF), "clone-deploy", "Load the GitHub PAT from Key Vault")
+    assert step["env"]["JOB_TIMEOUT_MIN"] == "${{ inputs.job_timeout_minutes }}", step.get("env")
+    assert "max_wait=$(( ${JOB_TIMEOUT_MIN:-60} * 60 / 3 ))" in step["run"], step["run"]
+    assert '-le "$max_wait"' in step["run"], step["run"]
 
 
 def test_720_checks_the_shared_budget_before_its_gate_too():

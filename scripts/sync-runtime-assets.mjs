@@ -175,7 +175,9 @@ async function fetchWithRetry(url, attempts = 4) {
   let lastErr;
   for (let i = 0; i < attempts; i++) {
     try {
-      const res = await fetch(url, { headers: { 'User-Agent': 'FFC static-clone bot' } });
+      // A browser UA: WordPress security plugins 403 a bot UA on plugin files
+      // the live page loads fine (instituteofforgiveness.org, 2026-12-06).
+      const res = await fetch(url, { headers: { 'User-Agent': BROWSER_UA } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const type = res.headers.get('content-type') || '';
       const isText = /javascript|css|json|xml|svg/.test(type);

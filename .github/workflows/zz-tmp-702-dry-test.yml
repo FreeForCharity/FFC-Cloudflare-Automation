@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         domain:
-          - browncanyonranch.org
+          - instituteofforgiveness.org
     steps:
       - uses: actions/checkout@v7.0.1
         with:

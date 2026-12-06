@@ -162,6 +162,61 @@ export function originUrlForPage(pageRelPath, domain) {
   return `https://${domain}/${rel}`;
 }
 
+/**
+ * Same-site <loc> URLs in a sitemap document, split into child sitemaps and
+ * pages. WordPress menus that link only #anchors leave most pages unreachable
+ * by link-following (soulcap.org: 23 of ~67 captured), so 702 seeds httrack
+ * with every page the site's own sitemap lists.
+ */
+export function sitemapLocs(xml, domain) {
+  const host = (h) => h === domain || h === `www.${domain}`;
+  const sitemaps = [];
+  const pages = [];
+  for (const m of String(xml).matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]+)/gi)) {
+    let u;
+    try {
+      u = new URL(m[1].replace(/&amp;/g, '&'));
+    } catch {
+      continue;
+    }
+    if (!/^https?:$/.test(u.protocol) || !host(u.hostname.toLowerCase())) continue;
+    u.hash = '';
+    (/\.xml$/i.test(u.pathname) ? sitemaps : pages).push(u.href);
+  }
+  return { sitemaps, pages };
+}
+
+/** Every page URL the site's sitemaps list (bounded); [] when it has none. */
+async function sitemapSeeds(domain, ua, { maxSitemaps = 50, maxPages = 2000 } = {}) {
+  const roots = ['/wp-sitemap.xml', '/sitemap_index.xml', '/sitemap.xml'];
+  for (const root of roots) {
+    const queue = [`https://${domain}${root}`];
+    const seen = new Set();
+    const pages = new Set();
+    while (queue.length && seen.size < maxSitemaps && pages.size < maxPages) {
+      const url = queue.shift();
+      if (seen.has(url)) continue;
+      seen.add(url);
+      let xml;
+      try {
+        const r = await fetch(url, {
+          headers: { 'user-agent': ua },
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (!r.ok) continue;
+        xml = await r.text();
+      } catch {
+        continue;
+      }
+      const { sitemaps, pages: found } = sitemapLocs(xml, domain);
+      queue.push(...sitemaps);
+      for (const p of found) if (pages.size < maxPages) pages.add(p);
+    }
+    if (pages.size) return [...pages];
+  }
+  return [];
+}
+
 if (process.argv.includes('--self-test')) {
   const cases = [
     {
@@ -262,6 +317,22 @@ if (process.argv.includes('--self-test')) {
       originUrlForPage('blog/post/index.html', 'x.org') === 'https://x.org/blog/post/',
     ],
     [
+      'sitemap: child sitemaps and same-site pages are split; other hosts dropped',
+      (() => {
+        const r = sitemapLocs(
+          '<sitemapindex><sitemap><loc>https://x.org/wp-sitemap-posts-page-1.xml</loc></sitemap>' +
+            '<url><loc>https://www.x.org/people/#top</loc></url>' +
+            '<url><loc><![CDATA[https://x.org/a/?p=1&amp;q=2]]></loc></url>' +
+            '<url><loc>https://evil.example/x/</loc></url><url><loc>not a url</loc></url></sitemapindex>',
+          'x.org',
+        );
+        return (
+          r.sitemaps.join() === 'https://x.org/wp-sitemap-posts-page-1.xml' &&
+          r.pages.join() === 'https://www.x.org/people/,https://x.org/a/?p=1&q=2'
+        );
+      })(),
+    ],
+    [
       'the site root maps to the apex',
       originUrlForPage('index.html', 'x.org') === 'https://x.org/',
     ],
@@ -308,8 +379,13 @@ const dropFilters = [
 // while -%e0 stops httrack from following <a> links into external HTML sites.
 const filters = ['-*', `+${domain}/*`, ...assetHostFilters, ...dropFilters];
 
+// Seed with the sitemap's pages (deduped against the root, which stays first).
+const seeds = (await sitemapSeeds(domain, UA)).filter((u) => u !== `https://${domain}/`);
+console.error(`[clone] sitemap seeds: ${seeds.length} page(s)`);
+
 const args = [
   `https://${domain}/`,
+  ...seeds,
   '-O',
   out,
   '--mirror',

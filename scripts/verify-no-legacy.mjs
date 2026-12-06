@@ -995,6 +995,33 @@ if (process.argv.includes('--self-test')) {
       false,
     ],
     [
+      'a forwarding target the copy lacks is excused only when the source 404s it too',
+      (() => {
+        const f = missingHopFinding('http://127.0.0.1:1', '/contact-us/');
+        const dead = splitFindings(
+          { localMissing: [f] },
+          new Map([[f.url, classifyMissing({ url: f.url, status: 404 })]]),
+        );
+        const served = splitFindings(
+          { localMissing: [f] },
+          new Map([
+            [f.url, classifyMissing({ url: f.url, status: 200, contentType: 'text/html' })],
+          ]),
+        );
+        const unchecked = splitFindings({ localMissing: [f] }, new Map());
+        return (
+          f.url === 'http://127.0.0.1:1/contact-us/' &&
+          dead.fatalMissing.length === 0 &&
+          dead.excusedMissing.length === 1 &&
+          served.fatalMissing.length === 1 &&
+          unchecked.fatalMissing.length === 1 &&
+          missingHopFinding('http://127.0.0.1:1', null) === null &&
+          missingHopFinding('http://127.0.0.1:1', 'https://evil.example/') === null
+        );
+      })(),
+      true,
+    ],
+    [
       'a home page that redirects itself still fails',
       selfRedirectTarget('https://givebutter.com/x', 'http://127.0.0.1:1', '/', 'a.org'),
       null,
@@ -1359,8 +1386,8 @@ function isStaticRouteRscPrefetch(root, url, origin) {
   return Boolean(f && existsSync(f) && statSync(f).isFile());
 }
 
-/** Local target of a meta-refresh stub page, or null if it is not one / target missing. */
-async function redirectStubTarget(root, pagePath) {
+/** Target of a meta-refresh stub page, or null if the page is not one. */
+async function redirectStubRawTarget(root, pagePath) {
   const file = resolveWithin(root, pagePath.endsWith('/') ? `${pagePath}index.html` : pagePath);
   if (!file) return null;
   let html;
@@ -1369,7 +1396,25 @@ async function redirectStubTarget(root, pagePath) {
   } catch {
     return null;
   }
-  const target = metaRefreshTarget(html, pagePath, domain);
+  return metaRefreshTarget(html, pagePath, domain);
+}
+
+/**
+ * A page that only forwards (a meta-refresh stub, or a same-origin hop on
+ * load) to a page the copy does not hold. That target is judged like a missing
+ * asset: the source probe decides. When the live site 404s it too, the copy
+ * forwards exactly as the live site does, so it is excused; a target the live
+ * site serves stays fatal (e2inc.org /index.php/contact-us/ ->
+ * /contact-us/, 404 on both, run 47665878374).
+ */
+export function missingHopFinding(origin, targetPath) {
+  if (!targetPath || !targetPath.startsWith('/')) return null;
+  return { url: `${origin}${targetPath}`, why: 'forwarding target not in the copy' };
+}
+
+/** Local target of a meta-refresh stub page, or null if it is not one / target missing. */
+async function redirectStubTarget(root, pagePath) {
+  const target = await redirectStubRawTarget(root, pagePath);
   if (!target) return null;
   const candidates = target.endsWith('/')
     ? [`${target}index.html`]
@@ -1572,6 +1617,15 @@ async function main() {
           console.log(`        redirect went to ${dest} (HTTP ${lastNavStatus || 'none'})`);
         }
       }
+      // Forwarding to a page the copy lacks: the source probe below decides.
+      const missingHop =
+        !stub && destroyed && !hop && !localHop
+          ? missingHopFinding(
+              origin,
+              (dir && path !== '/' ? await redirectStubRawTarget(dir, path) : null) ||
+                localHopPath(tab.url(), origin, path),
+            )
+          : null;
       if (stub && destroyed) {
         console.log(`        redirect stub (not a defect): ${path} -> ${stub}`);
       } else if (hop) {
@@ -1580,6 +1634,11 @@ async function main() {
         console.log(
           `        page hops to another page of the copy (not a defect): ${path} -> ${localHop}`,
         );
+      } else if (missingHop) {
+        console.log(
+          `        forwards to a page the copy lacks; asking the source: ${missingHop.url}`,
+        );
+        localMissing.push(missingHop);
       } else {
         problems.push(`navigation error: ${err.message}`);
       }

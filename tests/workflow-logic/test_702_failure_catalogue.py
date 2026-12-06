@@ -309,6 +309,15 @@ def test_a_template_site_config_is_renamed_for_the_cloned_site():
 
 
 
+def test_a_page_forwarding_to_a_page_dead_on_the_live_site_too_is_not_a_verify_failure():
+    # e2inc.org run 47665878374: /index.php/contact-us/ forwards to /contact-us/,
+    # which 404s on the live site as well; verify failed it as a navigation error.
+    assert_self_test_case(
+        "verify-no-legacy.mjs",
+        "a forwarding target the copy lacks is excused only when the source 404s it too",
+    )
+
+
 def test_a_file_named_from_a_script_built_url_does_not_fail_the_lockout_check():
     # lighthouseycs.org run 47639686741: 60 good pages, failed on one httrack
     # junk file, give/p,window.location.html, holding a GiveWP error body.

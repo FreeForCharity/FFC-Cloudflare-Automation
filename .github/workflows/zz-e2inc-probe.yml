@@ -1,0 +1,18 @@
+name: zz temp e2inc probe (read-only)
+on:
+  push:
+    branches: ['claude/e2inc-probe-*']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch pages (read-only)
+        run: |
+          for p in /index.php/contact-us/ /index.php/our-stories/ /contact-us/ /our-stories/ /contact-us/index.html; do
+            echo "===== $p"
+            curl -sS -o /tmp/p.html -w 'status=%{http_code} final=%{url_effective}\n' -L --max-redirs 5 -A 'Mozilla/5.0' "https://e2inc.org$p" || true
+            grep -oiE '(location(\.href)?\s*=[^;]{0,120}|location\.replace\([^)]{0,120}\)|http-equiv=.refresh[^>]{0,160}|<link rel=.canonical[^>]*>)' /tmp/p.html | head -10
+            wc -c < /tmp/p.html
+          done

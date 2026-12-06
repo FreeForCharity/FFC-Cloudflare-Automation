@@ -1,0 +1,142 @@
+<#
+.SYNOPSIS
+    Pester (v5/v6) tests: whmcs-domain-nameservers-update.ps1 must push nameservers to
+    the REGISTRAR, not only to WHMCS's own domain record.
+
+.DESCRIPTION
+    Regression cover for 2026-12-06 (cortesdesignworks.com). Workflow 102's
+    nameserver step called only UpdateClientDomain, which edits the WHMCS database
+    and never reaches the registrar. The run printed "Updated WHMCS nameservers" and
+    exited 0 while the .com registry kept the old nameservers, so mail stayed down.
+
+    The script now (a) asks the registrar what it holds (DomainGetNameservers),
+    (b) pushes with DomainUpdateNameservers when the registrar differs, even when the
+    WHMCS record already matches, and (c) re-reads the registrar and fails on a
+    mismatch. RDAP is read last and only warns unless -RequireRegistryMatch.
+
+    The WHMCS API and RDAP are faked by a global Invoke-RestMethod function, which
+    PowerShell resolves ahead of the cmdlet, so the real script runs end to end with
+    no network.
+
+    Run locally: Invoke-Pester -Path scripts/tests -Output Detailed
+#>
+
+BeforeAll {
+    $script:Target = Join-Path $PSScriptRoot '..' 'whmcs-domain-nameservers-update.ps1'
+
+    function script:Invoke-Target {
+        param([hashtable]$Extra = @{})
+        $env:WHMCS_API_IDENTIFIER = 'test-id'
+        $env:WHMCS_API_SECRET = 'test-secret'
+        $out = & $script:Target -Domain 'example.com' -NameServer1 'ns1.freeforcharity.org' -NameServer2 'ns2.freeforcharity.org' -ApiUrl 'https://freeforcharity.org/hub/includes/api.php' @Extra *>&1 | Out-String
+        return [pscustomobject]@{ Output = $out; Exit = $LASTEXITCODE }
+    }
+
+    function global:Invoke-RestMethod {
+        param($Method, $Uri, $Headers, $Body, $ContentType, $TimeoutSec, $ErrorAction)
+        if ([string]$Uri -like 'https://rdap*') {
+            return [pscustomobject]@{ nameservers = @($global:FakeRdap | ForEach-Object { [pscustomobject]@{ ldhName = $_ } }) }
+        }
+        $global:FakeCalls += , $Body.action
+        switch ($Body.action) {
+            'GetClientsDomains' {
+                return [pscustomobject]@{ result = 'success'; totalresults = 1; domains = [pscustomobject]@{ domain = @([pscustomobject]@{ id = '42'; domainname = 'example.com'; ns1 = $global:FakeDb[0]; ns2 = $global:FakeDb[1] }) } }
+            }
+            'DomainGetNameservers' { return [pscustomobject]@{ result = 'success'; ns1 = $global:FakeReg[0]; ns2 = $global:FakeReg[1] } }
+            'DomainUpdateNameservers' {
+                if (-not $global:FakeRegistrarIgnoresWrites) { $global:FakeReg = @($Body.ns1, $Body.ns2) }
+                return [pscustomobject]@{ result = 'success' }
+            }
+            'UpdateClientDomain' { $global:FakeDb = @($Body.ns1, $Body.ns2); return [pscustomobject]@{ result = 'success' } }
+        }
+    }
+}
+
+AfterAll {
+    Remove-Item -Path Function:\global:Invoke-RestMethod -ErrorAction SilentlyContinue
+}
+
+Describe 'whmcs-domain-nameservers-update.ps1 registrar push' {
+    BeforeEach {
+        $global:FakeCalls = @()
+        $global:FakeRegistrarIgnoresWrites = $false
+        $global:FakeRdap = @('NS1.FREEFORCHARITY.ORG', 'NS2.FREEFORCHARITY.ORG')
+    }
+
+    It 'pushes to the registrar even when the WHMCS record already matches (the Cortes case)' {
+        $global:FakeDb = @('ns1.freeforcharity.org', 'ns2.freeforcharity.org')
+        $global:FakeReg = @('anita.ns.cloudflare.com', 'joel.ns.cloudflare.com')
+
+        $r = Invoke-Target
+        $r.Exit | Should -Be 0
+        $global:FakeCalls | Should -Contain 'DomainUpdateNameservers'
+        $global:FakeCalls | Should -Not -Contain 'UpdateClientDomain'
+        $r.Output | Should -Match 'Registrar readback matches'
+    }
+
+    It 'updates both the WHMCS record and the registrar when both differ' {
+        $global:FakeDb = @('', '')
+        $global:FakeReg = @('old1.example.net', 'old2.example.net')
+
+        $r = Invoke-Target
+        $r.Exit | Should -Be 0
+        $global:FakeCalls | Should -Contain 'UpdateClientDomain'
+        $global:FakeCalls | Should -Contain 'DomainUpdateNameservers'
+    }
+
+    It 'fails when the registrar readback still shows the old nameservers' {
+        $global:FakeDb = @('ns1.freeforcharity.org', 'ns2.freeforcharity.org')
+        $global:FakeReg = @('anita.ns.cloudflare.com', 'joel.ns.cloudflare.com')
+        $global:FakeRegistrarIgnoresWrites = $true
+
+        $r = Invoke-Target
+        $r.Exit | Should -Be 1
+        $r.Output | Should -Match 'Registrar readback does not match'
+    }
+
+    It 'is a no-op only when the WHMCS record AND the registrar already match' {
+        $global:FakeDb = @('ns1.freeforcharity.org', 'ns2.freeforcharity.org')
+        $global:FakeReg = @('ns1.freeforcharity.org', 'ns2.freeforcharity.org')
+
+        $r = Invoke-Target
+        $r.Exit | Should -Be 0
+        $r.Output | Should -Match 'already match in the WHMCS record and registrar'
+        $global:FakeCalls | Should -Not -Contain 'DomainUpdateNameservers'
+    }
+
+    It 'writes nothing on -DryRun but reports the registrar change it would make' {
+        $global:FakeDb = @('ns1.freeforcharity.org', 'ns2.freeforcharity.org')
+        $global:FakeReg = @('anita.ns.cloudflare.com', 'joel.ns.cloudflare.com')
+
+        $r = Invoke-Target -Extra @{ DryRun = $true }
+        $r.Exit | Should -Be 0
+        $r.Output | Should -Match '2 registrar change'
+        $global:FakeCalls | Should -Not -Contain 'DomainUpdateNameservers'
+        $global:FakeCalls | Should -Not -Contain 'UpdateClientDomain'
+    }
+
+    It 'warns (not fails) on an RDAP lag, and fails with -RequireRegistryMatch' {
+        $global:FakeDb = @('ns1.freeforcharity.org', 'ns2.freeforcharity.org')
+        $global:FakeReg = @('anita.ns.cloudflare.com', 'joel.ns.cloudflare.com')
+        $global:FakeRdap = @('ANITA.NS.CLOUDFLARE.COM', 'JOEL.NS.CLOUDFLARE.COM')
+
+        $r = Invoke-Target
+        $r.Exit | Should -Be 0
+        $r.Output | Should -Match 'Registry \(RDAP\) still lists'
+
+        $global:FakeReg = @('anita.ns.cloudflare.com', 'joel.ns.cloudflare.com')
+        $r2 = Invoke-Target -Extra @{ RequireRegistryMatch = $true }
+        $r2.Exit | Should -Be 1
+    }
+
+    It '-WhmcsRecordOnly never calls the registrar' {
+        $global:FakeDb = @('', '')
+        $global:FakeReg = @('anita.ns.cloudflare.com', 'joel.ns.cloudflare.com')
+
+        $r = Invoke-Target -Extra @{ WhmcsRecordOnly = $true }
+        $r.Exit | Should -Be 0
+        $global:FakeCalls | Should -Contain 'UpdateClientDomain'
+        $global:FakeCalls | Should -Not -Contain 'DomainGetNameservers'
+        $global:FakeCalls | Should -Not -Contain 'DomainUpdateNameservers'
+    }
+}

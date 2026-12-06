@@ -481,7 +481,7 @@
           "plan": "pages",
           "stage": "todo",
           "repo": "FFC-EX-cortesdesignworks.com",
-          "note": "Clarke chose a Pages copy (2026-12-06). FFC Cloudflare zone created and nameservers switched 2026-12-06; mail, www and SPF records were copied from the old DNS on 2026-12-06. Site still served from InterServer DA through the proxy."
+          "note": "Clarke chose a Pages copy (2026-12-06). FFC Cloudflare zone created with the mail, www and SPF records, but it is still pending: the live nameservers belong to another Cloudflare account whose zone has no MX, mail or www, so mail and www are down until the nameserver switch completes. Site still served from InterServer DA."
         },
         {
           "domain": "amplifiedaid.org",

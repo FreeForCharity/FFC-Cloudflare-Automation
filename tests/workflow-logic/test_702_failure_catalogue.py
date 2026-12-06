@@ -340,6 +340,41 @@ def test_a_page_that_hops_to_another_page_of_the_copy_is_not_a_verify_failure():
     )
 
 
+def test_a_page_that_only_forwards_gets_its_target_fetched():
+    # e2inc.org 47654213294: WordPress on PATHINFO permalinks served
+    # /index.php/our-stories/ and /index.php/contact-us/ as on-load forwards to
+    # /our-stories/ and /contact-us/; httrack captured only the forwarding pages
+    # and the self-contained gate refused the copy 35/37. The clone step now
+    # reads each page's same-site forward target and fetches the missing ones.
+    assert_self_test_case(
+        "clone-site-static.mjs",
+        "forward targets: meta refresh and a JS location hop to the same site are found",
+    )
+    assert_self_test_case(
+        "clone-site-static.mjs",
+        "forward targets: another host and a hop back to the same page are ignored",
+    )
+    assert_self_test_case(
+        "clone-site-static.mjs", "a captured file maps back to the page path it was served at"
+    )
+    # ...and it stays narrow: only real navigation counts, nothing is decoded
+    # twice, and admin/feed paths, dot segments and --exclude prefixes are refused.
+    assert_self_test_case(
+        "clone-site-static.mjs",
+        "forward targets: data attributes, property writes and var declarations are not navigation",
+    )
+    assert_self_test_case(
+        "clone-site-static.mjs", "forward targets: a meta refresh target is not decoded twice"
+    )
+    assert_self_test_case(
+        "clone-site-static.mjs", "forward targets: a page path with a literal % does not throw"
+    )
+    assert_self_test_case(
+        "clone-site-static.mjs",
+        "forward targets: whitespace, dot segments, admin/feed paths and excluded prefixes are refused",
+    )
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

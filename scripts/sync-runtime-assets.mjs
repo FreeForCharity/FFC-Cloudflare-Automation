@@ -207,6 +207,31 @@ async function fetchWithRetry(url, attempts = 4) {
   // report names what the origin really does: a 404 behind a redirect, or a
   // redirect loop (canadatokeywestcoastalrun.org smush-webp images, 2026-12-06),
   // is a reference already broken on the live site, not a capture failure.
+  // The webp Accept itself can send a Smush rewrite into a loop, while the same
+  // .webp file is served directly to a plain request, as the verify gate's
+  // source probe saw (canadatokeywestcoastalrun.org, 2026-12-06). Try that once.
+  if (/fetch failed/i.test(String(lastErr?.message)) && headersFor(url).Accept) {
+    try {
+      const res = await fetch(url, {
+        headers: { 'User-Agent': BROWSER_UA },
+        signal: AbortSignal.timeout(20000),
+      });
+      // Only real WebP bytes: a negotiating server may answer a plain request
+      // with the JPEG original, which must not be kept under .webp.
+      if (res.ok && /^image\//i.test(res.headers.get('content-type') || '')) {
+        const buf = Buffer.from(await res.arrayBuffer());
+        const isWebp =
+          buf.length >= 12 &&
+          buf.toString('latin1', 0, 4) === 'RIFF' &&
+          buf.toString('latin1', 8, 12) === 'WEBP';
+        if (isWebp) return { body: buf, isText: false };
+      } else {
+        await res.body?.cancel().catch(() => {});
+      }
+    } catch {
+      /* fall through to the diagnosis */
+    }
+  }
   if (/fetch failed/i.test(String(lastErr?.message))) {
     const why = await diagnoseOrigin(url).catch(() => null);
     if (why) throw new Error(why);

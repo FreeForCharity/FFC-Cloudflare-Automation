@@ -23,6 +23,7 @@
  *     --clone <cloneSiteRoot> --repo <nextRepoDir> --domain <apexDomain>
  *   node scripts/integrate-clone-into-nextjs.mjs --self-test
  */
+import { injectFfcFooter } from './ffc-footer-lib.mjs';
 import {
   cpSync,
   rmSync,
@@ -635,6 +636,34 @@ export function stripRedesignChrome(appDir) {
   return removed;
 }
 
+/**
+ * Add the FFC footer strip and cookie notice to every cloned page, linking the
+ * policy routes the Next app still builds. Returns the number of pages changed.
+ */
+export function addFfcFooterToClone(publicDir, appDir) {
+  const policies = KEPT_POLICY_ROUTES.filter((r) => {
+    const d = join(appDir, r);
+    return existsSync(d) && readdirSync(d).some((f) => /^page\.(t|j)sx?$/.test(f));
+  });
+  let changed = 0;
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.html?$/i.test(e.name)) {
+        const before = readFileSync(p, 'utf8');
+        const after = injectFfcFooter(before, policies);
+        if (after !== before) {
+          writeFileSync(p, after);
+          changed++;
+        }
+      }
+    }
+  };
+  walk(publicDir);
+  return changed;
+}
+
 function countFiles(d) {
   let n = 0;
   for (const e of readdirSync(d, { withFileTypes: true }))
@@ -664,6 +693,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   const removedSentinels = removeDeadSentinel(appDir, backupDir);
   const movedRoutes = disableTemplatePages(appDir, backupDir, publicDir);
   const strippedChrome = stripRedesignChrome(appDir);
+  const footerPages = addFfcFooterToClone(publicDir, appDir);
   // Order-independent of the two lines above, deliberately: the sitemap this
   // installs reads `public/` at build time and never looks at `src/app`, and
   // `disableTemplatePages` moves only `page.*` files, so neither step can see
@@ -684,6 +714,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
     publicFiles: countFiles(publicDir),
     disabledTemplateRoutes: movedRoutes,
     strippedRedesignChrome: strippedChrome,
+    ffcFooterPages: footerPages,
     cloneSourceFilesWritten: sitemapFiles,
     parkedTemplateTests: parkedTests,
     removedDeadSentinels: removedSentinels.map((p) => relative(repo, p)),

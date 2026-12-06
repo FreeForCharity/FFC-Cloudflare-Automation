@@ -1696,11 +1696,13 @@ function Get-WhmcsClientDetails {
 . (Join-Path $PSScriptRoot 'charity-lane-completeness.ps1')
 
 # The application's desired-domain answer: pid 33 'desired-domain', labelled
-# "Your website domain (your current site, or the domain you want)". Anchored
+# "Your website domain (your current site, or the domain you want)", and on the
+# current form "Current or desired website domain (e.g. yourcharity.org)": an
+# accept on that form reported NO_DESIRED_DOMAIN and started no build. Anchored
 # at the start of the name on purpose: 232's looser pattern also matches
 # "Current public website or page, if any (even without your own domain)",
 # whose answer is a page URL (a canva.site link, say), never the repo name.
-$script:AcceptDesiredDomainPattern = '(?i)^\s*(desired-domain\b|your website domain|desired domain|requested domain)'
+$script:AcceptDesiredDomainPattern = '(?i)^\s*(desired-domain\b|your website domain|desired domain|requested domain|current or desired website domain)'
 
 function ConvertTo-AcceptDomain {
     # A desired-domain answer reduced to a bare lowercase hostname, or '' when it

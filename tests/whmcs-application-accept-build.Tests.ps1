@@ -109,6 +109,14 @@ Describe 'Get-AcceptProvisionRequest' {
         $r.dropped | Should -Contain 'footer_address'
     }
 
+    It 'reads the domain from the current form label' {
+        $label = 'Current or desired website domain (e.g. yourcharity.org)'
+        $fields = New-AppFields -Drop @('Your website domain (your current site, or the domain you want)') -Override @{ $label = 'riverbendpantry.org' }
+        $r = Get-AcceptProvisionRequest -Fields $fields -ProductPid 33
+        $r.ok | Should -BeTrue
+        $r.domain | Should -Be 'riverbendpantry.org'
+    }
+
     It 'never takes the domain from the current-website answer' {
         $r = Get-AcceptProvisionRequest -Fields (New-AppFields -Drop @('Your website domain (your current site, or the domain you want)')) -ProductPid 33
         $r.ok | Should -BeFalse

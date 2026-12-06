@@ -29,6 +29,43 @@ Read alongside:
 - For an already-migrated site's cutover: workflow **120** (bulk cutover) and **121** (preflight),
   and the `ffc-cutover` skill where available.
 
+## 0. Pick the pipeline first (read before anything else)
+
+**The goal is a faithful copy of the live site plus FFC additions, never a redesign.** Clarke,
+2026-12-06: "We need to be adding features and capabilities like the footer and policies and cookies
+but not destroying content and design", and no page may still call back to WordPress. A repo that
+merely exists, builds and serves is **not** a migration.
+
+| Situation                                                                                | Use                                                                                                                                                                                                                                                                                             | Not                              |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Live WordPress/Divi site, any host (HostPapa, Hostinger, InterServer, Krystal, WPMU DEV) | **702** `FFC-EX Clone + Deploy` (httrack faithful clone → Next.js export → draft PR), per [`docs/ffc-ex-static-clone-runbook.md`](../../../docs/ffc-ex-static-clone-runbook.md). Dispatch `dry_run=false`, and `force=true` when the FFC-EX repo already holds a scaffold. Gate: `github-prod`. | 701 template scaffold, 706 alone |
+| You need the page/post inventory or a completeness number                                | **705** capture (`mode=inspect` first) → compare its page list with the clone                                                                                                                                                                                                                   | treating 705 output as the site  |
+| WordPress.com-hosted or a clone that cannot render (password wall, WAF)                  | **706** REST + scrape convert, then the same parity review                                                                                                                                                                                                                                      | —                                |
+| Domain has no site of its own, only redirects                                            | **111** redirect rule                                                                                                                                                                                                                                                                           | a repo                           |
+| Repo exists and parity is proven, now flip DNS                                           | **121** preflight → **120** cutover (gated)                                                                                                                                                                                                                                                     | 120 on a READY verdict alone     |
+
+Why this table exists: on 2026-12-06 four HostPapa sites were cut over by 120 because 121 said
+READY. 121 checks plumbing only (Pages origin, DNS, CAA, HTTPS). The FFC-EX repos were **2026-05
+template scaffolds**, which
+[`docs/ffc-ex-clone-fidelity-audit.md`](../../../docs/ffc-ex-clone-fidelity-audit.md) had already
+flagged in June ("Cutover is on hold pending real clones"). The sites lost their design, pages and a
+YouTube embed and were reverted the same night. Tracked in
+[#1892](https://github.com/FreeForCharity/FFC-Cloudflare-Automation/issues/1892).
+
+**Before any cutover, all of these, and show Clarke the side-by-side:**
+
+1. Every page in the live site's WordPress inventory (705, or `?rest_route=/wp/v2/pages`) exists in
+   the copy, with the same text.
+2. Same images, embeds (YouTube, maps, forms) and outbound links; visual comparison of each page.
+3. `scripts/verify-no-legacy.mjs` passes: no request to the old host or `wp-content`.
+4. FFC additions only: footer standard ("supported by" FFC, never "A project of"), the six policy
+   pages, cookie consent.
+5. Clarke's yes on the comparison. A green 121 is necessary, never sufficient.
+
+If the old host's DNS already moved, view the WordPress site at the host's per-account URL (cPanel:
+`https://<server-hostname>/~<cpuser>/`, REST works there) or pin the old IP in a runner (see the
+project's parity notes).
+
 ## 1. Preconditions — is this site in scope?
 
 1. **In the sites list.** The canonical inventory is
@@ -324,6 +361,8 @@ domain. The `staging.<domain>` / apex custom-domain stage comes later, with cuto
 
 A site is **DNS-ready** when both of these hold:
 
+0. **Parity with the live site is proven and Clarke has seen the side-by-side** (section 0). 121
+   cannot detect a scaffold.
 1. **Workflow `121. DNS + GH Pages - Fleet Cutover Preflight`** returns a **READY verdict** for the
    domain (dispatch with `domains=<domain>`, optionally `marker=<charity name>`). It is read-only
    and ungated: confirms the Pages origin is healthy, reads live apex/www DNS over DoH, checks CAA

@@ -141,6 +141,13 @@ If the task is to **migrate an existing WordPress/legacy site to GitHub Pages** 
 capture + asset localization, the `FFC-EX-<domain>` scaffold, footer standard, Pages on the default
 URL, and the workflow-121 DNS-ready verdict (epic #702).
 
+If the task is to **retire a hosting account or server** ("shut down HostPapa", "get all the sites
+off <host>", "cancel <host>") — use the **`host-shutdown` skill**
+(`.claude/skills/host-shutdown/SKILL.md`): inventory, final OneDrive backups, the right pipeline per
+site (**702 faithful clone**, not an existing scaffold repo), parity review with Clarke, then
+cutover and cancel. **A workflow-121 READY verdict is plumbing only and never proves a site is a
+faithful copy.**
+
 If the task is to **refresh the Sites Master List** ("update the sites list", "the sites list is
 stale", "approve the sites list gate") — use the **`sites-list-refresh` skill**
 (`.claude/skills/sites-list-refresh/SKILL.md`): find the waiting 703 run, approve its `github-prod`

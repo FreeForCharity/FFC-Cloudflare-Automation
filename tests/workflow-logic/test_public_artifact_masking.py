@@ -27,6 +27,9 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams  # noqa: E402
+
 REPO = pathlib.Path(__file__).resolve().parents[2]
 TICKETS = REPO / "scripts" / "whmcs-tickets-export.ps1"
 ZEFFY = REPO / "scripts" / "zeffy-payments-import-draft.ps1"
@@ -163,14 +166,16 @@ def test_zeffy_report_rows_are_masked_by_the_real_helpers():
     assert raw_line == f"RAW={EMAIL}", "Protect-ZeffyReportRow must return a copy"
 
 
+TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+
 if __name__ == "__main__":
+    harden_report_streams()
     failed = 0
-    for name, fn in sorted(globals().items()):
-        if name.startswith("test_") and callable(fn):
-            try:
-                fn()
-                print(f"PASS {name}")
-            except AssertionError as e:
-                failed += 1
-                print(f"FAIL {name}: {e}")
+    for fn in TESTS:
+        try:
+            fn()
+            print(f"  PASS {fn.__name__}")
+        except AssertionError as e:
+            failed += 1
+            print(f"  FAIL {fn.__name__}: {str(e)[:400]}")
     sys.exit(1 if failed else 0)

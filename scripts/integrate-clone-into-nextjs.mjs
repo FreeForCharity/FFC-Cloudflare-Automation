@@ -444,6 +444,65 @@ function remainingFfcIdentity(repo) {
   return hits;
 }
 
+/**
+ * The first body paragraph long enough to describe the site, as plain text cut
+ * at a sentence (or word) end within 200 characters; '' when there is none.
+ */
+function firstParagraphText(html) {
+  const body = String(html)
+    .replace(/<(script|style|noscript|header|nav|footer)(?=[\s>/])[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ');
+  const named = {
+    rsquo: "'",
+    lsquo: "'",
+    ldquo: '"',
+    rdquo: '"',
+    hellip: '...',
+    lt: '<',
+    gt: '>',
+    copy: '©',
+  };
+  for (const m of body.matchAll(/<p(?=[\s>])[^>]*>([\s\S]*?)<\/p>/gi)) {
+    const t = decodeEntities(
+      m[1]
+        .replace(/<[^>]+>/g, ' ')
+        .replace(
+          /&(rsquo|lsquo|ldquo|rdquo|hellip|lt|gt|copy);/gi,
+          (_, n) => named[n.toLowerCase()],
+        ),
+    );
+    if (t.length < 60 || /cookie|©|copyright|all rights reserved/i.test(t)) continue;
+    if (t.length <= 200) return t;
+    const cut = t.slice(0, 200);
+    const end = cut.lastIndexOf('. ');
+    const out = end >= 60 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}...`;
+    if (out.length >= 60) return out;
+  }
+  return '';
+}
+
+/**
+ * Words the site says about itself, for description, mission and tagline. The
+ * template's metadata test wants a description over 50 characters, so a bare
+ * name is not enough (emc-professional.com, 2026-12-06): use the meta or
+ * og:description, else the first real paragraph of the home page, else the
+ * longest of those with the site's address added.
+ */
+function siteDescription(html, name, host) {
+  const candidates = [
+    metaContent(html, 'name', 'description'),
+    metaContent(html, 'property', 'og:description'),
+    firstParagraphText(html),
+  ];
+  const good = candidates.find((c) => c.length > 50);
+  if (good) return good;
+  const best = candidates.reduce((a, c) => (c.length > a.length ? c : a), '');
+  const lead = best.replace(/[.\s]+$/, '') || name;
+  const text = `${lead}. The website of ${name} at ${host}.`;
+  // A short name and domain can still fall under 51 characters.
+  return text.length > 50 ? text : `${text} Official website: https://${host}/.`;
+}
+
 export function retireTemplateIdentity(repo, domain, homeHtml) {
   const p = join(repo, 'src', 'lib', 'site.config.ts');
   if (!existsSync(p)) return null;
@@ -461,10 +520,7 @@ export function retireTemplateIdentity(repo, domain, homeHtml) {
   const html = homeHtml || '';
   const name = cloneSiteName(html, host);
   // Words the site says about itself; the name when it says nothing.
-  const about =
-    metaContent(html, 'name', 'description') ||
-    metaContent(html, 'property', 'og:description') ||
-    name;
+  const about = siteDescription(html, name, host);
   // Quote as prettier (singleQuote) would: double quotes when that needs fewer escapes.
   const q = (v) => {
     const t = String(v).replace(/\\/g, '\\\\');
@@ -1548,7 +1604,9 @@ function selfTest() {
       "a current template config is filled for the clone: never named Home, described in the site's words, fields pending, FFC's donation form gone",
       cr?.name === 'Harmony Arts' &&
         ccfg.includes("tagline: 'Harmony Arts',") &&
-        ccfg.includes("mission: 'Music & art for kids',") &&
+        ccfg.includes(
+          "mission: 'Music & art for kids. The website of Harmony Arts at harmony.example.',",
+        ) &&
         ccfg.includes("  integrations: {\n    zeffyDonationUrl: '',\n") &&
         !ccfg.includes('foundingDate') &&
         !ccfg.includes('endowment') &&
@@ -1556,6 +1614,31 @@ function selfTest() {
         ccfg.includes("    'volunteerUrl',\n  ],\n}") &&
         ccfg.trimEnd().endsWith('}') &&
         cr.remainingFfcIdentity.length === 0,
+    );
+    check(
+      'a description over 50 characters comes from the first real paragraph, else names the site',
+      siteDescription(
+        '<header><p>Menu menu menu menu menu menu menu menu menu menu menu menu menu</p></header>' +
+          '<p>We help families in Grant County find safe housing and food support every day.</p>',
+        'Hope',
+        'hope.example',
+      ) === 'We help families in Grant County find safe housing and food support every day.' &&
+        siteDescription('<title>EMC</title>', 'EMC Professional', 'emc-professional.com') ===
+          'EMC Professional. The website of EMC Professional at emc-professional.com.' &&
+        siteDescription(
+          `<meta name="description" content="${'A long description of the charity. '.repeat(2)}">`,
+          'X',
+          'x.example',
+        ) === 'A long description of the charity. A long description of the charity.' &&
+        siteDescription('', 'x.org', 'x.org').length > 50 &&
+        siteDescription('<meta name="description" content="...">', 'Hope', 'h.org').startsWith(
+          'Hope. ',
+        ) &&
+        siteDescription(
+          `<p>&copy; 2024 The Hope Center of Grant County, a charity for families in need.</p><p>Visit us ${'x'.repeat(250)}</p><header-bar></header-bar><p>Hope Center gives families in Grant County food, shelter and a path home.</p>`,
+          'Hope',
+          'h.org',
+        ) === 'Hope Center gives families in Grant County food, shelter and a path home.',
     );
     check(
       'security.txt is rebuilt for the domain, without the template path or FFC contact',

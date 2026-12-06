@@ -1,7 +1,7 @@
 {
   "$comment": "Host shutdown tracker (epic #1852). Hand-maintained by the per-host threads: change a site's stage or a host's status in a PR. Rendered on ffcadmin.org/sites-list/host-shutdown and in Clarke's private tracking page. Public file: no prices, passwords, mailbox content or personal email addresses. See sites-list/README.md.",
   "schema": 1,
-  "updated_at": "2026-12-06T08:07:51Z",
+  "updated_at": "2026-12-06",
   "epic": 1852,
   "stages": [
     {

@@ -31,7 +31,7 @@
  */
 
 import { createServer } from 'node:http';
-import { readFile, writeFile, mkdir, readdir, access } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { join, dirname, extname, relative, resolve, isAbsolute, sep } from 'node:path';
 import { existsSync } from 'node:fs';
 import {
@@ -88,13 +88,25 @@ const MIME = {
   '.webm': 'video/webm',
 };
 
+// A FILE at p. httrack turns an unparsed srcset into fabricated paths, and one
+// can be a directory named exactly like the real image (`x-169x300.jpg.webp/`,
+// holding the 404 stub). The clone drops the stub but not the directory, so a
+// plain existence check skipped the fetch and the server 404ed the "present"
+// image (canadatokeywestcoastalrun.org, 6 smush-webp images, 2026-12-06).
 async function exists(p) {
   try {
-    await access(p);
-    return true;
+    return (await stat(p)).isFile();
   } catch {
     return false;
   }
+}
+
+/** Write an asset, first removing a fabricated directory standing at its path. */
+async function writeAsset(dest, data) {
+  const st = await stat(dest).catch(() => null);
+  if (st?.isDirectory()) await rm(dest, { recursive: true, force: true });
+  await mkdir(dirname(dest), { recursive: true });
+  await writeFile(dest, data);
 }
 
 /**
@@ -408,8 +420,7 @@ async function main() {
     try {
       const { body, isText } = await fetchWithRetry(ORIGIN + pathOnly);
       const payload = isText ? localizeLegacy(body) : body;
-      await mkdir(dirname(dest), { recursive: true });
-      await writeFile(dest, Buffer.isBuffer(payload) ? payload : Buffer.from(payload, 'utf8'));
+      await writeAsset(dest, Buffer.isBuffer(payload) ? payload : Buffer.from(payload, 'utf8'));
       fetched.push(pathOnly);
       // Only a success is "seen": a failed static fetch must not hide the same
       // path from the browser pass, where a confirmed miss stays fatal.
@@ -518,8 +529,7 @@ async function main() {
       try {
         const { body, isText } = await fetchWithRetry(ORIGIN + miss);
         const payload = isText ? localizeLegacy(body) : body;
-        await mkdir(dirname(dest), { recursive: true });
-        await writeFile(dest, Buffer.isBuffer(payload) ? payload : Buffer.from(payload, 'utf8'));
+        await writeAsset(dest, Buffer.isBuffer(payload) ? payload : Buffer.from(payload, 'utf8'));
         fetched.push(pathOnly);
         console.error(`   + ${pathOnly}`);
       } catch (err) {

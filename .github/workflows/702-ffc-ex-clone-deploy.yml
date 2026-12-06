@@ -9,9 +9,14 @@ run-name:
 #   next build (output: 'export') so the Next.js app serves the exact clone.
 # See docs/ffc-ex-static-clone-runbook.md.
 #
-# Auth: uses CBM_TOKEN (cross-repo PAT, same secret create-repo.yml uses) to
-# check out the FFC-EX repo and push a branch + open a PR there. Non-destructive:
-# it never pushes to the FFC-EX default branch, only opens a PR for review.
+# Jobs: preflight (ungated) -> build (ungated, NO credentials: clone, integrate,
+# build, self-contained gate, package one commit) -> publish (github-prod gate:
+# push that commit to a NEW branch and open a DRAFT PR). A dry run stops after
+# build, so it parks on no gate and mints no credential (#983).
+#
+# Auth: only `publish` loads the cross-repo PAT (CBM_TOKEN role, from Key Vault),
+# to push a branch + open a PR on the FFC-EX repo. Non-destructive: it never
+# pushes to the FFC-EX default branch, only opens a PR for review.
 #
 # The github-prod approval is the only human stop, and the approver sees nothing
 # but the run name and the run summary before clicking "Approve". So the ungated
@@ -105,7 +110,7 @@ jobs:
           IN_FORCE: ${{ inputs.force }}
           IN_FORCE_SIBLING: ${{ inputs.force_sibling }}
           # The remaining inputs are read here ONLY to print the approver's plan
-          # (below); the gated job reads them again itself. Through `env:` so
+          # (below); the build and publish jobs read them again themselves. Through `env:` so
           # they arrive as data, like the three above (#1080).
           IN_DRY_RUN: ${{ inputs.dry_run }}
           IN_BUILD_CHECK: ${{ inputs.build_check }}
@@ -361,8 +366,8 @@ jobs:
             exit 1
           fi
           if [ "$IN_DRY_RUN" = "true" ]; then
-            write_line="**dry_run=true — nothing is written.** The clone, the integration and the build all run; the last step only lists the files it *would* have committed. No branch is pushed and no PR is opened."
-            notice="dry_run=true: approving runs the clone + build against FreeForCharity/$canonical_name and writes NOTHING (no branch, no PR)."
+            write_line="**dry_run=true — nothing is written, and there is no gate to approve.** The clone, the integration and the build all run in the ungated \`build\` job; its last step only lists the files it *would* have committed. No branch is pushed and no PR is opened: the gated \`publish\` job is skipped."
+            notice="dry_run=true: no approval needed. The ungated build job clones and builds against FreeForCharity/$canonical_name and writes NOTHING (no branch, no PR)."
           else
             write_line="**dry_run=false — this run WRITES.** It commits the clone to a NEW branch \`clone/static-from-live-<timestamp>\`, pushes that branch to \`$canonical\`, and opens a **draft** pull request against \`main\` titled \`Static clone of live $IN_DOMAIN (replaces template scaffold)\`. Nothing is merged; the PR waits for review."
             notice="dry_run=false: approving pushes a NEW branch clone/static-from-live-<timestamp> to FreeForCharity/$canonical_name and opens a DRAFT PR against main. It never pushes to main."
@@ -390,14 +395,14 @@ jobs:
             echo "| --- | --- |"
             echo "| Source (read only) | \`https://$IN_DOMAIN/\` — mirrored with httrack and a headless browser; nothing on the live site is changed |"
             echo "| Target repo | [\`$canonical\`](https://github.com/$canonical) |"
-            echo "| Credential the gate releases | the cross-repo GitHub PAT (CBM_TOKEN), loaded from Key Vault \`kv-ffc-admin-prod-cbm\` by the gated job and used only to check out, push a branch to, and open a PR on the target repo |"
+            echo "| Credential the gate releases | the cross-repo GitHub PAT (CBM_TOKEN), loaded from Key Vault \`kv-ffc-admin-prod-cbm\` by the gated \`publish\` job only, and used only to push one branch to and open a PR on the target repo |"
             echo "| dry_run | \`$IN_DRY_RUN\` |"
             echo "| build_check | \`${IN_BUILD_CHECK:-true}\` |"
             echo "| httrack depth / exclude | \`$depth_display\` / \`$exclude_display\` |"
             echo "| force | \`${IN_FORCE:-false}\`$force_note |"
             echo "| force_sibling | \`${IN_FORCE_SIBLING:-false}\`$force_sibling_note |"
             echo ""
-            echo "After approval, the \`clone-deploy\` job runs these steps in order:"
+            echo "The ungated \`build\` job runs steps 1-3 BEFORE the gate appears, with no credential; the \`github-prod\` gate appears only if they all pass, and approving it runs step 4 in the \`publish\` job:"
             echo ""
             echo "1. Clone \`https://$IN_DOMAIN/\` with httrack (depth $depth_display, exclude: $exclude_display), then mirror the assets the pages only request at runtime."
             echo "2. Check out \`$canonical\` (its default branch) and integrate the clone into its Next.js app: the clone goes into \`public/\`, the template's page routes move to \`_disabled_template_routes/\`, and \`public/CNAME\` is written as \`$IN_DOMAIN\`."
@@ -412,11 +417,340 @@ jobs:
 
           echo "repo_name=$canonical_name" >> "$GITHUB_OUTPUT"
 
-  clone-deploy:
-    name: Clone + deploy (github-prod gate - the preflight summary says exactly what it writes)
+  # Everything that can fail runs HERE, ungated and without any credential:
+  # the clone, the runtime-asset mirror, the Next.js integration, the build and
+  # the self-contained gate. On 2026-12-06, 28 of the 29 approved 702 runs that
+  # failed died in exactly these steps, after Clarke had already tapped Approve
+  # (counts in the PR that made this split). Moving them in
+  # front of the gate means a tap is only ever spent on a clone that already
+  # built and passed the gate, and a dry run needs no tap at all.
+  #
+  # It is also the safer shape. These steps run `npm ci`/`pnpm install` in the
+  # target repo and drive a headless browser over third-party pages; before the
+  # split they ran in the same job that held the cross-repo write PAT. Now that
+  # PAT exists only in `publish`, which runs git and gh and nothing else.
+  build:
+    name: Clone + build (ungated, no credentials) - the gate comes after this
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: preflight
+    # No `environment:` and no id-token: this job can read public repos and
+    # nothing else. FFC-EX charity repos are public by policy (the preflight
+    # already relies on that), so github.token can check one out.
+    permissions:
+      contents: read
+    outputs:
+      repo: ${{ steps.target.outputs.repo }}
+      branch: ${{ steps.target.outputs.branch }}
+      base_sha: ${{ steps.package.outputs.base_sha }}
+      bundle_sha256: ${{ steps.package.outputs.bundle_sha256 }}
+      changed_paths: ${{ steps.package.outputs.changed_paths }}
+    steps:
+      - name: Check out automation repo (clone + integration scripts)
+        uses: actions/checkout@v7.0.1
+        with:
+          path: automation
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Install httrack
+        run: sudo apt-get update && sudo apt-get install -y httrack
+
+      - name: Install Playwright (runtime-asset sync + cutover gate)
+        # This repo is intentionally dependency-free, so Playwright is installed
+        # ad hoc for the two browser-driven stages rather than committed as a
+        # dependency. Chromium only; --with-deps pulls the shared libraries the
+        # runner image does not ship.
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Resolve target repo
+        id: target
+        shell: bash
+        env:
+          # `repo_name` is the `ffc_ex_repo` / `domain` dispatch input with its
+          # canonical casing resolved, republished as a job output. Read through
+          # `env:` it arrives as DATA; interpolated into the body below it would
+          # be substituted as script TEXT, and `$( )` executes inside a
+          # double-quoted bash assignment (#1241, #1233).
+          IN_REPO_NAME: ${{ needs.preflight.outputs.repo_name }}
+        run: |
+          set -euo pipefail
+          # Canonical casing resolved by the preflight job (github.io paths and display
+          # are case-sensitive even though the git/API layer is not).
+          #
+          # Fail closed on empty: a blank value would publish `repo=` and every
+          # later use would silently address `FreeForCharity/` — a checkout, a
+          # push and a `gh pr create` against a repo name that is not there.
+          if [ -z "${IN_REPO_NAME:-}" ]; then
+            echo "::error::IN_REPO_NAME is empty — the preflight job published no repo_name. Refusing to continue with an unresolved target."
+            exit 1
+          fi
+          echo "repo=$IN_REPO_NAME" >> "$GITHUB_OUTPUT"
+          echo "branch=clone/static-from-live-$(date +%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
+
+      - name: Clone the live site (httrack)
+        working-directory: automation
+        shell: bash
+        # `domain`, `depth` and `exclude` are free-text dispatch inputs. Read
+        # through `env:` they arrive as DATA; interpolated into the body they are
+        # substituted as script TEXT before bash ever runs, and `$( )` executes
+        # inside a double-quoted argument (#1080). Since the build/publish split
+        # this job holds no PAT, but the rule stands: a runner token and the
+        # artifact this job hands to the gated job are still worth protecting.
+        #
+        # `exclude` was the worst of the three: it was interpolated UNQUOTED, so a
+        # payload needed no quote-breaking at all. The conditional `--exclude` the
+        # expression used to build is rebuilt below as an argv array, which also
+        # stops a value containing whitespace splitting into extra arguments.
+        env:
+          IN_DOMAIN: ${{ inputs.domain }}
+          IN_DEPTH: ${{ inputs.depth }}
+          IN_EXCLUDE: ${{ inputs.exclude }}
+        run: |
+          set -euo pipefail
+          # Fail closed on an empty or unset mapping (#1150). `domain` is
+          # `required: true`, but the dispatch API accepts an empty string for a
+          # required input, and `--domain ""` would send httrack at nothing.
+          if [ -z "${IN_DOMAIN:-}" ]; then
+            echo "::error::IN_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain. Refusing to clone an unresolved host."
+            exit 1
+          fi
+          args=(--domain "$IN_DOMAIN" --out "$RUNNER_TEMP/clone")
+          # `depth` and `exclude` are optional, so they are omitted when blank
+          # rather than forwarded empty, and read with `:-` so a removed or
+          # misnamed mapping degrades to the callee's documented default instead
+          # of aborting on `set -u` with a bare `unbound variable`. `domain`
+          # above is the opposite case and fails closed: it is `required: true`
+          # and the callee has no default to fall back to.
+          if [ -n "${IN_DEPTH:-}" ]; then
+            args+=(--depth "$IN_DEPTH")
+          fi
+          if [ -n "${IN_EXCLUDE:-}" ]; then
+            args+=(--exclude "$IN_EXCLUDE")
+          fi
+          node scripts/clone-site-static.mjs "${args[@]}"
+          cat "$RUNNER_TEMP/clone/clone-report.json"
+
+      - name: Mirror runtime-loaded assets
+        working-directory: automation
+        # httrack only fetches what it can see in markup. Elementor and friends
+        # assemble content-hashed chunk URLs in JavaScript, so those are missing
+        # from the mirror and every widget depending on them dies silently.
+        # See #902.
+        shell: bash
+        # `domain` through `env:` rather than interpolated — same reason as the
+        # clone step above, and note the SECOND site here sits inside a path,
+        # where the surrounding text makes the interpolation read like string
+        # building rather than like code (#1080).
+        env:
+          IN_DOMAIN: ${{ inputs.domain }}
+        run: |
+          set -euo pipefail
+          if [ -z "${IN_DOMAIN:-}" ]; then
+            echo "::error::IN_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain. Refusing to mirror assets for an unresolved host."
+            exit 1
+          fi
+          node scripts/sync-runtime-assets.mjs \
+            --domain "$IN_DOMAIN" \
+            --dir "$RUNNER_TEMP/clone/$IN_DOMAIN"
+
+      - name: Check out target FFC-EX repo (read only)
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: 'FreeForCharity/${{ steps.target.outputs.repo }}'
+          # Public repo, read with this run's own token. No write credential
+          # exists in this job, and none is persisted into .git/config.
+          token: ${{ github.token }}
+          persist-credentials: false
+          path: ffc-ex
+          fetch-depth: 0
+
+      - name: Integrate clone into the Next.js app
+        shell: bash
+        # First step AFTER the target repo is checked out, so an injected body
+        # here shapes the commit the gated job will push. `domain` arrives as
+        # data (#1080).
+        env:
+          IN_DOMAIN: ${{ inputs.domain }}
+        run: |
+          set -euo pipefail
+          if [ -z "${IN_DOMAIN:-}" ]; then
+            echo "::error::IN_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain. Refusing to integrate a clone for an unresolved host."
+            exit 1
+          fi
+          node automation/scripts/integrate-clone-into-nextjs.mjs \
+            --clone "$RUNNER_TEMP/clone/$IN_DOMAIN" \
+            --repo ffc-ex \
+            --domain "$IN_DOMAIN"
+
+      - name: Verify Next.js static export builds
+        if: ${{ inputs.build_check }}
+        working-directory: ffc-ex
+        # The FFC-EX fleet migrated to pnpm (7-day minimumReleaseAge, blocked
+        # dependency scripts — see the fleet pnpm rollout PRs). Detect the
+        # lockfile so this verification matches whichever shape the repo has;
+        # corepack reads the exact pnpm version from packageManager.
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            corepack enable
+            COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile
+            COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm run build
+          else
+            npm ci
+            npm run build
+          fi
+          if [ -f out/index.html ]; then
+            echo "out/index.html present"
+          else
+            echo "missing out/index.html"
+            exit 1
+          fi
+
+      - name: Gate - clone must be self-contained
+        if: ${{ inputs.build_check }}
+        # Loads every exported page with all requests to the live host aborted.
+        # Fails on a surviving legacy dependency OR a missing local asset - the
+        # two classes clone-report.json cannot see. See #902.
+        shell: bash
+        # This step is the GATE, which is the reason it matters most: a payload
+        # substituted here runs in the process deciding whether the clone is
+        # acceptable, so it could report a false pass. (This job holds no PAT
+        # since #983; publish re-verifies what it is handed.) `domain` arrives
+        # as data (#1080).
+        env:
+          IN_DOMAIN: ${{ inputs.domain }}
+        run: |
+          set -euo pipefail
+          if [ -z "${IN_DOMAIN:-}" ]; then
+            echo "::error::IN_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain. Refusing to run the self-contained gate against an unresolved host."
+            exit 1
+          fi
+          node automation/scripts/verify-no-legacy.mjs \
+            --domain "$IN_DOMAIN" \
+            --dir ffc-ex/out
+
+      # Dry-run stops HERE, deliberately late: the clone, the integration and the
+      # Next.js build have all already run, so a dry run exercises everything that
+      # can realistically fail and only withholds the write.
+      - name: Report what the write would do (dry run)
+        if: ${{ inputs.dry_run }}
+        working-directory: ffc-ex
+        shell: bash
+        env:
+          # Both arrive as DATA rather than as substituted script text: `repo`
+          # carries the dispatch input one hop on, and `branch` is published by
+          # the same carrying step. The sink below is a double-quoted `echo`,
+          # where `$( )` executes (#1241).
+          TARGET_REPO: ${{ steps.target.outputs.repo }}
+          TARGET_BRANCH: ${{ steps.target.outputs.branch }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TARGET_REPO:-}" ] || [ -z "${TARGET_BRANCH:-}" ]; then
+            echo "::error::TARGET_REPO / TARGET_BRANCH is empty — the 'Resolve target repo' step published nothing."
+            exit 1
+          fi
+          branch="$TARGET_BRANCH"
+          # Enumerate ONCE into a file rather than piping into `head`.
+          # `git add -A --dry-run | head -200` under `pipefail` is a live bug on
+          # any real clone: `head` closes the pipe at line 200, git dies of
+          # SIGPIPE, the pipeline returns 141 and `set -e` kills this step —
+          # after the clone, the integration and the Next.js build have all
+          # already run. Reproduced in this exact shape (strict mode, big
+          # producer, inside the redirected block): exit 141, block never
+          # completes. A WordPress clone is thousands of paths, so the 200-line
+          # cut is always reached. Reading the file with `sed` cannot SIGPIPE,
+          # and the count now comes from the same snapshot as the listing
+          # instead of a second full traversal that could disagree with it.
+          changes="$RUNNER_TEMP/702-dry-run-changes.txt"
+          git add -A --dry-run > "$changes"
+          total=$(wc -l < "$changes")
+          {
+            echo "## 702 dry run — no commit, no push, no PR"
+            echo ""
+            echo "Would have committed to \`$branch\` on \`FreeForCharity/$TARGET_REPO\` and opened a draft PR."
+            echo ""
+            echo "### Files that would be committed"
+            echo ""
+            echo '```'
+            sed -n '1,200p' "$changes"
+            echo '```'
+            echo ""
+            echo "Total changed paths: $total"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::dry_run=true — clone and build completed, nothing was written to the target repo."
+
+      # Turns the integrated tree into ONE commit and ships it to `publish` as a
+      # git bundle. `publish` re-checks everything it can about that commit
+      # (single commit, parent is the base recorded here, no workflow files),
+      # because this job is unprivileged and its output is data to it.
+      - name: Package the clone for the gated publish job
+        id: package
+        if: ${{ !inputs.dry_run }}
+        working-directory: ffc-ex
+        shell: bash
+        env:
+          TARGET_BRANCH: ${{ steps.target.outputs.branch }}
+          TARGET_REPO: ${{ steps.target.outputs.repo }}
+          IN_DOMAIN: ${{ inputs.domain }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TARGET_BRANCH:-}" ] || [ -z "${TARGET_REPO:-}" ] || [ -z "${IN_DOMAIN:-}" ]; then
+            echo "::error::TARGET_BRANCH / IN_DOMAIN is empty; refusing to package an unnamed clone."
+            exit 1
+          fi
+          base_sha="$(git rev-parse HEAD)"
+          git config user.name 'ffc-clone-bot'
+          git config user.email 'noreply@freeforcharity.org'
+          git checkout -b "$TARGET_BRANCH"
+          git add -A
+          # --no-verify: the cloned WordPress assets must not run through the
+          # FFC-EX repo's husky/lint-staged pre-commit hooks (minified CSS/JS).
+          git commit --no-verify \
+            -m "Replace template scaffold with faithful static clone of live $IN_DOMAIN" \
+            -m "Generated by automation workflow 702 (clone-site-static.mjs + integrate-clone-into-nextjs.mjs). The Next.js output:'export' build now serves the exact live WordPress visuals; template page routes moved to _disabled_template_routes/."
+          changed="$(git diff --name-only "$base_sha" HEAD | wc -l | tr -d ' ')"
+          mkdir -p "$RUNNER_TEMP/clone-result"
+          git bundle create "$RUNNER_TEMP/clone-result/clone.bundle" "$TARGET_BRANCH" "^$base_sha"
+          sum="$(sha256sum "$RUNNER_TEMP/clone-result/clone.bundle" | cut -d' ' -f1)"
+          {
+            echo "base_sha=$base_sha"
+            echo "bundle_sha256=$sum"
+            echo "changed_paths=$changed"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "## Clone built and passed the gate"
+            echo ""
+            echo "- Target: \`FreeForCharity/$TARGET_REPO\`, base \`$base_sha\`"
+            echo "- Changed paths: $changed"
+            echo "- Bundle sha256: \`$sum\`"
+            echo ""
+            echo "Approving \`github-prod\` now runs only the \`publish\` job: push this one commit to a NEW branch and open a DRAFT PR."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the packaged clone
+        if: ${{ !inputs.dry_run }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: clone-result
+          path: ${{ runner.temp }}/clone-result/clone.bundle
+          # Long enough for a gate that waits overnight or over a weekend.
+          retention-days: 30
+          if-no-files-found: error
+
+  # The ONLY gated job. It holds the cross-repo PAT and does nothing but move
+  # one already-built, already-verified commit: download, verify, push a new
+  # branch, open a draft PR. A dry run never reaches it, so a dry run parks on
+  # no gate and mints no credential (#983).
+  publish:
+    name: Publish (github-prod gate - push one new branch + open a draft PR)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [preflight, build]
+    if: ${{ !inputs.dry_run }}
     # CBM_TOKEN (cross-repo PAT) lives in the github-prod environment.
     environment: github-prod
     steps:
@@ -493,283 +827,101 @@ jobs:
             echo "${d}"
           } >> "$GITHUB_ENV"
 
-      - name: Check out automation repo (clone + integration scripts)
-        uses: actions/checkout@v7.0.1
+      - name: Download the packaged clone
+        uses: actions/download-artifact@v8
         with:
-          path: automation
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-
-      - name: Install httrack
-        run: sudo apt-get update && sudo apt-get install -y httrack
-
-      - name: Install Playwright (runtime-asset sync + cutover gate)
-        # This repo is intentionally dependency-free, so Playwright is installed
-        # ad hoc for the two browser-driven stages rather than committed as a
-        # dependency. Chromium only; --with-deps pulls the shared libraries the
-        # runner image does not ship.
-        run: |
-          npm i --no-save playwright
-          npx playwright install --with-deps chromium
-
-      - name: Resolve target repo
-        id: target
-        shell: bash
-        env:
-          # `repo_name` is the `ffc_ex_repo` / `domain` dispatch input with its
-          # canonical casing resolved, republished as a job output. Read through
-          # `env:` it arrives as DATA; interpolated into the body below it would
-          # be substituted as script TEXT, and `$( )` executes inside a
-          # double-quoted bash assignment (#1241, #1233).
-          IN_REPO_NAME: ${{ needs.preflight.outputs.repo_name }}
-        run: |
-          set -euo pipefail
-          # Canonical casing resolved by the preflight job (github.io paths and display
-          # are case-sensitive even though the git/API layer is not).
-          #
-          # Fail closed on empty: a blank value would publish `repo=` and every
-          # later use would silently address `FreeForCharity/` — a checkout, a
-          # push and a `gh pr create` against a repo name that is not there.
-          if [ -z "${IN_REPO_NAME:-}" ]; then
-            echo "::error::IN_REPO_NAME is empty — the preflight job published no repo_name. Refusing to continue with an unresolved target."
-            exit 1
-          fi
-          echo "repo=$IN_REPO_NAME" >> "$GITHUB_OUTPUT"
-          echo "branch=clone/static-from-live-$(date +%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
-
-      - name: Clone the live site (httrack)
-        working-directory: automation
-        shell: bash
-        # `domain`, `depth` and `exclude` are free-text dispatch inputs. Read
-        # through `env:` they arrive as DATA; interpolated into the body they are
-        # substituted as script TEXT before bash ever runs, and `$( )` executes
-        # inside a double-quoted argument — with this job's Key Vault PAT already
-        # in reach through GITHUB_ENV (#1080).
-        #
-        # `exclude` was the worst of the three: it was interpolated UNQUOTED, so a
-        # payload needed no quote-breaking at all. The conditional `--exclude` the
-        # expression used to build is rebuilt below as an argv array, which also
-        # stops a value containing whitespace splitting into extra arguments.
-        env:
-          IN_DOMAIN: ${{ inputs.domain }}
-          IN_DEPTH: ${{ inputs.depth }}
-          IN_EXCLUDE: ${{ inputs.exclude }}
-        run: |
-          set -euo pipefail
-          # Fail closed on an empty or unset mapping (#1150). `domain` is
-          # `required: true`, but the dispatch API accepts an empty string for a
-          # required input, and `--domain ""` would send httrack at nothing.
-          if [ -z "${IN_DOMAIN:-}" ]; then
-            echo "::error::IN_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain. Refusing to clone an unresolved host."
-            exit 1
-          fi
-          args=(--domain "$IN_DOMAIN" --out "$RUNNER_TEMP/clone")
-          # `depth` and `exclude` are optional, so they are omitted when blank
-          # rather than forwarded empty, and read with `:-` so a removed or
-          # misnamed mapping degrades to the callee's documented default instead
-          # of aborting on `set -u` with a bare `unbound variable`. `domain`
-          # above is the opposite case and fails closed: it is `required: true`
-          # and the callee has no default to fall back to.
-          if [ -n "${IN_DEPTH:-}" ]; then
-            args+=(--depth "$IN_DEPTH")
-          fi
-          if [ -n "${IN_EXCLUDE:-}" ]; then
-            args+=(--exclude "$IN_EXCLUDE")
-          fi
-          node scripts/clone-site-static.mjs "${args[@]}"
-          cat "$RUNNER_TEMP/clone/clone-report.json"
-
-      - name: Mirror runtime-loaded assets
-        working-directory: automation
-        # httrack only fetches what it can see in markup. Elementor and friends
-        # assemble content-hashed chunk URLs in JavaScript, so those are missing
-        # from the mirror and every widget depending on them dies silently.
-        # See #902.
-        shell: bash
-        # `domain` through `env:` rather than interpolated — same reason as the
-        # clone step above, and note the SECOND site here sits inside a path,
-        # where the surrounding text makes the interpolation read like string
-        # building rather than like code (#1080).
-        env:
-          IN_DOMAIN: ${{ inputs.domain }}
-        run: |
-          set -euo pipefail
-          if [ -z "${IN_DOMAIN:-}" ]; then
-            echo "::error::IN_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain. Refusing to mirror assets for an unresolved host."
-            exit 1
-          fi
-          node scripts/sync-runtime-assets.mjs \
-            --domain "$IN_DOMAIN" \
-            --dir "$RUNNER_TEMP/clone/$IN_DOMAIN"
+          name: clone-result
+          path: ${{ runner.temp }}/clone-result
 
       - name: Check out target FFC-EX repo
         uses: actions/checkout@v7.0.1
         with:
-          repository: 'FreeForCharity/${{ steps.target.outputs.repo }}'
+          repository: 'FreeForCharity/${{ needs.preflight.outputs.repo_name }}'
           # Set from Key Vault by the "Load the GitHub PAT" step above.
           token: ${{ env.GH_TOKEN }}
           path: ffc-ex
           fetch-depth: 0
 
-      - name: Integrate clone into the Next.js app
-        shell: bash
-        # First step AFTER the target repo is checked out with the Key Vault PAT,
-        # so an injected body here reaches a working tree it can also push from.
-        # `domain` arrives as data (#1080).
-        env:
-          IN_DOMAIN: ${{ inputs.domain }}
-        run: |
-          set -euo pipefail
-          if [ -z "${IN_DOMAIN:-}" ]; then
-            echo "::error::IN_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain. Refusing to integrate a clone for an unresolved host."
-            exit 1
-          fi
-          node automation/scripts/integrate-clone-into-nextjs.mjs \
-            --clone "$RUNNER_TEMP/clone/$IN_DOMAIN" \
-            --repo ffc-ex \
-            --domain "$IN_DOMAIN"
-
-      - name: Verify Next.js static export builds
-        if: ${{ inputs.build_check }}
-        working-directory: ffc-ex
-        # The FFC-EX fleet migrated to pnpm (7-day minimumReleaseAge, blocked
-        # dependency scripts — see the fleet pnpm rollout PRs). Detect the
-        # lockfile so this verification matches whichever shape the repo has;
-        # corepack reads the exact pnpm version from packageManager.
-        run: |
-          if [ -f pnpm-lock.yaml ]; then
-            corepack enable
-            COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile
-            COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm run build
-          else
-            npm ci
-            npm run build
-          fi
-          if [ -f out/index.html ]; then
-            echo "out/index.html present"
-          else
-            echo "missing out/index.html"
-            exit 1
-          fi
-
-      - name: Gate - clone must be self-contained
-        if: ${{ inputs.build_check }}
-        # Loads every exported page with all requests to the live host aborted.
-        # Fails on a surviving legacy dependency OR a missing local asset - the
-        # two classes clone-report.json cannot see. See #902.
-        shell: bash
-        # This step is the GATE, which is the reason it matters most: a payload
-        # substituted here runs in the process deciding whether the clone is
-        # acceptable, so it can both steal the PAT and report a pass. `domain`
-        # arrives as data (#1080).
-        env:
-          IN_DOMAIN: ${{ inputs.domain }}
-        run: |
-          set -euo pipefail
-          if [ -z "${IN_DOMAIN:-}" ]; then
-            echo "::error::IN_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain. Refusing to run the self-contained gate against an unresolved host."
-            exit 1
-          fi
-          node automation/scripts/verify-no-legacy.mjs \
-            --domain "$IN_DOMAIN" \
-            --dir ffc-ex/out
-
-      # Dry-run stops HERE, deliberately late: the clone, the integration and the
-      # Next.js build have all already run, so a dry run exercises everything that
-      # can realistically fail and only withholds the write.
-      - name: Report what the write would do (dry run)
-        if: ${{ inputs.dry_run }}
+      # The build job is unprivileged, so everything it hands over is checked
+      # here before the PAT touches it: the bundle is the one the build job
+      # hashed, its base is on the FFC-EX default branch, it holds exactly one
+      # commit on top of that base, and its .github/ is identical to the
+      # default branch's today. 702 never writes there, so any difference means
+      # the bundle is not what the build job was meant to make. Known limit, as
+      # before the split: the commit can still change site build files that
+      # the FFC-EX repo's own CI runs on push.
+      - name: Verify the packaged clone
+        id: verify
         working-directory: ffc-ex
         shell: bash
         env:
-          # Both arrive as DATA rather than as substituted script text: `repo`
-          # carries the dispatch input one hop on, and `branch` is published by
-          # the same carrying step. The sink below is a double-quoted `echo`,
-          # where `$( )` executes (#1241).
-          TARGET_REPO: ${{ steps.target.outputs.repo }}
-          TARGET_BRANCH: ${{ steps.target.outputs.branch }}
+          WANT_SHA256: ${{ needs.build.outputs.bundle_sha256 }}
+          BASE_SHA: ${{ needs.build.outputs.base_sha }}
+          TARGET_BRANCH: ${{ needs.build.outputs.branch }}
         run: |
           set -euo pipefail
-          if [ -z "${TARGET_REPO:-}" ] || [ -z "${TARGET_BRANCH:-}" ]; then
-            echo "::error::TARGET_REPO / TARGET_BRANCH is empty — the 'Resolve target repo' step published nothing."
+          bundle="$RUNNER_TEMP/clone-result/clone.bundle"
+          if ! printf '%s' "${TARGET_BRANCH:-}" | grep -Eq '^clone/static-from-live-[0-9]{14}$'; then
+            echo "::error::Branch name '${TARGET_BRANCH:-}' from the build job is not clone/static-from-live-<14 digits>. Refusing."
             exit 1
           fi
-          branch="$TARGET_BRANCH"
-          # Enumerate ONCE into a file rather than piping into `head`.
-          # `git add -A --dry-run | head -200` under `pipefail` is a live bug on
-          # any real clone: `head` closes the pipe at line 200, git dies of
-          # SIGPIPE, the pipeline returns 141 and `set -e` kills this step —
-          # after the clone, the integration and the Next.js build have all
-          # already run. Reproduced in this exact shape (strict mode, big
-          # producer, inside the redirected block): exit 141, block never
-          # completes. A WordPress clone is thousands of paths, so the 200-line
-          # cut is always reached. Reading the file with `sed` cannot SIGPIPE,
-          # and the count now comes from the same snapshot as the listing
-          # instead of a second full traversal that could disagree with it.
-          changes="$RUNNER_TEMP/702-dry-run-changes.txt"
-          git add -A --dry-run > "$changes"
-          total=$(wc -l < "$changes")
-          {
-            echo "## 702 dry run — no commit, no push, no PR"
-            echo ""
-            echo "Would have committed to \`$branch\` on \`FreeForCharity/$TARGET_REPO\` and opened a draft PR."
-            echo ""
-            echo "### Files that would be committed"
-            echo ""
-            echo '```'
-            sed -n '1,200p' "$changes"
-            echo '```'
-            echo ""
-            echo "Total changed paths: $total"
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "::notice::dry_run=true — clone and build completed, nothing was written to the target repo."
+          if ! printf '%s' "${BASE_SHA:-}" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::Base sha '${BASE_SHA:-}' from the build job is not a full commit sha. Refusing."
+            exit 1
+          fi
+          got="$(sha256sum "$bundle" | cut -d' ' -f1)"
+          if [ -z "${WANT_SHA256:-}" ] || [ "$got" != "$WANT_SHA256" ]; then
+            echo "::error::Bundle sha256 $got does not match the build job's $WANT_SHA256. Refusing to publish."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$BASE_SHA" HEAD 2>/dev/null; then
+            echo "::error::Base sha $BASE_SHA is not on the FFC-EX default branch. Refusing to publish."
+            exit 1
+          fi
+          git bundle verify "$bundle"
+          git fetch "$bundle" "refs/heads/$TARGET_BRANCH:refs/heads/$TARGET_BRANCH"
+          count="$(git rev-list --count "$BASE_SHA..$TARGET_BRANCH")"
+          parent="$(git rev-parse "$TARGET_BRANCH^")"
+          if [ "$count" != "1" ] || [ "$parent" != "$BASE_SHA" ]; then
+            echo "::error::Expected exactly one commit on top of $BASE_SHA; got $count commit(s), parent $parent. Refusing."
+            exit 1
+          fi
+          # Compare .github/ with the CURRENT default branch (HEAD here), not
+          # with BASE_SHA: a branch built on an older base would carry that
+          # base's workflows, and pushing it would run them. Asked by pathspec,
+          # so quoted (non-ASCII) file names cannot slip past a name match.
+          if ! git diff --quiet --no-renames HEAD "$TARGET_BRANCH" -- .github; then
+            blocked="$(git -c core.quotePath=false diff --no-renames --name-only HEAD "$TARGET_BRANCH" -- .github | tr '\n' ' ')"
+            echo "::error::The clone's .github/ differs from the FFC-EX default branch, and 702 never writes there: ${blocked}. Rebuild from the current default branch. Refusing to push."
+            exit 1
+          fi
+          git checkout -q "$TARGET_BRANCH"
+          echo "branch=$TARGET_BRANCH" >> "$GITHUB_OUTPUT"
 
-      - name: Commit and open PR on the FFC-EX repo
-        if: ${{ !inputs.dry_run }}
+      - name: Push the branch and open a draft PR on the FFC-EX repo
         working-directory: ffc-ex
         shell: bash
         env:
-          # Same reason as the dry-run step above: this is the WRITE path, on
-          # `github-prod` with the Key Vault PAT already loaded, so a value
-          # substituted into this body as text executes with that credential in
-          # reach (#1241).
-          TARGET_REPO: ${{ steps.target.outputs.repo }}
-          TARGET_BRANCH: ${{ steps.target.outputs.branch }}
-          # `domain` itself, for the same reason and on the same path: it was
-          # interpolated into the `git commit -m` and `gh pr create --title`
-          # arguments below, both double-quoted, both executed by the step that
-          # holds the PAT (#1080).
+          # Through env so they arrive as DATA, not script text (#1241, #1080).
+          TARGET_REPO: ${{ needs.preflight.outputs.repo_name }}
+          TARGET_BRANCH: ${{ steps.verify.outputs.branch }}
           IN_DOMAIN: ${{ inputs.domain }}
         run: |
           set -euo pipefail
           if [ -z "${TARGET_REPO:-}" ] || [ -z "${TARGET_BRANCH:-}" ]; then
-            echo "::error::TARGET_REPO / TARGET_BRANCH is empty — the 'Resolve target repo' step published nothing."
+            echo "::error::TARGET_REPO / TARGET_BRANCH is empty. Refusing to push."
             exit 1
           fi
           if [ -z "${IN_DOMAIN:-}" ]; then
-            echo "::error::IN_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain. Refusing to open a PR whose title names no site."
+            echo "::error::IN_DOMAIN is empty: refusing to open a PR whose title names no site."
             exit 1
           fi
-          git config user.name 'ffc-clone-bot'
-          git config user.email 'noreply@freeforcharity.org'
           branch="$TARGET_BRANCH"
-          git checkout -b "$branch"
-          git add -A
-          # --no-verify: the cloned WordPress assets must not run through the
-          # FFC-EX repo's husky/lint-staged pre-commit hooks (minified CSS/JS).
-          git commit --no-verify \
-            -m "Replace template scaffold with faithful static clone of live $IN_DOMAIN" \
-            -m "Generated by automation workflow 27 (clone-site-static.mjs + integrate-clone-into-nextjs.mjs). The Next.js output:'export' build now serves the exact live WordPress visuals; template page routes moved to _disabled_template_routes/."
           git push -u origin "$branch"
           pr_url=$(gh pr create --repo "FreeForCharity/$TARGET_REPO" \
             --base main --head "$branch" --draft \
             --title "Static clone of live $IN_DOMAIN (replaces template scaffold)" \
             --body "Automated faithful static clone of the live WordPress site, served via the existing Next.js \`output: 'export'\` build. See the automation repo's docs/ffc-ex-static-clone-runbook.md. Review the visual fidelity against the live site before merging/cutover.")
-          # Close the loop the preflight plan opened: the approver was told a
-          # branch and a draft PR would be written, so the summary records
-          # exactly which ones were, not just the log.
           {
             echo "## 702 wrote to \`FreeForCharity/$TARGET_REPO\`"
             echo ""

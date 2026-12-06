@@ -110,7 +110,7 @@ jobs:
           IN_FORCE: ${{ inputs.force }}
           IN_FORCE_SIBLING: ${{ inputs.force_sibling }}
           # The remaining inputs are read here ONLY to print the approver's plan
-          # (below); the gated job reads them again itself. Through `env:` so
+          # (below); the build and publish jobs read them again themselves. Through `env:` so
           # they arrive as data, like the three above (#1080).
           IN_DRY_RUN: ${{ inputs.dry_run }}
           IN_BUILD_CHECK: ${{ inputs.build_check }}
@@ -618,8 +618,9 @@ jobs:
         shell: bash
         # This step is the GATE, which is the reason it matters most: a payload
         # substituted here runs in the process deciding whether the clone is
-        # acceptable, so it can both steal the PAT and report a pass. `domain`
-        # arrives as data (#1080).
+        # acceptable, so it could report a false pass. (This job holds no PAT
+        # since #983; publish re-verifies what it is handed.) `domain` arrives
+        # as data (#1080).
         env:
           IN_DOMAIN: ${{ inputs.domain }}
         run: |
@@ -736,7 +737,8 @@ jobs:
         with:
           name: clone-result
           path: ${{ runner.temp }}/clone-result/clone.bundle
-          retention-days: 3
+          # Long enough for a gate that waits overnight or over a weekend.
+          retention-days: 30
           if-no-files-found: error
 
   # The ONLY gated job. It holds the cross-repo PAT and does nothing but move
@@ -842,9 +844,10 @@ jobs:
 
       # The build job is unprivileged, so everything it hands over is checked
       # here before the PAT touches it: the bundle is the one the build job
-      # hashed, it holds exactly one commit on top of the recorded base, and it
-      # changes no workflow or repo-config file. A push of a branch that edits
-      # .github/ would run that branch's workflows in the FFC-EX repo.
+      # hashed, its base is on the FFC-EX default branch, it holds exactly one
+      # commit on top of that base, and it changes nothing under .github/. 702
+      # never writes there, so a .github/ path means the bundle is not what the
+      # build job was meant to make.
       - name: Verify the packaged clone
         id: verify
         working-directory: ffc-ex
@@ -869,6 +872,10 @@ jobs:
             echo "::error::Bundle sha256 $got does not match the build job's $WANT_SHA256. Refusing to publish."
             exit 1
           fi
+          if ! git merge-base --is-ancestor "$BASE_SHA" HEAD 2>/dev/null; then
+            echo "::error::Base sha $BASE_SHA is not on the FFC-EX default branch. Refusing to publish."
+            exit 1
+          fi
           git bundle verify "$bundle"
           git fetch "$bundle" "refs/heads/$TARGET_BRANCH:refs/heads/$TARGET_BRANCH"
           count="$(git rev-list --count "$BASE_SHA..$TARGET_BRANCH")"
@@ -877,7 +884,7 @@ jobs:
             echo "::error::Expected exactly one commit on top of $BASE_SHA; got $count commit(s), parent $parent. Refusing."
             exit 1
           fi
-          blocked="$(git diff --name-only "$BASE_SHA" "$TARGET_BRANCH" | grep -E '^\.github/' || true)"
+          blocked="$(git diff --no-renames --name-only "$BASE_SHA" "$TARGET_BRANCH" | grep -E '^\.github/' || true)"
           if [ -n "$blocked" ]; then
             echo "::error::The clone changes repo-config paths, which 702 never writes: $(printf '%s' "$blocked" | tr '\n' ' '). Refusing to push."
             exit 1

@@ -336,6 +336,18 @@ def test_a_copy_gets_no_cname_before_cutover():
     )
 
 
+def test_a_retired_config_is_named_and_described_like_the_site_and_link_checked():
+    # educationandempowerment.org was named "Who We Are"; emc repeated its name
+    # as the tagline; a url moved to a new origin needs the copy's link-check skip.
+    for case in (
+        'a front page called "Who We Are" never names the charity; the part the domain spells wins',
+        "the tagline is the description's short first sentence, else the name",
+        "a new url origin is added to .linkinatorrc.json's skip list once, as a working regex",
+        "the retired config's new origin is skipped by the copy's link check",
+    ):
+        assert_self_test_case("integrate-clone-into-nextjs.mjs", case)
+
+
 def test_a_file_named_from_a_script_built_url_does_not_fail_the_lockout_check():
     # lighthouseycs.org run 47639686741: 60 good pages, failed on one httrack
     # junk file, give/p,window.location.html, holding a GiveWP error body.

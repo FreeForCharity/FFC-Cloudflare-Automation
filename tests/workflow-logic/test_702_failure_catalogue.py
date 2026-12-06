@@ -314,22 +314,6 @@ def test_a_file_named_from_a_script_built_url_does_not_fail_the_lockout_check():
     # junk file, give/p,window.location.html, holding a GiveWP error body.
     assert_self_test_case("clone-blocked-pages.mjs", "a file httrack named from a script-built URL is not judged")
 
-
-TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
-
-if __name__ == "__main__":
-    harden_report_streams()
-    failures = 0
-    for t in TESTS:
-        try:
-            t()
-            print(f"  PASS {t.__name__}")
-        except AssertionError as e:
-            failures += 1
-            print(f"  FAIL {t.__name__}: {str(e)[:600]}")
-    sys.exit(1 if failures else 0)
-
-
 def test_a_page_that_hops_to_another_page_of_the_copy_is_not_a_verify_failure():
     # e2inc.org 47639902794: /index.php/our-stories/ forwards itself to
     # /our-stories/ on load, so Playwright reported "Execution context was
@@ -346,3 +330,19 @@ def test_a_page_that_hops_to_another_page_of_the_copy_is_not_a_verify_failure():
     assert_self_test_case(
         "verify-no-legacy.mjs", "a local hop to a page the copy does not hold is not excused"
     )
+
+
+TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+
+if __name__ == "__main__":
+    harden_report_streams()
+    failures = 0
+    for t in TESTS:
+        try:
+            t()
+            print(f"  PASS {t.__name__}")
+        except AssertionError as e:
+            failures += 1
+            print(f"  FAIL {t.__name__}: {str(e)[:600]}")
+    sys.exit(1 if failures else 0)
+

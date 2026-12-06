@@ -140,10 +140,39 @@ export function googleFontRefs(text) {
   return [...out].map(([file, query]) => ({ file, query }));
 }
 
-/** The real Google Fonts URL a renamed `css*.css` stood for (css2 keeps its API). */
+/**
+ * Which Google Fonts API a renamed stylesheet stood for: 'css' (v1) or 'css2'.
+ *
+ * httrack names a query URL as its stem plus a 4-hex hash, so `css?…` becomes
+ * `css2df1.css` and `css2?…` becomes `css2` + 4 hex. Reading "starts with css2"
+ * sent southamptonfriends.org's v1 request (`css2df1` = css + 2df1) to css2,
+ * which answered HTTP 400, and every page 404ed the stylesheet (2026-12-06).
+ * The query's syntax decides first (css2 writes `wght@`/`ital,wght@`, v1 writes
+ * `:400,700i` and `|`); the stem length decides when the query says neither.
+ */
+export function googleFontApi(file, query) {
+  const q = decodeURIComponent(String(query || '').replace(/\+/g, ' '));
+  if (/family=[^&]*@/i.test(q)) return 'css2';
+  if (/family=[^&]*(\||:[0-9a-z,]+(?:&|$))/i.test(q)) return 'css';
+  const stem = String(file)
+    .split('/')
+    .pop()
+    .replace(/\.css$/i, '')
+    .toLowerCase();
+  if (stem === 'css2' || /^css2[0-9a-f]{4}$/.test(stem)) return 'css2';
+  return 'css';
+}
+
+/** The real Google Fonts URL a renamed `css*.css` stood for. */
 export function googleFontSourceUrl(file, query) {
-  const api = /\/css2/i.test(file) ? 'css2' : 'css';
-  return `https://fonts.googleapis.com/${api}?${query}`;
+  return `https://fonts.googleapis.com/${googleFontApi(file, query)}?${query}`;
+}
+
+/** The URL to try first, then the other API (one answers 400 to the other's syntax). */
+export function googleFontSourceUrls(file, query) {
+  const api = googleFontApi(file, query);
+  const other = api === 'css2' ? 'css' : 'css2';
+  return [api, other].map((a) => `https://fonts.googleapis.com/${a}?${query}`);
 }
 
 /**

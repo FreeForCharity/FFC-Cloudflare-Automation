@@ -314,6 +314,7 @@ def test_a_file_named_from_a_script_built_url_does_not_fail_the_lockout_check():
     # junk file, give/p,window.location.html, holding a GiveWP error body.
     assert_self_test_case("clone-blocked-pages.mjs", "a file httrack named from a script-built URL is not judged")
 
+
 def test_a_page_that_hops_to_another_page_of_the_copy_is_not_a_verify_failure():
     # e2inc.org 47639902794: /index.php/our-stories/ forwards itself to
     # /our-stories/ on load, so Playwright reported "Execution context was
@@ -326,6 +327,13 @@ def test_a_page_that_hops_to_another_page_of_the_copy_is_not_a_verify_failure():
         "verify-no-legacy.mjs", "a reload of the same page (slash or query aside) is not a local hop"
     )
     assert_self_test_case("verify-no-legacy.mjs", "an off-site hop is not a local hop")
+    assert_self_test_case(
+        "verify-no-legacy.mjs", "a reload spelled as index.html is not a local hop"
+    )
+    assert_self_test_case(
+        "verify-no-legacy.mjs", "a sub-page that bounces to the home page still fails"
+    )
+    assert_self_test_case("verify-no-legacy.mjs", "a hop to a non-page file is not a local hop")
     assert_self_test_case("verify-no-legacy.mjs", "a home page that hops locally still fails")
     assert_self_test_case(
         "verify-no-legacy.mjs", "a local hop to a page the copy does not hold is not excused"
@@ -345,4 +353,3 @@ if __name__ == "__main__":
             failures += 1
             print(f"  FAIL {t.__name__}: {str(e)[:600]}")
     sys.exit(1 if failures else 0)
-

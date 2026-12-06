@@ -1001,6 +1001,21 @@ if (process.argv.includes('--self-test')) {
       null,
     ],
     [
+      'a reload spelled as index.html is not a local hop',
+      localHopPath('http://127.0.0.1:1/x/index.html', 'http://127.0.0.1:1', '/x/'),
+      null,
+    ],
+    [
+      'a sub-page that bounces to the home page still fails',
+      localHopPath('http://127.0.0.1:1/', 'http://127.0.0.1:1', '/private/'),
+      null,
+    ],
+    [
+      'a hop to a non-page file is not a local hop',
+      localHopPath('http://127.0.0.1:1/a.pdf', 'http://127.0.0.1:1', '/y/'),
+      null,
+    ],
+    [
       'an off-site hop is not a local hop',
       localHopPath('https://a.org/our-stories/', 'http://127.0.0.1:1', '/index.php/our-stories/'),
       null,
@@ -1113,9 +1128,11 @@ function selfRedirectTarget(destUrl, origin, pagePath, siteDomain) {
  * A page (never the home page) that hops on load to ANOTHER page of the copy
  * itself, e.g. WordPress sending /index.php/our-stories/ on to /our-stories/
  * (e2inc.org, 702 run 47639902794). Returns the destination path when the hop
- * is same-origin, lands on a different path, and that path is a page the copy
- * holds; else null so the navigation error stays fatal. The destination page
- * is checked on its own, so excusing the hop hides nothing.
+ * is same-origin, lands on a different page (not the home page, which is the
+ * usual shape of a WordPress soft 404 or private-page bounce), and that page
+ * exists in the copy as an HTML page; else null so the navigation error stays
+ * fatal. Like redirectStubTarget this only proves the destination exists; its
+ * load-time requests are still recorded on this page's tab.
  */
 function localHopPath(destUrl, origin, pagePath) {
   if (pagePath === '/' || !destUrl || destUrl === 'about:blank') return null;
@@ -1126,8 +1143,21 @@ function localHopPath(destUrl, origin, pagePath) {
     return null;
   }
   if (u.origin !== new URL(origin).origin) return null;
-  const norm = (p) => (p.endsWith('/') ? p : `${p}/`);
-  if (norm(u.pathname) === norm(pagePath)) return null;
+  // /x, /x/ and /x/index.html are one page.
+  const norm = (p) => {
+    const q = p.replace(/\/index\.html?$/i, '/');
+    return q.endsWith('/') ? q : `${q}/`;
+  };
+  const dest = norm(u.pathname);
+  if (dest === '/' || dest === norm(pagePath)) return null;
+  // Only a page (a folder or an .html file), never a PDF or other asset.
+  if (
+    !u.pathname.endsWith('/') &&
+    !/\.html?$/i.test(u.pathname) &&
+    /\.[a-z0-9]+$/i.test(u.pathname)
+  ) {
+    return null;
+  }
   return u.pathname;
 }
 

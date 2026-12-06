@@ -318,6 +318,24 @@ def test_a_page_forwarding_to_a_page_dead_on_the_live_site_too_is_not_a_verify_f
     )
 
 
+def test_a_copy_gets_no_cname_before_cutover():
+    # nu4children.org PR 48: 702 wrote public/CNAME while site.config url and
+    # security.txt named the github.io project path, so the drift check and the
+    # security.txt test failed, and the build dropped the preview's base path.
+    assert_self_test_case(
+        "integrate-clone-into-nextjs.mjs",
+        "a repo with no CNAME gets none before cutover, not --domain and not the clone's",
+    )
+    assert_self_test_case(
+        "integrate-clone-into-nextjs.mjs",
+        "without a CNAME the config and security.txt name the github.io project path the drift check reads",
+    )
+    assert_self_test_case(
+        "integrate-clone-into-nextjs.mjs",
+        "a charity's own config whose url disagrees with the kept CNAME gets only url and security.txt aligned",
+    )
+
+
 def test_a_file_named_from_a_script_built_url_does_not_fail_the_lockout_check():
     # lighthouseycs.org run 47639686741: 60 good pages, failed on one httrack
     # junk file, give/p,window.location.html, holding a GiveWP error body.

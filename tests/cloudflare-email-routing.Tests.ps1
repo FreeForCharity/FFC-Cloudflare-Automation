@@ -118,6 +118,21 @@ Describe 'New-EmailRoutingPlan' {
         ($plan.Notes -join ' ') | Should -Match 'misconfigured'
     }
 
+    It "does not note Cloudflare's own SPF record" {
+        $state = New-TestState
+        $state.SpfRecords = @('v=spf1 include:_spf.mx.cloudflare.net ~all')
+        $plan = New-EmailRoutingPlan -State $state -Domain $Domain -DestinationEmail $Dest
+        ($plan.Notes -join ' ') | Should -Not -Match 'SPF'
+    }
+
+    It 'notes a leftover SPF record even when routing is already on' {
+        $state = New-TestState -Enabled $true -Destination @{ id = 'a1'; verified = $true } `
+            -CatchAll @{ enabled = $true; actions = (New-ForwardAction $Dest) }
+        $state.SpfRecords = @('v=spf1 include:_spf.mx.cloudflare.net ~all', 'v=spf1 a mx ~all')
+        $plan = New-EmailRoutingPlan -State $state -Domain $Domain -DestinationEmail $Dest
+        ($plan.Notes -join ' ') | Should -Match 'two SPF records'
+    }
+
     It 'notes an existing non-Cloudflare SPF record before enabling' {
         $state = New-TestState
         $state.SpfRecords = @('v=spf1 include:spf.protection.outlook.com -all')
@@ -365,6 +380,8 @@ Describe 'script run against a mocked Cloudflare API' {
             rules       = @()
             writes      = @()
             failAddress = $false
+            mx          = @()
+            zoneStatus  = 'active'
             catch       = @{ enabled = $false; matchers = @(@{ type = 'all' }); actions = @(@{ type = 'drop' }) }
         }
         function global:Invoke-RestMethod {
@@ -375,8 +392,9 @@ Describe 'script run against a mocked Cloudflare API' {
             $ok = { param($r) [pscustomobject]@{ success = $true; result = $r; result_info = @{ total_pages = 1 } } }
             if ($Method -ne 'GET') { $global:ErMock.writes += "$Method $path" }
             if ($path -like '/zones?name=*') { return & $ok @(@{ id = 'Z1'; name = 'example.org' }) }
-            if ($path -eq '/zones/Z1') { return & $ok @{ id = 'Z1'; status = 'active'; account = @{ id = 'A1' } } }
+            if ($path -eq '/zones/Z1') { return & $ok @{ id = 'Z1'; status = $global:ErMock.zoneStatus; account = @{ id = 'A1' } } }
             if ($path -eq '/zones/Z1/email/routing') { return & $ok @{ enabled = $global:ErMock.enabled; status = $(if ($global:ErMock.enabled) { 'ready' } else { 'unconfigured' }) } }
+            if ($path -like '/zones/Z1/dns_records*type=MX*') { return & $ok $global:ErMock.mx }
             if ($path -like '/zones/Z1/dns_records*') { return & $ok @() }
             if ($path -like '/accounts/A1/email/routing/addresses*' -and $Method -eq 'GET') { return & $ok $global:ErMock.addresses }
             if ($path -eq '/zones/Z1/email/routing/rules/catch_all' -and $Method -eq 'GET') { return & $ok $global:ErMock.catch }
@@ -424,6 +442,27 @@ Describe 'script run against a mocked Cloudflare API' {
             'PUT /zones/Z1/email/routing/rules/catch_all')
         $out | Should -Not -Match '(?i)club@gmail\.com'
         $out | Should -Match ([regex]::Escape('c***@gmail.com'))
+    }
+
+    It 'reads the MX records into the plan and writes nothing over another provider' {
+        $global:ErMock.mx = @(@{ type = 'MX'; name = 'example.org'; content = 'example-org.mail.protection.outlook.com' })
+        $r = Invoke-Captured @{ Domain = 'example.org'; DestinationEmail = 'club@gmail.com' }
+        $r.Exit | Should -Be 1
+        $r.Text | Should -Match 'mail.protection.outlook.com'
+        @($global:ErMock.writes).Count | Should -Be 0
+    }
+
+    It 'reads the zone status into the plan and writes nothing on a pending zone' {
+        $global:ErMock.zoneStatus = 'pending'
+        $r = Invoke-Captured @{ Domain = 'example.org'; DestinationEmail = 'club@gmail.com' }
+        $r.Exit | Should -Be 1
+        $r.Text | Should -Match 'pending'
+        @($global:ErMock.writes).Count | Should -Be 0
+    }
+
+    It 'strips control characters so an input cannot inject a workflow command' {
+        $r = Invoke-Captured @{ Domain = "example.org`n::warning::injected"; DestinationEmail = 'club@gmail.com'; DryRun = $true }
+        ($r.Text -split "`n" | Where-Object { $_ -match '^::warning::injected' }).Count | Should -Be 0
     }
 
     It 'a dry run writes nothing' {

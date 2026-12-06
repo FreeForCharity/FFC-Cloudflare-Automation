@@ -28,12 +28,15 @@
     What it refuses to do (a "blocker" fails the run before anything is
     written):
 
-      - Enable routing on a zone whose MX records point somewhere other than
-        Cloudflare (Microsoft 365, a cPanel host, Google Workspace ...).
-        Enabling would take mail away from that provider. Remove those MX
-        records first (workflow 105) once the mailbox is no longer needed.
-      - Re-point an alias rule or the catch-all that already forwards to a
-        DIFFERENT address, unless -ReplaceExisting is given.
+      - Touch a zone that is not 'active' (nameservers not on Cloudflare yet).
+      - Enable routing, or add rules beside it, while the zone's MX records
+        point somewhere other than Cloudflare (Microsoft 365, a cPanel host,
+        Google Workspace ...). Remove those MX records first (workflow 105)
+        once the mailbox is no longer needed.
+      - Re-point an alias rule or a catch-all set to send mail elsewhere
+        (forward or Worker, enabled or not) unless -ReplaceExisting is given.
+      - Change an alias that has more than one rule.
+      - Forward to an address on the domain itself (a loop).
 
     A read that Cloudflare refuses with HTTP 403 is reported with the API
     token permission it needs, so a token without Email Routing rights is
@@ -294,7 +297,7 @@ function New-EmailRoutingPlan {
     }
 
     $foreign = @(@($State.ForeignMx) | Where-Object { $_ })
-    $hosts = ($foreign | ForEach-Object { [string]$_.content } | Sort-Object -Unique) -join ', '
+    $hosts = ($foreign | ForEach-Object { $c = ([string]$_.content).Trim().TrimEnd('.'); if ($c) { $c } else { 'a null MX record (.), which says the domain accepts no mail' } } | Sort-Object -Unique) -join ', '
     if ($State.RoutingEnabled) {
         # Routing is on but mail cannot reach it: another provider's MX sits beside
         # (or instead of) Cloudflare's, or Cloudflare reports the setup broken.
@@ -308,16 +311,17 @@ function New-EmailRoutingPlan {
     }
     else {
         if ($foreign.Count -gt 0) {
-            $hosts = ($foreign | ForEach-Object { [string]$_.content } | Sort-Object -Unique) -join ', '
+            $hosts = ($foreign | ForEach-Object { $c = ([string]$_.content).Trim().TrimEnd('.'); if ($c) { $c } else { 'a null MX record (.), which says the domain accepts no mail' } } | Sort-Object -Unique) -join ', '
             $blockers += "Email Routing is off and $Domain already has MX records for another mail provider ($hosts). Enabling routing would take mail away from that provider. Remove those MX records first (workflow 105) once that mailbox is no longer needed, then re-run."
         }
         else {
             $actions += @{ type = 'enable-routing'; detail = "Enable Email Routing on $Domain (Cloudflare adds its MX, SPF and DKIM records)" }
         }
-        $otherSpf = @(@($State.SpfRecords) | Where-Object { $_ -and $_ -notmatch '_spf\.mx\.cloudflare\.net' })
-        if ($otherSpf.Count -gt 0) {
-            $notes += "$Domain already has an SPF record that does not include Cloudflare ($($otherSpf -join ' | ')). Cloudflare adds its own when routing is enabled, and two SPF records break SPF. Remove or merge the old one (workflow 105) if it belongs to a retired mail host."
-        }
+    }
+
+    $otherSpf = @(@($State.SpfRecords) | Where-Object { $_ -and $_ -notmatch '_spf\.mx\.cloudflare\.net' })
+    if ($otherSpf.Count -gt 0) {
+        $notes += "$Domain has an SPF record that does not include Cloudflare ($($otherSpf -join ' | ')). Cloudflare adds its own when routing is enabled, and two SPF records break SPF. Remove or merge the old one (workflow 105) if it belongs to a retired mail host."
     }
 
     if (-not $State.Destination) {

@@ -11,9 +11,10 @@ run-name: 'Email Routing: ${{ inputs.domain }} (dry_run=${{ inputs.dry_run }})'
 #   3. one forwarding rule per alias (info@, contact@ ...)
 #   4. the catch-all rule (every other address on the domain)
 #
-# Refuses, before writing anything, to enable routing while the zone's MX still
-# points at another mail provider (M365, cPanel ...), and to re-point an alias
-# or catch-all that already forwards elsewhere unless replace_existing=true.
+# Refuses, before writing anything: a zone that is not active yet; routing (or
+# rules beside it) while the zone's MX still points at another mail provider
+# (M365, cPanel ...); re-pointing an alias or catch-all set to send mail
+# elsewhere unless replace_existing=true; an alias with several rules.
 #
 # Token permissions this needs, on top of the usual Zone + DNS: Zone > Zone
 # Settings, Zone > Email Routing Rules, Account > Email Routing Addresses

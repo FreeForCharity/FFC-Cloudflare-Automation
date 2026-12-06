@@ -260,6 +260,29 @@ def test_the_font_fetch_falls_back_to_the_other_api_on_a_400():
     assert "res.status !== 400" in src, "a 400 from one API no longer moves on to the other"
 
 
+def test_relative_wordpress_assets_in_a_page_are_found_for_the_static_pass():
+    # canadatokeywestcoastalrun.org /635/, 2026-12-06: httrack left a relative src to
+    # a .webp it never downloaded; nothing fetched it and the gate failed.
+    html = (
+        '<img src="../wp-content/smush-webp/2015/07/a-169x300.jpg.webp" '
+        "srcset='../wp-content/uploads/b-300x169.jpg 300w, ../wp-content/uploads/b.jpg 1024w'>"
+        '<a href="../other-page/">x</a><img src="https://cdn.example/x.png">'
+        '<link href="../wp-includes/css/dashicons.min.css?ver=6" rel="stylesheet">'
+        '<img src="data:image/gif;base64,R0lGOD"><a href="../../../../etc/passwd.js">'
+        '<img src="../wp-content/uploads/c,d.png" srcset="../wp-content/uploads/e.png 1x,../wp-content/uploads/f.png 2x">'
+    )
+    got = sorted(lib_call("m.relativeAssetPaths(a[0], a[1])", html, "/635/"))
+    assert got == [
+        "/wp-content/smush-webp/2015/07/a-169x300.jpg.webp",
+        "/wp-content/uploads/b-300x169.jpg",
+        "/wp-content/uploads/b.jpg",
+        "/wp-content/uploads/c,d.png",
+        "/wp-content/uploads/e.png",
+        "/wp-content/uploads/f.png",
+        "/wp-includes/css/dashicons.min.css",
+    ], got
+
+
 def test_gstatic_font_urls_are_rewritten_to_self_hosted_paths():
     css = "@font-face{src:url(https://fonts.gstatic.com/s/opensans/v40/a.woff2) format('woff2')}"
     got = lib_call("m.localizeGstatic(a[0])", css)

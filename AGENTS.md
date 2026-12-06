@@ -127,9 +127,11 @@ half merely never worked.
 that session class on 2026-12-05 (#1820, reproducing its 2026-11-29 reading): `which gh` →
 `/usr/local/bin/gh`, `gh --version` → 2.89.0, and `gh api rate_limit --include` → **exit 0 with a
 `Date` header**, so the probe the file called structurally impossible is the one that very likely
-served that run's `CLOCK: ok`. What is actually unavailable is **GraphQL**, not the CLI — see the
-section _"What the sandboxed worker's `gh` can and cannot do"_ below. Keep `curl` for the reasons
-above, which stand on their own; do not restore a justification built on an absence.
+served that run's `CLOCK: ok`. What is actually unavailable is **GraphQL**, not the CLI — the full
+capability split, both false probes and the rate-budget corollary are in `CLAUDE.md` under _"`gh`
+works in the cloud sandbox; `gh auth status` says it does not"_, and the landing-sweep discriminator
+below carries the short form. Keep `curl` for the reasons above, which stand on their own; do not
+restore a justification built on an absence.
 
 Two things are worth knowing before re-diagnosing a `UNVERIFIED` here:
 

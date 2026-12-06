@@ -274,15 +274,29 @@ async function main() {
     for (const p of ownOriginAssetPaths(await readFile(f, 'utf8'), domain)) staticPaths.add(p);
   }
   for (const pathOnly of staticPaths) {
-    seen.add(pathOnly);
-    const dest = resolveWithin(dir, decodeURIComponent(pathOnly));
-    if (!dest || (await exists(dest))) continue;
+    let dest;
+    try {
+      dest = resolveWithin(dir, decodeURIComponent(pathOnly));
+    } catch {
+      dest = null; // malformed %-escape: not fetchable, left to the gate
+    }
+    if (!dest) {
+      staticUnavailable.push(`${pathOnly} (refused: unresolvable or escapes clone directory)`);
+      continue;
+    }
+    if (await exists(dest)) {
+      seen.add(pathOnly);
+      continue;
+    }
     try {
       const { body, isText } = await fetchWithRetry(ORIGIN + pathOnly);
       const payload = isText ? localizeLegacy(body) : body;
       await mkdir(dirname(dest), { recursive: true });
       await writeFile(dest, Buffer.isBuffer(payload) ? payload : Buffer.from(payload, 'utf8'));
       fetched.push(pathOnly);
+      // Only a success is "seen": a failed static fetch must not hide the same
+      // path from the browser pass, where a confirmed miss stays fatal.
+      seen.add(pathOnly);
       console.error(`   + ${pathOnly} (static reference)`);
     } catch (err) {
       // Not fatal here: the browser never asked for it, so a miss may be a dead

@@ -232,6 +232,32 @@ def test_httrack_redirect_stub_target_is_resolved_on_site_only():
     assert lib_call("m.metaRefreshTarget(a[0], a[1], a[2])", "<p>hi</p>", "/x/", "b.org") is None
 
 
+def test_an_own_subdomain_or_script_path_miss_is_still_fatal():
+    got = classify(
+        [
+            "/cdn.browncanyonranch.org/wp-content/x.css (HTTP 403)",
+            "/index.php/wp-json/x (HTTP 403)",
+        ]
+    )
+    assert got == [False, False], got
+
+
+def test_an_email_link_with_child_markup_is_decoded():
+    h = _cf("info@example.org")
+    html = (
+        f'<a href="/cdn-cgi/l/email-protection#{h}"><span class=\'__cf_email__\' '
+        f"data-cfemail='{h}'>[email&#160;protected]</span></a>"
+    )
+    out = decode_emails(html)
+    assert "cdn-cgi" not in out and "data-cfemail" not in out, out
+    assert "mailto:info@example.org" in out, out
+
+
+def test_a_malformed_percent_escape_in_a_refresh_target_is_ignored():
+    bad = '<meta http-equiv="refresh" content="0; url=/a%E0%A4%A/">'
+    assert lib_call("m.metaRefreshTarget(a[0], a[1], a[2])", bad, "/x/", "b.org") is None
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

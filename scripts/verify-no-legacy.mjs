@@ -57,7 +57,7 @@
 import { createServer } from 'node:http';
 import { readFile, mkdir, readdir, stat } from 'node:fs/promises';
 import { join, dirname, extname, relative, resolve, isAbsolute, sep } from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { metaRefreshTarget } from './runtime-assets-lib.mjs';
 
 /**
@@ -1062,7 +1062,7 @@ async function redirectStubTarget(root, pagePath) {
     : [target, `${target}/index.html`];
   return candidates.some((c) => {
     const f = resolveWithin(root, c);
-    return f && existsSync(f);
+    return f && existsSync(f) && statSync(f).isFile();
   })
     ? target
     : null;
@@ -1218,7 +1218,7 @@ async function main() {
       // Never for the home page: a home that redirects (bucktownbullsbaseball.org
       // bounces to a password-protected login) means there is no public site.
       const stub = dir && path !== '/' ? await redirectStubTarget(dir, path) : null;
-      if (stub && /Execution context was destroyed|navigation/i.test(err.message)) {
+      if (stub && /Execution context was destroyed/i.test(err.message)) {
         console.log(`        redirect stub (not a defect): ${path} -> ${stub}`);
       } else {
         problems.push(`navigation error: ${err.message}`);

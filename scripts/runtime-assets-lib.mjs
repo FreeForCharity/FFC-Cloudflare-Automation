@@ -29,7 +29,14 @@ export function isNonFatalMiss(entry, domain = '') {
     .toLowerCase()
     .replace(/^www\./, '');
   const host = first.toLowerCase().replace(/^www\./, '');
-  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) && /\.[a-z]{2,}$/.test(host) && host !== own) {
+  // The site's own subdomains and PATHINFO scripts (/index.php/...) are first party.
+  const ownSub = own && (host === own || host.endsWith(`.${own}`));
+  if (
+    /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) &&
+    /\.[a-z]{2,}$/.test(host) &&
+    !/\.(php|html?|aspx?|jsp|cgi)$/.test(host) &&
+    !ownSub
+  ) {
     // A directory that looks like a hostname, not a root file like /favicon.ico.
     return path.split('/').length > 2;
   }
@@ -88,9 +95,9 @@ export function decodeCfEmails(html) {
   if (!/__cf_email__|email-protection|email-decode\.min\.js/.test(s)) return s;
   // Elements carrying data-cfemail: replace their placeholder text.
   s = s.replace(
-    /(<(a|span)\b[^>]*?)\s+data-cfemail="([0-9a-fA-F]+)"([^>]*>)[\s\S]*?(<\/\2>)/g,
+    /(<([a-z][a-z0-9]*)\b[^>]*?)\s+data-cfemail=["']([0-9a-fA-F]+)["']([^>]*>)[\s\S]*?(<\/\2>)/gi,
     (_m, open, _tag, hex, rest, close) =>
-      `${open.replace(/\s+class="__cf_email__"/, '')}${rest.replace(/\s+class="__cf_email__"/, '')}${cfDecode(hex)}${close}`,
+      `${open.replace(/\s+class=["']__cf_email__["']/, '')}${rest.replace(/\s+class=["']__cf_email__["']/, '')}${cfDecode(hex)}${close}`,
   );
   // Links: href=".../cdn-cgi/l/email-protection#<hex>" -> mailto:
   s = s.replace(
@@ -99,8 +106,11 @@ export function decodeCfEmails(html) {
   );
   // Links whose address sat in a child element: href with no hash.
   s = s.replace(
-    /(<a\b[^>]*?href=)(["'])[^"'\s]*\/cdn-cgi\/l\/email-protection\2([^>]*>)([^<]*@[^<]*)(<\/a>)/g,
-    (_m, pre, q, rest, text, close) => `${pre}${q}mailto:${text.trim()}${q}${rest}${text}${close}`,
+    /(<a\b[^>]*?href=)(["'])[^"'\s]*\/cdn-cgi\/l\/email-protection\2([^>]*>)([\s\S]*?)(<\/a>)/gi,
+    (m, pre, q, rest, inner, close) => {
+      const addr = inner.replace(/<[^>]*>/g, '').match(/[^\s<>"']+@[^\s<>"']+/);
+      return addr ? `${pre}${q}mailto:${addr[0]}${q}${rest}${inner}${close}` : m;
+    },
   );
   // The decoder script itself.
   s = s.replace(/<script\b[^>]*email-decode\.min\.js[^>]*>\s*<\/script>/g, '');
@@ -169,5 +179,9 @@ export function metaRefreshTarget(html, pagePath, domain) {
     .toLowerCase()
     .replace(/^www\./, '');
   if (host !== 'local.invalid' && host !== own) return null;
-  return decodeURIComponent(target.pathname);
+  try {
+    return decodeURIComponent(target.pathname);
+  } catch {
+    return null;
+  }
 }

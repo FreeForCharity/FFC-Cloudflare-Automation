@@ -181,19 +181,34 @@ export function sitemapLocs(xml, domain) {
     }
     if (!/^https?:$/.test(u.protocol) || !host(u.hostname.toLowerCase())) continue;
     u.hash = '';
+    // httrack only admits the apex host, so a www <loc> would land outside the
+    // served folder; seed the apex form.
+    u.hostname = domain;
+    if (/\.xml\.gz$/i.test(u.pathname)) continue;
     (/\.xml$/i.test(u.pathname) ? sitemaps : pages).push(u.href);
   }
   return { sitemaps, pages };
 }
 
 /** Every page URL the site's sitemaps list (bounded); [] when it has none. */
-async function sitemapSeeds(domain, ua, { maxSitemaps = 50, maxPages = 2000 } = {}) {
+async function sitemapSeeds(
+  domain,
+  ua,
+  { maxSitemaps = 50, maxPages = 2000, budgetMs = 120_000 } = {},
+) {
   const roots = ['/wp-sitemap.xml', '/sitemap_index.xml', '/sitemap.xml'];
+  const deadline = Date.now() + budgetMs;
   for (const root of roots) {
+    if (Date.now() > deadline) break;
     const queue = [`https://${domain}${root}`];
     const seen = new Set();
     const pages = new Set();
-    while (queue.length && seen.size < maxSitemaps && pages.size < maxPages) {
+    while (
+      queue.length &&
+      seen.size < maxSitemaps &&
+      pages.size < maxPages &&
+      Date.now() < deadline
+    ) {
       const url = queue.shift();
       if (seen.has(url)) continue;
       seen.add(url);
@@ -328,7 +343,7 @@ if (process.argv.includes('--self-test')) {
         );
         return (
           r.sitemaps.join() === 'https://x.org/wp-sitemap-posts-page-1.xml' &&
-          r.pages.join() === 'https://www.x.org/people/,https://x.org/a/?p=1&q=2'
+          r.pages.join() === 'https://x.org/people/,https://x.org/a/?p=1&q=2'
         );
       })(),
     ],
@@ -380,7 +395,13 @@ const dropFilters = [
 const filters = ['-*', `+${domain}/*`, ...assetHostFilters, ...dropFilters];
 
 // Seed with the sitemap's pages (deduped against the root, which stays first).
-const seeds = (await sitemapSeeds(domain, UA)).filter((u) => u !== `https://${domain}/`);
+const excludedPrefixes = extraExcludes.map((p) => '/' + p.replace(/^\/+|\/+$/g, '') + '/');
+const seeds = (await sitemapSeeds(domain, UA)).filter((u) => {
+  if (u === `https://${domain}/`) return false;
+  const path = new URL(u).pathname;
+  const dir = path.endsWith('/') ? path : path + '/';
+  return !excludedPrefixes.some((p) => dir.startsWith(p));
+});
 console.error(`[clone] sitemap seeds: ${seeds.length} page(s)`);
 
 const args = [

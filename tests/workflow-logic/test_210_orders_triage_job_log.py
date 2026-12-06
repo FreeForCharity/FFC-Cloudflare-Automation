@@ -76,6 +76,11 @@ EMITTERS = re.compile(r"\b(?:Write-Host|Write-Output|Write-Information|Write-War
 # what matters, not the wrapper, so the pattern anchors on the record variable.
 RECORD_PROP = re.compile(r"\$(?:[A-Za-z_]\w*)\.([A-Za-z_]\w+)")
 
+# Identifier columns the exporter must not write at all: the CSV is a run
+# artifact that any signed-in GitHub user can download from this public repo.
+# Kept in LOG_FORBIDDEN too, so the job-log scan still flags them.
+NEVER_EXPORTED = frozenset({"ipaddress"})
+
 # Columns the job-log line may carry: enough to identify a new application
 # without identifying the applicant.
 LOG_SAFE = frozenset({"id", "ordernum", "userid", "date", "products"})
@@ -254,9 +259,37 @@ def test_the_exporter_really_has_a_name_column():
         f"{EXPORTER.name} no longer emits a `name` column, so this module's "
         "premise needs re-deriving rather than silently passing"
     )
-    assert "ipaddress" in cols, (
-        f"{EXPORTER.name} no longer emits `ipaddress`; re-derive LOG_FORBIDDEN"
+
+
+def exporter_record_lines() -> dict[str, str]:
+    """column -> right-hand side, from the exporter's single record literal."""
+    text = EXPORTER.read_text(encoding="utf-8")
+    literal = text[text.index("[pscustomobject]@{"):]
+    literal = literal[: literal.index("\n        }")]
+    return dict(re.findall(r"^\s*([A-Za-z_]\w*)\s*=\s*(.+?)\s*$", literal, re.MULTILINE))
+
+
+def test_the_exported_csv_carries_no_raw_name_or_ip_address():
+    # The CSV is a run artifact, and on this public repo any signed-in GitHub
+    # user can download it. So the record itself must hold no applicant
+    # identifier: the name is masked at the source and the IP is not exported.
+    rhs = exporter_record_lines()
+    assert rhs, "no record lines parsed -- the check is not looking"
+    assert rhs.get("name") == "Format-MaskedName ([string]$o.name)", (
+        f"the exported `name` is no longer masked at the source: {rhs.get('name')!r}"
     )
+    leaked = sorted(c for c in rhs if c in NEVER_EXPORTED)
+    assert not leaked, f"{EXPORTER.name} exports identifier column(s) {leaked} again"
+    raw = sorted(f"{c} = {v}" for c, v in rhs.items()
+                 if re.search(r"\$o\.(ipaddress|email|phonenumber|firstname|lastname)\b", v, re.I))
+    assert not raw, f"a record value is built from a raw identifier: {raw}"
+
+
+def test_the_artifact_check_catches_a_leak_it_was_not_shown():
+    # Discrimination: the same rules must flag a plausible regression.
+    bad = {"name": "$o.name", "ipaddress": "$o.ipaddress"}
+    assert bad["name"] != "Format-MaskedName ([string]$o.name)"
+    assert [c for c in bad if c in NEVER_EXPORTED] == ["ipaddress"]
 
 
 def test_every_exporter_column_is_classified():
@@ -270,7 +303,7 @@ def test_every_exporter_column_is_classified():
         "log-forbidden. Add each to LOG_SAFE (with a reason it is not personal "
         "data) or to LOG_FORBIDDEN."
     )
-    stale = sorted((LOG_SAFE | LOG_FORBIDDEN) - cols)
+    stale = sorted((LOG_SAFE | LOG_FORBIDDEN) - cols - NEVER_EXPORTED)
     assert not stale, (
         f"classified column(s) {stale} no longer exist on the exporter's record; "
         "the classification has drifted from what ships"

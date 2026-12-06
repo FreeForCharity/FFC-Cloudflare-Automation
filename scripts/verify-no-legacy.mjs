@@ -945,6 +945,17 @@ if (process.argv.includes('--self-test')) {
       0,
     ],
     ['explainMissingAsset says so when the byte budget stopped it', budgeted.capped, true],
+    [
+      'a request to an Online Impacts staging host is legacy for any site',
+      isLegacyFor('https://teamwrangell.oidev.org/wp-content/a.jpg', 'teamwrangell.com'),
+      true,
+    ],
+    [
+      'oitemplates.org counts too, and a lookalike host does not',
+      isLegacyFor('https://x.oitemplates.org/a.css', 'a.org') &&
+        !isLegacyFor('https://notoidev.org/a.css', 'a.org'),
+      true,
+    ],
   ];
   let failed = 0;
   for (const [name, got, want] of cases) {
@@ -996,14 +1007,30 @@ if (dir && !existsSync(dir)) {
  * with the bare name, e.g. `<charity>.rallyup.com`.
  */
 function isLegacy(url) {
+  return isLegacyFor(url, domain);
+}
+
+/** isLegacy with the site's domain passed in, so the self-test can call it. */
+function isLegacyFor(url, siteDomain) {
   let hostname;
   try {
     hostname = new URL(url).hostname.toLowerCase();
   } catch {
     return false;
   }
-  const d = domain.toLowerCase();
-  return hostname === d || hostname.endsWith(`.${d}`);
+  return [String(siteDomain).toLowerCase(), ...retiringHosts()].some(
+    (d) => hostname === d || hostname.endsWith(`.${d}`),
+  );
+}
+
+/**
+ * Hosts that die with a hosting account being retired, whatever site is being
+ * copied: Online Impacts' staging and template hosts on the Krystal reseller
+ * (copies of teamwrangell, lighthouseycs and muckfichigan load assets from
+ * them). A copy that still requests one breaks on the day Krystal closes.
+ */
+function retiringHosts() {
+  return ['oidev.org', 'oitemplates.org'];
 }
 
 /**

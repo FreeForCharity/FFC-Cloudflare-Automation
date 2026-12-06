@@ -714,6 +714,23 @@ const dropFilters = [
   '-*/feed/*',
   '-*/comments/feed/*',
   '-*/wp-json/*',
+  // Event-calendar views (All-in-One Event Calendar's action_*/cat_ids_*,
+  // The Events Calendar's ?ical / ?tribe-bar-date / eventDisplay) are an
+  // endless crawl of filter permutations: 494 of 647 pages on
+  // instituteofforgiveness.org before the timeout. The calendar page itself
+  // and each single event are kept.
+  '-*/action_*',
+  '-*/cat_ids_*',
+  '-*/tag_ids_*',
+  '-*/exact_date*',
+  '-*?ical=*',
+  '-*&ical=*',
+  '-*?tribe-bar-date=*',
+  '-*&tribe-bar-date=*',
+  '-*?eventDisplay=*',
+  '-*&eventDisplay=*',
+  // Uploads are files, never calendar views: keep `action_day.jpg` (last match wins).
+  `+${domain}/wp-content/uploads/*`,
   ...extraExcludes.map((p) => `-${domain}${p.startsWith('/') ? '' : '/'}${p.replace(/^\//, '')}/*`),
 ];
 

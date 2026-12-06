@@ -185,6 +185,9 @@ export function sitemapLocs(xml, domain) {
     // served folder; seed the apex form.
     u.hostname = domain;
     if (/\.xml\.gz$/i.test(u.pathname)) continue;
+    // Category/tag archives and author pages are reached from the posts
+    // themselves and cost httrack budget that real pages need (soulcap.org).
+    if (/wp-sitemap-(taxonomies|users)-/i.test(u.pathname)) continue;
     (/\.xml$/i.test(u.pathname) ? sitemaps : pages).push(u.href);
   }
   return { sitemaps, pages };
@@ -230,6 +233,26 @@ async function sitemapSeeds(
     if (pages.size) return [...pages];
   }
   return [];
+}
+
+/** Where httrack writes a seeded page URL under the site root. */
+export function seedLocalPath(url) {
+  const p = decodeURIComponent(new URL(url).pathname).replace(/^\/+/, '');
+  if (p === '') return 'index.html';
+  return p.endsWith('/') ? `${p}index.html` : /\.[a-z0-9]{2,5}$/i.test(p) ? p : `${p}/index.html`;
+}
+
+/**
+ * True when a captured page is a host's bot challenge or interstitial rather
+ * than the site (Imunify360 "One moment, please...", Cloudflare "Just a
+ * moment..."). cvrs-us.org's whole copy was one such page and passed every
+ * gate because a challenge page is self-contained (702 run 47616153940).
+ */
+export function isChallengePage(html) {
+  const t = (String(html).match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
+  return /one moment,? please|just a moment|checking your browser|attention required|verifying you are human|ddos protection/i.test(
+    t,
+  );
 }
 
 if (process.argv.includes('--self-test')) {
@@ -346,6 +369,26 @@ if (process.argv.includes('--self-test')) {
           r.pages.join() === 'https://x.org/people/,https://x.org/a/?p=1&q=2'
         );
       })(),
+    ],
+    [
+      'seed URLs map to the files httrack writes',
+      seedLocalPath('https://x.org/') === 'index.html' &&
+        seedLocalPath('https://x.org/people/jo/') === 'people/jo/index.html' &&
+        seedLocalPath('https://x.org/about') === 'about/index.html' &&
+        seedLocalPath('https://x.org/a/file.pdf') === 'a/file.pdf',
+    ],
+    [
+      'taxonomy and user sub-sitemaps are not followed',
+      sitemapLocs(
+        '<loc>https://x.org/wp-sitemap-taxonomies-category-1.xml</loc><loc>https://x.org/wp-sitemap-users-1.xml</loc><loc>https://x.org/wp-sitemap-posts-page-1.xml</loc>',
+        'x.org',
+      ).sitemaps.join() === 'https://x.org/wp-sitemap-posts-page-1.xml',
+    ],
+    [
+      'a host challenge page is recognised; a normal page is not',
+      isChallengePage('<html><head><title>One moment, please...</title>') &&
+        isChallengePage('<title>Just a moment...</title>') &&
+        !isChallengePage('<title>Home | Coastal Run</title>'),
     ],
     [
       'the site root maps to the apex',
@@ -470,6 +513,35 @@ function walk(dir) {
   }
 }
 walk(out);
+
+// A sitemap page that never made it into the mirror. After a timeout that is a
+// silent partial copy (soulcap.org: 47 of 83 seeds), so it fails the run.
+const missingSeeds = seeds.filter((u) => {
+  try {
+    return !existsSync(join(siteRoot, seedLocalPath(u)));
+  } catch {
+    return false;
+  }
+});
+if (missingSeeds.length) {
+  console.error(`[clone] ${missingSeeds.length} sitemap page(s) are not in the mirror:`);
+  for (const u of missingSeeds.slice(0, 40)) console.error(`   - ${u}`);
+  if (timedOut) {
+    console.error(
+      '[clone] ERROR: httrack ran out of time before capturing every sitemap page. ' +
+        'Rerun with a smaller depth (every page is already a seed) or a larger timeout.',
+    );
+    process.exit(1);
+  }
+}
+
+if (isChallengePage(readFileSync(join(siteRoot, 'index.html'), 'utf8'))) {
+  console.error(
+    `[clone] ERROR: the home page is the host's bot challenge, not the site (${htmlPages} HTML page(s) captured).` +
+      ' Allowlist the runner on the host, or build the copy from the account backup.',
+  );
+  process.exit(1);
+}
 
 // Localize legacy URLs httrack could not see, then count what is still external.
 //

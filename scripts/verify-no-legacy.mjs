@@ -476,6 +476,21 @@ if (process.argv.includes('--self-test')) {
     ],
     ['a tree file without _rsc is not excused', rsc('/contact/__next._tree.txt'), false],
     ['a plain missing page is not excused', rsc('/visitor-info/'), false],
+    [
+      'an aborted request for a present video is excused',
+      (writeFileSync(join(rscRoot, 'v.mp4'), 'x'), isPresentMedia(rscRoot, o + '/v.mp4', o)),
+      true,
+    ],
+    [
+      'an aborted request for an absent video is not',
+      isPresentMedia(rscRoot, o + '/gone.mp4', o),
+      false,
+    ],
+    [
+      'an aborted request for a present non-media file is not',
+      isPresentMedia(rscRoot, o + '/index.html', o),
+      false,
+    ],
     // --- a stemless basename is diagnosed, not searched for (706 run 36410991329) ---
     ['a stemless basename is flagged as such', stemless.stemless, true],
     // The point of the flag: NOTHING is searched. Both files in that tree
@@ -1066,6 +1081,20 @@ function startServer(root) {
   return new Promise((resolve) => server.listen(0, () => resolve(server)));
 }
 
+/** True for an audio/video URL on this origin whose file exists in the served dir. */
+function isPresentMedia(root, url, origin) {
+  if (!root || !url.startsWith(origin)) return false;
+  let p;
+  try {
+    p = decodeURIComponent(new URL(url).pathname);
+  } catch {
+    return false;
+  }
+  if (!/\.(mp4|m4v|webm|ogv|mov|mp3|m4a|ogg|oga|wav)$/i.test(p)) return false;
+  const f = resolveWithin(root, p);
+  return Boolean(f && existsSync(f) && statSync(f).isFile());
+}
+
 /**
  * True when `url` is the App Router's RSC prefetch of a route that is a plain
  * static clone page here (`<route>/index.html` exists). Next requests
@@ -1208,6 +1237,10 @@ async function main() {
       // so this excuses the symptom, deliberately, rather than a JS
       // mechanism that has not actually been pinned down.
       if (failure === 'net::ERR_ABORTED' && matchesCheckedPage(url, origin, pages)) return;
+      // Chromium aborts a media element's first request and re-asks with a
+      // Range header; that abort is not a missing file when the file is on
+      // disk (lifelessonslearned.us.org lllt1.mp4, 702 run 47617061470).
+      if (failure === 'net::ERR_ABORTED' && isPresentMedia(dir, url, origin)) return;
       const entry = `${url} (${failure})`;
       // Same-origin failures mean the mirror is incomplete. Third-party hosts
       // may simply be unreachable from CI, so those are reported, not fatal.
@@ -1387,6 +1420,16 @@ async function main() {
   // output will show it — that pass reports only what it can parse.
   const missingPaths = new Set();
   for (const r of results) {
+    // A legacy request the export never names in plain form was built at
+    // runtime or written in an encoding the localizers miss; where its
+    // basename appears is the same question (cortesdesignworks.com, 2026-12-06).
+    for (const u of r.fatalLegacy) {
+      try {
+        missingPaths.add(new URL(u).pathname);
+      } catch {
+        /* the legacy: line above still names it */
+      }
+    }
     for (const m of r.fatalMissing) {
       try {
         missingPaths.add(new URL(m.url).pathname);

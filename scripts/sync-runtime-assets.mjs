@@ -38,6 +38,8 @@ import {
   isNonFatalMiss,
   ownOriginAssetPaths,
   decodeCfEmails,
+  revealDiviAnimations,
+  stripHostAnalytics,
   googleFontRefs,
   googleFontSourceUrl,
   localizeGstatic,
@@ -201,7 +203,7 @@ async function fetchWithRetry(url, attempts = 4) {
 function localizeLegacy(text) {
   return text.replace(
     new RegExp(
-      `(?:https?:)?(?:\\\\?/){2}(?:www\\.)?${domain.replace(/\./g, '\\.')}(?![a-z0-9.-])`,
+      `(?:https?:)?(?:\\\\?/|\\\\u002[fF]|&#x0*2[fF];|&#0*47;){2}(?:www\\.)?${domain.replace(/\./g, '\\.')}(?![a-z0-9.-])`,
       'gi',
     ),
     '',
@@ -346,6 +348,7 @@ async function main() {
     let after = staticPaths.size ? localizeLegacy(before) : before;
     // Cloudflare Email Obfuscation only works at the old edge; decode it here.
     if (/\.html?$/i.test(f)) {
+      after = revealDiviAnimations(stripHostAnalytics(after));
       const decoded = decodeCfEmails(after);
       if (decoded !== after) emailPages++;
       after = decoded;

@@ -287,7 +287,7 @@ def run_budget(fx, *args):
         return subprocess.run(
             [sys.executable, str(SCRIPT), "--fixtures", str(p), "--now", NOW, "budget", "--expect-login", "clarkemoyer", *args],
             capture_output=True, text=True, encoding="utf-8", timeout=60,
-            env={**os.environ, "CLONE_702_FAKE_SLEEP": "1"},
+            env={**os.environ, "CLONE_702_FAKE_SLEEP": "1", "PYTHONIOENCODING": "utf-8"},
         )
 
 

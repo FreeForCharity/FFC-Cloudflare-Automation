@@ -682,6 +682,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 754 | Org - Team Membership [Org] | `754-org-team-membership.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
 | 755 | Repo - Dependabot Advisory Deadlock Audit [Org] | `755-dependabot-advisory-deadlock-audit.yml` | schedule, workflow_dispatch | Reads | — |
 | 756 | Repo - Fleet Test and Build Rollout [Org] | `756-fleet-test-and-build-rollout.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
+| 757 | Repo - Fleet Font Source Audit [Org] | `757-fleet-font-source-audit.yml` | schedule, workflow_dispatch | Reads | — |
 ### 8xx — Candid (GuideStar)
 
 | # | Workflow | File | Triggers | Safety | Approval env |

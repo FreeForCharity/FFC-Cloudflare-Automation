@@ -1,0 +1,166 @@
+name: '757. Repo - Fleet Font Source Audit [Org]'
+run-name: 'Fleet Font Source Audit'
+
+# Weekly source audit: does any fleet site still load fonts from Google?
+# `next/font/google` downloads every font from fonts.googleapis.com during
+# `next build`, so a slow or failed Google response fails CI, Lighthouse and the
+# Pages deploy. The templates moved to next/font/local on 2026-09-27, but the
+# fleet rollout stalled for two months without anyone noticing (#1405): the
+# ffcadmin fleet audit reads live HTML, where a build-time fetch leaves no trace.
+# This workflow reads the SOURCE instead. It sparse-clones each repo's src/,
+# flags any non-comment import of next/font/google or any Google Fonts
+# stylesheet/font URL, and upserts one rolling issue (auto-closing when the
+# fleet is clean and every repo could be scanned).
+#
+# Read-only: anonymous public clones plus GITHUB_TOKEN to list the org's public
+# repos; the only write is the rolling issue in THIS repo. No external API, no
+# environment gate. Scan/classify/report logic lives in
+# scripts/fleet-font-source-lib.js (unit-tested under tests/workflow-logic/).
+
+on:
+  schedule:
+    # Weekly, Monday 07:30 UTC (738 runs at 07:00)
+    - cron: '30 7 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  ORG: FreeForCharity
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout (for the scan library)
+        uses: actions/checkout@v7.0.1
+
+      - name: Scan fleet sources for Google-hosted fonts
+        id: scan
+        shell: bash
+        run: |
+          set -uo pipefail
+          tmpd="${RUNNER_TEMP:-/tmp}/font-audit"
+          mkdir -p "$tmpd"
+          entries="$tmpd/entries.jsonl"
+          : > "$entries"
+
+          # Fleet = every non-archived FFC-EX-* and FFC-IN-* repo. A repo without
+          # src/ is reported as "not a site", never as a finding. The listing is
+          # checked: an unreadable org list must fail the run, not scan nothing.
+          if ! gh repo list "$ORG" --limit 1000 --no-archived --json name --jq '.[].name' \
+               > "$tmpd/repos.txt" 2> "$tmpd/list.err"; then
+            echo "::error::Could not list $ORG repos: $(head -c 300 "$tmpd/list.err")"
+            exit 1
+          fi
+          mapfile -t repos < <(grep -E '^FFC-(EX|IN)-' "$tmpd/repos.txt" | sort -u)
+          echo "Fleet size: ${#repos[@]}"
+          if [ "${#repos[@]}" -eq 0 ]; then
+            echo "::error::Org listing returned no FFC-EX/FFC-IN repos; refusing to report a clean fleet"
+            exit 1
+          fi
+
+          for repo in "${repos[@]}"; do
+            dir="$tmpd/r"
+            rm -rf "$dir"
+            if git clone -q --depth 1 --filter=blob:none --sparse \
+                 "https://github.com/${ORG}/${repo}.git" "$dir" 2> "$tmpd/clone.err" \
+               && git -C "$dir" sparse-checkout set src 2>> "$tmpd/clone.err"; then
+              node scripts/fleet-font-source-lib.js scan "$dir" "${ORG}/${repo}" >> "$entries"
+            else
+              msg=$(head -qc 200 "$tmpd/clone.err" | tr '\n' ' ')
+              jq -cn --arg r "${ORG}/${repo}" --arg e "clone failed: $msg" '{repo:$r,error:$e}' >> "$entries"
+              echo "::warning::${ORG}/${repo} could not be cloned: $msg"
+            fi
+          done
+          rm -rf "$tmpd/r"
+          echo "Scanned: $(wc -l < "$entries") of ${#repos[@]}"
+          echo "entries_file=$entries" >> "$GITHUB_OUTPUT"
+
+      - name: Analyze + upsert/close rolling issue
+        uses: actions/github-script@v9
+        env:
+          ENTRIES_FILE: ${{ steps.scan.outputs.entries_file }}
+        with:
+          script: |
+            const fs = require('fs');
+            const lib = require('./scripts/fleet-font-source-lib.js');
+
+            const entries = fs
+              .readFileSync(process.env.ENTRIES_FILE, 'utf8')
+              .split('\n')
+              .filter((l) => l.trim())
+              .map((l) => JSON.parse(l));
+            const analysis = lib.analyze(entries);
+            core.notice(
+              `offending=${analysis.offending.length} clean=${analysis.clean.length} ` +
+                `noSrc=${analysis.noSrc.length} unreadable=${analysis.unreadable.length}`,
+            );
+
+            const { owner, repo } = context.repo;
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: 'open', per_page: 100,
+            });
+            const existing = lib.findRollingIssue(open);
+
+            // Close only when the fleet is clean AND every repo was scanned: an
+            // unreadable repo is unknown, not fine.
+            if (!analysis.hasFindings && analysis.complete) {
+              if (existing) {
+                await github.rest.issues.createComment({
+                  owner, repo, issue_number: existing.number,
+                  body: `✅ Recovered: no fleet repo loads fonts from Google ([run](${runUrl})). Auto-closing.`,
+                });
+                await github.rest.issues.update({
+                  owner, repo, issue_number: existing.number, state: 'closed', state_reason: 'completed',
+                });
+                core.notice(`Closed rolling issue #${existing.number}`);
+              } else {
+                core.notice('Fleet clean and no open rolling issue: nothing to do.');
+              }
+              return;
+            }
+            if (!analysis.hasFindings) {
+              // Nothing offending among the repos we could read, but some were
+              // unreadable: keep any open issue, open none, and say so.
+              core.warning(`${analysis.unreadable.length} repo(s) could not be scanned; not reporting the fleet clean.`);
+              if (existing) {
+                await github.rest.issues.update({
+                  owner, repo, issue_number: existing.number,
+                  body: lib.renderBody(analysis, runUrl, new Date().toISOString()),
+                });
+              }
+              return;
+            }
+
+            const labelColors = { 'agentic-os': '5319e7', 'priority: medium': 'fbca04' };
+            for (const name of lib.ISSUE_LABELS) {
+              try {
+                await github.rest.issues.createLabel({ owner, repo, name, color: labelColors[name] || 'ededed' });
+              } catch (e) {
+                if (e.status !== 422) throw e; // 422 = already exists
+              }
+            }
+
+            const body = lib.renderBody(analysis, runUrl, new Date().toISOString());
+            if (existing) {
+              await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
+              await github.rest.issues.addLabels({
+                owner, repo, issue_number: existing.number, labels: lib.ISSUE_LABELS,
+              });
+              core.notice(`Updated rolling issue #${existing.number} (${analysis.offending.length} offending)`);
+              return;
+            }
+            const created = await github.rest.issues.create({
+              owner, repo, title: lib.ISSUE_TITLE, labels: lib.ISSUE_LABELS, body,
+            });
+            core.notice(`Opened rolling issue #${created.data.number} (${analysis.offending.length} offending)`);

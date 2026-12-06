@@ -2731,6 +2731,25 @@
       "categoryCode": "GH"
     },
     {
+      "number": 757,
+      "title": "Repo - Fleet Font Source Audit",
+      "apis": [
+        "Org"
+      ],
+      "file": "757-fleet-font-source-audit.yml",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "environments": [],
+      "description": "Weekly source audit: does any fleet site still load fonts from Google? `next/font/google` downloads every font from fonts.googleapis.com during `next build`, so a slow or failed Google response fails CI, Lighthouse and the Pages deploy. The templates moved to next/font/local on 2026-09-27, but the fleet rollout stalled for two months without anyone noticing (#1405): the ffcadmin fleet audit reads live HTML, where a build-time fetch leaves no trace. This workflow reads the SOURCE instead. It sparse-clones each repo's src/, flags any non-comment import of next/font/google or any Google Fonts stylesheet/font URL, and upserts one rolling issue (auto-closing when the fleet is clean and every repo could be scanned).  Read-only: anonymous public clones plus GITHUB_TOKEN to list the org's public repos; the only write is the rolling issue in THIS repo. No external API, no environment gate. Scan/classify/report logic lives in scripts/fleet-font-source-lib.js (unit-tested under tests/workflow-logic/).",
+      "safetyLevel": "Reads",
+      "approvalEnv": "\u2014",
+      "guard": "weekly source audit of every non-archived FFC-EX/FFC-IN repo for fonts loaded from Google (non-comment `next/font/google` imports, Google Fonts stylesheet/font URLs) via anonymous sparse clones of `src/`; rolling issue upsert/close (closes only on a clean AND complete scan; an unclonable repo is unreadable, never clean); GITHUB_TOKEN (public repo list + own-repo issue), no external API, ungated (#1405)",
+      "category": "GitHub (Website + Repo)",
+      "categoryCode": "GH"
+    },
+    {
       "number": 801,
       "title": "Candid - Charity Check (EIN)",
       "apis": [

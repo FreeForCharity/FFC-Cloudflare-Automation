@@ -173,13 +173,20 @@ async function discoverPages(root) {
 const BROWSER_UA =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
+// Browsers send Accept; Smush and similar plugins only serve .webp copies to
+// a client that says it takes image/webp.
+const BROWSER_HEADERS = {
+  'User-Agent': BROWSER_UA,
+  Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+};
+
 async function fetchWithRetry(url, attempts = 4) {
   let lastErr;
   for (let i = 0; i < attempts; i++) {
     try {
       // A browser UA: WordPress security plugins 403 a bot UA on plugin files
       // the live page loads fine (instituteofforgiveness.org, 2026-12-06).
-      const res = await fetch(url, { headers: { 'User-Agent': BROWSER_UA } });
+      const res = await fetch(url, { headers: BROWSER_HEADERS });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const type = res.headers.get('content-type') || '';
       const isText = /javascript|css|json|xml|svg/.test(type);
@@ -203,18 +210,31 @@ async function fetchWithRetry(url, attempts = 4) {
   throw lastErr;
 }
 
-/** Follow up to 10 redirects by hand; return 'HTTP <code>' or 'redirect loop', else null. */
+/**
+ * Follow up to 20 redirects by hand (undici's own limit), carrying cookies the
+ * way a browser would, so a cookie-gated redirect is not mistaken for a loop.
+ * Returns 'HTTP <code>' or 'redirect loop on the origin', else null.
+ */
 async function diagnoseOrigin(url) {
   const visited = new Set();
+  const cookies = new Map();
   let cur = url;
-  for (let hop = 0; hop < 10; hop++) {
-    if (visited.has(cur)) return 'redirect loop on the origin';
-    visited.add(cur);
+  for (let hop = 0; hop < 20; hop++) {
+    const jar = [...cookies].map(([k, v]) => `${k}=${v}`).join('; ');
+    const key = `${cur}\n${jar}`;
+    if (visited.has(key)) return 'redirect loop on the origin';
+    visited.add(key);
     const res = await fetch(cur, {
       redirect: 'manual',
-      headers: { 'User-Agent': BROWSER_UA },
+      headers: jar ? { ...BROWSER_HEADERS, Cookie: jar } : BROWSER_HEADERS,
       signal: AbortSignal.timeout(20000),
     });
+    await res.body?.cancel().catch(() => {});
+    for (const c of res.headers.getSetCookie?.() ?? []) {
+      const [pair] = c.split(';');
+      const i = pair.indexOf('=');
+      if (i > 0) cookies.set(pair.slice(0, i).trim(), pair.slice(i + 1).trim());
+    }
     const loc = res.headers.get('location');
     if (res.status >= 300 && res.status < 400 && loc) {
       cur = new URL(loc, cur).href;

@@ -406,7 +406,11 @@ function disableTemplatePages(appDir, backupDir, publicDir = null) {
  */
 const TEST_FILE = /\.(test|spec)\.(tsx?|jsx?)$/;
 const MODULE_EXTS = ['', '.tsx', '.ts', '.jsx', '.js', '/index.tsx', '/index.ts'];
-function parkOrphanedTemplateTests(repo, backupDir) {
+function parkOrphanedTemplateTests(repoArg, backupDir) {
+  // Absolute, because `resolve()` below returns absolute paths: with a relative
+  // --repo (as 702 passes) a relative appDir never prefixes them, every import
+  // looked out-of-app, and nothing was ever parked (run 47604918844).
+  const repo = resolve(repoArg);
   const parked = [];
   const appDir = join(repo, 'src', 'app');
   function resolves(spec, fromDir) {
@@ -886,6 +890,35 @@ function selfTest() {
         ),
     );
     check('report.appRoutesRemaining counts the kept policy route', r.appRoutesRemaining === 1);
+  }
+  // 702 passes --repo as a RELATIVE path. Run 47604918844 parked nothing because
+  // a relative appDir never prefixed the absolute paths resolve() returns.
+  {
+    const rr = join(root, 'relative-repo');
+    mkdirSync(join(rr, 'src', 'app'), { recursive: true });
+    writeFileSync(join(rr, 'src', 'app', 'page.tsx'), 'export default function H(){return null}\n');
+    mkdirSync(join(rr, 'public'), { recursive: true });
+    mkdirSync(join(rr, '__tests__', 'app'), { recursive: true });
+    writeFileSync(
+      join(rr, '__tests__', 'app', 'root-page.test.tsx'),
+      "import Home from '../../src/app/page'\n",
+    );
+    const rc = join(root, 'relative-clone');
+    mkdirSync(rc, { recursive: true });
+    writeFileSync(join(rc, 'index.html'), '<html>home</html>');
+    const cwd = process.cwd();
+    let r;
+    try {
+      process.chdir(root);
+      r = integrate({ clone: 'relative-clone', repo: 'relative-repo', domain: 'rel.example' });
+    } finally {
+      process.chdir(cwd);
+    }
+    check(
+      'orphaned tests are parked when --repo is a relative path',
+      JSON.stringify(r.parkedTemplateTests) ===
+        JSON.stringify(['__tests__/app/root-page.test.tsx']),
+    );
   }
   // A repo that never carried the template's sitemap has nothing to correct,
   // and writing one in would invent a route it never asked for.

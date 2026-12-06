@@ -284,7 +284,11 @@ function Invoke-WhmcsApi {
             $resp = Invoke-RestMethod -Method Post -Uri $ApiUrl -Headers $headers -Body $Body -ContentType 'application/x-www-form-urlencoded' -ErrorAction Stop
 
             if ($resp -is [string]) {
-                $raw = $resp
+                # WHMCS can prefix a response with a UTF-8 byte-order mark (seen on
+                # GetActivityLog after the 9.1.2 upgrade, #1886). Invoke-RestMethod then
+                # hands back a string, and ConvertFrom-Json rejects the mark even though
+                # the JSON behind it is valid. Strip it; nothing else is tolerated.
+                $raw = $resp.TrimStart([char]0xFEFF)
                 try {
                     $resp = $raw | ConvertFrom-Json -ErrorAction Stop
                 }

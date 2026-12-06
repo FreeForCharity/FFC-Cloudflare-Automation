@@ -1,0 +1,430 @@
+{
+  "when": "2026-12-06T04:25:43.208Z",
+  "pages": [
+    {
+      "route": "/",
+      "status": 200,
+      "title": "Saving Water Saves the Planet",
+      "h1": [
+        "Help Us Save Our Beautiful Planet"
+      ],
+      "brokenImgs": [],
+      "imgs": 14,
+      "iframes": [
+        "https://www.youtube-nocookie.com/embed/mY22ZBt2Fs0"
+      ],
+      "footer": "ow to Make Your Own\nWatering Your Tree\nContact\nPrivacy Policy\nTerms of Service\nGet in Touch\nsavewatersavethearth@gmail.com\n\n© 2026 Saving Water Saves the Planet. Website supported by Free For Charity.",
+      "finalUrl": "https://savewatersaveplanet.org/",
+      "badResponses": [
+        "FAILED https://savewatersaveplanet.org/watering-your-tree net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/about net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/contact net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/how-to-make-your-own net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/terms-of-service net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/privacy-policy net::ERR_ABORTED"
+      ],
+      "jsErrors": []
+    },
+    {
+      "route": "/about",
+      "status": 200,
+      "title": "About Us | Saving Water Saves the Planet",
+      "h1": [
+        "About Us"
+      ],
+      "brokenImgs": [],
+      "imgs": 1,
+      "iframes": [],
+      "footer": "ow to Make Your Own\nWatering Your Tree\nContact\nPrivacy Policy\nTerms of Service\nGet in Touch\nsavewatersavethearth@gmail.com\n\n© 2026 Saving Water Saves the Planet. Website supported by Free For Charity.",
+      "finalUrl": "https://savewatersaveplanet.org/about",
+      "badResponses": [
+        "FAILED https://savewatersaveplanet.org/contact net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/terms-of-service net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/watering-your-tree net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/privacy-policy net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/ net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/how-to-make-your-own net::ERR_ABORTED"
+      ],
+      "jsErrors": []
+    },
+    {
+      "route": "/contact",
+      "status": 200,
+      "title": "Contact Us | Saving Water Saves the Planet",
+      "h1": [
+        "Contact Us"
+      ],
+      "brokenImgs": [],
+      "imgs": 1,
+      "iframes": [],
+      "footer": "ow to Make Your Own\nWatering Your Tree\nContact\nPrivacy Policy\nTerms of Service\nGet in Touch\nsavewatersavethearth@gmail.com\n\n© 2026 Saving Water Saves the Planet. Website supported by Free For Charity.",
+      "finalUrl": "https://savewatersaveplanet.org/contact",
+      "badResponses": [
+        "FAILED https://savewatersaveplanet.org/terms-of-service net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/how-to-make-your-own net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/privacy-policy net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/watering-your-tree net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/about net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/ net::ERR_ABORTED"
+      ],
+      "jsErrors": []
+    },
+    {
+      "route": "/how-to-make-your-own",
+      "status": 200,
+      "title": "How to Make Your Own | Saving Water Saves the Planet",
+      "h1": [
+        "Step-by-Step Guide to Creating DIY Irrigation Pipes"
+      ],
+      "brokenImgs": [],
+      "imgs": 3,
+      "iframes": [],
+      "footer": "ow to Make Your Own\nWatering Your Tree\nContact\nPrivacy Policy\nTerms of Service\nGet in Touch\nsavewatersavethearth@gmail.com\n\n© 2026 Saving Water Saves the Planet. Website supported by Free For Charity.",
+      "finalUrl": "https://savewatersaveplanet.org/how-to-make-your-own",
+      "badResponses": [
+        "FAILED https://savewatersaveplanet.org/contact net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/about net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/ net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/watering-your-tree net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/privacy-policy net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/terms-of-service net::ERR_ABORTED"
+      ],
+      "jsErrors": []
+    },
+    {
+      "route": "/watering-your-tree",
+      "status": 200,
+      "title": "Watering Your Tree | Saving Water Saves the Planet",
+      "h1": [
+        "Watering Your Tree"
+      ],
+      "brokenImgs": [],
+      "imgs": 1,
+      "iframes": [],
+      "footer": "ow to Make Your Own\nWatering Your Tree\nContact\nPrivacy Policy\nTerms of Service\nGet in Touch\nsavewatersavethearth@gmail.com\n\n© 2026 Saving Water Saves the Planet. Website supported by Free For Charity.",
+      "finalUrl": "https://savewatersaveplanet.org/watering-your-tree",
+      "badResponses": [
+        "FAILED https://savewatersaveplanet.org/contact net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/how-to-make-your-own net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/terms-of-service net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/privacy-policy net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/about net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/ net::ERR_ABORTED"
+      ],
+      "jsErrors": []
+    },
+    {
+      "route": "/privacy-policy",
+      "status": 200,
+      "title": "Privacy Policy | Saving Water Saves the Planet",
+      "h1": [
+        "Privacy Policy"
+      ],
+      "brokenImgs": [],
+      "imgs": 1,
+      "iframes": [],
+      "footer": "ow to Make Your Own\nWatering Your Tree\nContact\nPrivacy Policy\nTerms of Service\nGet in Touch\nsavewatersavethearth@gmail.com\n\n© 2026 Saving Water Saves the Planet. Website supported by Free For Charity.",
+      "finalUrl": "https://savewatersaveplanet.org/privacy-policy",
+      "badResponses": [
+        "FAILED https://savewatersaveplanet.org/watering-your-tree net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/how-to-make-your-own net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/contact net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/about net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/ net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/terms-of-service net::ERR_ABORTED"
+      ],
+      "jsErrors": []
+    },
+    {
+      "route": "/terms-of-service",
+      "status": 200,
+      "title": "Terms of Service | Saving Water Saves the Planet",
+      "h1": [
+        "Terms of Service"
+      ],
+      "brokenImgs": [],
+      "imgs": 1,
+      "iframes": [],
+      "footer": "ow to Make Your Own\nWatering Your Tree\nContact\nPrivacy Policy\nTerms of Service\nGet in Touch\nsavewatersavethearth@gmail.com\n\n© 2026 Saving Water Saves the Planet. Website supported by Free For Charity.",
+      "finalUrl": "https://savewatersaveplanet.org/terms-of-service",
+      "badResponses": [
+        "FAILED https://savewatersaveplanet.org/watering-your-tree net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/how-to-make-your-own net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/contact net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/about net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/ net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/privacy-policy net::ERR_ABORTED"
+      ],
+      "jsErrors": []
+    },
+    {
+      "route": "/225-2",
+      "status": 200,
+      "title": "How to Make Your Own | Saving Water Saves the Planet",
+      "h1": [
+        "Step-by-Step Guide to Creating DIY Irrigation Pipes"
+      ],
+      "brokenImgs": [],
+      "imgs": 3,
+      "iframes": [],
+      "footer": "ow to Make Your Own\nWatering Your Tree\nContact\nPrivacy Policy\nTerms of Service\nGet in Touch\nsavewatersavethearth@gmail.com\n\n© 2026 Saving Water Saves the Planet. Website supported by Free For Charity.",
+      "finalUrl": "https://savewatersaveplanet.org/how-to-make-your-own",
+      "badResponses": [
+        "FAILED https://savewatersaveplanet.org/watering-your-tree net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/contact net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/about net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/ net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/privacy-policy net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/terms-of-service net::ERR_ABORTED"
+      ],
+      "jsErrors": []
+    },
+    {
+      "route": "/sample-page",
+      "status": 200,
+      "title": "Watering Your Tree | Saving Water Saves the Planet",
+      "h1": [
+        "Watering Your Tree"
+      ],
+      "brokenImgs": [],
+      "imgs": 1,
+      "iframes": [],
+      "footer": "ow to Make Your Own\nWatering Your Tree\nContact\nPrivacy Policy\nTerms of Service\nGet in Touch\nsavewatersavethearth@gmail.com\n\n© 2026 Saving Water Saves the Planet. Website supported by Free For Charity.",
+      "finalUrl": "https://savewatersaveplanet.org/watering-your-tree",
+      "badResponses": [
+        "FAILED https://savewatersaveplanet.org/terms-of-service net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/privacy-policy net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/contact net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/how-to-make-your-own net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/about net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/ net::ERR_ABORTED"
+      ],
+      "jsErrors": []
+    },
+    {
+      "route": "/not-a-real-page-xyz",
+      "status": 404,
+      "title": "Page Not Found | Saving Water Saves the Planet",
+      "h1": [
+        "We couldn't find that page."
+      ],
+      "brokenImgs": [],
+      "imgs": 1,
+      "iframes": [],
+      "footer": "ow to Make Your Own\nWatering Your Tree\nContact\nPrivacy Policy\nTerms of Service\nGet in Touch\nsavewatersavethearth@gmail.com\n\n© 2026 Saving Water Saves the Planet. Website supported by Free For Charity.",
+      "finalUrl": "https://savewatersaveplanet.org/not-a-real-page-xyz",
+      "badResponses": [
+        "FAILED https://savewatersaveplanet.org/terms-of-service net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/privacy-policy net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/contact net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/watering-your-tree net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/how-to-make-your-own net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/about net::ERR_ABORTED",
+        "FAILED https://savewatersaveplanet.org/ net::ERR_ABORTED"
+      ],
+      "jsErrors": []
+    }
+  ],
+  "redirects": [
+    {
+      "from": "http://savewatersaveplanet.org/",
+      "to": "http://savewatersaveplanet.org/",
+      "status": 200,
+      "server": "GitHub.com"
+    },
+    {
+      "from": "https://www.savewatersaveplanet.org/",
+      "to": "https://savewatersaveplanet.org/",
+      "status": 200,
+      "server": "GitHub.com"
+    },
+    {
+      "from": "http://www.savewatersaveplanet.org/",
+      "to": "http://savewatersaveplanet.org/",
+      "status": 200,
+      "server": "GitHub.com"
+    },
+    {
+      "from": "https://savewatersaveplanet.org/",
+      "to": "https://savewatersaveplanet.org/",
+      "status": 200,
+      "server": "GitHub.com"
+    }
+  ],
+  "links": [
+    {
+      "url": "https://savewatersaveplanet.org/#main-content",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/about",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/about"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/contact",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/contact"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/how-to-make-your-own",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/how-to-make-your-own"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/watering-your-tree",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/watering-your-tree"
+    },
+    {
+      "url": "https://unsplash.com/@dsinoca?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText",
+      "status": 401,
+      "final": "https://unsplash.com/.within.website?redir=%2F%40dsinoca%3Futm_source%3Dunsplash%26utm_medium%3Dreferral%26utm_content%3DcreditCopyText"
+    },
+    {
+      "url": "https://unsplash.com/photos/AANCLsb0sU0?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText",
+      "status": 401,
+      "final": "https://unsplash.com/.within.website?redir=%2Fphotos%2FAANCLsb0sU0%3Futm_source%3Dunsplash%26utm_medium%3Dreferral%26utm_content%3DcreditCopyText"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-1.webp",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-1.webp"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-2.webp",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-2.webp"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-3.webp",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-3.webp"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-4.webp",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-4.webp"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-5.webp",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-5.webp"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-6.webp",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-6.webp"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-7.webp",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-7.webp"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-8.webp",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-8.webp"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-9.webp",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/Images/savewatersaveplanet/gallery-9.webp"
+    },
+    {
+      "url": "mailto:savewatersavethearth@gmail.com",
+      "note": "non-http"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/privacy-policy",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/privacy-policy"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/terms-of-service",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/terms-of-service"
+    },
+    {
+      "url": "https://freeforcharity.org/",
+      "status": 200,
+      "final": "https://freeforcharity.org/"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/about#main-content",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/about"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/contact#main-content",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/contact"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/how-to-make-your-own#main-content",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/how-to-make-your-own"
+    },
+    {
+      "url": "https://docs.google.com/presentation/d/1TY7w8RVn4I185YxoWpWsCPsX4uqA-0a-eTIpar5TZ1o/edit?usp=sharing",
+      "status": 200,
+      "final": "https://docs.google.com/presentation/d/1TY7w8RVn4I185YxoWpWsCPsX4uqA-0a-eTIpar5TZ1o/edit?usp=sharing"
+    },
+    {
+      "url": "https://www.lowes.com/pd/ADS-3-in-x-10-ft-Corrugated-Drain-Pipe/5004322807",
+      "status": 403,
+      "final": "https://www.lowes.com/pd/ADS-3-in-x-10-ft-Corrugated-Drain-Pipe/5004322807"
+    },
+    {
+      "url": "https://www.lowes.com/pd/DEWALT-1-8-in-x-6-in-Black-Oxide-Coated-Hss-Twist-Drill-Bit/3419826",
+      "status": 403,
+      "final": "https://www.lowes.com/pd/DEWALT-1-8-in-x-6-in-Black-Oxide-Coated-Hss-Twist-Drill-Bit/3419826"
+    },
+    {
+      "url": "https://www.lowes.com/pd/DEWALT-2-Piece-1-16-in-x-Set-Black-Oxide-Coated-HSS-Twist-Drill-Bit/3422480",
+      "status": 403,
+      "final": "https://www.lowes.com/pd/DEWALT-2-Piece-1-16-in-x-Set-Black-Oxide-Coated-HSS-Twist-Drill-Bit/3422480"
+    },
+    {
+      "url": "https://www.lowes.com/pd/DEWALT-3-8-in-x-6-in-Black-Oxide-Coated-Hss-Twist-Drill-Bit/3419734",
+      "status": 403,
+      "final": "https://www.lowes.com/pd/DEWALT-3-8-in-x-6-in-Black-Oxide-Coated-Hss-Twist-Drill-Bit/3419734"
+    },
+    {
+      "url": "https://www.lowes.com/pd/LOCTITE-PL-Premium-3x-Brown-Polyurethane-Interior-Exterior-Construction-Adhesive-Actual-Net-Contents-10-fl-oz/1000194201",
+      "status": 403,
+      "final": "https://www.lowes.com/pd/LOCTITE-PL-Premium-3x-Brown-Polyurethane-Interior-Exterior-Construction-Adhesive-Actual-Net-Contents-10-fl-oz/1000194201"
+    },
+    {
+      "url": "https://www.lowes.com/pd/Sta-Green-Basic-Landscape-Fabric-Common-3x-50-Actual-3-x-50/1002544118",
+      "status": 403,
+      "final": "https://www.lowes.com/pd/Sta-Green-Basic-Landscape-Fabric-Common-3x-50-Actual-3-x-50/1002544118"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/watering-your-tree#main-content",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/watering-your-tree"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/privacy-policy#main-content",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/privacy-policy"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/terms-of-service#main-content",
+      "status": 200,
+      "final": "https://savewatersaveplanet.org/terms-of-service"
+    },
+    {
+      "url": "https://savewatersaveplanet.org/not-a-real-page-xyz#main-content",
+      "status": 404,
+      "final": "https://savewatersaveplanet.org/not-a-real-page-xyz"
+    }
+  ]
+}

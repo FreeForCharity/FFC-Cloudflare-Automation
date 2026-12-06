@@ -173,12 +173,16 @@ async function discoverPages(root) {
 const BROWSER_UA =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
-// Browsers send Accept; Smush and similar plugins only serve .webp copies to
-// a client that says it takes image/webp.
-const BROWSER_HEADERS = {
-  'User-Agent': BROWSER_UA,
-  Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
-};
+// Smush and similar plugins only serve a .webp copy to a client that says it
+// takes image/webp. Send that Accept for .webp paths only: on any other path a
+// content-negotiating server could hand back WebP/AVIF bytes for a .jpg, and
+// the mirror would keep them under the wrong extension for good.
+function headersFor(url) {
+  const webp = /\.webp(?:$|[?#])/i.test(String(url));
+  return webp
+    ? { 'User-Agent': BROWSER_UA, Accept: 'image/webp,image/*;q=0.8,*/*;q=0.5' }
+    : { 'User-Agent': BROWSER_UA };
+}
 
 async function fetchWithRetry(url, attempts = 4) {
   let lastErr;
@@ -186,7 +190,7 @@ async function fetchWithRetry(url, attempts = 4) {
     try {
       // A browser UA: WordPress security plugins 403 a bot UA on plugin files
       // the live page loads fine (instituteofforgiveness.org, 2026-12-06).
-      const res = await fetch(url, { headers: BROWSER_HEADERS });
+      const res = await fetch(url, { headers: headersFor(url) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const type = res.headers.get('content-type') || '';
       const isText = /javascript|css|json|xml|svg/.test(type);
@@ -226,7 +230,7 @@ async function diagnoseOrigin(url) {
     visited.add(key);
     const res = await fetch(cur, {
       redirect: 'manual',
-      headers: jar ? { ...BROWSER_HEADERS, Cookie: jar } : BROWSER_HEADERS,
+      headers: jar ? { ...headersFor(cur), Cookie: jar } : headersFor(cur),
       signal: AbortSignal.timeout(20000),
     });
     await res.body?.cancel().catch(() => {});

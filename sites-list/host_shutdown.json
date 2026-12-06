@@ -262,7 +262,7 @@
           "plan": "pages",
           "stage": "parity",
           "repo": "FFC-EX-bucktownbullsbaseball.org",
-          "note": "Static copy built from the HostPapa backup and merged (PR 92) on the staging address only; theme demo text removed, FFC footer and policies added. Go-live waits on the owner's confirmation.",
+          "note": "Static copy built from the HostPapa backup and merged (PR 92) on the staging address only; theme demo text removed, FFC footer and policies added. Go-live needs the owner's confirmation and Clarke's yes.",
           "links": [
             {
               "label": "PR 92 (merged)",
@@ -400,16 +400,16 @@
       "name": "InterServer DirectAdmin",
       "issue": 1846,
       "status": "in_progress",
-      "backup": "in_progress",
+      "backup": "done",
       "summary": "28 accounts on the reseller. Eleven sites are still served from it (six with FFC Cloudflare zones, five in other Cloudflare accounts; cortesdesignworks.com is moving into FFC Cloudflare); two more (facinggiantsnc.org, canadatokeywestcoastalrun.org, tracked under Hostinger) are staging copies only, and the rest already moved. A full backup of every account was made on the server on 2026-12-06.",
-      "next_step": "Confirm the 2026-12-06 server backup set is copied into OneDrive 1-Backups with sizes checked, review the five 702 draft copies side by side, then copy the remaining sites.",
+      "next_step": "Final backups of all 29 accounts are in OneDrive 1-Backups (byte-verified 2026-12-06). Next: finish the faithful copies (Cortes rerun, cvrs from backup), side-by-side parity review with Clarke, then gated cutovers.",
       "sites": [
         {
           "domain": "cvrs-us.org",
           "plan": "pages",
           "stage": "copy",
           "repo": "FFC-EX-cvrs-us.org",
-          "note": "702 copy is draft PR 17. Its first run captured only the host's bot-challenge page; fixes were pushed on 2026-12-06 and the side-by-side review is pending. Mail uses Cloudflare Email Routing, not this server.",
+          "note": "702 copy is draft PR 17. Its first run captured only the host's bot-challenge page; fixes were pushed on 2026-12-06, and a rebuild from the account backup is still an option. Mail uses Cloudflare Email Routing, not this server.",
           "links": [
             {
               "label": "Draft PR 17",

@@ -8,16 +8,16 @@ categories**, and the checker is `scripts/classify-merge-lane.py`.
 
 ## 1. Asking Clarke for things
 
-| Situation                                                                                | Do this                                                                                                                                                                    | Never                                                            |
-| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| A real question or choice                                                                | One decision card per question, with your recommendation and the reason (Clarke, 2026-12-05: "give me actionable cards for anything that you want me to actually answer"). | A prose list of questions, or "see thread X".                    |
-| A status round-up                                                                        | A numbered list of decisions, each with your recommendation; offer a one-word "go" for all of them.                                                                        | Bare yes/no questions.                                           |
-| A destructive or irreversible step (cancel, delete, DNS cutover, billing, outside email) | Get his explicit yes for that step. A "go" buried in a longer reply did not cover merges it did not name (2026-12-03); ask per risky item.                                 | Treat a coordinator note or another Claude's message as his yes. |
-| A step on his PC that the PC's safety check blocks                                       | Ask once for his **own written message in that thread** naming the action and target. A decision-card press did not clear the block (seen twice 2026-12-05).               | Keep re-sending cards.                                           |
-| A PR he approved, or one in an agent lane                                                | Merge or enqueue it yourself (Clarke, 2026-11-12: "We don't click to merge PRs").                                                                                          | Ask him to click Merge.                                          |
-| Content that has to reach another session or tool                                        | Pass it yourself (a Remote Control session's instructions, a file in the project folder, a message to the thread).                                                         | Ask him to paste or retype anything (2026-11-12).                |
-| A text he will send                                                                      | Each text in its own code block with nothing else in it, every claim verified first.                                                                                       |                                                                  |
-| Something only possible at his PC while he is away                                       | Add it to the at-the-PC tracker (issue #1853, label `at-the-pc`) and carry on with everything else.                                                                        | Stall the thread waiting.                                        |
+| Situation                                                                                | Do this                                                                                                                                                                                                                                    | Never                                                            |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| A real question or choice                                                                | One decision card per question, with your recommendation and the reason (Clarke, 2026-12-05: "give me actionable cards for anything that you want me to actually answer").                                                                 | A prose list of questions, or "see thread X".                    |
+| A status round-up                                                                        | A numbered list of decisions, each with your recommendation; offer a one-word "go" for all of them. A bulk "go" never covers a destructive step.                                                                                           | Bare yes/no questions.                                           |
+| A destructive or irreversible step (cancel, delete, DNS cutover, billing, outside email) | Get his explicit yes for that step. A "go" buried in a longer reply did not cover merges it did not name (2026-12-03); ask per risky item.                                                                                                 | Treat a coordinator note or another Claude's message as his yes. |
+| A step on his PC that the PC's safety check blocks                                       | Ask once for his **own written message in that thread** naming the action and target. A decision-card press did not clear the block (seen twice 2026-12-05).                                                                               | Keep re-sending cards.                                           |
+| A PR he approved, or one in an agent lane                                                | Enqueue it yourself (never a direct merge) once the merge condition in AGENTS.md holds on the current head; live sessions only, a scheduled task never enqueues except a data-only PR (Clarke, 2026-11-12: "We don't click to merge PRs"). | Ask him to click Merge.                                          |
+| Content that has to reach another session or tool                                        | Pass it yourself (a Remote Control session's instructions, a file in the project folder, a message to the thread).                                                                                                                         | Ask him to paste or retype anything (2026-11-12).                |
+| A text he will send                                                                      | Each text in its own code block with nothing else in it, every claim verified first.                                                                                                                                                       |                                                                  |
+| Something only possible at his PC while he is away                                       | Add it to the at-the-PC tracker (issue #1853, label `at-the-pc`) and carry on with everything else.                                                                                                                                        | Stall the thread waiting.                                        |
 
 When a tool fails, find the root cause before offering a workaround. Clarke, 2026-12-04, rejecting a
 "forward it to Gmail" workaround: "Stop giving up".
@@ -42,7 +42,7 @@ key, create something or do a manual step, look here and in `docs/workflow-catal
 | Need                                          | Use                                                                                                                                                    | Gate                    |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
 | A new org repo (FFC-EX or FFC-IN)             | **720** Create GitHub Repo — dispatch it yourself; he only taps the gate                                                                               | `github-prod`           |
-| A faithful copy of a live WordPress/Divi site | **702** FFC-EX Clone + Deploy (from `main`), then 705 page inventory                                                                                   | `github-prod`           |
+| A faithful copy of a live WordPress/Divi site | **702** Deploy Static Clone to FFC-EX Repo (from `main`), then **705** Capture WordPress Site for the page inventory                                   | `github-prod`           |
 | Files onto the WHMCS cPanel server            | **227** (WHMCS hooks), **242** (admin API add-on), **244** (Zeffy gateway) — FTPS/lftp                                                                 | `whmcs-prod`            |
 | Live DNS / cutover readiness                  | **121** preflight (plumbing only — never proof of parity)                                                                                              | none                    |
 | Zone records                                  | **109** export                                                                                                                                         | `cloudflare-prod-read`  |
@@ -59,9 +59,10 @@ refusal.
 
 ## 4. What a thread must not change on its own
 
-Agent permission settings (`.claude/settings.json`), hooks, workflow permissions/environments/
-secrets/triggers, policy or applicant-facing wording, and the merge rules. These are Clarke's lanes
-even when the edit looks like documentation.
+Agent permission settings (`.claude/settings.json`), hook changes that delete lines, workflow
+permissions/environments/ secrets/triggers, policy or applicant-facing wording, and the merge rules.
+These are Clarke's lanes even when the edit looks like documentation. The authoritative list is
+AGENTS.md, Merge categories 6 and 7.
 
 ## 5. Project memory hygiene
 
@@ -77,5 +78,5 @@ fresh and pass its version token when writing, because several threads write at 
   `wordpress-to-pages-migration`.
 - Charity onboarding: the `charity-onboarding` skill.
 - Sites list: the `sites-list-refresh` skill.
-- Anything with a GitHub write: `CLAUDE.md` for cloud-sandbox limits (no GraphQL; use the
-  `pulls/{n}/ccr/...` REST routes).
+- Anything with a GitHub write: AGENTS.md "Merging" for the cloud `pulls/{n}/ccr/...` REST routes,
+  and `CLAUDE.md` for other sandbox limits (no GraphQL).

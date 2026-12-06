@@ -339,6 +339,11 @@ export async function explainMissingAsset(
     onDisk: existsSync(abs),
     siblings: [],
     mentionedIn: [],
+    // The text around the FIRST mention, verbatim. Naming the file was not
+    // enough on cortesdesignworks.com (702 run 47624593482): the live page
+    // showed a plain url(https://…) the rewrite handles, so only the bytes the
+    // clone actually holds can say which spelling escaped localization.
+    context: null,
     capped: false,
   };
   if (stemless) return out;
@@ -391,7 +396,15 @@ export async function explainMissingAsset(
         continue;
       }
       budget -= size;
-      if (text.includes(basename)) out.mentionedIn.push(relative(dir, p).split(sep).join('/'));
+      const at = text.indexOf(basename);
+      if (at !== -1) {
+        out.mentionedIn.push(relative(dir, p).split(sep).join('/'));
+        if (!out.context) {
+          out.context = text
+            .slice(Math.max(0, at - 120), at + basename.length + 40)
+            .replace(/\s+/g, ' ');
+        }
+      }
     }
   };
   await walk(dir);
@@ -919,6 +932,11 @@ if (process.argv.includes('--self-test')) {
       explained.mentionedIn.includes('decoy.jpg'),
       false,
     ],
+    [
+      'explainMissingAsset quotes the first mention verbatim, so its spelling is visible',
+      [`<img src="/a/b/${wanted}">`, `.x{background:url(${wanted})}`].includes(explained.context),
+      true,
+    ],
     ['explainMissingAsset reports a file that IS on disk', present.onDisk, true],
     ['explainMissingAsset refuses a path that escapes the served dir', escaped === null, true],
     [
@@ -927,6 +945,109 @@ if (process.argv.includes('--self-test')) {
       0,
     ],
     ['explainMissingAsset says so when the byte budget stopped it', budgeted.capped, true],
+    [
+      'a request to an Online Impacts staging host is legacy for any site',
+      isLegacyFor('https://teamwrangell.oidev.org/wp-content/a.jpg', 'teamwrangell.com'),
+      true,
+    ],
+    [
+      'oitemplates.org counts too, and a lookalike host does not',
+      isLegacyFor('https://x.oitemplates.org/a.css', 'a.org') &&
+        !isLegacyFor('https://notoidev.org/a.css', 'a.org'),
+      true,
+    ],
+    [
+      'a page that sends visitors to an outside donation form passes',
+      selfRedirectTarget(
+        'https://givebutter.com/x',
+        'http://127.0.0.1:1',
+        '/please-donate/',
+        'a.org',
+      ),
+      'https://givebutter.com/x',
+    ],
+    [
+      'a self-redirect back to the retiring site still fails',
+      selfRedirectTarget('https://a.org/donate/', 'http://127.0.0.1:1', '/please-donate/', 'a.org'),
+      null,
+    ],
+    [
+      'a hop to another page of the copy itself does not count as a redirect',
+      selfRedirectTarget(
+        'http://127.0.0.1:1/x?y',
+        'http://127.0.0.1:1',
+        '/please-donate/',
+        'a.org',
+      ),
+      null,
+    ],
+    [
+      'PayPal and its subdomains count as donation hosts',
+      isDonationHost('https://www.paypal.com/donate/?hosted_button_id=X') &&
+        isDonationHost('https://zeffy.com/en-US/donation-form/x'),
+      true,
+    ],
+    [
+      'a lookalike or unrelated host is not a donation host',
+      isDonationHost('https://notpaypal.com/x') ||
+        isDonationHost('https://paypal.com.evil.example/x') ||
+        isDonationHost('not a url'),
+      false,
+    ],
+    [
+      'a home page that redirects itself still fails',
+      selfRedirectTarget('https://givebutter.com/x', 'http://127.0.0.1:1', '/', 'a.org'),
+      null,
+    ],
+    [
+      'a hop to a different local page is a local hop',
+      localHopPath(
+        'http://127.0.0.1:1/our-stories/',
+        'http://127.0.0.1:1',
+        '/index.php/our-stories/',
+      ),
+      '/our-stories/',
+    ],
+    [
+      'a reload of the same page (slash or query aside) is not a local hop',
+      localHopPath('http://127.0.0.1:1/our-stories?x=1', 'http://127.0.0.1:1', '/our-stories/'),
+      null,
+    ],
+    [
+      'a reload spelled as index.html is not a local hop',
+      localHopPath('http://127.0.0.1:1/x/index.html', 'http://127.0.0.1:1', '/x/'),
+      null,
+    ],
+    [
+      'a sub-page that bounces to the home page still fails',
+      localHopPath('http://127.0.0.1:1/', 'http://127.0.0.1:1', '/private/'),
+      null,
+    ],
+    [
+      'a hop to a non-page file is not a local hop',
+      localHopPath('http://127.0.0.1:1/a.pdf', 'http://127.0.0.1:1', '/y/'),
+      null,
+    ],
+    [
+      'an off-site hop is not a local hop',
+      localHopPath('https://a.org/our-stories/', 'http://127.0.0.1:1', '/index.php/our-stories/'),
+      null,
+    ],
+    [
+      'a home page that hops locally still fails',
+      localHopPath('http://127.0.0.1:1/home/', 'http://127.0.0.1:1', '/'),
+      null,
+    ],
+    [
+      'a local hop to a page the copy does not hold is not excused',
+      localHopTarget(
+        '/nonexistent-root-for-self-test',
+        'http://127.0.0.1:1/x/',
+        'http://127.0.0.1:1',
+        '/y/',
+      ),
+      null,
+    ],
   ];
   let failed = 0;
   for (const [name, got, want] of cases) {
@@ -978,14 +1099,134 @@ if (dir && !existsSync(dir)) {
  * with the bare name, e.g. `<charity>.rallyup.com`.
  */
 function isLegacy(url) {
+  return isLegacyFor(url, domain);
+}
+
+/** isLegacy with the site's domain passed in, so the self-test can call it. */
+function isLegacyFor(url, siteDomain) {
   let hostname;
   try {
     hostname = new URL(url).hostname.toLowerCase();
   } catch {
     return false;
   }
-  const d = domain.toLowerCase();
-  return hostname === d || hostname.endsWith(`.${d}`);
+  return [String(siteDomain).toLowerCase(), ...retiringHosts()].some(
+    (d) => hostname === d || hostname.endsWith(`.${d}`),
+  );
+}
+
+/**
+ * A page (never the home page) that navigates itself away on load, e.g. a
+ * "Please donate" page whose script or meta refresh sends the visitor to an
+ * outside donation form (southamptonfriends.org /please-donate/). Returns the
+ * destination when that is a deliberate hop to a live, non-legacy page, else
+ * null so the navigation error stays fatal.
+ */
+function selfRedirectTarget(destUrl, origin, pagePath, siteDomain) {
+  if (pagePath === '/' || !destUrl || destUrl === 'about:blank') return null;
+  let u;
+  try {
+    u = new URL(destUrl);
+  } catch {
+    return null;
+  }
+  if (!/^https?:$/.test(u.protocol)) return null;
+  // Same origin (a reload or a hop to another local page) skips the checks.
+  if (u.origin === new URL(origin).origin) return null;
+  if (isLegacyFor(destUrl, siteDomain)) return null;
+  return destUrl;
+}
+
+/**
+ * Donation and payment processors a charity page commonly forwards visitors
+ * to. Their bot walls refuse headless browsers, so a hop to one counts as
+ * reaching a live service even when the challenge page answers 4xx.
+ */
+function isDonationHost(url) {
+  // Inside the function: the self-test runs at load, before a top-level const exists.
+  const DONATION_HOSTS = [
+    'paypal.com',
+    'paypal.me',
+    'zeffy.com',
+    'givebutter.com',
+    'donorbox.org',
+    'givelively.org',
+    'gofundme.com',
+    'classy.org',
+    'networkforgood.com',
+    'networkforgood.org',
+    'stripe.com',
+    'square.link',
+    'squareup.com',
+    'venmo.com',
+  ];
+  let host;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return DONATION_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+}
+
+/**
+ * A page (never the home page) that hops on load to ANOTHER page of the copy
+ * itself, e.g. WordPress sending /index.php/our-stories/ on to /our-stories/
+ * (e2inc.org, 702 run 47639902794). Returns the destination path when the hop
+ * is same-origin, lands on a different page (not the home page, which is the
+ * usual shape of a WordPress soft 404 or private-page bounce), and that page
+ * exists in the copy as an HTML page; else null so the navigation error stays
+ * fatal. Like redirectStubTarget this only proves the destination exists; its
+ * load-time requests are still recorded on this page's tab.
+ */
+function localHopPath(destUrl, origin, pagePath) {
+  if (pagePath === '/' || !destUrl || destUrl === 'about:blank') return null;
+  let u;
+  try {
+    u = new URL(destUrl);
+  } catch {
+    return null;
+  }
+  if (u.origin !== new URL(origin).origin) return null;
+  // /x, /x/ and /x/index.html are one page.
+  const norm = (p) => {
+    const q = p.replace(/\/index\.html?$/i, '/');
+    return q.endsWith('/') ? q : `${q}/`;
+  };
+  const dest = norm(u.pathname);
+  if (dest === '/' || dest === norm(pagePath)) return null;
+  // Only a page (a folder or an .html file), never a PDF or other asset.
+  if (
+    !u.pathname.endsWith('/') &&
+    !/\.html?$/i.test(u.pathname) &&
+    /\.[a-z0-9]+$/i.test(u.pathname)
+  ) {
+    return null;
+  }
+  return u.pathname;
+}
+
+/** localHopPath, plus: the destination exists as a page in the copy at root. */
+function localHopTarget(root, destUrl, origin, pagePath) {
+  const p = localHopPath(destUrl, origin, pagePath);
+  if (!p || !root) return null;
+  const candidates = p.endsWith('/') ? [`${p}index.html`] : [p, `${p}/index.html`];
+  return candidates.some((c) => {
+    const f = resolveWithin(root, c);
+    return f && existsSync(f) && statSync(f).isFile();
+  })
+    ? p
+    : null;
+}
+
+/**
+ * Hosts that die with a hosting account being retired, whatever site is being
+ * copied: Online Impacts' staging and template hosts on the Krystal reseller
+ * (copies of teamwrangell, lighthouseycs and muckfichigan load assets from
+ * them). A copy that still requests one breaks on the day Krystal closes.
+ */
+function retiringHosts() {
+  return ['oidev.org', 'oitemplates.org'];
 }
 
 /**
@@ -1255,6 +1496,21 @@ async function main() {
       }
     });
 
+    // Status of the last main-frame response: a self-redirect only passes when
+    // its destination actually loaded (an unreachable or dead host stays fatal).
+    let lastNavStatus = 0;
+    tab.on('response', (r) => {
+      const q = r.request();
+      if (!q.isNavigationRequest() || q.frame() !== tab.mainFrame()) return;
+      // Only an off-site response is a hop: the page's own 200 must not stand in
+      // for a destination that never answered.
+      let off = false;
+      try {
+        off = new URL(r.url()).origin !== new URL(origin).origin;
+      } catch {}
+      if (off) lastNavStatus = r.status();
+    });
+
     const problems = [];
     try {
       const resp = await tab.goto(origin + path, { waitUntil: 'load', timeout: 45000 });
@@ -1296,8 +1552,34 @@ async function main() {
       // Never for the home page: a home that redirects (bucktownbullsbaseball.org
       // bounces to a password-protected login) means there is no public site.
       const stub = dir && path !== '/' ? await redirectStubTarget(dir, path) : null;
-      if (stub && /Execution context was destroyed/i.test(err.message)) {
+      const destroyed = /Execution context was destroyed/i.test(err.message);
+      let hop = null;
+      let localHop = null;
+      if (!stub && destroyed) {
+        // The hop may not have committed yet: wait for the URL to change first.
+        await tab.waitForURL((u) => u.href !== origin + path, { timeout: 15000 }).catch(() => {});
+        await tab.waitForLoadState('load', { timeout: 15000 }).catch(() => {});
+        const dest = tab.url();
+        // A donation processor's bot protection answers a headless browser with
+        // a challenge page (PayPal's DataDome did on southamptonfriends.org), so
+        // for those hosts a 401/403/429 still proves the hop reached a live
+        // service. A 404 or 5xx (a deleted button or form) stays fatal.
+        const challenge = [401, 403, 429].includes(lastNavStatus) && isDonationHost(dest);
+        const loaded = (lastNavStatus > 0 && lastNavStatus < 400) || challenge;
+        hop = loaded ? selfRedirectTarget(dest, origin, path, domain) : null;
+        if (!hop) localHop = localHopTarget(dir, dest, origin, path);
+        if (!hop && !localHop) {
+          console.log(`        redirect went to ${dest} (HTTP ${lastNavStatus || 'none'})`);
+        }
+      }
+      if (stub && destroyed) {
         console.log(`        redirect stub (not a defect): ${path} -> ${stub}`);
+      } else if (hop) {
+        console.log(`        page redirects itself on load (not a defect): ${path} -> ${hop}`);
+      } else if (localHop) {
+        console.log(
+          `        page hops to another page of the copy (not a defect): ${path} -> ${localHop}`,
+        );
       } else {
         problems.push(`navigation error: ${err.message}`);
       }
@@ -1468,6 +1750,8 @@ async function main() {
             : 'NO file in the export — the reference is assembled at runtime, not written down'
         }${e.capped ? ' (search stopped at the byte budget)' : ''}`,
       );
+      // JSON-quoted so escapes (\\/, &#58;, %3A) print as written, not as rendered.
+      if (e.context) console.log(`      first mention: ${JSON.stringify(e.context)}`);
     }
   }
 

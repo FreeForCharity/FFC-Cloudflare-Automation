@@ -81,7 +81,7 @@ def test_the_scanner_flags_the_858_defect_in_the_real_702():
     assert len(found) == 1, f"expected exactly the #858 defect, got: {[str(f) for f in found]}"
     only = found[0]
     assert only.kind == BAD_DIR, only.kind
-    assert only.job == "clone-deploy", only.job
+    assert only.job == "build", only.job
     assert only.step == DRY_RUN_STEP, only.step
     assert only.value == "target-repo", only.value
     assert only.line == target + 1, f"pointed at line {only.line}, defect is on {target + 1}"

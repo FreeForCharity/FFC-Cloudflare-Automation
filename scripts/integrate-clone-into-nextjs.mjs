@@ -24,6 +24,7 @@
  *   node scripts/integrate-clone-into-nextjs.mjs --self-test
  */
 import { injectFfcFooter } from './ffc-footer-lib.mjs';
+import { applyCloneCleanup } from './clone-cleanup-lib.mjs';
 import {
   cpSync,
   rmSync,
@@ -916,6 +917,9 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   cpSync(clone, publicDir, { recursive: true });
   restorePreservedPublicFiles(publicDir, carried);
   const droppedOversize = dropOversizeFiles(publicDir, repo);
+  // Before the footer and the sitemap, so neither sees an artifact page and
+  // every cloned address is a real mailto (2026-12-06 overnight QA).
+  const cleanup = applyCloneCleanup(publicDir);
 
   const appDir = join(repo, 'src', 'app');
   const backupDir = join(repo, '_disabled_template_routes');
@@ -950,6 +954,8 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
     disabledTemplateRoutes: movedRoutes,
     strippedRedesignChrome: strippedChrome,
     ffcFooterPages: footerPages,
+    removedArtifactPages: cleanup.removed,
+    decodedCloudflareEmails: cleanup.emailsDecoded,
     cloneSourceFilesWritten: sitemapFiles,
     parkedTemplateTests: parkedTests,
     parkedHomePageE2eSpecs: parkedE2e,

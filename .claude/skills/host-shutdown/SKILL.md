@@ -42,6 +42,7 @@ service by **id and IP**, never by name (InterServer "RS ONE" is not the sheet's
   found for zone"); their cutover is a dashboard edit in Clarke's browser. Do FFC-controlled DNS
   first (Clarke's priority).
 - Run workflow 126 on each domain: a redirect that lives on the old origin dies with it.
+- Fix every wrong `sites-list/sites_list.csv` row you find, in a data PR, as you go.
 
 ## 2. Final backups first (Clarke's rule)
 
@@ -83,7 +84,17 @@ runners on 2026-12-06.
 
 **Do not assume an existing `FFC-EX-<domain>` repo is a copy.** Most repos from the 2026-05 wave are
 template scaffolds (`docs/ffc-ex-clone-fidelity-audit.md`). Regenerate them with 702 (`force=true`),
-which opens a draft PR; it never touches the default branch.
+which opens a draft PR; it never touches the default branch. Dispatch 702 from `main`: the fixes it
+needed for 2026-05 repos and Divi sites landed in #1896, so the feature-branch ref some notes still
+name is obsolete.
+
+No repo yet? Create it with workflow **720** yourself; never ask Clarke to make a repo by hand. On
+2026-12-06 two 720 runs created their repos but failed at the Pages custom-domain step ("Invalid
+cname"), so check Pages settings after a 720 run.
+
+Stub sites (workflow 732) need `public/CNAME` (plus `security.txt` and `siteConfig.url`) committed
+**before** a 120 cutover: 120 skips the CNAME on a stub that lacks it but still flips DNS
+(FFC-WHM-01 retirement, 2026-12-06).
 
 ## 4. Parity review, then cutover
 

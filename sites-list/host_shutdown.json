@@ -402,14 +402,14 @@
       "status": "in_progress",
       "backup": "in_progress",
       "summary": "28 accounts on the reseller. Eleven sites are still served from it (six with FFC Cloudflare zones, five in other Cloudflare accounts; cortesdesignworks.com is moving into FFC Cloudflare); two more (facinggiantsnc.org, canadatokeywestcoastalrun.org, tracked under Hostinger) are staging copies only, and the rest already moved. A full backup of every account was made on the server on 2026-12-06.",
-      "next_step": "Confirm the 2026-12-06 server backup set is copied into OneDrive 1-Backups with sizes checked, rebuild cvrs-us.org from its backup, review the four other 702 draft copies side by side, then copy the remaining sites.",
+      "next_step": "Confirm the 2026-12-06 server backup set is copied into OneDrive 1-Backups with sizes checked, review the five 702 draft copies side by side, then copy the remaining sites.",
       "sites": [
         {
           "domain": "cvrs-us.org",
           "plan": "pages",
           "stage": "copy",
           "repo": "FFC-EX-cvrs-us.org",
-          "note": "702 draft PR 17 captured only the host's bot-challenge page, so this copy must be rebuilt from the account backup. Mail uses Cloudflare Email Routing, not this server.",
+          "note": "702 copy is draft PR 17. Its first run captured only the host's bot-challenge page; fixes were pushed on 2026-12-06 and the side-by-side review is pending. Mail uses Cloudflare Email Routing, not this server.",
           "links": [
             {
               "label": "Draft PR 17",

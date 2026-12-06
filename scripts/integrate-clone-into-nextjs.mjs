@@ -700,6 +700,34 @@ export function parkHomePageE2eSpecs(repoArg, backupDir) {
   return moved;
 }
 
+/** Where integrate puts the policy re-wrap script inside the FFC-EX repo. */
+export const POLICY_WRAP_SCRIPT = 'scripts/ffc-wrap-policy-pages.mjs';
+const POLICY_WRAP_STEP = `node ${POLICY_WRAP_SCRIPT} out`;
+
+/**
+ * Make the repo's build re-wrap its template policy pages in the clone's own
+ * design (see ffc-wrap-policy-pages.mjs). Copies the script in and appends it
+ * to `scripts.build` once, so 702's build and the repo's own Pages deploy give
+ * the same output. Returns true when package.json was changed or already wired.
+ */
+export function installPolicyWrap(repoArg, sourceScript = POLICY_WRAP_SOURCE) {
+  const repo = resolve(repoArg);
+  const pkgPath = join(repo, 'package.json');
+  if (!existsSync(pkgPath) || !existsSync(sourceScript)) return false;
+  const raw = readFileSync(pkgPath, 'utf8');
+  const pkg = JSON.parse(raw);
+  const build = pkg.scripts && pkg.scripts.build;
+  if (typeof build !== 'string' || !/\bnext build\b/.test(build)) return false;
+  mkdirSync(join(repo, 'scripts'), { recursive: true });
+  cpSync(sourceScript, join(repo, POLICY_WRAP_SCRIPT));
+  if (!build.includes(POLICY_WRAP_SCRIPT)) {
+    pkg.scripts.build = `${build} && ${POLICY_WRAP_STEP}`;
+    const indent = /^(\s+)"/m.exec(raw)?.[1] ?? '  ';
+    writeFileSync(pkgPath, JSON.stringify(pkg, null, indent) + (raw.endsWith('\n') ? '\n' : ''));
+  }
+  return true;
+}
+
 /** Repo-relative path of the generated clone smoke spec. */
 export const CLONE_SMOKE_SPEC = 'tests/clone-smoke.spec.ts';
 
@@ -742,7 +770,14 @@ export function writeCloneSmokeSpec(repoArg, publicDir, domain) {
   ) {
     return null;
   }
-  const pages = smokePages(publicDir);
+  // Policy routes the build keeps are re-wrapped in the site's design, so
+  // they must carry the FFC footer too.
+  const appDir = join(repo, 'src', 'app');
+  const policies = KEPT_POLICY_ROUTES.filter((r) => {
+    const d = join(appDir, r);
+    return existsSync(d) && readdirSync(d).some((f) => /^page\.(t|j)sx?$/.test(f));
+  }).map((r) => `/${r}/`);
+  const pages = [...smokePages(publicDir), ...policies];
   const host = String(domain)
     .toLowerCase()
     .replace(/^www\./, '');
@@ -790,6 +825,11 @@ function countFiles(d) {
 
 /** This checkout's assets/ directory, resolved from the script rather than the cwd. */
 const ASSETS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets');
+/** The policy re-wrap script shipped beside this one. */
+const POLICY_WRAP_SOURCE = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'ffc-wrap-policy-pages.mjs',
+);
 
 function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   cleanCloneCruft(clone);
@@ -823,6 +863,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   const parkedE2e = parkHomePageE2eSpecs(repo, backupDir);
   // After parking: the generated spec opens '/' too and must not be parked.
   const smokeSpec = writeCloneSmokeSpec(repo, publicDir, domain);
+  const policyWrap = installPolicyWrap(repo);
 
   // Ensure CNAME (apex) is present for GitHub Pages.
   writeFileSync(cnamePath, (keptCname || domain) + '\n');
@@ -839,6 +880,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
     parkedTemplateTests: parkedTests,
     parkedHomePageE2eSpecs: parkedE2e,
     cloneSmokeSpec: smokeSpec,
+    policyPagesRewrapped: policyWrap,
     removedDeadSentinels: removedSentinels.map((p) => relative(repo, p)),
     appRoutesRemaining: countRoutablePages(appDir),
     cname: keptCname || domain,
@@ -1579,6 +1621,25 @@ function selfTest() {
       'the generated spec is not itself parked as a home-page spec on a re-clone',
       parkHomePageE2eSpecs(sr, join(sr, '_disabled_template_routes')).length === 0,
     );
+  }
+  {
+    // Policy re-wrap wired into the repo's build, once.
+    const pr = mkdtempSync(join(tmpdir(), 'integrate-wrap-'));
+    writeFileSync(
+      join(pr, 'package.json'),
+      '{\n  "scripts": {\n    "build": "next build"\n  }\n}\n',
+    );
+    installPolicyWrap(pr);
+    installPolicyWrap(pr);
+    const pkg = JSON.parse(readFileSync(join(pr, 'package.json'), 'utf8'));
+    check(
+      'the policy re-wrap is copied in and appended to the build script exactly once',
+      pkg.scripts.build === `next build && node ${POLICY_WRAP_SCRIPT} out` &&
+        existsSync(join(pr, POLICY_WRAP_SCRIPT)),
+    );
+    const other = mkdtempSync(join(tmpdir(), 'integrate-wrap-'));
+    writeFileSync(join(other, 'package.json'), '{"scripts":{"build":"vite build"}}');
+    check('a non-Next build script is left alone', installPolicyWrap(other) === false);
   }
   console.log(failures ? `\n${failures} self-test failure(s)` : '\nall self-tests passed');
   process.exit(failures ? 1 : 0);

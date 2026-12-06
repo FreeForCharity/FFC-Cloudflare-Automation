@@ -317,6 +317,80 @@ def test_ffc_footer_skips_redirect_stubs():
     assert footer_call("m.injectFfcFooter(a[0], a[1])", stub, ["privacy-policy"]) == stub
 
 
+def test_ffc_footer_has_no_fixed_brand_colours_and_matches_the_site_at_load():
+    out = footer_call("m.ffcFooterHtml(a[0])", ["privacy-policy"])
+    for fixed in ("#111", "#2EA3F2", "#0a58ca", "system-ui"):
+        assert fixed not in out, fixed
+    assert 'id="ffc-brand-match"' in out and "#colophon" in out, out[-600:]
+
+
+def test_cookie_notice_links_only_a_policy_page_the_copy_has():
+    no_cookie = footer_call("m.ffcFooterHtml(a[0])", ["privacy-policy"])
+    assert 'href="/cookie-policy/"' not in no_cookie, no_cookie
+    assert "See our <a href=\"/privacy-policy/\"" in no_cookie, no_cookie
+    both = footer_call("m.ffcFooterHtml(a[0])", ["privacy-policy", "cookie-policy"])
+    assert "See our <a href=\"/cookie-policy/\"" in both, both
+    none = footer_call("m.ffcFooterHtml(a[0])", [])
+    assert "See our" not in none and "__FFC_POLICY_LINK__" not in none, none
+
+
+WRAP_LIB = REPO / "scripts" / "ffc-wrap-policy-pages.mjs"
+
+
+def wrap_call(expr, *args):
+    code = (
+        "import(process.argv[1]).then(m => { const a = JSON.parse(process.argv[2]);"
+        f" process.stdout.write(JSON.stringify({expr})); }})"
+    )
+    r = subprocess.run(
+        [NODE, "-e", code, WRAP_LIB.as_uri(), json.dumps(list(args))],
+        capture_output=True, text=True, encoding="utf-8", env=dict(os.environ),
+    )
+    assert r.returncode == 0, f"node failed rc={r.returncode}: {r.stderr[:300]}"
+    return json.loads(r.stdout)
+
+
+SHELL = (
+    '<html><head><title>Home | Site</title><link rel="canonical" href="https://site.org/">'
+    '<meta name="description" content="home"></head><body>'
+    '<header id="masthead">Site nav</header><div id="main-nav">x</div>'
+    '<main id="main"><div><main-ish>not a tag</main-ish><p>Home hero</p></div></main>'
+    '<footer id="colophon">Site footer</footer>'
+    '<footer id="ffc-standard-footer">Supported by Free For Charity</footer></body></html>'
+)
+TEMPLATE_POLICY = (
+    '<html><head><title>Privacy Policy | Site</title></head><body>'
+    '<header>TEMPLATE HEADER</header><div id="cookie-consent">TEMPLATE BANNER</div>'
+    '<main class="bg-[#FBF6EC] pt-[140px]"><h1 class="text-[#3D1E4D]">Privacy Policy</h1>'
+    '<p style="color:#2A1430">We respect your privacy.</p><script>self.__next_f=1</script></main>'
+    '<footer>Website hosted by Free For Charity</footer></body></html>'
+)
+
+
+def test_policy_page_is_wrapped_in_the_sites_own_header_and_footer():
+    out = wrap_call("m.wrapPolicyPage(a[0], a[1], 'privacy-policy')", SHELL, TEMPLATE_POLICY)
+    assert "Site nav" in out and "Site footer" in out and out.count("ffc-standard-footer") == 1, out
+    assert "TEMPLATE HEADER" not in out and "TEMPLATE BANNER" not in out, out
+    assert "Website hosted by" not in out and "Home hero" not in out, out
+    assert "<h1>Privacy Policy</h1>" in out and "<p>We respect your privacy.</p>" in out, out
+    assert "#3D1E4D" not in out and "__next_f" not in out, out
+    assert "<title>Privacy Policy | Site</title>" in out, out
+    assert 'href="https://site.org/"' not in out and 'href="/privacy-policy/"' in out, out
+    assert 'content="home"' not in out, out
+
+
+def test_divi_style_page_without_main_uses_main_content():
+    shell = ('<html><body><header id="main-header">Nav</header><div id="et-main-area">'
+             '<div id="main-content"><div class="et_pb_section">Hero</div></div>'
+             '<footer id="main-footer">Foot</footer></div></body></html>')
+    out = wrap_call("m.wrapPolicyPage(a[0], a[1], 'terms-of-service')", shell, TEMPLATE_POLICY)
+    assert "Hero" not in out and "Nav" in out and "Foot" in out and "Privacy Policy" in out, out
+
+
+def test_wrap_refuses_rather_than_guessing_when_no_region_exists():
+    assert wrap_call("m.wrapPolicyPage(a[0], a[1], 'x')", "<html><body>plain</body></html>", TEMPLATE_POLICY) is None
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

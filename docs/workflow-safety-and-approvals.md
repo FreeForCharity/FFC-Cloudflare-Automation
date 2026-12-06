@@ -64,8 +64,8 @@ A live change generally has to get past several of these, not just one:
    to exactly match the domain).
 5. **Concurrency serialization.** The stateful workflows declare a `concurrency` group with
    `cancel-in-progress: false` — **112** / **119** (bulk DNS), **120** (bulk cutover), **702**
-   (clone-deploy), and **213** (WHMCS → Zeffy import) — so a second dispatch **queues** behind the
-   first instead of racing it.
+   (clone, build and publish), and **213** (WHMCS → Zeffy import) — so a second dispatch **queues**
+   behind the first instead of racing it.
 
 ## Conductor auto-approval policy (Clarke ruling, 2026-07-23)
 

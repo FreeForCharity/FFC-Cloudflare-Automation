@@ -62,10 +62,10 @@
       "id": "interserver-rs1",
       "name": "InterServer RS1 (DirectAdmin account)",
       "issue": 1842,
-      "status": "in_progress",
-      "backup": "todo",
-      "summary": "Only a redirect stub is left. It becomes a Cloudflare edge redirect, then the plan can be cancelled.",
-      "next_step": "Remove the leftover apex A record, back up the account, then ask Clarke to cancel before the next invoice.",
+      "status": "ready_to_cancel",
+      "backup": "done",
+      "summary": "One DirectAdmin account. Nothing visitors see is served from it, it holds no mail, and no DNS record points at it any more. The final full backup is in OneDrive and verified.",
+      "next_step": "Clarke decides on cancelling before the 2026-12-21 renewal. Two old WordPress installs (technologymonastery.org, a canadatokeywestcoastalrun.org staging copy) are kept in the backup.",
       "sites": [
         {
           "domain": "technologymonastery.org",
@@ -77,8 +77,8 @@
         {
           "domain": "legion-in-the-woods.org",
           "plan": "redirect",
-          "stage": "todo",
-          "note": "A Cloudflare redirect rule already 301s it to legioninthewoods.org (on Pages); mail is on M365. Only the apex A record still points at RS1."
+          "stage": "done",
+          "note": "Not hosted on the account. Its apex now points at the 192.0.2.1 edge placeholder (proxied, workflow 112) and a Cloudflare redirect rule 301s it to legioninthewoods.org (on Pages); mail is on M365."
         }
       ]
     },
@@ -355,9 +355,9 @@
       "name": "InterServer DirectAdmin",
       "issue": 1846,
       "status": "in_progress",
-      "backup": "in_progress",
+      "backup": "done",
       "summary": "28 accounts on the reseller. Eleven sites are still served from it (six with FFC Cloudflare zones, five in other Cloudflare accounts; cortesdesignworks.com is moving into FFC Cloudflare); two more (facinggiantsnc.org, canadatokeywestcoastalrun.org, tracked under Hostinger) are staging copies only, and the rest already moved. A full backup of every account was made on the server on 2026-12-06.",
-      "next_step": "Copy the 2026-12-06 backup set into OneDrive 1-Backups and size-check it, run the 702 faithful copies once the fixed 702 is on main, then parity review with Clarke.",
+      "next_step": "Final backups of all 29 accounts are in OneDrive 1-Backups (byte-verified 2026-12-06). Next: finish the faithful copies (Cortes rerun, cvrs from backup), side-by-side parity review with Clarke, then gated cutovers.",
       "sites": [
         {
           "domain": "cvrs-us.org",
@@ -464,113 +464,128 @@
       "name": "Krystal.io",
       "issue": 1847,
       "status": "in_progress",
-      "backup": "todo",
-      "summary": "About 15 sites, most with repos, but most DNS is outside the FFC Cloudflare account. First confirm whether FFC or the charities pay.",
-      "next_step": "Confirm the account owner and billing, list every site in the panel, and get zones into FFC Cloudflare.",
+      "backup": "in_progress",
+      "summary": "15 cPanel accounts plus an Online Impacts reseller account. 10 sites are really served from Krystal; the rest are copies or dead. Only viewpointministriesinternational.org and exceptionalridersprogram.com have DNS in FFC Cloudflare.",
+      "next_step": "Start faithful copies (702) of the 8 live charity sites, redirect the two FFC-controlled domains after parity, and decide on the reseller staging account.",
       "sites": [
+        {
+          "domain": "viewpointministriesinternational.org",
+          "plan": "redirect",
+          "stage": "backup",
+          "note": "Live on Krystal. vpmin.org is already on Pages; redirect after a parity check. FFC controls DNS (priority). See #1225."
+        },
+        {
+          "domain": "exceptionalridersprogram.com",
+          "plan": "redirect",
+          "stage": "backup",
+          "note": "Live on Krystal. Duplicate of exceptionalridersprogram.org; redirect to the .org once the .org is on Pages. FFC controls DNS (priority). Conversion issue #1525."
+        },
+        {
+          "domain": "e2inc.org",
+          "plan": "pages",
+          "stage": "backup",
+          "repo": "FFC-EX-e2inc.org",
+          "note": "Live on Krystal. Charity holds DNS."
+        },
+        {
+          "domain": "nu4children.org",
+          "plan": "pages",
+          "stage": "backup",
+          "repo": "FFC-EX-nu4children.org",
+          "note": "Live on Krystal. Charity holds DNS."
+        },
+        {
+          "domain": "scwcinc.org",
+          "plan": "pages",
+          "stage": "backup",
+          "repo": "FFC-EX-scwcinc.org",
+          "note": "Live on Krystal. Charity holds DNS."
+        },
+        {
+          "domain": "movewithcompassion.org",
+          "plan": "pages",
+          "stage": "backup",
+          "repo": "FFC-EX-movewithcompassion.org",
+          "note": "Live on Krystal. Charity holds DNS."
+        },
+        {
+          "domain": "teamwrangell.com",
+          "plan": "pages",
+          "stage": "backup",
+          "note": "Live on Krystal (older list said teamwrangler.org). No correctly named repo yet."
+        },
+        {
+          "domain": "tribute-aviation.com",
+          "plan": "pages",
+          "stage": "backup",
+          "note": "Live on Krystal (older list said .org). No correctly named repo yet."
+        },
+        {
+          "domain": "muckfichiganfactory.org",
+          "plan": "pages",
+          "stage": "backup",
+          "note": "Live on Krystal. No repo yet; conversion issue #1524."
+        },
+        {
+          "domain": "lighthouseycs.org",
+          "plan": "pages",
+          "stage": "backup",
+          "note": "Live on Krystal. No repo yet."
+        },
+        {
+          "domain": "keeppushingforwardinc.com",
+          "plan": "confirm",
+          "stage": "todo",
+          "note": "Resolves to Krystal but returns an error and has no traffic. Addon on the reseller account."
+        },
         {
           "domain": "hclwellness.org",
           "plan": "pages",
           "stage": "done",
           "repo": "FFC-EX-hclwellness.org",
-          "note": "Already on GitHub Pages."
-        },
-        {
-          "domain": "e2inc.org",
-          "plan": "pages",
-          "stage": "todo",
-          "repo": "FFC-EX-e2inc.org",
-          "note": "DNS not in FFC Cloudflare."
-        },
-        {
-          "domain": "movewithcompassion.org",
-          "plan": "pages",
-          "stage": "todo",
-          "repo": "FFC-EX-movewithcompassion.org",
-          "note": "DNS not in FFC Cloudflare."
-        },
-        {
-          "domain": "nu4children.org",
-          "plan": "pages",
-          "stage": "todo",
-          "repo": "FFC-EX-nu4children.org",
-          "note": "DNS not in FFC Cloudflare."
-        },
-        {
-          "domain": "scwcinc.org",
-          "plan": "pages",
-          "stage": "todo",
-          "repo": "FFC-EX-scwcinc.org",
-          "note": "DNS not in FFC Cloudflare."
+          "note": "Already on GitHub Pages; Krystal copy is unused (backed up)."
         },
         {
           "domain": "thedeviators.org",
-          "plan": "pages",
-          "stage": "todo",
+          "plan": "retire",
+          "stage": "backup",
           "repo": "FFC-EX-thedeviators.org",
-          "note": "DNS not in FFC Cloudflare."
-        },
-        {
-          "domain": "exceptionalridersprogram.com",
-          "plan": "pages",
-          "stage": "todo",
-          "note": "Conversion issue #1525."
-        },
-        {
-          "domain": "muckfichigan.com",
-          "plan": "pages",
-          "stage": "todo",
-          "note": "No repo yet; conversion issue #1524."
-        },
-        {
-          "domain": "viewpointministriesinternational.org",
-          "plan": "redirect",
-          "stage": "todo",
-          "note": "Redirects to vpmin.org; confirm Krystal vs HostPapa (#1225)."
+          "note": "Copy only: the live site is elsewhere. Backed up."
         },
         {
           "domain": "letspiritlead.org",
-          "plan": "confirm",
-          "stage": "todo",
+          "plan": "retire",
+          "stage": "backup",
           "repo": "FFC-EX-letspiritlead.org",
-          "note": "Points at 74.50.79.163; GoDaddy registrar (#1442)."
+          "note": "Copy only: the live site is elsewhere. Backed up."
         },
         {
           "domain": "npbandparents.org",
-          "plan": "pages",
-          "stage": "todo",
+          "plan": "retire",
+          "stage": "backup",
           "repo": "FFC-EX-npbandparents.org",
-          "note": "Site returns an error today."
+          "note": "Copy only: DNS is on the charity's Cloudflare elsewhere. Backed up."
         },
         {
-          "domain": "teamwrangler.org",
-          "plan": "confirm",
+          "domain": "fairchance.us",
+          "plan": "retire",
           "stage": "todo",
-          "repo": "FFC-EX-teamwrangler.org",
-          "note": "Unreachable."
+          "note": "Copy only, no traffic. Addon on the reseller account."
         },
         {
-          "domain": "tribute-aviation.org",
-          "plan": "confirm",
-          "stage": "todo",
-          "repo": "FFC-EX-tribute-aviation.org",
-          "note": "Unreachable."
+          "domain": "vtyouthchallenge.com",
+          "plan": "retire",
+          "stage": "backup",
+          "note": "Dead site, no traffic. Backed up."
         },
         {
-          "domain": "viewpointnorth.org",
-          "plan": "confirm",
+          "domain": "clearerfuture.org",
+          "plan": "retire",
           "stage": "todo",
-          "repo": "FFC-EX-viewpointnorth.org",
-          "note": "Unreachable."
-        },
-        {
-          "domain": "vtyouthchat.org",
-          "plan": "confirm",
-          "stage": "todo",
-          "repo": "FFC-EX-vtyouthchat.org",
-          "note": "Unreachable."
+          "note": "Dead site. Addon on the reseller account."
         }
-      ]
+      ],
+      "backup_note": "All 15 site accounts are in OneDrive 1-Backups\\Krystal: 11 full cPanel backups plus home-folder and database backups of the 4 largest, all checked byte for byte. The Online Impacts reseller staging account is not backed up yet."
     },
     {
       "id": "hostinger",

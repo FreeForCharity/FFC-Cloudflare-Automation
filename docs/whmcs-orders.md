@@ -26,9 +26,14 @@ Pages `GetOrders` and writes a CSV. Filters: `-Status` (e.g. `Pending`, `Active`
 
 ```
 id, ordernum, userid, contactid, name, status, paymentstatus, amount,
-paymentmethod, paymentmethodname, date, fraudmodule, invoiceid, ipaddress,
-lineitemcount, products
+paymentmethod, paymentmethodname, date, fraudmodule, invoiceid,
+lineitemcount, products, fraud_*
 ```
+
+The CSV is uploaded as a run artifact (210, 228), which any signed-in GitHub user can download from
+this public repository. So `name` is masked at the source (first letter + `***`) and the order's IP
+address is not exported. The `fraud_*` columns carry the coarse FraudLabs reasons (IP country, usage
+type, proxy/VPN flag, free email), never the IP itself.
 
 `products` is a `; `-joined summary of the order's line items (product names). No writes occur.
 

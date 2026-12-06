@@ -72,7 +72,30 @@ lost for every new thread. Keep the index to one-line pointers grouped by topic,
 detail and Clarke's full quotes in a topic note (one per subject, each under 4 KB); read a note
 fresh and pass its version token when writing, because several threads write at once.
 
-## 6. Where to start for common tasks
+## 6. Where clones and worktrees go on Clarke's PC
+
+Clarke adopted this on 2026-12-06 after `C:\vscode` filled with throwaway clones (`ffc-fix`,
+`ffc-smoke-fix`) and 71 leftover worktrees. It applies to every session working on his PC (Remote
+Control, desktop app, folder access); a cloud thread's own container is not affected.
+
+- **Main clones live at `C:\vscode\<repo>`, one per repo, and nothing else goes in `C:\vscode`.** If
+  the repo is not cloned there yet, clone it there once.
+- **A one-off checkout for a fix, a PR or a review is a git worktree, never a fresh clone.** Create
+  it under that repo's own `.claude\worktrees\` folder, for example
+  `git -C C:\vscode\<repo> worktree add .claude\worktrees\<topic> -b <branch> origin/main`, or let
+  Claude Code create it (`claude --worktree`), which uses the same folder. A worktree shares the
+  repo's history, so it costs a fraction of a clone.
+- **Never use `C:\tmp`, `C:\vscode` itself or any other folder for throwaway clones or worktrees.**
+- **Remove the worktree after its PR merges** (or is closed):
+  `git -C C:\vscode\<repo> worktree remove .claude\worktrees\<topic>`. Claude Code's own cleanup
+  only removes worktrees with no leftover changes, so do not rely on it. Run
+  `git -C C:\vscode\<repo> worktree prune` now and then to drop entries whose folder is gone.
+- **`.claude/worktrees/` must be git-ignored** in every repo that uses it, so a worktree is never
+  committed into its parent. This repo's `.gitignore` carries it.
+- Do not delete or move existing folders in `C:\vscode` or `C:\tmp` as part of following this rule.
+  Clearing what is already there is Clarke's decision.
+
+## 7. Where to start for common tasks
 
 - Host shutdown or WordPress-to-Pages: the `host-shutdown` skill, then section 0 of
   `wordpress-to-pages-migration`.

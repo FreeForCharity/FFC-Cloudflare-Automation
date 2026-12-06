@@ -85,42 +85,6 @@ def test_validation_runs_before_anything_else_in_the_preflight():
     assert steps_of("preflight")[0] == "Validate the timeout inputs", steps_of("preflight")
 
 
-# ---------------------------------------------------------------- only_paths
-# tribute-aviation.com: 8 real pages among 631 spam posts; sitemap seeding pulled
-# all 639 and run 47626161540 timed out. only_paths forwards --only.
-
-
-def test_only_paths_input_defaults_to_the_whole_site():
-    inputs = load_workflow(WF)[True]["workflow_dispatch"]["inputs"]
-    assert inputs["only_paths"]["default"] == "", inputs["only_paths"]
-
-
-def test_only_paths_reaches_httrack_as_one_argument_and_only_when_set():
-    run = step_run(WF, "build", "Clone the live site")
-    assert 'args+=(--only "$IN_ONLY_PATHS")' in run, run
-    assert '[ -n "${IN_ONLY_PATHS:-}" ]' in run, run
-    step = find_step(load_workflow(WF), "build", "Clone the live site")
-    assert step["env"]["IN_ONLY_PATHS"] == "${{ inputs.only_paths }}", step["env"]
-
-
-def test_only_paths_accepts_plain_site_paths():
-    for v in ("", "/,/about-us/,/contact/", "/ , /team", "/wp-content/x.pdf"):
-        proc = run_step("preflight", "Validate the timeout inputs", IN_ONLY_PATHS=v)
-        assert proc.returncode == 0, (v, proc.stdout + proc.stderr)
-
-
-def test_only_paths_refuses_wildcards_urls_and_traversal_before_the_gate():
-    for v in ("/blog/*", "https://x.org/", "about-us", "/a/../b", "/a;rm -rf /", "/$(id)"):
-        proc = run_step("preflight", "Validate the timeout inputs", IN_ONLY_PATHS=v)
-        assert proc.returncode != 0, (v, proc.stdout)
-        assert "only_paths must be comma-separated site paths" in proc.stdout, (v, proc.stdout)
-
-
-def test_the_approvers_plan_names_the_pages_copied():
-    run = step_run(WF, "preflight", "Verify target state (exists, not already live)")
-    assert "Pages copied" in run and "IN_ONLY_PATHS" in run, run
-
-
 # ---------------------------------------------------------------- before the gate
 
 

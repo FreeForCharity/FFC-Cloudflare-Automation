@@ -84,15 +84,6 @@ on:
         required: false
         type: string
         default: '60'
-      only_paths:
-        description: >-
-          Copy only these pages, comma-separated root-relative paths (for example
-          "/,/about-us/,/contact/"), plus /wp-content/ and /wp-includes/. Links to pages not listed
-          are unlinked. For a hacked site whose sitemap is mostly spam (tribute-aviation.com: 8 real
-          pages, 631 spam). Blank copies the whole site.
-        required: false
-        type: string
-        default: ''
       force_sibling:
         description:
           'Clone even though the org hosts another repo matching this domain. Separate from force so
@@ -136,18 +127,8 @@ jobs:
         env:
           IN_CLONE_TIMEOUT: ${{ inputs.clone_timeout_minutes }}
           IN_JOB_TIMEOUT: ${{ inputs.job_timeout_minutes }}
-          IN_ONLY_PATHS: ${{ inputs.only_paths }}
         run: |
           set -euo pipefail
-          # only_paths: plain root-relative paths only, so a typo cannot widen the
-          # copy or reach another host. clone-site-static.mjs checks again.
-          if [ -n "${IN_ONLY_PATHS:-}" ]; then
-            if ! printf '%s' "$IN_ONLY_PATHS" | grep -qE '^ *\/[A-Za-z0-9/._~%-]*( *, *\/[A-Za-z0-9/._~%-]*)* *$' \
-              || printf '%s' "$IN_ONLY_PATHS" | grep -q '\.\.'; then
-              echo "::error::only_paths must be comma-separated site paths that start with / (for example /,/about-us/), with no wildcards, URLs or '..' (got '$IN_ONLY_PATHS')."
-              exit 1
-            fi
-          fi
           # The gated job reads job_timeout_minutes through fromJSON(); a value that is
           # not a plain number would fail the run at the gate's far side, so refuse it
           # here, before anyone is asked to approve.
@@ -289,7 +270,6 @@ jobs:
           IN_BUILD_MODE: ${{ steps.repo_checks.outputs.build_mode }}
           IN_CLONE_TIMEOUT: ${{ inputs.clone_timeout_minutes }}
           IN_JOB_TIMEOUT: ${{ inputs.job_timeout_minutes }}
-          IN_ONLY_PATHS: ${{ inputs.only_paths }}
         shell: bash
         run: |
           set -euo pipefail
@@ -601,7 +581,6 @@ jobs:
             echo "| Target build mode | \`${IN_BUILD_MODE:-unknown}\`$([ "${IN_BUILD_MODE:-}" = "seed" ] && echo ' — no package.json: the build job lays the Footer-only template down (outside .github/) before integrating') |"
             echo "| httrack depth / exclude | \`$depth_display\` / \`$exclude_display\` |"
             echo "| Timeouts | httrack \`${IN_CLONE_TIMEOUT:-20}\` min, build job \`${IN_JOB_TIMEOUT:-60}\` min |"
-            echo "| Pages copied | $([ -n "${IN_ONLY_PATHS:-}" ] && echo "only \`$IN_ONLY_PATHS\` (links to other pages are unlinked)" || echo 'the whole site (sitemap + links)') |"
             echo "| force | \`${IN_FORCE:-false}\`$force_note |"
             echo "| force_sibling | \`${IN_FORCE_SIBLING:-false}\`$force_sibling_note |"
             echo ""
@@ -716,8 +695,6 @@ jobs:
           IN_EXCLUDE: ${{ inputs.exclude }}
           # Validated by the preflight (1-170 whole minutes).
           IN_CLONE_TIMEOUT: ${{ inputs.clone_timeout_minutes }}
-          # Validated by the preflight; the script refuses anything but site paths.
-          IN_ONLY_PATHS: ${{ inputs.only_paths }}
         run: |
           set -euo pipefail
           # Fail closed on an empty or unset mapping (#1150). `domain` is
@@ -739,9 +716,6 @@ jobs:
           fi
           if [ -n "${IN_EXCLUDE:-}" ]; then
             args+=(--exclude "$IN_EXCLUDE")
-          fi
-          if [ -n "${IN_ONLY_PATHS:-}" ]; then
-            args+=(--only "$IN_ONLY_PATHS")
           fi
           node scripts/clone-site-static.mjs "${args[@]}"
           cat "$RUNNER_TEMP/clone/clone-report.json"

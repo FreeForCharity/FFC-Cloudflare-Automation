@@ -232,6 +232,19 @@ async function sitemapSeeds(
   return [];
 }
 
+/**
+ * True when a captured page is a host's bot challenge or interstitial rather
+ * than the site (Imunify360 "One moment, please...", Cloudflare "Just a
+ * moment..."). cvrs-us.org's whole copy was one such page and passed every
+ * gate because a challenge page is self-contained (702 run 47616153940).
+ */
+export function isChallengePage(html) {
+  const t = (String(html).match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
+  return /one moment,? please|just a moment|checking your browser|attention required|verifying you are human|ddos protection/i.test(
+    t,
+  );
+}
+
 if (process.argv.includes('--self-test')) {
   const cases = [
     {
@@ -346,6 +359,12 @@ if (process.argv.includes('--self-test')) {
           r.pages.join() === 'https://x.org/people/,https://x.org/a/?p=1&q=2'
         );
       })(),
+    ],
+    [
+      'a host challenge page is recognised; a normal page is not',
+      isChallengePage('<html><head><title>One moment, please...</title>') &&
+        isChallengePage('<title>Just a moment...</title>') &&
+        !isChallengePage('<title>Home | Coastal Run</title>'),
     ],
     [
       'the site root maps to the apex',
@@ -470,6 +489,14 @@ function walk(dir) {
   }
 }
 walk(out);
+
+if (isChallengePage(readFileSync(join(siteRoot, 'index.html'), 'utf8'))) {
+  console.error(
+    `[clone] ERROR: the home page is the host's bot challenge, not the site (${htmlPages} HTML page(s) captured).` +
+      ' Allowlist the runner on the host, or build the copy from the account backup.',
+  );
+  process.exit(1);
+}
 
 // Localize legacy URLs httrack could not see, then count what is still external.
 //

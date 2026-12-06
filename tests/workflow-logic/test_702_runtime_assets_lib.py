@@ -48,6 +48,18 @@ def test_the_two_misses_from_the_failed_runs_are_not_fatal():
     assert got == [True, True], got
 
 
+def test_an_asset_the_origin_itself_breaks_is_not_fatal():
+    # canadatokeywestcoastalrun.org: smush-webp images the live site cannot serve
+    got = classify(
+        [
+            "/wp-content/smush-webp/2015/10/a-300x169.jpg.webp (redirect loop on the origin)",
+            "/wp-content/uploads/2015/11/b.jpg (HTTP 410)",
+        ],
+        "canadatokeywestcoastalrun.org",
+    )
+    assert got == [True, True], got
+
+
 def test_a_first_party_miss_still_fails_the_clone():
     got = classify(
         [
@@ -127,8 +139,10 @@ def test_page_links_and_other_hosts_are_not_assets():
 
 
 def test_wordpress_dynamic_endpoints_are_left_to_the_legacy_gate():
-    got = classify(["/wp-admin/admin-ajax.php (HTTP 400)", "/wp-json/wp/v2/pages (HTTP 401)"])
-    assert got == [True, True], got
+    got = classify(["/wp-admin/admin-ajax.php (HTTP 400)", "/wp-json/wp/v2/pages (HTTP 401)",
+                    # e2inc.org 2026-12-06: the REST root without /wp-json/ (?rest_route=)
+                    "/wp/v2/users/me (HTTP 403)"])
+    assert got == [True, True, True], got
 
 
 def decode_emails(html):
@@ -253,6 +267,32 @@ def test_an_email_link_with_child_markup_is_decoded():
     assert "mailto:info@example.org" in out, out
 
 
+def test_an_httrack_localized_email_link_is_decoded():
+    # 2026-12-06 overnight QA: httrack rewrites the link before the runtime sync
+    # decodes it, so it arrives page-relative with a .html suffix and no leading
+    # slash on a root page. Four 702 copies (makeacalendarinvite, browncanyonranch,
+    # instituteofforgiveness, nj4israel) shipped every email link pointing at
+    # cdn-cgi/l/email-protection.html, which does nothing on GitHub Pages.
+    h = _cf("info@example.org")
+    html = (
+        f'<a href="cdn-cgi/l/email-protection.html#{h}">Email</a>'
+        f'<a href="../../cdn-cgi/l/email-protection.html#{h}">Email</a>'
+        '<a href="../cdn-cgi/l/email-protection.html">info@example.org</a>'
+    )
+    out = decode_emails(html)
+    assert "email-protection" not in out, out
+    assert out.count('href="mailto:info@example.org"') == 3, out
+
+
+def test_a_page_mentioning_email_protection_in_prose_is_untouched():
+    html = '<p>We use email-protection.html links</p><a href="/about/">About</a>'
+    assert decode_emails(html) == html
+    # Near misses in a real quoted href: not the cdn-cgi/l/ path, so left alone.
+    for href in ("/mycdn-cgi/l/email-protection#abcd", "/blog/email-protection.html#abcd"):
+        near = f'<a href="{href}">x</a>'
+        assert decode_emails(near) == near, near
+
+
 def test_a_malformed_percent_escape_in_a_refresh_target_is_ignored():
     bad = '<meta http-equiv="refresh" content="0; url=/a%E0%A4%A/">'
     assert lib_call("m.metaRefreshTarget(a[0], a[1], a[2])", bad, "/x/", "b.org") is None
@@ -315,6 +355,169 @@ def test_ffc_footer_goes_before_the_last_body_close_not_one_inside_a_script():
 def test_ffc_footer_skips_redirect_stubs():
     stub = '<html><head><meta http-equiv="refresh" content="0; url=/x/"></head><body>x</body></html>'
     assert footer_call("m.injectFfcFooter(a[0], a[1])", stub, ["privacy-policy"]) == stub
+
+
+def test_ffc_footer_has_no_fixed_brand_colours_and_matches_the_site_at_load():
+    out = footer_call("m.ffcFooterHtml(a[0])", ["privacy-policy"])
+    for fixed in ("#111", "#2EA3F2", "#0a58ca", "system-ui"):
+        assert fixed not in out, fixed
+    assert 'id="ffc-brand-match"' in out and "#colophon" in out, out[-600:]
+
+
+def test_cookie_notice_links_only_a_policy_page_the_copy_has():
+    no_cookie = footer_call("m.ffcFooterHtml(a[0])", ["privacy-policy"])
+    assert 'href="/cookie-policy/"' not in no_cookie, no_cookie
+    assert "See our <a href=\"/privacy-policy/\"" in no_cookie, no_cookie
+    both = footer_call("m.ffcFooterHtml(a[0])", ["privacy-policy", "cookie-policy"])
+    assert "See our <a href=\"/cookie-policy/\"" in both, both
+    none = footer_call("m.ffcFooterHtml(a[0])", [])
+    assert "See our" not in none and "__FFC_POLICY_LINK__" not in none, none
+
+
+WRAP_LIB = REPO / "scripts" / "ffc-wrap-policy-pages.mjs"
+
+
+def wrap_call(expr, *args):
+    code = (
+        "import(process.argv[1]).then(m => { const a = JSON.parse(process.argv[2]);"
+        f" process.stdout.write(JSON.stringify({expr})); }})"
+    )
+    r = subprocess.run(
+        [NODE, "-e", code, WRAP_LIB.as_uri(), json.dumps(list(args))],
+        capture_output=True, text=True, encoding="utf-8", env=dict(os.environ),
+    )
+    assert r.returncode == 0, f"node failed rc={r.returncode}: {r.stderr[:300]}"
+    return json.loads(r.stdout)
+
+
+SHELL = (
+    '<html><head><title>Home | Site</title><link rel="canonical" href="https://site.org/">'
+    '<meta name="description" content="home"></head><body>'
+    '<header id="masthead">Site nav</header><div id="main-nav">x</div>'
+    '<main id="main"><div><main-ish>not a tag</main-ish><p>Home hero</p></div></main>'
+    '<footer id="colophon">Site footer</footer>'
+    '<footer id="ffc-standard-footer">Supported by Free For Charity</footer></body></html>'
+)
+TEMPLATE_POLICY = (
+    '<html><head><title>Privacy Policy | Site</title></head><body>'
+    '<header>TEMPLATE HEADER</header><div id="cookie-consent">TEMPLATE BANNER</div>'
+    '<main class="bg-[#FBF6EC] pt-[140px]"><h1 class="text-[#3D1E4D]">Privacy Policy</h1>'
+    '<p style="color:#2A1430">We respect your privacy.</p><script>self.__next_f=1</script></main>'
+    '<footer>Website hosted by Free For Charity</footer></body></html>'
+)
+
+
+def test_policy_page_is_wrapped_in_the_sites_own_header_and_footer():
+    out = wrap_call("m.wrapPolicyPage(a[0], a[1], 'privacy-policy')", SHELL, TEMPLATE_POLICY)
+    assert "Site nav" in out and "Site footer" in out and out.count("ffc-standard-footer") == 1, out
+    assert "TEMPLATE HEADER" not in out and "TEMPLATE BANNER" not in out, out
+    assert "Website hosted by" not in out and "Home hero" not in out, out
+    assert "<h1>Privacy Policy</h1>" in out and "<p>We respect your privacy.</p>" in out, out
+    assert "#3D1E4D" not in out and "__next_f" not in out, out
+    assert "<title>Privacy Policy | Site</title>" in out, out
+    assert 'href="https://site.org/"' not in out and 'href="/privacy-policy/"' in out, out
+    assert 'content="home"' not in out, out
+
+
+def test_divi_style_page_without_main_uses_main_content():
+    shell = ('<html><body><header id="main-header">Nav</header><div id="et-main-area">'
+             '<div id="main-content"><div class="et_pb_section">Hero</div></div>'
+             '<footer id="main-footer">Foot</footer></div></body></html>')
+    out = wrap_call("m.wrapPolicyPage(a[0], a[1], 'terms-of-service')", shell, TEMPLATE_POLICY)
+    assert "Hero" not in out and "Nav" in out and "Foot" in out and "Privacy Policy" in out, out
+
+
+def test_wrap_refuses_rather_than_guessing_when_no_region_exists():
+    assert wrap_call("m.wrapPolicyPage(a[0], a[1], 'x')", "<html><body>plain</body></html>", TEMPLATE_POLICY) is None
+
+
+def test_wrapped_page_lifts_the_shells_relative_urls_one_level():
+    shell = ('<html><head><link rel="stylesheet" href="wp-content/a.css">'
+             '<meta property="og:url" content="https://site.org/"></head><body>'
+             '<a href="about/index.html">About</a><a href="#top">Top</a>'
+             '<img src="wp-content/logo.gif" srcset="wp-content/l1.gif 1x, wp-content/l2.gif 2x">'
+             '<div style="background:url(\'wp-content/bg.jpg\')"></div>'
+             '<a href="/root/">R</a><a href="https://x.org/">X</a><a href="mailto:a@b.org">M</a>'
+             '<main><p>home</p></main><footer><a href="donate/index.html">D</a></footer></body></html>')
+    out = wrap_call("m.wrapPolicyPage(a[0], a[1], 'privacy-policy')", shell, TEMPLATE_POLICY)
+    for want in ('href="../wp-content/a.css"', 'href="../about/index.html"', 'href="#top"',
+                 'src="../wp-content/logo.gif"', '../wp-content/l1.gif 1x', ' ../wp-content/l2.gif 2x',
+                 "url('../wp-content/bg.jpg')", 'href="/root/"', 'href="https://x.org/"',
+                 'href="mailto:a@b.org"', 'href="../donate/index.html"'):
+        assert want in out, (want, out)
+    assert "og:url" not in out, out
+
+
+def test_a_data_id_attribute_is_not_taken_for_the_content_region():
+    shell = '<html><body><div data-id="content"><p>x</p></div></body></html>'
+    assert wrap_call("m.contentRegion(a[0])", shell) is None
+
+
+def test_inline_script_url_calls_are_not_rewritten_but_css_urls_are():
+    shell = ('<html><head><title>Home</title><meta name="twitter:title" content="h">'
+             '<script>var u = new URL(location.href); c.toDataURL(x)</script>'
+             '<style>.a{background:url(wp-content/a.png)}</style></head><body>'
+             '<div style="background-image:url(&quot;wp-content/x.jpg&quot;)"></div>'
+             '<main><p>home</p></main></body></html>')
+    policy = TEMPLATE_POLICY.replace('<title>', "<title>$' $& ", 1) if '<title>' in TEMPLATE_POLICY else TEMPLATE_POLICY
+    out = wrap_call("m.wrapPolicyPage(a[0], a[1], 'privacy-policy')", shell, policy)
+    assert 'new URL(location.href)' in out and 'toDataURL(x)' in out, out
+    assert 'url(../wp-content/a.png)' in out, out
+    assert 'url(&quot;../wp-content/x.jpg&quot;)' in out, out
+    assert 'twitter:title' not in out, out
+    assert out.count('<title>') == 1 and '</html>' not in out.split('</title>')[0], out
+
+
+def test_a_policy_page_the_clone_already_had_is_not_rewrapped():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        root = pathlib.Path(d)
+        (root / "index.html").write_text(SHELL, encoding="utf-8")
+        (root / "privacy-policy").mkdir()
+        (root / "terms-of-service").mkdir()
+        wp = '<html><body><main><h1>WP privacy</h1></main></body></html>'
+        nxt = TEMPLATE_POLICY.replace('</head>', '<script src="/_next/static/chunks/a.js" async></script></head>', 1)
+        (root / "privacy-policy" / "index.html").write_text(wp, encoding="utf-8")
+        (root / "terms-of-service" / "index.html").write_text(nxt, encoding="utf-8")
+        done = wrap_call("m.wrapPolicyPages(a[0])", str(root))
+        assert done == ["terms-of-service"], done
+        assert (root / "privacy-policy" / "index.html").read_text(encoding="utf-8") == wp
+
+
+def test_a_route_html_export_is_wrapped_without_lifting():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        root = pathlib.Path(d)
+        shell = SHELL.replace('</head>', '<link rel="stylesheet" href="wp-content/a.css"></head>', 1)
+        (root / "index.html").write_text(shell, encoding="utf-8")
+        nxt = TEMPLATE_POLICY.replace('</head>', '<script src="/_next/static/chunks/a.js" async></script></head>', 1)
+        (root / "privacy-policy.html").write_text(nxt, encoding="utf-8")
+        done = wrap_call("m.wrapPolicyPages(a[0])", str(root))
+        out = (root / "privacy-policy.html").read_text(encoding="utf-8")
+        assert done == ["privacy-policy"], done
+        assert 'id="ffc-policy-content"' in out and 'href="wp-content/a.css"' in out, out
+        # served at /privacy-policy (no folder), so the canonical has no trailing slash
+        assert '<link rel="canonical" href="/privacy-policy">' in out, out
+
+
+def test_css_urls_with_query_ampersands_are_still_lifted():
+    out = wrap_call("m.liftRelativeUrls(a[0], 1)",
+                    '<div style="background:url(wp-content/a.png?a=1&amp;b=2)"></div>')
+    assert 'url(../wp-content/a.png?a=1&amp;b=2)' in out, out
+
+
+def test_an_elementor_shell_without_main_uses_the_wp_page_block():
+    shell = ('<html><head></head><body><header id="masthead">H</header>'
+             '<div data-elementor-type="wp-page" data-elementor-id="2" class="elementor">HOME</div>'
+             '<footer>F</footer></body></html>')
+    region = wrap_call("m.contentRegion(a[0])", shell)
+    assert shell[region[0]:region[1]] == "HOME", region
+
+
+def test_a_policy_page_with_article_and_no_main_still_yields_its_body():
+    page = '<html><body><div><article class="x"><h1 class="big">Privacy</h1><p>Text</p></article></div></body></html>'
+    out = wrap_call("m.policyBody(a[0])", page)
+    assert out == "<h1>Privacy</h1><p>Text</p>", out
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]

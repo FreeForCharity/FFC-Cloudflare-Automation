@@ -18,12 +18,15 @@
  */
 export function isNonFatalMiss(entry, domain = '') {
   const s = String(entry);
-  if (s.includes('HTTP 404')) return true;
+  if (s.includes('HTTP 404') || s.includes('HTTP 410')) return true;
+  // The live origin redirects the asset in a circle: broken upstream, nothing to mirror.
+  if (s.includes('redirect loop on the origin')) return true;
   const path = s.split(' ')[0];
   if (path.startsWith('/cdn-cgi/')) return true;
   // WordPress's dynamic endpoints are never files to mirror. Whether the copy
   // still CALLS them is verify-no-legacy's verdict, not this script's.
-  if (/^\/(wp-admin\/admin-ajax\.php|wp-json\/|xmlrpc\.php|wp-cron\.php)/.test(path)) return true;
+  if (/^\/(wp-admin\/admin-ajax\.php|wp-json\/|wp\/v2\/|xmlrpc\.php|wp-cron\.php)/.test(path))
+    return true;
   const first = path.split('/')[1] || '';
   const own = String(domain)
     .toLowerCase()
@@ -99,14 +102,16 @@ export function decodeCfEmails(html) {
     (_m, open, _tag, hex, rest, close) =>
       `${open.replace(/\s+class=["']__cf_email__["']/, '')}${rest.replace(/\s+class=["']__cf_email__["']/, '')}${cfDecode(hex)}${close}`,
   );
-  // Links: href=".../cdn-cgi/l/email-protection#<hex>" -> mailto:
+  // Links: href=".../cdn-cgi/l/email-protection#<hex>" -> mailto:. httrack localizes the
+  // link before this runs, so it also arrives page-relative with a `.html` suffix
+  // (`cdn-cgi/l/email-protection.html#<hex>`, no leading slash on a root page).
   s = s.replace(
-    /(["'])[^"'\s]*\/cdn-cgi\/l\/email-protection#([0-9a-fA-F]+)\1/g,
+    /(["'])(?:[^"'\s]*\/)?cdn-cgi\/l\/email-protection(?:\.html)?#([0-9a-fA-F]+)\1/g,
     (_m, q, hex) => `${q}mailto:${cfDecode(hex)}${q}`,
   );
   // Links whose address sat in a child element: href with no hash.
   s = s.replace(
-    /(<a\b[^>]*?href=)(["'])[^"'\s]*\/cdn-cgi\/l\/email-protection\2([^>]*>)([\s\S]*?)(<\/a>)/gi,
+    /(<a\b[^>]*?href=)(["'])(?:[^"'\s]*\/)?cdn-cgi\/l\/email-protection(?:\.html)?\2([^>]*>)([\s\S]*?)(<\/a>)/gi,
     (m, pre, q, rest, inner, close) => {
       const addr = inner.replace(/<[^>]*>/g, '').match(/[^\s<>"']+@[^\s<>"']+/);
       return addr ? `${pre}${q}mailto:${addr[0]}${q}${rest}${inner}${close}` : m;

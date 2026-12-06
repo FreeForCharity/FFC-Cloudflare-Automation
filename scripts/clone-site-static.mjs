@@ -429,13 +429,13 @@ export function forwardTargets(html, pagePath, domain) {
     } catch {
       return;
     }
-    if (norm(decoded) === norm(decodeURIComponent(pagePath))) return;
+    if (norm(decoded) === norm(pagePath)) return;
     found.add(u.pathname);
   };
   // metaRefreshTarget hands back a decoded path; re-encode it so it is not
   // decoded a second time below.
   const meta = metaRefreshTarget(html, pagePath, domain);
-  if (meta) add(encodeURI(meta));
+  if (meta) add(meta.split('/').map(encodeURIComponent).join('/'));
   // Navigation only: `location = '...'`, `window.location.href = '...'`,
   // `location.replace('...')`. Not data-location="...", obj.location = ...,
   // or a `var location = ...` declaration.
@@ -461,9 +461,9 @@ export function forwardTargetAllowed(path, excludedPrefixes = []) {
   }
   if (/\s/.test(decoded)) return false;
   if (decoded.split('/').some((seg) => seg === '..' || seg === '.')) return false;
-  if (/^\/(wp-login\.php|wp-admin\/|wp-json\/|xmlrpc)|\/feed\//i.test(decoded)) return false;
-  const dir = decoded.endsWith('/') ? decoded : `${decoded}/`;
-  return !excludedPrefixes.some((p) => dir.startsWith(p));
+  if (/(^|\/)(wp-login\.php|wp-admin|wp-json|xmlrpc[^/]*|feed)(\/|$)/i.test(decoded)) return false;
+  const dir = (decoded.endsWith('/') ? decoded : `${decoded}/`).toLowerCase();
+  return !excludedPrefixes.some((p) => dir.startsWith(p.toLowerCase()));
 }
 
 /**
@@ -812,6 +812,19 @@ if (process.argv.includes('--self-test')) {
         forwardTargets("<script>if (location == '/q/') {}</script>", '/a/', 'x.org').length === 0,
     ],
     [
+      'forward targets: a page path with a literal % does not throw',
+      forwardTargets(
+        "<script>location.href='/x/'</script>",
+        pagePathForFile(['100%-off', 'index.html'].join(sep)),
+        'x.org',
+      ).join() === '/x/' &&
+        forwardTargets(
+          '<meta http-equiv="refresh" content="0; url=/a%3Fb/">',
+          '/c/',
+          'x.org',
+        ).join() === '/a%3Fb/',
+    ],
+    [
       'forward targets: a meta refresh target is not decoded twice',
       forwardTargets(
         '<meta http-equiv="refresh" content="0; url=/a%253Fb/">',
@@ -827,7 +840,12 @@ if (process.argv.includes('--self-test')) {
         !forwardTargetAllowed('/wp-login.php') &&
         !forwardTargetAllowed('/wp-admin/x/') &&
         !forwardTargetAllowed('/blog/feed/') &&
-        !forwardTargetAllowed('/members/area/', ['/members/']),
+        !forwardTargetAllowed('/members/area/', ['/members/']) &&
+        !forwardTargetAllowed('/Members/area/', ['/members/']) &&
+        !forwardTargetAllowed('/wp-admin') &&
+        !forwardTargetAllowed('/blog/wp-json/x/') &&
+        !forwardTargetAllowed('/blog/feed') &&
+        forwardTargetAllowed('/feedback/'),
     ],
     [
       'a captured file maps back to the page path it was served at',
@@ -1005,7 +1023,13 @@ if (!onlyPaths.length) {
         } catch {
           continue;
         }
-        for (const t of forwardTargets(html, pagePathForFile(relative(siteRoot, p)), domain)) {
+        let found = [];
+        try {
+          found = forwardTargets(html, pagePathForFile(relative(siteRoot, p)), domain);
+        } catch {
+          continue;
+        }
+        for (const t of found) {
           if (!forwardTargetAllowed(t, excludedPrefixes)) continue;
           const url = `https://${domain}${t}`;
           let local;

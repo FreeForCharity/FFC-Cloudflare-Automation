@@ -367,6 +367,9 @@ def test_a_page_that_only_forwards_gets_its_target_fetched():
         "clone-site-static.mjs", "forward targets: a meta refresh target is not decoded twice"
     )
     assert_self_test_case(
+        "clone-site-static.mjs", "forward targets: a page path with a literal % does not throw"
+    )
+    assert_self_test_case(
         "clone-site-static.mjs",
         "forward targets: whitespace, dot segments, admin/feed paths and excluded prefixes are refused",
     )

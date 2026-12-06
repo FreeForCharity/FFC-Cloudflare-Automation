@@ -115,7 +115,7 @@ jobs:
             elseif ($m -match '^WHMCS API returned a non-JSON response: (?s)(.*)$') {
               # The helper appends up to 400 characters of the body, which can hold log
               # rows, so only its SHAPE is reported: fixed labels, never the text.
-              $bom = $Matches[1].StartsWith([string][char]0xFEFF)
+              $bom = $Matches[1].Length -gt 0 -and $Matches[1][0] -eq [char]0xFEFF
               $b = $Matches[1].TrimStart([char]0xFEFF).TrimStart()
               $shape = if ($b.StartsWith('{') -or $b.StartsWith('[')) { 'starts like JSON but does not parse' }
               elseif ($b -match '(?i)^<\?xml') { 'XML' }

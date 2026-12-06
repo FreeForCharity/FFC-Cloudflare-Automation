@@ -24,6 +24,14 @@ order. Every cancel, delete, live DNS cutover or billing change needs Clarke's o
 - Record who controls DNS (FFC Cloudflare, the CM account, a charity's own account, registrar).
 - Record mail: if MX points at the host, mail moves too (M365, Google, or Cloudflare Email Routing
   via workflow 127).
+- "Make sure the site is really hosted on the server not just that a copy of the site is on the
+  server" (Clarke, 2026-12-05): a domain counts only if live DNS points there **and** the panel
+  shows recent traffic (WHM `showbw`). Copies with zero traffic are backed up, not migrated.
+- Do the sites whose DNS FFC controls first ("What on this server do we have domain control of and
+  those should be the priority"); sites where the charity holds DNS come after.
+- Fix every wrong `sites-list/sites_list.csv` row you find, in a data PR, as you go.
+- From a cloud sandbox, DoH and many charity hosts are blocked: use workflow **121** (ungated) for
+  live DNS and **109** for zone records rather than concluding a site is down.
 
 ## 2. Final backups first (Clarke's rule)
 
@@ -32,8 +40,14 @@ a full backup per account on the server, download each one (WHM `create_user_ses
 `goto_uri=/download?skipencode=1&file=/home/<user>/<file>`, **one browser tab per download**,
 because several downloads started in one tab can cancel each other), then copy them to
 `C:\Users\clark\OneDrive - Free For Charity\1-Backups\<Host>\` on CBM_Surface. **Verify every file's
-size against the server listing** before you call it done. Keep the backups even after the copies go
-live.
+size against the server listing, and `cmp` each OneDrive copy against the download**, before you
+call it done. Keep the backups even after the copies go live.
+
+Copying multi-GB files on the PC: a plain `cp` through the device shell silently corrupted two files
+on 2026-12-06, and background (`nohup`) jobs die when the call that started them ends. Copy in
+chunks (`dd` with `iflag=skip_bytes,fullblock oflag=seek_bytes`, a few hundred MB to 1 GiB per call)
+and `cmp` the result. Several cPanel logins open at once in one browser collide (one cookie per
+host), and Chrome blocks a second programmatic download in the same tab: one tab per file.
 
 ## 3. Move each site with the right pipeline
 
@@ -44,7 +58,17 @@ when a clone can't render, 111 for redirect-only domains.
 
 **Do not assume an existing `FFC-EX-<domain>` repo is a copy.** Most repos from the 2026-05 wave are
 template scaffolds (`docs/ffc-ex-clone-fidelity-audit.md`). Regenerate them with 702 (`force=true`),
-which opens a draft PR; it never touches the default branch.
+which opens a draft PR; it never touches the default branch. Dispatch 702 from `main`: the fixes it
+needed for 2026-05 repos and Divi sites landed in #1896, so the feature-branch ref some notes still
+name is obsolete.
+
+No repo yet? Create it with workflow **720** yourself; never ask Clarke to make a repo by hand. On
+2026-12-06 two 720 runs created their repos but failed at the Pages custom-domain step ("Invalid
+cname"), so check Pages settings after a 720 run.
+
+Stub sites (workflow 732) need `public/CNAME` (plus `security.txt` and `siteConfig.url`) committed
+**before** a 120 cutover: 120 skips the CNAME on a stub that lacks it but still flips DNS
+(FFC-WHM-01 retirement, 2026-12-06).
 
 ## 4. Parity review, then cutover
 

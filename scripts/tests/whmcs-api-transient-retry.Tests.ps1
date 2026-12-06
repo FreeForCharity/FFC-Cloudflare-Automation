@@ -270,22 +270,41 @@ Describe 'Invoke-WhmcsApi retry path' {
             '{"result":"success","totalresults":2,"activity":{"entry":[{"id":7,"userId":3,"userid":44,"description":"Email Sent to A"},{"id":8,"userId":0,"userid":0,"description":"Email Sending Failed"}]}}'
         }
 
-        $resp = Invoke-WhmcsApi -ApiUrl $script:ApiUrl -Body @{ action = 'GetActivityLog' }
+        $resp = Invoke-WhmcsApi -ApiUrl $script:ApiUrl -Body @{ action = 'GetActivityLog' } -AllowCaseCollidingKeys
 
         $resp.result | Should -Be 'success'
         $resp.PSObject.Properties['activity'] | Should -Not -BeNullOrEmpty
         @($resp.activity.entry).Count | Should -Be 2
         $resp.activity.entry[0].description | Should -Be 'Email Sent to A'
-        $resp.activity.entry[0].userId | Should -Be 3
-        $resp.activity.entry[0].userid_2 | Should -Be 44
+        # The all-lowercase key keeps its name even though WHMCS sent userId first.
+        $resp.activity.entry[0].userid | Should -Be 44
+        $resp.activity.entry[0].userId_2 | Should -Be 3
         Should -Invoke Invoke-RestMethod -Times 1 -Exactly
+    }
+
+    It 'refuses case-colliding keys unless the caller opted in' {
+        # A caller reading .userid as the client id must fail loudly, not get the
+        # wrong one of two ids.
+        Mock Invoke-RestMethod { '{"result":"success","orders":{"order":[{"userId":3,"userid":44}]}}' }
+
+        { Invoke-WhmcsApi -ApiUrl $script:ApiUrl -Body @{ action = 'GetOrders' } } |
+            Should -Throw '*non-JSON response*'
     }
 
     It 'still reports an error result that arrives with case-colliding keys' {
         Mock Invoke-RestMethod { '{"result":"error","message":"Invalid Permissions","Message":"x"}' }
 
-        { Invoke-WhmcsApi -ApiUrl $script:ApiUrl -Body @{ action = 'GetActivityLog' } } |
+        { Invoke-WhmcsApi -ApiUrl $script:ApiUrl -Body @{ action = 'GetActivityLog' } -AllowCaseCollidingKeys } |
             Should -Throw '*Invalid Permissions*'
+    }
+
+    It 'gives the same shape as the default parse when no keys collide' {
+        $json = '{"result":"success","n":null,"list":[1,[2,3],{"a":"b"}],"one":[{"x":1}],"none":[],"obj":{}}'
+
+        $a = ConvertFrom-WhmcsJsonCaseTolerant -Json $json | ConvertTo-Json -Depth 8 -Compress
+        $b = $json | ConvertFrom-Json | ConvertTo-Json -Depth 8 -Compress
+
+        $a | Should -Be $b
     }
 
     It 'keeps a single-row list a list through the case-tolerant parse' {
@@ -295,6 +314,10 @@ Describe 'Invoke-WhmcsApi retry path' {
         @($o.a.entry).Count | Should -Be 1
         $o.a.entry[0].k | Should -Be 1
         $o.a.entry[0].K_2 | Should -Be 2
+        # Same result when the upper-case spelling arrives first.
+        $r = ConvertFrom-WhmcsJsonCaseTolerant -Json '{"K":2,"k":1}'
+        $r.k | Should -Be 1
+        $r.K_2 | Should -Be 2
         ($o.empty -is [System.Array]) | Should -BeTrue
         @($o.empty).Count | Should -Be 0
     }

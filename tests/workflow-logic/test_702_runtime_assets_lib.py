@@ -72,6 +72,53 @@ def test_a_404_is_never_fatal():
     assert classify(["/wp-content/uploads/gone.png (HTTP 404)"]) == [True]
 
 
+def own_paths(text, domain="browncanyonranch.org"):
+    code = (
+        "import(process.argv[1]).then(m => console.log(JSON.stringify("
+        "m.ownOriginAssetPaths(process.argv[2], process.argv[3]))))"
+    )
+    r = subprocess.run(
+        [NODE, "-e", code, LIB.as_uri(), text, domain],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=dict(os.environ),
+    )
+    assert r.returncode == 0, f"node failed rc={r.returncode}: {r.stderr[:300]}"
+    return sorted(json.loads(r.stdout))
+
+
+def test_the_divi_font_left_in_unparsed_css_is_found():
+    css = (
+        "@font-face{src:url(http://browncanyonranch.org/wp-content/themes/Divi/core/admin/"
+        "fonts/modules/base/modules.woff) format('woff'),"
+        "url('https://www.browncanyonranch.org/wp-content/a.ttf?ver=4.2#iefix')}"
+    )
+    assert own_paths(css) == [
+        "/wp-content/a.ttf",
+        "/wp-content/themes/Divi/core/admin/fonts/modules/base/modules.woff",
+    ], own_paths(css)
+
+
+def test_json_escaped_references_are_found_too():
+    js = '{"src":"https:\\/\\/browncanyonranch.org\\/wp-content\\/uploads\\/x.png"}'
+    assert own_paths(js) == ["/wp-content/uploads/x.png"], own_paths(js)
+
+
+def test_page_links_and_other_hosts_are_not_assets():
+    html = (
+        '<a href="https://browncanyonranch.org/donate/">x</a>'
+        '<img src="https://fonts.gstatic.com/a.woff">'
+        '<img src="https://notbrowncanyonranch.org.evil/x.png">'
+    )
+    assert own_paths(html) == [], own_paths(html)
+
+
+def test_wordpress_dynamic_endpoints_are_left_to_the_legacy_gate():
+    got = classify(["/wp-admin/admin-ajax.php (HTTP 400)", "/wp-json/wp/v2/pages (HTTP 401)"])
+    assert got == [True, True], got
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

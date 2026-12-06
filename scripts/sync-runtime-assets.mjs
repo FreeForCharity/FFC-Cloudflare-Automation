@@ -34,7 +34,7 @@ import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, readdir, access } from 'node:fs/promises';
 import { join, dirname, extname, relative, resolve, isAbsolute, sep } from 'node:path';
 import { existsSync } from 'node:fs';
-import { isNonFatalMiss } from './runtime-assets-lib.mjs';
+import { isNonFatalMiss, ownOriginAssetPaths } from './runtime-assets-lib.mjs';
 
 function arg(name, def = undefined) {
   const i = process.argv.indexOf(`--${name}`);
@@ -126,6 +126,20 @@ function startServer(root) {
     }
   });
   return new Promise((resolve) => server.listen(0, () => resolve(server)));
+}
+
+/** Every .html/.css/.js/.json file under root (the clone's text). */
+async function listTextFiles(root) {
+  const out = [];
+  async function walk(d) {
+    for (const e of await readdir(d, { withFileTypes: true })) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) await walk(p);
+      else if (/\.(html?|css|m?js|json)$/i.test(e.name)) out.push(p);
+    }
+  }
+  await walk(root);
+  return out;
 }
 
 async function discoverPages(root) {
@@ -233,6 +247,41 @@ async function main() {
   const fetched = [];
   const unavailable = [];
   const seen = new Set();
+
+  // Static pass: absolute own-origin references the browser never requests
+  // (fonts inside unparsed CSS). Fetch each missing file, then make every such
+  // reference root-relative so the copy cannot call back to the old host.
+  const textFiles = await listTextFiles(dir);
+  const staticPaths = new Set();
+  for (const f of textFiles) {
+    for (const p of ownOriginAssetPaths(await readFile(f, 'utf8'), domain)) staticPaths.add(p);
+  }
+  for (const pathOnly of staticPaths) {
+    seen.add(pathOnly);
+    const dest = resolveWithin(dir, decodeURIComponent(pathOnly));
+    if (!dest || (await exists(dest))) continue;
+    try {
+      const { body, isText } = await fetchWithRetry(ORIGIN + pathOnly);
+      const payload = isText ? localizeLegacy(body) : body;
+      await mkdir(dirname(dest), { recursive: true });
+      await writeFile(dest, Buffer.isBuffer(payload) ? payload : Buffer.from(payload, 'utf8'));
+      fetched.push(pathOnly);
+      console.error(`   + ${pathOnly} (static reference)`);
+    } catch (err) {
+      unavailable.push(`${pathOnly} (${err.message})`);
+      console.error(`   ! ${pathOnly} (${err.message})`);
+    }
+  }
+  if (staticPaths.size) {
+    for (const f of textFiles) {
+      const before = await readFile(f, 'utf8');
+      const after = localizeLegacy(before);
+      if (after !== before) await writeFile(f, after);
+    }
+    console.error(
+      `[runtime-sync] static pass: ${staticPaths.size} own-origin reference(s) localized`,
+    );
+  }
 
   for (let round = 1; round <= maxRounds; round++) {
     const misses = await collectMisses(origin, browser, pages);

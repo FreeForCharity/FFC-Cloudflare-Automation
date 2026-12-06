@@ -8,11 +8,8 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch pages (read-only)
+      - name: List tribute-aviation real pages (read-only)
         run: |
-          for p in /index.php/contact-us/ /index.php/our-stories/ /contact-us/ /our-stories/ /contact-us/index.html; do
-            echo "===== $p"
-            curl -sS -o /tmp/p.html -w 'status=%{http_code} final=%{url_effective}\n' -L --max-redirs 5 -A 'Mozilla/5.0' "https://e2inc.org$p" || true
-            grep -oiE '(location(\.href)?\s*=[^;]{0,120}|location\.replace\([^)]{0,120}\)|http-equiv=.refresh[^>]{0,160}|<link rel=.canonical[^>]*>)' /tmp/p.html | head -10
-            wc -c < /tmp/p.html
-          done
+          curl -sS -A 'Mozilla/5.0' 'https://tribute-aviation.com/wp-json/wp/v2/pages?per_page=100&_fields=link,status,modified' | jq -r '.[]|"\(.modified) \(.link)"' || true
+          echo "== menu links on home"
+          curl -sS -A 'Mozilla/5.0' https://tribute-aviation.com/ | grep -oE 'href="https?://(www\.)?tribute-aviation\.com/[^"#?]*"' | sort -u | head -60

@@ -1,0 +1,39 @@
+name: 'TMP - Hostinger DNS inventory (thread branch only)'
+on:
+  push:
+    branches: [claude/project-thread-3lrzdf]
+    paths: [scratch-hostinger/domains.txt, .github/workflows/zz-tmp-hostinger-dns.yml]
+permissions:
+  contents: write
+jobs:
+  dns:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve
+        run: |
+          sudo apt-get install -y -qq dnsutils >/dev/null 2>&1 || true
+          out=scratch-hostinger/dns.tsv
+          printf 'domain\tA\tAAAA\twwwA\tMX\tNS\n' > "$out"
+          while read -r d; do
+            a=$(dig +short A "$d" @1.1.1.1 | tr '\n' ' ')
+            aaaa=$(dig +short AAAA "$d" @1.1.1.1 | tr '\n' ' ')
+            w=$(dig +short A "www.$d" @1.1.1.1 | tr '\n' ' ')
+            mx=$(dig +short MX "$d" @1.1.1.1 | tr '\n' ' ')
+            ns=$(dig +short NS "$d" @1.1.1.1 | tr '\n' ' ')
+            printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$d" "$a" "$aaaa" "$w" "$mx" "$ns" >> "$out"
+          done < scratch-hostinger/domains.txt
+          # HTTP probe of anything touching Hostinger ranges
+          grep -E '153\.92\.|2a02:4780|hostinger|dns-parking' "$out" | cut -f1 > scratch-hostinger/hst.txt || true
+          : > scratch-hostinger/http.tsv
+          while read -r d; do
+            r=$(curl -s -o /tmp/b -m 20 -L -w '%{http_code} %{url_effective}' "https://$d/" || echo ERR)
+            t=$(grep -oiE '<title>[^<]{0,90}' /tmp/b | head -1 | sed 's/<title>//I')
+            g=$(grep -oiE 'generator" content="[^"]{0,40}' /tmp/b | head -1)
+            printf '%s\t%s\t%s\t%s\n' "$d" "$r" "$t" "$g" >> scratch-hostinger/http.tsv
+          done < scratch-hostinger/hst.txt
+      - name: Commit
+        run: |
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add scratch-hostinger/*.tsv scratch-hostinger/hst.txt
+          git commit -m "chore: tmp hostinger dns inventory [skip ci]" && git push

@@ -309,6 +309,15 @@ def test_a_template_site_config_is_renamed_for_the_cloned_site():
 
 
 
+def test_a_page_forwarding_to_a_page_dead_on_the_live_site_too_is_not_a_verify_failure():
+    # e2inc.org run 47665878374: /index.php/contact-us/ forwards to /contact-us/,
+    # which 404s on the live site as well; verify failed it as a navigation error.
+    assert_self_test_case(
+        "verify-no-legacy.mjs",
+        "a forwarding target the copy lacks is excused only when the source 404s it too",
+    )
+
+
 def test_a_copy_gets_no_cname_before_cutover():
     # nu4children.org PR 48: 702 wrote public/CNAME while site.config url and
     # security.txt named the github.io project path, so the drift check and the

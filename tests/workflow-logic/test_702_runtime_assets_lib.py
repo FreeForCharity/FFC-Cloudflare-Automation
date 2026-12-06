@@ -1,0 +1,273 @@
+"""Unit tests for scripts/runtime-assets-lib.mjs (which runtime-asset misses fail a 702 clone).
+
+Regression anchor 2026-12-06: the browncanyonranch.org and Coronado clones fetched every
+first-party asset but failed `Mirror runtime-loaded assets` on two misses that no origin
+can satisfy: Cloudflare's /cdn-cgi/rum beacon and httrack's renamed Google Fonts file
+under /fonts.googleapis.com/. A real first-party miss must still fail the run.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
+REPO = pathlib.Path(__file__).resolve().parents[2]
+LIB = REPO / "scripts" / "runtime-assets-lib.mjs"
+NODE = shutil.which("node") or "node"
+
+
+def classify(entries, domain="browncanyonranch.org"):
+    code = (
+        "import(process.argv[1]).then(m => {"
+        " const xs = JSON.parse(process.argv[2]);"
+        " console.log(JSON.stringify(xs.map(x => m.isNonFatalMiss(x, process.argv[3]))));"
+        "})"
+    )
+    r = subprocess.run(
+        [NODE, "-e", code, LIB.as_uri(), json.dumps(entries), domain],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=dict(os.environ),
+    )
+    assert r.returncode == 0, f"node failed rc={r.returncode}: {r.stderr[:300]}"
+    return json.loads(r.stdout)
+
+
+def test_the_two_misses_from_the_failed_runs_are_not_fatal():
+    got = classify(
+        ["/fonts.googleapis.com/cssded4.css (HTTP 403)", "/cdn-cgi/rum (HTTP 404)"]
+    )
+    assert got == [True, True], got
+
+
+def test_a_first_party_miss_still_fails_the_clone():
+    got = classify(
+        [
+            "/wp-content/uploads/2024/01/hero.jpg (HTTP 403)",
+            "/wp-includes/js/jquery/jquery.min.js (fetch failed)",
+            "/../etc/passwd (refused: escapes clone directory)",
+        ]
+    )
+    assert got == [False, False, False], got
+
+
+def test_a_root_file_with_a_dot_is_not_mistaken_for_an_external_host():
+    assert classify(["/favicon.ico (HTTP 500)", "/robots.txt (HTTP 403)"]) == [False, False]
+
+
+def test_the_sites_own_host_directory_is_not_treated_as_external():
+    got = classify(["/www.browncanyonranch.org/wp-content/x.css (HTTP 403)"])
+    assert got == [False], got
+
+
+def test_a_404_is_never_fatal():
+    assert classify(["/wp-content/uploads/gone.png (HTTP 404)"]) == [True]
+
+
+def own_paths(text, domain="browncanyonranch.org"):
+    code = (
+        "import(process.argv[1]).then(m => console.log(JSON.stringify("
+        "m.ownOriginAssetPaths(process.argv[2], process.argv[3]))))"
+    )
+    r = subprocess.run(
+        [NODE, "-e", code, LIB.as_uri(), text, domain],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=dict(os.environ),
+    )
+    assert r.returncode == 0, f"node failed rc={r.returncode}: {r.stderr[:300]}"
+    return sorted(json.loads(r.stdout))
+
+
+def test_the_divi_font_left_in_unparsed_css_is_found():
+    css = (
+        "@font-face{src:url(http://browncanyonranch.org/wp-content/themes/Divi/core/admin/"
+        "fonts/modules/base/modules.woff) format('woff'),"
+        "url('https://www.browncanyonranch.org/wp-content/a.ttf?ver=4.2#iefix')}"
+    )
+    assert own_paths(css) == [
+        "/wp-content/a.ttf",
+        "/wp-content/themes/Divi/core/admin/fonts/modules/base/modules.woff",
+    ], own_paths(css)
+
+
+def test_protocol_relative_divi_font_face_is_found():
+    # The live browncanyonranch.org home page, 2026-12-06: Divi's inline ETmodules
+    # @font-face uses //<domain>/..., which the run after the static-pass fix still missed.
+    css = (
+        "@font-face{font-family:ETmodules;src:url(//browncanyonranch.org/wp-content/themes/"
+        "Divi/core/admin/fonts/modules/base/modules.woff) format(\"woff\")}"
+    )
+    assert own_paths(css) == [
+        "/wp-content/themes/Divi/core/admin/fonts/modules/base/modules.woff"
+    ], own_paths(css)
+
+
+def test_json_escaped_references_are_found_too():
+    js = '{"src":"https:\\/\\/browncanyonranch.org\\/wp-content\\/uploads\\/x.png"}'
+    assert own_paths(js) == ["/wp-content/uploads/x.png"], own_paths(js)
+
+
+def test_page_links_and_other_hosts_are_not_assets():
+    html = (
+        '<a href="https://browncanyonranch.org/donate/">x</a>'
+        '<img src="https://fonts.gstatic.com/a.woff">'
+        '<img src="https://notbrowncanyonranch.org.evil/x.png">'
+    )
+    assert own_paths(html) == [], own_paths(html)
+
+
+def test_wordpress_dynamic_endpoints_are_left_to_the_legacy_gate():
+    got = classify(["/wp-admin/admin-ajax.php (HTTP 400)", "/wp-json/wp/v2/pages (HTTP 401)"])
+    assert got == [True, True], got
+
+
+def decode_emails(html):
+    code = (
+        "import(process.argv[1]).then(m => process.stdout.write("
+        "m.decodeCfEmails(process.argv[2])))"
+    )
+    r = subprocess.run(
+        [NODE, "-e", code, LIB.as_uri(), html],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=dict(os.environ),
+    )
+    assert r.returncode == 0, f"node failed rc={r.returncode}: {r.stderr[:300]}"
+    return r.stdout
+
+
+def _cf(email, key=0x42):
+    return f"{key:02x}" + "".join(f"{ord(c) ^ key:02x}" for c in email)
+
+
+def test_cloudflare_obfuscated_emails_are_decoded_and_the_edge_script_dropped():
+    # makeacalendarinvite.org, 2026-12-06: the gate failed on
+    # /cdn-cgi/scripts/.../email-decode.min.js, which exists only at the old edge.
+    h = _cf("info@example.org")
+    html = (
+        f'<a href="/cdn-cgi/l/email-protection#{h}">Mail us</a>'
+        f'<a href="../cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="{h}">'
+        "[email&#160;protected]</a>"
+        f'<span class="__cf_email__" data-cfemail="{h}">[email&#160;protected]</span>'
+        '<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/'
+        'email-decode.min.js"></script>'
+    )
+    out = decode_emails(html)
+    assert "email-decode" not in out and "cdn-cgi" not in out, out
+    assert "protected" not in out and "data-cfemail" not in out, out
+    assert out.count("mailto:info@example.org") == 2, out
+    assert "<span>info@example.org</span>" in out, out
+
+
+def test_a_page_without_obfuscation_is_returned_byte_for_byte():
+    html = '<a href="mailto:a@b.org">a@b.org</a><script src="/x.js"></script>'
+    assert decode_emails(html) == html
+
+
+def lib_call(expr, *args):
+    code = (
+        "import(process.argv[1]).then(m => { const a = process.argv.slice(2);"
+        f" console.log(JSON.stringify({expr})); }})"
+    )
+    r = subprocess.run(
+        [NODE, "-e", code, LIB.as_uri(), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=dict(os.environ),
+    )
+    assert r.returncode == 0, f"node failed rc={r.returncode}: {r.stderr[:300]}"
+    return json.loads(r.stdout)
+
+
+def test_httrack_renamed_google_fonts_css_is_traced_to_its_real_url():
+    # browncanyonranch.org, 2026-12-06: Google 403'd httrack, leaving cssded4.css missing.
+    html = (
+        "<link href='../fonts.googleapis.com/cssded4.css?family=Open+Sans:300,400"
+        "&amp;subset=latin,latin-ext&amp;display=swap' rel='stylesheet'>"
+    )
+    refs = lib_call("m.googleFontRefs(a[0])", html)
+    assert refs == [
+        {
+            "file": "fonts.googleapis.com/cssded4.css",
+            "query": "family=Open+Sans:300,400&subset=latin,latin-ext&display=swap",
+        }
+    ], refs
+    url = lib_call("m.googleFontSourceUrl(a[0], a[1])", refs[0]["file"], refs[0]["query"])
+    assert url == (
+        "https://fonts.googleapis.com/css?family=Open+Sans:300,400&subset=latin,latin-ext"
+        "&display=swap"
+    ), url
+
+
+def test_gstatic_font_urls_are_rewritten_to_self_hosted_paths():
+    css = "@font-face{src:url(https://fonts.gstatic.com/s/opensans/v40/a.woff2) format('woff2')}"
+    got = lib_call("m.localizeGstatic(a[0])", css)
+    assert got["urls"] == ["https://fonts.gstatic.com/s/opensans/v40/a.woff2"], got
+    assert "url(/fonts.gstatic.com/s/opensans/v40/a.woff2)" in got["css"], got
+    assert "https://" not in got["css"], got
+
+
+def test_httrack_redirect_stub_target_is_resolved_on_site_only():
+    # browncanyonranch.org /beta/visitors/ is an httrack "Page has moved" stub.
+    stub = '<META HTTP-EQUIV="Refresh" CONTENT="0; URL=../../visitors/index.html"><TITLE>Page has moved</TITLE>'
+    got = lib_call("m.metaRefreshTarget(a[0], a[1], a[2])", stub, "/beta/visitors/", "browncanyonranch.org")
+    assert got == "/visitors/index.html", got
+    own = '<meta http-equiv="refresh" content="0; url=https://www.browncanyonranch.org/visitors/">'
+    got = lib_call("m.metaRefreshTarget(a[0], a[1], a[2])", own, "/x/", "browncanyonranch.org")
+    assert got == "/visitors/", got
+    off = '<meta http-equiv="refresh" content="0; url=https://elsewhere.example/">'
+    assert lib_call("m.metaRefreshTarget(a[0], a[1], a[2])", off, "/x/", "browncanyonranch.org") is None
+    assert lib_call("m.metaRefreshTarget(a[0], a[1], a[2])", "<p>hi</p>", "/x/", "b.org") is None
+
+
+def test_an_own_subdomain_or_script_path_miss_is_still_fatal():
+    got = classify(
+        [
+            "/cdn.browncanyonranch.org/wp-content/x.css (HTTP 403)",
+            "/index.php/wp-json/x (HTTP 403)",
+        ]
+    )
+    assert got == [False, False], got
+
+
+def test_an_email_link_with_child_markup_is_decoded():
+    h = _cf("info@example.org")
+    html = (
+        f'<a href="/cdn-cgi/l/email-protection#{h}"><span class=\'__cf_email__\' '
+        f"data-cfemail='{h}'>[email&#160;protected]</span></a>"
+    )
+    out = decode_emails(html)
+    assert "cdn-cgi" not in out and "data-cfemail" not in out, out
+    assert "mailto:info@example.org" in out, out
+
+
+def test_a_malformed_percent_escape_in_a_refresh_target_is_ignored():
+    bad = '<meta http-equiv="refresh" content="0; url=/a%E0%A4%A/">'
+    assert lib_call("m.metaRefreshTarget(a[0], a[1], a[2])", bad, "/x/", "b.org") is None
+
+
+TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+
+if __name__ == "__main__":
+    harden_report_streams()
+    failures = 0
+    for t in TESTS:
+        try:
+            t()
+            print(f"  PASS {t.__name__}")
+        except AssertionError as e:
+            failures += 1
+            print(f"  FAIL {t.__name__}: {str(e)[:400]}")
+    sys.exit(1 if failures else 0)

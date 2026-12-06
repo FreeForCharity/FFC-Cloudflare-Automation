@@ -1,0 +1,187 @@
+/**
+ * Which runtime-asset misses fail a clone (sync-runtime-assets.mjs exit 1).
+ *
+ * A miss is NOT fatal when nothing on the live origin could ever satisfy it:
+ *
+ * - HTTP 404: the reference is already broken upstream.
+ * - /cdn-cgi/...: Cloudflare edge endpoints (RUM beacon, email obfuscation,
+ *   challenge scripts). They exist only at the Cloudflare edge in front of the
+ *   origin, never as files, and a GitHub Pages copy must not carry them.
+ * - /<external-host>/...: httrack mirrors third-party files under a directory
+ *   named after their host (e.g. /fonts.googleapis.com/cssded4.css) and renames
+ *   query-string URLs, so the original request cannot be rebuilt and asking the
+ *   charity's own origin for it returns 403/404. These are third-party assets;
+ *   the parity review (design comparison) is where a lost one is judged.
+ *
+ * Seen 2026-12-06: browncanyonranch.org and the Coronado clone both failed on
+ * exactly these two shapes while every first-party asset was fetched.
+ */
+export function isNonFatalMiss(entry, domain = '') {
+  const s = String(entry);
+  if (s.includes('HTTP 404')) return true;
+  const path = s.split(' ')[0];
+  if (path.startsWith('/cdn-cgi/')) return true;
+  // WordPress's dynamic endpoints are never files to mirror. Whether the copy
+  // still CALLS them is verify-no-legacy's verdict, not this script's.
+  if (/^\/(wp-admin\/admin-ajax\.php|wp-json\/|xmlrpc\.php|wp-cron\.php)/.test(path)) return true;
+  const first = path.split('/')[1] || '';
+  const own = String(domain)
+    .toLowerCase()
+    .replace(/^www\./, '');
+  const host = first.toLowerCase().replace(/^www\./, '');
+  // The site's own subdomains and PATHINFO scripts (/index.php/...) are first party.
+  const ownSub = own && (host === own || host.endsWith(`.${own}`));
+  if (
+    /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) &&
+    /\.[a-z]{2,}$/.test(host) &&
+    !/\.(php|html?|aspx?|jsp|cgi)$/.test(host) &&
+    !ownSub
+  ) {
+    // A directory that looks like a hostname, not a root file like /favicon.ico.
+    return path.split('/').length > 2;
+  }
+  return false;
+}
+
+/**
+ * Root-relative paths of every absolute reference to the site's own origin
+ * (`http(s)://[www.]<domain>/...`, also JSON-escaped `https:\/\/...`) in a text
+ * file, including protocol-relative `//<domain>/...` (Divi's inline
+ * @font-face for ETmodules uses that form). httrack leaves these in CSS it did not parse (e.g. Divi's
+ * `core/admin/fonts/modules.woff` in a theme stylesheet), the browser pass in
+ * sync-runtime-assets never requests them, and the self-contained gate then
+ * fails on them (browncanyonranch.org, 2026-12-06). Query strings and fragments
+ * are dropped; only paths with a file extension are returned, since a page link
+ * is the clone's own business and an endpoint is not a file.
+ */
+export function ownOriginAssetPaths(text, domain) {
+  const host = String(domain)
+    .toLowerCase()
+    .replace(/^www\./, '')
+    .replace(/\./g, '\\.');
+  const re = new RegExp(
+    `(?:https?:)?(?:\\\\?/){2}(?:www\\.)?${host}((?:\\\\?/[^\\s"'()<>\\\\?#]*)+)`,
+    'gi',
+  );
+  const out = new Set();
+  for (const m of String(text).matchAll(re)) {
+    const path = m[1].replace(/\\\//g, '/');
+    if (/\.[a-z0-9]{2,5}$/i.test(path)) out.add(path);
+  }
+  return [...out];
+}
+
+/** Decode one Cloudflare email-obfuscation hex string (first byte is the XOR key). */
+export function cfDecode(hex) {
+  const key = parseInt(hex.slice(0, 2), 16);
+  let out = '';
+  for (let i = 2; i + 1 < hex.length; i += 2) {
+    out += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16) ^ key);
+  }
+  return out;
+}
+
+/**
+ * Undo Cloudflare Email Obfuscation in a cloned page. The live site is proxied,
+ * so Cloudflare rewrote every address into `[email protected]` plus a
+ * `/cdn-cgi/l/email-protection#<hex>` link and an `email-decode.min.js` script
+ * that only exists at the old edge. The copy must show the real address on its
+ * own, so decode statically, point links at `mailto:`, and drop the script
+ * (makeacalendarinvite.org, 2026-12-06: the self-contained gate failed on it).
+ * Returns the text unchanged when nothing is obfuscated.
+ */
+export function decodeCfEmails(html) {
+  let s = String(html);
+  if (!/__cf_email__|email-protection|email-decode\.min\.js/.test(s)) return s;
+  // Elements carrying data-cfemail: replace their placeholder text.
+  s = s.replace(
+    /(<([a-z][a-z0-9]*)\b[^>]*?)\s+data-cfemail=["']([0-9a-fA-F]+)["']([^>]*>)[\s\S]*?(<\/\2>)/gi,
+    (_m, open, _tag, hex, rest, close) =>
+      `${open.replace(/\s+class=["']__cf_email__["']/, '')}${rest.replace(/\s+class=["']__cf_email__["']/, '')}${cfDecode(hex)}${close}`,
+  );
+  // Links: href=".../cdn-cgi/l/email-protection#<hex>" -> mailto:
+  s = s.replace(
+    /(["'])[^"'\s]*\/cdn-cgi\/l\/email-protection#([0-9a-fA-F]+)\1/g,
+    (_m, q, hex) => `${q}mailto:${cfDecode(hex)}${q}`,
+  );
+  // Links whose address sat in a child element: href with no hash.
+  s = s.replace(
+    /(<a\b[^>]*?href=)(["'])[^"'\s]*\/cdn-cgi\/l\/email-protection\2([^>]*>)([\s\S]*?)(<\/a>)/gi,
+    (m, pre, q, rest, inner, close) => {
+      const addr = inner.replace(/<[^>]*>/g, '').match(/[^\s<>"']+@[^\s<>"']+/);
+      return addr ? `${pre}${q}mailto:${addr[0]}${q}${rest}${inner}${close}` : m;
+    },
+  );
+  // The decoder script itself.
+  s = s.replace(/<script\b[^>]*email-decode\.min\.js[^>]*>\s*<\/script>/g, '');
+  return s;
+}
+
+/**
+ * Google Fonts stylesheets httrack renamed but could not fetch: references like
+ * `fonts.googleapis.com/cssded4.css?family=Open+Sans:...` left in a page, where
+ * Google answered httrack's request with 403 (browncanyonranch.org, 2026-12-06).
+ * Returns [{ file, query }] — `file` relative to the clone root
+ * (`fonts.googleapis.com/cssded4.css`), `query` with HTML entities undone.
+ */
+export function googleFontRefs(text) {
+  const re = /fonts\.googleapis\.com\/(css2?[a-z0-9]*\.css)\?([^"'\s)<>]+)/gi;
+  const out = new Map();
+  for (const m of String(text).matchAll(re)) {
+    const file = `fonts.googleapis.com/${m[1]}`;
+    const query = m[2].replace(/&amp;/g, '&').replace(/&#0?38;/g, '&');
+    if (!out.has(file)) out.set(file, query);
+  }
+  return [...out].map(([file, query]) => ({ file, query }));
+}
+
+/** The real Google Fonts URL a renamed `css*.css` stood for (css2 keeps its API). */
+export function googleFontSourceUrl(file, query) {
+  const api = /\/css2/i.test(file) ? 'css2' : 'css';
+  return `https://fonts.googleapis.com/${api}?${query}`;
+}
+
+/**
+ * Point every fonts.gstatic.com URL in a Google Fonts stylesheet at a local copy
+ * under /fonts.gstatic.com/, so the copy self-hosts its fonts. Returns the new
+ * CSS and the gstatic URLs to download.
+ */
+export function localizeGstatic(css) {
+  const urls = new Set();
+  const out = String(css).replace(/https:\/\/fonts\.gstatic\.com(\/[^)'"\s]+)/g, (m, p) => {
+    urls.add(m);
+    return `/fonts.gstatic.com${p}`;
+  });
+  return { css: out, urls: [...urls] };
+}
+
+/**
+ * The same-site target of a meta-refresh redirect stub, as a root-relative path
+ * without query, or null when the page has no meta refresh or it leaves the site.
+ * httrack writes such a stub ("Page has moved") for every URL the live site
+ * 301-redirects, e.g. browncanyonranch.org /beta/visitors/ -> /visitors/. Loading
+ * one in the browser navigates away mid-check, which the self-contained gate used
+ * to report as a navigation error (2026-12-06).
+ */
+export function metaRefreshTarget(html, pagePath, domain) {
+  const m = String(html).match(
+    /<meta[^>]+http-equiv\s*=\s*["']?refresh["']?[^>]*content\s*=\s*["']\s*\d+\s*;\s*url\s*=\s*([^"'>]+)/i,
+  );
+  if (!m) return null;
+  let target;
+  try {
+    target = new URL(m[1].trim().replace(/&amp;/g, '&'), `http://local.invalid${pagePath}`);
+  } catch {
+    return null;
+  }
+  const host = target.hostname.toLowerCase().replace(/^www\./, '');
+  const own = String(domain)
+    .toLowerCase()
+    .replace(/^www\./, '');
+  if (host !== 'local.invalid' && host !== own) return null;
+  try {
+    return decodeURIComponent(target.pathname);
+  } catch {
+    return null;
+  }
+}

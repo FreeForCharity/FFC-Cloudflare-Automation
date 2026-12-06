@@ -57,7 +57,8 @@
 import { createServer } from 'node:http';
 import { readFile, mkdir, readdir, stat } from 'node:fs/promises';
 import { join, dirname, extname, relative, resolve, isAbsolute, sep } from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
+import { metaRefreshTarget } from './runtime-assets-lib.mjs';
 
 /**
  * Paths the CLONE owns, which the source cannot speak to.
@@ -453,7 +454,28 @@ if (process.argv.includes('--self-test')) {
   // why this case uses one.
   const dotless = await explainMissingAsset(stemlessRoot, '/configurations/q');
 
+  // RSC prefetch of a static clone route (browncanyonranch.org, 702 run 47612054028).
+  const rscRoot = mkdtempSync(join(tmpdir(), 'vnl-rsc-'));
+  mkdirSync(join(rscRoot, 'contact'), { recursive: true });
+  writeFileSync(join(rscRoot, 'contact', 'index.html'), '<p>c</p>');
+  writeFileSync(join(rscRoot, 'index.html'), '<p>h</p>');
+  const o = 'http://127.0.0.1:1';
+  const rsc = (u) => isStaticRouteRscPrefetch(rscRoot, o + u, o);
+
   const cases = [
+    [
+      'an RSC prefetch of a static clone route is excused',
+      rsc('/contact/__next._tree.txt?_rsc=ab'),
+      true,
+    ],
+    ['an RSC prefetch of the static home page is excused', rsc('/__next._tree.txt?_rsc=ab'), true],
+    [
+      'an RSC prefetch of a route with no local page is not',
+      rsc('/visitor-info/__next._tree.txt?_rsc=ab'),
+      false,
+    ],
+    ['a tree file without _rsc is not excused', rsc('/contact/__next._tree.txt'), false],
+    ['a plain missing page is not excused', rsc('/visitor-info/'), false],
     // --- a stemless basename is diagnosed, not searched for (706 run 36410991329) ---
     ['a stemless basename is flagged as such', stemless.stemless, true],
     // The point of the flag: NOTHING is searched. Both files in that tree
@@ -1044,6 +1066,52 @@ function startServer(root) {
   return new Promise((resolve) => server.listen(0, () => resolve(server)));
 }
 
+/**
+ * True when `url` is the App Router's RSC prefetch of a route that is a plain
+ * static clone page here (`<route>/index.html` exists). Next requests
+ * `<route>/__next._tree.txt?_rsc=...` for every in-view next/link; a static
+ * page has no RSC payload, the prefetch 404s, and the router falls back to a
+ * normal full navigation, so the visitor never sees it. Measured on
+ * browncanyonranch.org (702 run 47612054028): every such 404 named a route
+ * whose clone page was present. A route with no local page is NOT excused.
+ */
+function isStaticRouteRscPrefetch(root, url, origin) {
+  if (!root || !url.startsWith(origin)) return false;
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  const m = u.pathname.match(/^(.*\/)__next\._tree\.txt$/);
+  if (!m || !u.searchParams.has('_rsc')) return false;
+  const f = resolveWithin(root, `${m[1]}index.html`);
+  return Boolean(f && existsSync(f) && statSync(f).isFile());
+}
+
+/** Local target of a meta-refresh stub page, or null if it is not one / target missing. */
+async function redirectStubTarget(root, pagePath) {
+  const file = resolveWithin(root, pagePath.endsWith('/') ? `${pagePath}index.html` : pagePath);
+  if (!file) return null;
+  let html;
+  try {
+    html = await readFile(file, 'utf8');
+  } catch {
+    return null;
+  }
+  const target = metaRefreshTarget(html, pagePath, domain);
+  if (!target) return null;
+  const candidates = target.endsWith('/')
+    ? [`${target}index.html`]
+    : [target, `${target}/index.html`];
+  return candidates.some((c) => {
+    const f = resolveWithin(root, c);
+    return f && existsSync(f) && statSync(f).isFile();
+  })
+    ? target
+    : null;
+}
+
 /** Every directory containing an index.html becomes a page path to check. */
 async function discoverPages(root) {
   const found = [];
@@ -1149,6 +1217,7 @@ async function main() {
     tab.on('response', (r) => {
       const url = r.url();
       if (url.startsWith(origin) && r.status() === 404) {
+        if (isStaticRouteRscPrefetch(dir, url, origin)) return;
         localMissing.push({ url, why: 'HTTP 404' });
       }
     });
@@ -1189,7 +1258,16 @@ async function main() {
         await tab.screenshot({ path: join(shots, `${name}.png`) });
       }
     } catch (err) {
-      problems.push(`navigation error: ${err.message}`);
+      // An httrack redirect stub (meta refresh to another page of this copy)
+      // navigates away by design; it passes when its target exists locally.
+      // Never for the home page: a home that redirects (bucktownbullsbaseball.org
+      // bounces to a password-protected login) means there is no public site.
+      const stub = dir && path !== '/' ? await redirectStubTarget(dir, path) : null;
+      if (stub && /Execution context was destroyed/i.test(err.message)) {
+        console.log(`        redirect stub (not a defect): ${path} -> ${stub}`);
+      } else {
+        problems.push(`navigation error: ${err.message}`);
+      }
     }
 
     // NEITHER the legacy-hit nor the missing-asset problem is added here. Both

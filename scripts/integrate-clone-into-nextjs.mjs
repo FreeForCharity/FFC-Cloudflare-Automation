@@ -35,7 +35,7 @@ import {
   writeFileSync,
   readFileSync,
 } from 'node:fs';
-import { join, relative, dirname, sep } from 'node:path';
+import { join, relative, dirname, sep, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -288,7 +288,51 @@ const CLONE_SOURCE_FILES = [
  * that does not carry the template's sitemap has nothing here to correct, and
  * writing one in would be inventing a route it never asked for.
  */
-function installCloneSitemap(repo, assetsDir) {
+/**
+ * The clone sitemap imports `siteUrl`/`siteConfig` from `@/lib/site.config`,
+ * which the current template ships. FFC-EX repos scaffolded before that file
+ * existed (the 2026-05 wave) carry the template sitemap but no site.config, so
+ * the clone build failed with "Can't resolve '@/lib/site.config'" on every one
+ * of them (2026-12-06, five HostPapa sites). Write a minimal one only when the
+ * repo has none; an existing site.config is the charity's and is never touched.
+ */
+const SITE_CONFIG_NAMES = [
+  'site.config.ts',
+  'site.config.tsx',
+  'site.config.js',
+  'site.config.mjs',
+];
+function ensureSiteConfig(repo, domain) {
+  const libDir = join(repo, 'src', 'lib');
+  if (SITE_CONFIG_NAMES.some((n) => existsSync(join(libDir, n)))) return null;
+  const host = String(domain || '')
+    .trim()
+    .toLowerCase();
+  if (!/^[a-z0-9.-]+$/.test(host)) {
+    throw new Error(
+      `refusing to write site.config for an invalid domain: ${JSON.stringify(domain)}`,
+    );
+  }
+  mkdirSync(libDir, { recursive: true });
+  writeFileSync(
+    join(libDir, 'site.config.ts'),
+    [
+      '// Written by integrate-clone-into-nextjs.mjs because this repo had no site.config.',
+      '// It exists only so the clone-derived sitemap can build absolute URLs.',
+      `export const siteConfig = { url: 'https://${host}' }`,
+      '',
+      "export function siteUrl(path = '/'): string {",
+      "  const base = siteConfig.url.replace(/\\/$/, '')",
+      "  const p = path.startsWith('/') ? path : `/${path}`",
+      "  return p === '/' ? `${base}/` : `${base}${p}`",
+      '}',
+      '',
+    ].join('\n'),
+  );
+  return 'src/lib/site.config.ts';
+}
+
+function installCloneSitemap(repo, assetsDir, domain) {
   const target = join(repo, 'src', 'app', 'sitemap.ts');
   if (!existsSync(target)) return [];
   const written = [];
@@ -305,19 +349,41 @@ function installCloneSitemap(repo, assetsDir) {
     cpSync(from, dest);
     written.push(rel.split(sep).join('/'));
   }
+  const config = ensureSiteConfig(repo, domain);
+  if (config) written.push(config);
   return written;
 }
 
 /** Move template app page routes aside so they don't collide with the clone. */
-function disableTemplatePages(appDir, backupDir) {
+/**
+ * FFC's six policy pages are the one thing a migration ADDS to a charity's
+ * site (Clarke 2026-12-06: "adding features and capabilities like the footer
+ * and policies and cookies but not destroying content and design"). Keep their
+ * app routes unless the clone itself publishes a page at the same path.
+ */
+export const KEPT_POLICY_ROUTES = [
+  'privacy-policy',
+  'cookie-policy',
+  'terms-of-service',
+  'donation-policy',
+  'vulnerability-disclosure-policy',
+  'security-acknowledgements',
+];
+
+function disableTemplatePages(appDir, backupDir, publicDir = null) {
   const movedRoutes = [];
+  const keep = (rel) => {
+    const parts = rel.split(sep);
+    if (parts.length !== 2 || !KEPT_POLICY_ROUTES.includes(parts[0])) return false;
+    return !(publicDir && existsSync(join(publicDir, parts[0])));
+  };
   function walk(dir) {
     if (!existsSync(dir)) return;
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = join(dir, e.name);
       if (e.isDirectory()) {
         walk(p);
-      } else if (PAGE.test(e.name)) {
+      } else if (PAGE.test(e.name) && !keep(relative(appDir, p))) {
         const rel = relative(appDir, p);
         const dest = join(backupDir, rel);
         mkdirSync(dirname(dest), { recursive: true });
@@ -328,6 +394,55 @@ function disableTemplatePages(appDir, backupDir) {
   }
   walk(appDir);
   return movedRoutes;
+}
+
+/**
+ * Park template unit tests that import a src/app module this script moved
+ * aside. The repo's tsconfig includes every *.ts/*.tsx, so such a test fails
+ * the type check (`TS2307 Cannot find module '../../src/app/page'`) and the
+ * clone never builds; makeacalendarinvite.org, 2026-12-06. The test is moved
+ * to `_disabled_template_routes/` with a `.disabled` suffix so TypeScript no
+ * longer sees it, beside the route it tested; nothing is deleted.
+ */
+const TEST_FILE = /\.(test|spec)\.(tsx?|jsx?)$/;
+const MODULE_EXTS = ['', '.tsx', '.ts', '.jsx', '.js', '/index.tsx', '/index.ts'];
+function parkOrphanedTemplateTests(repoArg, backupDir) {
+  // Absolute, because `resolve()` below returns absolute paths: with a relative
+  // --repo (as 702 passes) a relative appDir never prefixes them, every import
+  // looked out-of-app, and nothing was ever parked (run 47604918844).
+  const repo = resolve(repoArg);
+  const parked = [];
+  const appDir = join(repo, 'src', 'app');
+  function resolves(spec, fromDir) {
+    let base;
+    if (spec.startsWith('@/')) base = join(repo, 'src', spec.slice(2));
+    else if (spec.startsWith('.')) base = resolve(fromDir, spec);
+    else return true;
+    if (!base.startsWith(appDir + sep) && base !== appDir) return true;
+    return MODULE_EXTS.some((x) => existsSync(base + x));
+  }
+  function walk(dir) {
+    if (!existsSync(dir)) return;
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
+      const p = join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (TEST_FILE.test(e.name)) {
+        const src = readFileSync(p, 'utf8');
+        const specs = [
+          ...src.matchAll(/(?:from\s+|import\s*\(\s*|require\(\s*)['"]([^'"]+)['"]/g),
+        ].map((m) => m[1]);
+        if (specs.some((sp) => !resolves(sp, dirname(p)))) {
+          const dest = join(backupDir, relative(repo, p)) + '.disabled';
+          mkdirSync(dirname(dest), { recursive: true });
+          renameSync(p, dest);
+          parked.push(relative(repo, p).split(sep).join('/'));
+        }
+      }
+    }
+  }
+  for (const d of ['__tests__', 'tests', 'test', 'src']) walk(join(repo, d));
+  return parked;
 }
 
 /**
@@ -481,6 +596,45 @@ function ensureEslintIgnoresPublic(repo) {
   );
 }
 
+/**
+ * A redesign repo's own Header/Footer (capitalised `@/components/Header`,
+ * `@/components/Footer`) link to the redesign's routes, which integration has
+ * just removed. Left in the root layout they render on every page Next still
+ * builds (404, policies) and link dead routes: browncanyonranch.org's footer
+ * linked /visitor-info/ (702 run 47612054028). Only those two imports are
+ * removed; the Footer-only template's lowercase `components/footer` and its
+ * cookie consent are left alone. Returns the components removed.
+ */
+export function stripRedesignChrome(appDir) {
+  const layout = ['layout.tsx', 'layout.jsx', 'layout.js']
+    .map((f) => join(appDir, f))
+    .find((f) => existsSync(f));
+  if (!layout) return [];
+  let src = readFileSync(layout, 'utf8');
+  const removed = [];
+  for (const name of ['Header', 'Footer']) {
+    const imp = new RegExp(
+      `^import\\s+(\\w+)\\s+from\\s+['"]@/components/${name}['"];?[ \\t]*\\r?\\n`,
+      'm',
+    );
+    const m = src.match(imp);
+    if (!m) continue;
+    const local = m[1];
+    // Any spelling of the element: self-closing with props, or open/close.
+    let next = src
+      .replace(new RegExp(`^[ \\t]*<${local}\\b[^>]*/>[ \\t]*\\r?\\n`, 'gm'), '')
+      .replace(new RegExp(`<${local}\\b[^>]*/>`, 'g'), '')
+      .replace(new RegExp(`<${local}\\b[^>]*>[\\s\\S]*?</${local}>`, 'g'), '');
+    // Only drop the import when no use is left, or the build would fail on
+    // an undefined component.
+    if (new RegExp(`<${local}\\b`).test(next)) continue;
+    src = next.replace(imp, '');
+    removed.push(name);
+  }
+  if (removed.length) writeFileSync(layout, src);
+  return removed;
+}
+
 function countFiles(d) {
   let n = 0;
   for (const e of readdirSync(d, { withFileTypes: true }))
@@ -508,14 +662,17 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   const backupDir = join(repo, '_disabled_template_routes');
 
   const removedSentinels = removeDeadSentinel(appDir, backupDir);
-  const movedRoutes = disableTemplatePages(appDir, backupDir);
+  const movedRoutes = disableTemplatePages(appDir, backupDir, publicDir);
+  const strippedChrome = stripRedesignChrome(appDir);
   // Order-independent of the two lines above, deliberately: the sitemap this
   // installs reads `public/` at build time and never looks at `src/app`, and
   // `disableTemplatePages` moves only `page.*` files, so neither step can see
   // the other's work. Said explicitly because the first draft of this line
   // claimed the opposite, and a mutation that swapped the order proved the
   // claim untestable — which is the tell that it was not true.
-  const sitemapFiles = installCloneSitemap(repo, assetsDir);
+  const sitemapFiles = installCloneSitemap(repo, assetsDir, domain);
+  // After the sitemap: its test is replaced, not parked, when the template has one.
+  const parkedTests = parkOrphanedTemplateTests(repo, backupDir);
 
   // Ensure CNAME (apex) is present for GitHub Pages.
   writeFileSync(cnamePath, (keptCname || domain) + '\n');
@@ -526,7 +683,9 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
     domain,
     publicFiles: countFiles(publicDir),
     disabledTemplateRoutes: movedRoutes,
+    strippedRedesignChrome: strippedChrome,
     cloneSourceFilesWritten: sitemapFiles,
+    parkedTemplateTests: parkedTests,
     removedDeadSentinels: removedSentinels.map((p) => relative(repo, p)),
     appRoutesRemaining: countRoutablePages(appDir),
     cname: keptCname || domain,
@@ -684,8 +843,124 @@ function selfTest() {
   check(
     'both replacements are reported rather than done silently',
     JSON.stringify(report.cloneSourceFilesWritten) ===
-      JSON.stringify(['src/app/sitemap.ts', '__tests__/app/sitemap.test.ts']),
+      JSON.stringify([
+        'src/app/sitemap.ts',
+        '__tests__/app/sitemap.test.ts',
+        'src/lib/site.config.ts',
+      ]),
   );
+  // A 2026-05-era repo has the template sitemap but no site.config; the clone
+  // sitemap imports it, so the build failed until one was supplied.
+  {
+    const cfg = readFileSync(join(repo, 'src', 'lib', 'site.config.ts'), 'utf8');
+    check(
+      'a repo with no site.config gets one naming the cloned domain',
+      cfg.includes("url: 'https://fallback.example'") && cfg.includes('export function siteUrl'),
+    );
+    check('and its siteUrl strips a trailing slash correctly', cfg.includes("replace(/\\/$/, '')"));
+  }
+  {
+    const own = join(root, 'own-config-repo');
+    mkdirSync(join(own, 'src', 'app'), { recursive: true });
+    mkdirSync(join(own, 'src', 'lib'), { recursive: true });
+    mkdirSync(join(own, 'public'), { recursive: true });
+    writeFileSync(join(own, 'src', 'app', 'sitemap.ts'), 'export const routes = []\n');
+    writeFileSync(join(own, 'src', 'lib', 'site.config.ts'), 'CHARITY-OWNED\n');
+    const ownClone = join(root, 'own-config-clone');
+    mkdirSync(ownClone, { recursive: true });
+    writeFileSync(join(ownClone, 'index.html'), '<html>home</html>');
+    const r = integrate({ clone: ownClone, repo: own, domain: 'own.example' });
+    check(
+      "an existing site.config is the charity's and is never overwritten",
+      readFileSync(join(own, 'src', 'lib', 'site.config.ts'), 'utf8') === 'CHARITY-OWNED\n' &&
+        !r.cloneSourceFilesWritten.includes('src/lib/site.config.ts'),
+    );
+  }
+  // FFC's policy pages are kept (the one thing a migration adds), template
+  // tests that import a moved route are parked so the type check passes, and a
+  // policy page the clone itself publishes still yields to the clone.
+  {
+    const pr = join(root, 'policy-repo');
+    const pa = join(pr, 'src', 'app');
+    for (const d of ['privacy-policy', 'cookie-policy', 'about']) {
+      mkdirSync(join(pa, d), { recursive: true });
+      writeFileSync(join(pa, d, 'page.tsx'), 'export default function X(){return null}\n');
+    }
+    writeFileSync(join(pa, 'page.tsx'), 'export default function H(){return null}\n');
+    mkdirSync(join(pr, 'public'), { recursive: true });
+    mkdirSync(join(pr, '__tests__', 'app'), { recursive: true });
+    writeFileSync(
+      join(pr, '__tests__', 'app', 'root-page.test.tsx'),
+      "import Home from '../../src/app/page'\n",
+    );
+    writeFileSync(
+      join(pr, '__tests__', 'app', 'policy.test.tsx'),
+      "import P from '../../src/app/privacy-policy/page'\nimport C from '@/app/cookie-policy/page'\n",
+    );
+    writeFileSync(
+      join(pr, '__tests__', 'app', 'about.test.tsx'),
+      "import A from '@/app/about/page'\n",
+    );
+    const pc = join(root, 'policy-clone');
+    mkdirSync(join(pc, 'cookie-policy'), { recursive: true });
+    writeFileSync(join(pc, 'index.html'), '<html>home</html>');
+    writeFileSync(join(pc, 'cookie-policy', 'index.html'), '<html>their cookie page</html>');
+    const r = integrate({ clone: pc, repo: pr, domain: 'policy.example' });
+    check(
+      'the FFC privacy policy route is kept beside the clone',
+      existsSync(join(pa, 'privacy-policy', 'page.tsx')),
+    );
+    check(
+      'a policy page the clone publishes itself still yields to the clone',
+      !existsSync(join(pa, 'cookie-policy', 'page.tsx')),
+    );
+    check(
+      'non-policy template pages are still moved aside',
+      !existsSync(join(pa, 'about', 'page.tsx')) && !existsSync(join(pa, 'page.tsx')),
+    );
+    check(
+      'tests importing a moved route are parked with a .disabled suffix, not deleted',
+      JSON.stringify([...r.parkedTemplateTests].sort()) ===
+        JSON.stringify([
+          '__tests__/app/about.test.tsx',
+          '__tests__/app/policy.test.tsx',
+          '__tests__/app/root-page.test.tsx',
+        ]) &&
+        existsSync(
+          join(pr, '_disabled_template_routes', '__tests__', 'app', 'root-page.test.tsx.disabled'),
+        ),
+    );
+    check('report.appRoutesRemaining counts the kept policy route', r.appRoutesRemaining === 1);
+  }
+  // 702 passes --repo as a RELATIVE path. Run 47604918844 parked nothing because
+  // a relative appDir never prefixed the absolute paths resolve() returns.
+  {
+    const rr = join(root, 'relative-repo');
+    mkdirSync(join(rr, 'src', 'app'), { recursive: true });
+    writeFileSync(join(rr, 'src', 'app', 'page.tsx'), 'export default function H(){return null}\n');
+    mkdirSync(join(rr, 'public'), { recursive: true });
+    mkdirSync(join(rr, '__tests__', 'app'), { recursive: true });
+    writeFileSync(
+      join(rr, '__tests__', 'app', 'root-page.test.tsx'),
+      "import Home from '../../src/app/page'\n",
+    );
+    const rc = join(root, 'relative-clone');
+    mkdirSync(rc, { recursive: true });
+    writeFileSync(join(rc, 'index.html'), '<html>home</html>');
+    const cwd = process.cwd();
+    let r;
+    try {
+      process.chdir(root);
+      r = integrate({ clone: 'relative-clone', repo: 'relative-repo', domain: 'rel.example' });
+    } finally {
+      process.chdir(cwd);
+    }
+    check(
+      'orphaned tests are parked when --repo is a relative path',
+      JSON.stringify(r.parkedTemplateTests) ===
+        JSON.stringify(['__tests__/app/root-page.test.tsx']),
+    );
+  }
   // A repo that never carried the template's sitemap has nothing to correct,
   // and writing one in would invent a route it never asked for.
   {
@@ -1050,6 +1325,50 @@ function selfTest() {
   );
 
   rmSync(root, { recursive: true, force: true });
+  {
+    // Redesign chrome is stripped; the Footer-only template's footer is not.
+    const ra = join(mkdtempSync(join(tmpdir(), 'chrome-')), 'app');
+    mkdirSync(ra, { recursive: true });
+    writeFileSync(
+      join(ra, 'layout.tsx'),
+      "import './globals.css'\nimport Header from '@/components/Header'\nimport Footer from '@/components/Footer'\n" +
+        'export default function L({ children }) {\n  return (\n    <body>\n      <Header />\n      <main>{children}</main>\n      <Footer />\n    </body>\n  )\n}\n',
+    );
+    const got = stripRedesignChrome(ra);
+    const out = readFileSync(join(ra, 'layout.tsx'), 'utf8');
+    {
+      const pa = join(mkdtempSync(join(tmpdir(), 'chrome-')), 'app');
+      mkdirSync(pa, { recursive: true });
+      writeFileSync(
+        join(pa, 'layout.tsx'),
+        "import Header from '@/components/Header'\nimport Footer from '@/components/Footer'\n" +
+          'export default function L({ children }) {\n  return (<body><Header active="home" />{children}<Footer>x</Footer></body>)\n}\n',
+      );
+      const r = stripRedesignChrome(pa);
+      const o = readFileSync(join(pa, 'layout.tsx'), 'utf8');
+      check(
+        'props and open/close spellings are removed with their import',
+        r.join(',') === 'Header,Footer' && !o.includes('Header') && !o.includes('Footer'),
+      );
+    }
+    check(
+      'a redesign Header/Footer is removed from the root layout',
+      got.join(',') === 'Header,Footer' &&
+        !out.includes('Header') &&
+        !out.includes('Footer') &&
+        out.includes('<main>{children}</main>'),
+    );
+    const ta = join(mkdtempSync(join(tmpdir(), 'chrome-')), 'app');
+    mkdirSync(ta, { recursive: true });
+    const tpl =
+      "import Footer from './../components/footer'\nimport CookieConsent from './../components/cookie-consent'\n" +
+      'export default function L({ children }) {\n  return (<body>{children}<Footer /><CookieConsent /></body>)\n}\n';
+    writeFileSync(join(ta, 'layout.tsx'), tpl);
+    check(
+      "the template's own footer and cookie consent are left alone",
+      stripRedesignChrome(ta).length === 0 && readFileSync(join(ta, 'layout.tsx'), 'utf8') === tpl,
+    );
+  }
   console.log(failures ? `\n${failures} self-test failure(s)` : '\nall self-tests passed');
   process.exit(failures ? 1 : 0);
 }

@@ -577,9 +577,9 @@
       "name": "Hostinger",
       "issue": 1848,
       "status": "in_progress",
-      "backup": "todo",
-      "summary": "The largest legacy host. A live check on 2026-12-06 found the sheet stale: several domains have already left. Live WordPress remains on about 15 charity sites, some on Hostinger DNS and some possibly on Online Impacts' shared account.",
-      "next_step": "Clarke signs in to hPanel so the plan, accounts and mailboxes can be read; then back up each site to OneDrive and start 702 copies.",
+      "backup": "in_progress",
+      "summary": "One Cloud Enterprise plan (Online Impacts' account) holding 50 websites in 26 hosting accounts. Live WordPress remains on about 15 charity sites, some on Hostinger DNS. Several sheet entries had already left; two accounts (canadatokeywestcoastalrun.com, busineighbor.org) hold only Hostinger's placeholder page.",
+      "next_step": "Final backups of all 26 accounts (218 files: home archives and every database) are downloading to OneDrive 1-Backups\\Hostinger with size and checksum checks; then 702 faithful copies, sites with FFC-controlled DNS first.",
       "sites": [
         {
           "domain": "canadatokeywestcoastalrun.org",
@@ -620,7 +620,7 @@
         {
           "domain": "nochaos.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "backup",
           "repo": "FFC-EX-nochaos.org"
         },
         {

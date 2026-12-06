@@ -24,7 +24,7 @@
 BeforeAll {
     $script:Target = Join-Path $PSScriptRoot '..' 'whmcs-domain-nameservers-update.ps1'
 
-    function script:Invoke-Target {
+    function Invoke-Target {
         param([hashtable]$Extra = @{})
         $env:WHMCS_API_IDENTIFIER = 'test-id'
         $env:WHMCS_API_SECRET = 'test-secret'

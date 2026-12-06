@@ -472,6 +472,22 @@ def test_a_policy_page_the_clone_already_had_is_not_rewrapped():
         assert (root / "privacy-policy" / "index.html").read_text(encoding="utf-8") == wp
 
 
+def test_a_route_html_export_is_wrapped_without_lifting():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        root = pathlib.Path(d)
+        shell = SHELL.replace('</head>', '<link rel="stylesheet" href="wp-content/a.css"></head>', 1)
+        (root / "index.html").write_text(shell, encoding="utf-8")
+        nxt = TEMPLATE_POLICY.replace('</head>', '<script src="/_next/static/chunks/a.js" async></script></head>', 1)
+        (root / "privacy-policy.html").write_text(nxt, encoding="utf-8")
+        done = wrap_call("m.wrapPolicyPages(a[0])", str(root))
+        out = (root / "privacy-policy.html").read_text(encoding="utf-8")
+        assert done == ["privacy-policy"], done
+        assert 'id="ffc-policy-content"' in out and 'href="wp-content/a.css"' in out, out
+        # served at /privacy-policy (no folder), so the canonical has no trailing slash
+        assert '<link rel="canonical" href="/privacy-policy">' in out, out
+
+
 def test_css_urls_with_query_ampersands_are_still_lifted():
     out = wrap_call("m.liftRelativeUrls(a[0], 1)",
                     '<div style="background:url(wp-content/a.png?a=1&amp;b=2)"></div>')

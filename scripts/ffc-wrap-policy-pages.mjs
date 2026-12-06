@@ -177,11 +177,11 @@ function titleOf(html) {
  * Returns null when either page lacks a usable region, so the caller keeps
  * the original page rather than shipping a broken one.
  */
-export function wrapPolicyPage(shellHtml, policyHtml, route) {
+export function wrapPolicyPage(shellHtml, policyHtml, route, depthOverride) {
   const shell = String(shellHtml);
   const body = policyBody(policyHtml);
   const region = contentRegion(shell);
-  const depth = route ? String(route).split('/').filter(Boolean).length : 0;
+  const depth = depthOverride ?? (route ? String(route).split('/').filter(Boolean).length : 0);
   if (!body || !region) return null;
   const block =
     `<div id="${WRAP_MARKER}" style="max-width:860px;margin:40px auto;padding:0 20px;` +
@@ -205,7 +205,10 @@ export function wrapPolicyPage(shellHtml, policyHtml, route) {
     /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script\b[^>]*>/gi,
   );
   if (route) {
-    out = out.replace(/<\/title>/i, `</title><link rel="canonical" href="/${route}/">`);
+    out = out.replace(
+      /<\/title>/i,
+      () => `</title><link rel="canonical" href="/${route}${depthOverride === 0 ? '' : '/'}">`,
+    );
   }
   return out;
 }
@@ -222,17 +225,23 @@ export function wrapPolicyPages(outDir) {
   const shell = readFileSync(shellPath, 'utf8');
   const done = [];
   for (const route of POLICY_ROUTES) {
-    const p = join(outDir, route, 'index.html');
-    if (!existsSync(p)) continue;
-    const page = readFileSync(p, 'utf8');
-    if (page.includes(`id="${WRAP_MARKER}"`)) continue;
-    // Only the template's own (Next-built) policy pages. A policy page the
-    // cloned site had itself is already in its design (instituteofforgiveness.org).
-    if (!isNextBuilt(page)) continue;
-    const wrapped = wrapPolicyPage(shell, page, route);
-    if (!wrapped) continue;
-    writeFileSync(p, wrapped);
-    done.push(route);
+    // trailingSlash: true exports route/index.html; the default exports
+    // route.html beside index.html (falloutshelterecovillage.org), one level up.
+    const found = [
+      [join(outDir, route, 'index.html'), undefined],
+      [join(outDir, `${route}.html`), 0],
+    ].filter(([p]) => existsSync(p));
+    for (const [p, depth] of found) {
+      const page = readFileSync(p, 'utf8');
+      if (page.includes(`id="${WRAP_MARKER}"`)) continue;
+      // Only the template's own (Next-built) policy pages. A policy page the
+      // cloned site had itself is already in its design (instituteofforgiveness.org).
+      if (!isNextBuilt(page)) continue;
+      const wrapped = wrapPolicyPage(shell, page, route, depth);
+      if (!wrapped) continue;
+      writeFileSync(p, wrapped);
+      if (!done.includes(route)) done.push(route);
+    }
   }
   return done;
 }

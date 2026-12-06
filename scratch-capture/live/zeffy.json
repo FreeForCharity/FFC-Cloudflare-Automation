@@ -1,0 +1,69 @@
+{
+  "fetch": [
+    {
+      "u": "https://www.zeffy.com/en-US/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "ua": false,
+      "status": 403,
+      "final": "https://www.zeffy.com/en-US/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "server": "cloudflare"
+    },
+    {
+      "u": "https://www.zeffy.com/en-US/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "ua": true,
+      "status": 403,
+      "final": "https://www.zeffy.com/en-US/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "server": "cloudflare"
+    },
+    {
+      "u": "https://www.zeffy.com/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "ua": false,
+      "status": 403,
+      "final": "https://www.zeffy.com/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "server": "cloudflare"
+    },
+    {
+      "u": "https://www.zeffy.com/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "ua": true,
+      "status": 403,
+      "final": "https://www.zeffy.com/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "server": "cloudflare"
+    },
+    {
+      "u": "https://www.zeffy.com/embed/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "ua": false,
+      "status": 403,
+      "final": "https://www.zeffy.com/embed/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "server": "cloudflare"
+    },
+    {
+      "u": "https://www.zeffy.com/embed/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "ua": true,
+      "status": 403,
+      "final": "https://www.zeffy.com/embed/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "server": "cloudflare"
+    }
+  ],
+  "browser": [
+    {
+      "u": "https://www.zeffy.com/en-US/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "status": 403,
+      "final": "https://www.zeffy.com/en-US/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "title": "Just a moment...",
+      "text": "www.zeffy.com\nPerforming security verification\n\nThis website uses a security service to protect against malicious bots. This page is displayed while the website verifies you are not a bot.\n\nRay ID: a6"
+    },
+    {
+      "u": "https://www.zeffy.com/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "status": 403,
+      "final": "https://www.zeffy.com/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "title": "Just a moment...",
+      "text": "www.zeffy.com\nPerforming security verification\n\nThis website uses a security service to protect against malicious bots. This page is displayed while the website verifies you are not a bot.\n\nRay ID: a6"
+    },
+    {
+      "u": "https://www.zeffy.com/embed/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "status": 403,
+      "final": "https://www.zeffy.com/embed/donation-form/da2dd4cf-1027-4444-b602-c8656398436e",
+      "title": "Just a moment...",
+      "text": "www.zeffy.com\nPerforming security verification\n\nThis website uses a security service to protect against malicious bots. This page is displayed while the website verifies you are not a bot.\n\nRay ID: a6"
+    }
+  ]
+}

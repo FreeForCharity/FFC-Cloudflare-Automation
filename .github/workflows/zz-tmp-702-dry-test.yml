@@ -1,0 +1,75 @@
+# TEMPORARY (HostPapa thread, 2026-12-06): ungated dry test of the 702 clone
+# pipeline with no secrets, so script fixes are proven before asking for gate
+# taps. Removed in the next commit; never merge.
+name: 'zz TEMP - 702 dry test (no secrets)'
+on:
+  push:
+    branches: [claude/project-thread-y9x4bo]
+    paths: ['.github/workflows/zz-tmp-702-dry-test.yml']
+permissions:
+  contents: read
+jobs:
+  dry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        domain:
+          - makeacalendarinvite.org
+          - armstrongacesbaseball.org
+          - browncanyonranch.org
+          - coronadonationalforestheritagesociety.org
+          - bucktownbullsbaseball.org
+          - instituteofforgiveness.org
+          - aprilunlimited.com
+          - focus-on-free.com
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          path: automation
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: sudo apt-get update && sudo apt-get install -y httrack
+      - run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Clone
+        working-directory: automation
+        env:
+          D: ${{ matrix.domain }}
+        run: |
+          node scripts/clone-site-static.mjs --domain "$D" --out "$RUNNER_TEMP/clone"
+      - name: Mirror runtime assets
+        working-directory: automation
+        env:
+          D: ${{ matrix.domain }}
+        run: node scripts/sync-runtime-assets.mjs --domain "$D" --dir "$RUNNER_TEMP/clone/$D"
+      - name: Check out FFC-EX repo (public, or template if none)
+        env:
+          D: ${{ matrix.domain }}
+        run: |
+          git clone --depth 1 "https://github.com/FreeForCharity/FFC-EX-$D" ffc-ex \
+            || git clone --depth 1 https://github.com/FreeForCharity/FFC-IN-Footer_Only_Template ffc-ex
+      - name: Integrate
+        env:
+          D: ${{ matrix.domain }}
+        run: |
+          node automation/scripts/integrate-clone-into-nextjs.mjs \
+            --clone "$RUNNER_TEMP/clone/$D" --repo ffc-ex --domain "$D"
+      - name: Build
+        working-directory: ffc-ex
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            corepack enable
+            COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile
+            COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm run build
+          else
+            npm ci && npm run build
+          fi
+          test -f out/index.html
+      - name: Gate - self-contained
+        env:
+          D: ${{ matrix.domain }}
+        run: node automation/scripts/verify-no-legacy.mjs --domain "$D" --dir ffc-ex/out

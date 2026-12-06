@@ -131,6 +131,50 @@ def test_wordpress_dynamic_endpoints_are_left_to_the_legacy_gate():
     assert got == [True, True], got
 
 
+def decode_emails(html):
+    code = (
+        "import(process.argv[1]).then(m => process.stdout.write("
+        "m.decodeCfEmails(process.argv[2])))"
+    )
+    r = subprocess.run(
+        [NODE, "-e", code, LIB.as_uri(), html],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=dict(os.environ),
+    )
+    assert r.returncode == 0, f"node failed rc={r.returncode}: {r.stderr[:300]}"
+    return r.stdout
+
+
+def _cf(email, key=0x42):
+    return f"{key:02x}" + "".join(f"{ord(c) ^ key:02x}" for c in email)
+
+
+def test_cloudflare_obfuscated_emails_are_decoded_and_the_edge_script_dropped():
+    # makeacalendarinvite.org, 2026-12-06: the gate failed on
+    # /cdn-cgi/scripts/.../email-decode.min.js, which exists only at the old edge.
+    h = _cf("info@example.org")
+    html = (
+        f'<a href="/cdn-cgi/l/email-protection#{h}">Mail us</a>'
+        f'<a href="../cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="{h}">'
+        "[email&#160;protected]</a>"
+        f'<span class="__cf_email__" data-cfemail="{h}">[email&#160;protected]</span>'
+        '<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/'
+        'email-decode.min.js"></script>'
+    )
+    out = decode_emails(html)
+    assert "email-decode" not in out and "cdn-cgi" not in out, out
+    assert "protected" not in out and "data-cfemail" not in out, out
+    assert out.count("mailto:info@example.org") == 2, out
+    assert "<span>info@example.org</span>" in out, out
+
+
+def test_a_page_without_obfuscation_is_returned_byte_for_byte():
+    html = '<a href="mailto:a@b.org">a@b.org</a><script src="/x.js"></script>'
+    assert decode_emails(html) == html
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

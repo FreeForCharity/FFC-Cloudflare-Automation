@@ -63,3 +63,46 @@ export function ownOriginAssetPaths(text, domain) {
   }
   return [...out];
 }
+
+/** Decode one Cloudflare email-obfuscation hex string (first byte is the XOR key). */
+export function cfDecode(hex) {
+  const key = parseInt(hex.slice(0, 2), 16);
+  let out = '';
+  for (let i = 2; i + 1 < hex.length; i += 2) {
+    out += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16) ^ key);
+  }
+  return out;
+}
+
+/**
+ * Undo Cloudflare Email Obfuscation in a cloned page. The live site is proxied,
+ * so Cloudflare rewrote every address into `[email protected]` plus a
+ * `/cdn-cgi/l/email-protection#<hex>` link and an `email-decode.min.js` script
+ * that only exists at the old edge. The copy must show the real address on its
+ * own, so decode statically, point links at `mailto:`, and drop the script
+ * (makeacalendarinvite.org, 2026-12-06: the self-contained gate failed on it).
+ * Returns the text unchanged when nothing is obfuscated.
+ */
+export function decodeCfEmails(html) {
+  let s = String(html);
+  if (!/__cf_email__|email-protection|email-decode\.min\.js/.test(s)) return s;
+  // Elements carrying data-cfemail: replace their placeholder text.
+  s = s.replace(
+    /(<(a|span)\b[^>]*?)\s+data-cfemail="([0-9a-fA-F]+)"([^>]*>)[\s\S]*?(<\/\2>)/g,
+    (_m, open, _tag, hex, rest, close) =>
+      `${open.replace(/\s+class="__cf_email__"/, '')}${rest.replace(/\s+class="__cf_email__"/, '')}${cfDecode(hex)}${close}`,
+  );
+  // Links: href=".../cdn-cgi/l/email-protection#<hex>" -> mailto:
+  s = s.replace(
+    /(["'])[^"'\s]*\/cdn-cgi\/l\/email-protection#([0-9a-fA-F]+)\1/g,
+    (_m, q, hex) => `${q}mailto:${cfDecode(hex)}${q}`,
+  );
+  // Links whose address sat in a child element: href with no hash.
+  s = s.replace(
+    /(<a\b[^>]*?href=)(["'])[^"'\s]*\/cdn-cgi\/l\/email-protection\2([^>]*>)([^<]*@[^<]*)(<\/a>)/g,
+    (_m, pre, q, rest, text, close) => `${pre}${q}mailto:${text.trim()}${q}${rest}${text}${close}`,
+  );
+  // The decoder script itself.
+  s = s.replace(/<script\b[^>]*email-decode\.min\.js[^>]*>\s*<\/script>/g, '');
+  return s;
+}

@@ -34,7 +34,7 @@ import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, readdir, access } from 'node:fs/promises';
 import { join, dirname, extname, relative, resolve, isAbsolute, sep } from 'node:path';
 import { existsSync } from 'node:fs';
-import { isNonFatalMiss, ownOriginAssetPaths } from './runtime-assets-lib.mjs';
+import { isNonFatalMiss, ownOriginAssetPaths, decodeCfEmails } from './runtime-assets-lib.mjs';
 
 function arg(name, def = undefined) {
   const i = process.argv.indexOf(`--${name}`);
@@ -275,15 +275,25 @@ async function main() {
       console.error(`   ! ${pathOnly} (${err.message})`);
     }
   }
-  if (staticPaths.size) {
-    for (const f of textFiles) {
-      const before = await readFile(f, 'utf8');
-      const after = localizeLegacy(before);
-      if (after !== before) await writeFile(f, after);
+  let emailPages = 0;
+  for (const f of textFiles) {
+    const before = await readFile(f, 'utf8');
+    let after = staticPaths.size ? localizeLegacy(before) : before;
+    // Cloudflare Email Obfuscation only works at the old edge; decode it here.
+    if (/\.html?$/i.test(f)) {
+      const decoded = decodeCfEmails(after);
+      if (decoded !== after) emailPages++;
+      after = decoded;
     }
+    if (after !== before) await writeFile(f, after);
+  }
+  if (staticPaths.size) {
     console.error(
       `[runtime-sync] static pass: ${staticPaths.size} own-origin reference(s) localized`,
     );
+  }
+  if (emailPages) {
+    console.error(`[runtime-sync] decoded Cloudflare-obfuscated emails in ${emailPages} page(s)`);
   }
 
   for (let round = 1; round <= maxRounds; round++) {

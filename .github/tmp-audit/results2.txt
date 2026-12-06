@@ -1,0 +1,10 @@
+#### final recheck 2026-12-06T12:31:17Z
+https://bucktownbullsbaseball.org/ 200 
+http://bucktownbullsbaseball.org/ 200 
+https://www.bucktownbullsbaseball.org/ 526 
+pages cname=bucktownbullsbaseball.org https_enforced=false cert=approved
+cortes delegated NS: joel.ns.cloudflare.com. anita.ns.cloudflare.com. 
+cortes @joel.ns.cloudflare.com. MX: 
+cortes @joel.ns.cloudflare.com. TXT: 
+cortes @joel.ns.cloudflare.com. www:  mail: 
+cortes https: 200

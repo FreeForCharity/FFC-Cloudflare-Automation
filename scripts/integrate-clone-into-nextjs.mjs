@@ -92,8 +92,8 @@ export const UNCARRIED_PUBLIC_ROOT_FILES = [
   // neither converted nor removed, and it fails the conversion of a site it
   // has nothing to do with, after the crawl has already been paid for.
   /\.x?html?$/i,
-  // CNAME is carried by its own step, which then writes `keptCname || domain`
-  // unconditionally — so carrying it here would make the "clone wins on a
+  // CNAME is governed by its own step, which keeps the repo's own CNAME and
+  // otherwise writes none until the 120 cutover — so carrying it here would make the "clone wins on a
   // collision" rule below false for exactly one entry. That is the right
   // behaviour for CNAME (the published domain is an FFC deployment decision,
   // not content captured from the source site), and the wrong thing to express
@@ -382,19 +382,58 @@ function metaContent(html, attr, value) {
   return m ? decodeEntities(m[1] ?? m[2]) : '';
 }
 
+// Page names a WordPress front page is often called; never a charity's name
+// ("Who We Are" named educationandempowerment.org's copy, 2026-12-06).
+const GENERIC_PAGE_NAME =
+  /^(home|home ?page|welcome|about|about us|who we are|our mission|mission|our story|contact|contact us|index)$/i;
+
+const compact = (t) =>
+  String(t)
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+
 export function cloneSiteName(html, domain) {
   const og = metaContent(html, 'property', 'og:site_name');
-  if (og) return og;
+  if (og && !GENERIC_PAGE_NAME.test(og)) return og;
   const title = /<title[^>]*>([^<]+)<\/title>/i.exec(html);
   if (title) {
     // WordPress titles read "Page - Site"; the home page's is often "Site - Tagline"
-    // or "Home - Site". Never name a charity "Home".
+    // or "Home - Site". Never name a charity "Home" or "Who We Are".
     const parts = decodeEntities(title[1])
-      .split(/\s+[-|:]\s+/)
-      .filter((x) => x && !/^(home|home ?page|welcome)$/i.test(x));
+      .split(/\s+[-|:\u00b7\u00bb\u2022]\s+/)
+      .filter((x) => x && !GENERIC_PAGE_NAME.test(x));
+    // The part the domain spells out wins (Education and Empowerment for
+    // educationandempowerment.org), whichever side of the separator it sits.
+    const stem = compact(
+      String(domain)
+        .replace(/^www\./i, '')
+        .replace(/\.[^.]+$/, ''),
+    );
+    const spelled = parts.find((x) => {
+      const c = compact(x);
+      return c.length >= 4 && stem.length >= 4 && (stem.includes(c) || c.includes(stem));
+    });
+    if (spelled) return spelled;
     if (parts.length) return parts[0];
   }
   return domain;
+}
+
+/**
+ * A tagline: the site's own short lead, else the name. When siteDescription
+ * padded a short phrase ("<lead>. The website of <name> at <host>."), the lead
+ * is the phrase; otherwise it is the description's first sentence. A lead that
+ * is just the name, under 12 characters (an abbreviation like "St." cut it) or
+ * over 90 falls back to the name, so tagline never repeats the name or reads as
+ * a fragment (emc, 2026-12-06).
+ */
+export function cloneSiteTagline(description, name) {
+  const d = String(description);
+  const pad = d.indexOf(` The website of ${name} at `);
+  const lead = (pad >= 0 ? d.slice(0, pad) : (/^(.+?[.!?])(\s|$)/.exec(d) || [, d])[1])
+    .trim()
+    .replace(/\.$/, '');
+  return lead.length >= 12 && lead.length <= 90 && compact(lead) !== compact(name) ? lead : name;
 }
 
 const TOP_KEY_END = '(?=\\n  [A-Za-z_]+\\??:|\\n\\}|\\n  \\/\\/)';
@@ -503,7 +542,106 @@ function siteDescription(html, name, host) {
   return text.length > 50 ? text : `${text} Official website: https://${host}/.`;
 }
 
-export function retireTemplateIdentity(repo, domain, homeHtml) {
+const PAGES_ORIGIN = 'https://freeforcharity.github.io';
+
+/**
+ * Where the site is served until and after cutover, as the template's drift
+ * check reads it: with public/CNAME, at the custom domain's root; without one,
+ * on the shared github.io origin under the repo's project path. The path comes
+ * from the repo's own scripts/check-drift.mjs so the copy agrees with its CI.
+ */
+export function publishedOrigin(repo, host, cname) {
+  if (cname) return { origin: `https://${cname}`, path: '' };
+  let path = `/FFC-EX-${host}`;
+  const drift = join(repo, 'scripts', 'check-drift.mjs');
+  if (existsSync(drift)) {
+    const m = /GITHUB_PAGES_PROJECT_PATH\s*=\s*['"](\/[A-Za-z0-9._-]+)['"]/.exec(
+      readFileSync(drift, 'utf8'),
+    );
+    if (m) path = m[1];
+  }
+  return { origin: PAGES_ORIGIN, path };
+}
+
+/** Rewrite security.txt's Canonical/Policy/Acknowledgments for where the site is served. */
+function rebuildSecurityTxt(repo, base, vdp, dropFfcContact) {
+  for (const rel of ['public/.well-known/security.txt', 'public/security.txt']) {
+    const fp = join(repo, ...rel.split('/'));
+    if (!existsSync(fp)) continue;
+    let t = readFileSync(fp, 'utf8').replace(/^(Canonical|Policy|Acknowledgments):.*\n?/gm, '');
+    if (dropFfcContact) t = t.replace(/^Contact:.*freeforcharity\.org.*\n?/gim, '');
+    t =
+      t.replace(/\n*$/, '\n') +
+      `Canonical: ${base}/.well-known/security.txt\n` +
+      `Canonical: ${base}/security.txt\n` +
+      `Policy: ${base}${vdp}\n` +
+      `Acknowledgments: ${base}/security-acknowledgements\n`;
+    writeFileSync(fp, t);
+  }
+}
+
+/**
+ * The copy's drift check wants .linkinatorrc.json to skip siteConfig.url's own
+ * origin. When url changes (template origin to github.io or the domain), add
+ * the skip for the new origin, in the file's own JSON layout.
+ */
+export function ensureLinkinatorSkip(repo, origin) {
+  const fp = join(repo, '.linkinatorrc.json');
+  if (!existsSync(fp)) return false;
+  let cfg;
+  try {
+    cfg = JSON.parse(readFileSync(fp, 'utf8'));
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(cfg.skip)) return false;
+  const probe = `${origin}/`;
+  const covered = cfg.skip.some((x) => {
+    try {
+      return new RegExp(x).test(probe);
+    } catch {
+      return false;
+    }
+  });
+  if (covered) return false;
+  cfg.skip = [
+    `^${origin.replace(/[.*+?^${}()|[\]\\/]/g, (c) => (c === '/' ? c : `\\${c}`))}/.*`,
+    ...cfg.skip,
+  ];
+  writeFileSync(fp, `${JSON.stringify(cfg, null, 2)}\n`);
+  return true;
+}
+
+function disclosurePath(obj) {
+  return (
+    (/\n  vulnerabilityDisclosurePath:\s*['"]([^'"]+)['"]/.exec(obj) || [])[1] ||
+    '/vulnerability-disclosure-policy'
+  );
+}
+
+/**
+ * A config the charity already filled in (no FFC identity) is otherwise left
+ * alone, but its url must still name where the site is served: a repo that
+ * kept its CNAME while url still names github.io fails the drift check. Only
+ * that mismatch is fixed, and only url plus security.txt's URL lines change.
+ */
+function alignCharityConfig(repo, src, start, end, cname) {
+  if (!cname) return null;
+  const obj = src.slice(start, end);
+  const m = /\n  url:\s*['"]([^'"]*)['"]/.exec(obj);
+  const want = `https://${cname}`;
+  if (!m || m[1].replace(/\/$/, '') === want) return null;
+  const next = setTopLevelKey(obj, 'url', `'${want}'`);
+  writeFileSync(
+    join(repo, 'src', 'lib', 'site.config.ts'),
+    src.slice(0, start) + next + src.slice(end),
+  );
+  rebuildSecurityTxt(repo, want, disclosurePath(next), false);
+  ensureLinkinatorSkip(repo, want);
+  return { file: 'src/lib/site.config.ts', urlAlignedTo: want };
+}
+
+export function retireTemplateIdentity(repo, domain, homeHtml, cname = domain) {
   const p = join(repo, 'src', 'lib', 'site.config.ts');
   if (!existsSync(p)) return null;
   const src = readFileSync(p, 'utf8');
@@ -512,14 +650,17 @@ export function retireTemplateIdentity(repo, domain, homeHtml) {
   const close = src.indexOf('\n}', start);
   if (close < 0) return null;
   const end = close + 2; // through the closing brace, so the last key is found too
-  // Judge only the config object, minus the supportedBy credit that keeps FFC's name.
-  const body = src.slice(start, end).replace(/supportedBy:\s*\{[^}]*\}/g, '');
-  if (!FFC_TEMPLATE_IDENTITY.test(body)) return null;
   const host = String(domain).trim().toLowerCase();
   if (!/^[a-z0-9.-]+$/.test(host)) return null;
+  const cn = cname ? String(cname).trim().toLowerCase() : '';
+  if (cn && !/^[a-z0-9.-]+$/.test(cn)) return null;
+  // Judge only the config object, minus the supportedBy credit that keeps FFC's name.
+  const body = src.slice(start, end).replace(/supportedBy:\s*\{[^}]*\}/g, '');
+  if (!FFC_TEMPLATE_IDENTITY.test(body)) return alignCharityConfig(repo, src, start, end, cn);
+  const served = publishedOrigin(repo, host, cn);
   const html = homeHtml || '';
   const name = cloneSiteName(html, host);
-  // Words the site says about itself; the name when it says nothing.
+  // Words the site says about itself, over 50 characters for the metadata test.
   const about = siteDescription(html, name, host);
   // Quote as prettier (singleQuote) would: double quotes when that needs fewer escapes.
   const q = (v) => {
@@ -530,11 +671,11 @@ export function retireTemplateIdentity(repo, domain, homeHtml) {
   let obj = src.slice(start, end);
   const fields = {
     name: q(name),
-    tagline: q(name),
+    tagline: q(cloneSiteTagline(about, name)),
     mission: q(about),
     description: q(about),
     shortDescription: q(about),
-    url: q(`https://${host}`),
+    url: q(served.origin),
     twitterHandle: "''",
     contactEmail: "''",
     keywords: `[${q(name)}]`,
@@ -577,25 +718,10 @@ export function retireTemplateIdentity(repo, domain, homeHtml) {
       : obj.replace(/\n\}$/, () => `\n  pending: ${pending},\n}`);
   }
   writeFileSync(p, src.slice(0, start) + obj + src.slice(end));
-  // security.txt names where it is published. Rebuild those lines for the
-  // domain (a template's carry the repo's project path) and drop FFC's contact.
-  const vdp =
-    (/\n  vulnerabilityDisclosurePath:\s*['"]([^'"]+)['"]/.exec(obj) || [])[1] ||
-    '/vulnerability-disclosure-policy';
-  for (const rel of ['public/.well-known/security.txt', 'public/security.txt']) {
-    const fp = join(repo, ...rel.split('/'));
-    if (!existsSync(fp)) continue;
-    let t = readFileSync(fp, 'utf8')
-      .replace(/^(Canonical|Policy|Acknowledgments):.*\n?/gm, '')
-      .replace(/^Contact:.*freeforcharity\.org.*\n?/gim, '');
-    t =
-      t.replace(/\n*$/, '\n') +
-      `Canonical: https://${host}/.well-known/security.txt\n` +
-      `Canonical: https://${host}/security.txt\n` +
-      `Policy: https://${host}${vdp}\n` +
-      `Acknowledgments: https://${host}/security-acknowledgements\n`;
-    writeFileSync(fp, t);
-  }
+  // security.txt names where it is published: the domain's root once a CNAME
+  // exists, else the github.io project path. Drop FFC's contact either way.
+  rebuildSecurityTxt(repo, served.origin + served.path, disclosurePath(obj), true);
+  ensureLinkinatorSkip(repo, served.origin);
   const team = retireTemplateTeam(repo);
   const left = remainingFfcIdentity(repo);
   if (left.length)
@@ -1260,13 +1386,19 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   const smokeSpec = writeCloneSmokeSpec(repo, publicDir, domain);
   const policyWrap = installPolicyWrap(repo);
 
-  // Ensure CNAME (apex) is present for GitHub Pages.
-  writeFileSync(cnamePath, (keptCname || domain) + '\n');
+  // Keep the CNAME the repo already published; otherwise write none. Workflow
+  // 120 writes it at cutover. A CNAME makes the build drop the
+  // /FFC-EX-<domain> base path, which breaks the github.io preview used for the
+  // parity review and fails the drift check against a github.io url
+  // (nu4children.org PR 48, 2026-12-06).
+  if (keptCname) writeFileSync(cnamePath, keptCname + '\n');
+  else rmSync(cnamePath, { force: true });
   const homePath = join(publicDir, 'index.html');
   const identity = retireTemplateIdentity(
     repo,
     keptCname || domain,
     existsSync(homePath) ? readFileSync(homePath, 'utf8') : '',
+    keptCname,
   );
 
   ensurePublicIgnored(repo);
@@ -1288,7 +1420,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
     policyPagesRewrapped: policyWrap,
     removedDeadSentinels: removedSentinels.map((p) => relative(repo, p)),
     appRoutesRemaining: countRoutablePages(appDir),
-    cname: keptCname || domain,
+    cname: keptCname || null,
     templateIdentityRetired: identity,
     note: 'Run `npm ci && npm run build` in the repo; the static export (out/) serves the clone.',
   };
@@ -1603,10 +1735,10 @@ function selfTest() {
     check(
       "a current template config is filled for the clone: never named Home, described in the site's words, fields pending, FFC's donation form gone",
       cr?.name === 'Harmony Arts' &&
-        ccfg.includes("tagline: 'Harmony Arts',") &&
         ccfg.includes(
           "mission: 'Music & art for kids. The website of Harmony Arts at harmony.example.',",
         ) &&
+        ccfg.includes("tagline: 'Music & art for kids',") &&
         ccfg.includes("  integrations: {\n    zeffyDonationUrl: '',\n") &&
         !ccfg.includes('foundingDate') &&
         !ccfg.includes('endowment') &&
@@ -1666,6 +1798,136 @@ function selfTest() {
           'd',
         ) === 'Real Name',
     );
+    // No CNAME yet (the usual pre-cutover copy): the site is served on github.io
+    // under the project path the repo's own drift check names.
+    const pre = join(root, 'identity-precutover');
+    mkdirSync(join(pre, 'src', 'lib'), { recursive: true });
+    mkdirSync(join(pre, 'scripts'), { recursive: true });
+    mkdirSync(join(pre, 'public', '.well-known'), { recursive: true });
+    writeFileSync(
+      join(pre, 'src', 'lib', 'site.config.ts'),
+      "export const siteConfig = {\n  name: 'Free For Charity',\n  url: 'https://ffcworkingsite1.org',\n  ein: '46-2471893',\n}\n",
+    );
+    writeFileSync(
+      join(pre, 'scripts', 'check-drift.mjs'),
+      "const GITHUB_PAGES_PROJECT_PATH = '/FFC-EX-Pre.example'\n",
+    );
+    writeFileSync(
+      join(pre, 'public', '.well-known', 'security.txt'),
+      'Contact: mailto:help@freeforcharity.org\nCanonical: https://ffcworkingsite1.org/FFC-IN-Footer_Only_Template/security.txt\n',
+    );
+    writeFileSync(join(pre, '.linkinatorrc.json'), '{ "skip": ["^mailto:.*"] }\n');
+    retireTemplateIdentity(pre, 'pre.example', '<title>Pre</title>', '');
+    const pcfg = readFileSync(join(pre, 'src', 'lib', 'site.config.ts'), 'utf8');
+    const psec = readFileSync(join(pre, 'public', '.well-known', 'security.txt'), 'utf8');
+    check(
+      'without a CNAME the config and security.txt name the github.io project path the drift check reads',
+      pcfg.includes("  url: 'https://freeforcharity.github.io',") &&
+        psec.includes(
+          'Canonical: https://freeforcharity.github.io/FFC-EX-Pre.example/.well-known/security.txt\n',
+        ) &&
+        psec.includes(
+          'Policy: https://freeforcharity.github.io/FFC-EX-Pre.example/vulnerability-disclosure-policy\n',
+        ) &&
+        !/pre\.example\/|FFC-IN-|freeforcharity\.org/.test(psec),
+    );
+    check(
+      "the retired config's new origin is skipped by the copy's link check",
+      readFileSync(join(pre, '.linkinatorrc.json'), 'utf8').includes(
+        '"^https://freeforcharity\\\\.github\\\\.io/.*"',
+      ),
+    );
+    check(
+      'with no drift check to read, the project path is FFC-EX-<domain>',
+      publishedOrigin(join(root, 'no-such-repo'), 'x.org', '').path === '/FFC-EX-x.org' &&
+        publishedOrigin(pre, 'x.org', 'x.org').origin === 'https://x.org' &&
+        publishedOrigin(pre, 'x.org', 'x.org').path === '',
+    );
+    // A config the charity filled in (720 repo, nu4children.org): left alone
+    // without a CNAME, but a kept CNAME the url disagrees with is aligned.
+    const kept = join(root, 'identity-charity-kept-cname');
+    mkdirSync(join(kept, 'src', 'lib'), { recursive: true });
+    mkdirSync(join(kept, 'public', '.well-known'), { recursive: true });
+    const keptCfg =
+      "export const siteConfig = {\n  name: 'Nurses United',\n  url: 'https://freeforcharity.github.io',\n  ein: '',\n}\n";
+    writeFileSync(join(kept, 'src', 'lib', 'site.config.ts'), keptCfg);
+    const keptSec =
+      'Contact: mailto:nurses@example.org\nCanonical: https://freeforcharity.github.io/FFC-EX-nu.example/security.txt\n';
+    writeFileSync(join(kept, 'public', '.well-known', 'security.txt'), keptSec);
+    const untouched = retireTemplateIdentity(kept, 'nu.example', '', '');
+    check(
+      "a charity's own config with no CNAME is not touched",
+      untouched === null &&
+        readFileSync(join(kept, 'src', 'lib', 'site.config.ts'), 'utf8') === keptCfg &&
+        readFileSync(join(kept, 'public', '.well-known', 'security.txt'), 'utf8') === keptSec,
+    );
+    const aligned = retireTemplateIdentity(kept, 'nu.example', '', 'nu.example');
+    const acfg = readFileSync(join(kept, 'src', 'lib', 'site.config.ts'), 'utf8');
+    const asec = readFileSync(join(kept, 'public', '.well-known', 'security.txt'), 'utf8');
+    check(
+      "a charity's own config whose url disagrees with the kept CNAME gets only url and security.txt aligned",
+      aligned?.urlAlignedTo === 'https://nu.example' &&
+        acfg.includes("  url: 'https://nu.example',") &&
+        acfg.includes("  name: 'Nurses United',") &&
+        asec.includes('Contact: mailto:nurses@example.org\n') &&
+        asec.includes('Canonical: https://nu.example/.well-known/security.txt\n') &&
+        !asec.includes('github.io'),
+    );
+    check(
+      'a front page called "Who We Are" never names the charity; the part the domain spells wins',
+      cloneSiteName(
+        '<title>Who We Are &#8211; Education and Empowerment</title>',
+        'educationandempowerment.org',
+      ) === 'Education and Empowerment' &&
+        cloneSiteName('<title>Teach Kids | Bright Futures Fund</title>', 'brightfutures.org') ===
+          'Bright Futures Fund' &&
+        cloneSiteName(
+          '<meta property="og:site_name" content="About Us"><title>About Us</title>',
+          'x.org',
+        ) === 'x.org',
+    );
+    const shortMeta = siteDescription(
+      '<meta name="description" content="Helping kids">',
+      'Kid Aid',
+      'kidaid.example',
+    );
+    const nothing = siteDescription('<title>Kid Aid</title>', 'Kid Aid', 'kidaid.example');
+    check(
+      "the tagline is the description's short first sentence, else the name",
+      cloneSiteTagline(shortMeta, 'Kid Aid') === 'Helping kids' &&
+        cloneSiteTagline(nothing, 'Kid Aid') === 'Kid Aid' &&
+        cloneSiteTagline('x'.repeat(120), 'Kid Aid') === 'Kid Aid' &&
+        cloneSiteTagline(
+          siteDescription('<title>St. Mary&#39;s</title>', "St. Mary's", 'a.example'),
+          "St. Mary's",
+        ) === "St. Mary's" &&
+        cloneSiteTagline(
+          'We tutor children after school. Every weekday, across the county, for free.',
+          'Kid Aid',
+        ) === 'We tutor children after school',
+    );
+    {
+      const lk = join(root, 'linkinator');
+      mkdirSync(lk, { recursive: true });
+      const rc = join(lk, '.linkinatorrc.json');
+      writeFileSync(
+        rc,
+        '{\n  "skip": ["^https://ffcworkingsite1\\\\.org/.*", "^mailto:.*"],\n  "timeout": 10000\n}\n',
+      );
+      const added = ensureLinkinatorSkip(lk, 'https://freeforcharity.github.io');
+      const again = ensureLinkinatorSkip(lk, 'https://freeforcharity.github.io');
+      const after = JSON.parse(readFileSync(rc, 'utf8'));
+      check(
+        "a new url origin is added to .linkinatorrc.json's skip list once, as a working regex",
+        added === true &&
+          again === false &&
+          after.skip[0] === '^https://freeforcharity\\.github\\.io/.*' &&
+          new RegExp(after.skip[0]).test('https://freeforcharity.github.io/FFC-EX-x/') &&
+          !new RegExp(after.skip[0]).test('https://freeforcharityXgithub.io/') &&
+          after.timeout === 10000 &&
+          after.skip.length === 3,
+      );
+    }
     const apo = join(root, 'identity-apostrophe');
     mkdirSync(join(apo, 'src', 'lib'), { recursive: true });
     writeFileSync(
@@ -1787,10 +2049,15 @@ function selfTest() {
     const bareClone = join(root, 'no-sitemap-clone');
     mkdirSync(bareClone, { recursive: true });
     writeFileSync(join(bareClone, 'index.html'), '<html>home</html>');
+    writeFileSync(join(bareClone, 'CNAME'), 'from-the-clone.example\n');
     const r = integrate({ clone: bareClone, repo: bare, domain: 'x.example' });
     check(
       'a repo with no template sitemap is left alone',
       r.cloneSourceFilesWritten.length === 0 && !existsSync(join(bare, 'src', 'app', 'sitemap.ts')),
+    );
+    check(
+      "a repo with no CNAME gets none before cutover, not --domain and not the clone's",
+      !existsSync(join(bare, 'public', 'CNAME')) && r.cname === null,
     );
   }
   // The templates are delivered verbatim, so a checkout missing one must stop

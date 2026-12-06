@@ -131,5 +131,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: charity-lane-site-fields
+          retention-days: 7
           path: artifacts/whmcs/charity-lane-site-fields.json
           if-no-files-found: warn

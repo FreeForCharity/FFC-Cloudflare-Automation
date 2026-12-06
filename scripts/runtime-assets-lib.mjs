@@ -74,6 +74,44 @@ export function ownOriginAssetPaths(text, domain) {
   return [...out];
 }
 
+/**
+ * WordPress asset references in a cloned page, relative (`../wp-content/...`)
+ * or root-relative (`/wp-content/...`), resolved against the page's own path.
+ * httrack rewrites a reference relative even when its download failed, so neither ownOriginAssetPaths (absolute URLs
+ * only) nor a browser pass that never reaches the image finds the gap
+ * (canadatokeywestcoastalrun.org /635/, 2026-12-06). Only /wp-content/ and
+ * /wp-includes/ files with an asset extension; returns root-relative paths.
+ */
+export function relativeAssetPaths(html, pagePath) {
+  const base = `http://clone.invalid${pagePath.endsWith('/') ? pagePath : `${pagePath}/`}`;
+  const values = [];
+  for (const m of String(html).matchAll(
+    /\s(src|href|data-src|data-lazy-src|srcset|data-srcset)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
+  )) {
+    const v = (m[2] ?? m[3]).replace(/&amp;/g, '&');
+    // srcset holds "url size, url size" (the space after a comma is optional);
+    // any other attribute is one url, which may itself contain a comma.
+    const parts = /srcset$/i.test(m[1]) ? v.split(/,\s*(?=[^,\s])/) : [v];
+    for (const part of parts) values.push(part.trim().split(/\s+/)[0]);
+  }
+  const out = new Set();
+  for (const v of values) {
+    if (!v || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(v)) continue;
+    let u;
+    try {
+      u = new URL(v, base);
+    } catch {
+      continue;
+    }
+    if (u.origin !== 'http://clone.invalid') continue;
+    const path = u.pathname;
+    if (!/^\/wp-(?:content|includes)\//.test(path)) continue;
+    if (!/\.(?:jpe?g|png|gif|webp|avif|svg|ico|css|js|woff2?|ttf|eot)$/i.test(path)) continue;
+    out.add(path);
+  }
+  return [...out];
+}
+
 /** Decode one Cloudflare email-obfuscation hex string (first byte is the XOR key). */
 export function cfDecode(hex) {
   const key = parseInt(hex.slice(0, 2), 16);
@@ -140,10 +178,39 @@ export function googleFontRefs(text) {
   return [...out].map(([file, query]) => ({ file, query }));
 }
 
-/** The real Google Fonts URL a renamed `css*.css` stood for (css2 keeps its API). */
+/**
+ * Which Google Fonts API a renamed stylesheet stood for: 'css' (v1) or 'css2'.
+ *
+ * httrack names a query URL as its stem plus a 4-hex hash, so `css?…` becomes
+ * `css2df1.css` and `css2?…` becomes `css2` + 4 hex. Reading "starts with css2"
+ * sent southamptonfriends.org's v1 request (`css2df1` = css + 2df1) to css2,
+ * which answered HTTP 400, and every page 404ed the stylesheet (2026-12-06).
+ * The query's syntax decides first (css2 writes `wght@`/`ital,wght@`, v1 writes
+ * `:400,700i` and `|`); the stem length decides when the query says neither.
+ */
+export function googleFontApi(file, query) {
+  const q = decodeURIComponent(String(query || '').replace(/\+/g, ' '));
+  if (/family=[^&]*@/i.test(q)) return 'css2';
+  if (/family=[^&]*(\||:[0-9a-z,]+(?:&|$))/i.test(q)) return 'css';
+  const stem = String(file)
+    .split('/')
+    .pop()
+    .replace(/\.css$/i, '')
+    .toLowerCase();
+  if (stem === 'css2' || /^css2[0-9a-f]{4}$/.test(stem)) return 'css2';
+  return 'css';
+}
+
+/** The real Google Fonts URL a renamed `css*.css` stood for. */
 export function googleFontSourceUrl(file, query) {
-  const api = /\/css2/i.test(file) ? 'css2' : 'css';
-  return `https://fonts.googleapis.com/${api}?${query}`;
+  return `https://fonts.googleapis.com/${googleFontApi(file, query)}?${query}`;
+}
+
+/** The URL to try first, then the other API (one answers 400 to the other's syntax). */
+export function googleFontSourceUrls(file, query) {
+  const api = googleFontApi(file, query);
+  const other = api === 'css2' ? 'css' : 'css2';
+  return [api, other].map((a) => `https://fonts.googleapis.com/${a}?${query}`);
 }
 
 /**

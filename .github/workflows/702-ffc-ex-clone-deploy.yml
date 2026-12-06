@@ -845,9 +845,11 @@ jobs:
       # The build job is unprivileged, so everything it hands over is checked
       # here before the PAT touches it: the bundle is the one the build job
       # hashed, its base is on the FFC-EX default branch, it holds exactly one
-      # commit on top of that base, and it changes nothing under .github/. 702
-      # never writes there, so a .github/ path means the bundle is not what the
-      # build job was meant to make.
+      # commit on top of that base, and its .github/ is identical to the
+      # default branch's today. 702 never writes there, so any difference means
+      # the bundle is not what the build job was meant to make. Known limit, as
+      # before the split: the commit can still change site build files that
+      # the FFC-EX repo's own CI runs on push.
       - name: Verify the packaged clone
         id: verify
         working-directory: ffc-ex
@@ -884,9 +886,13 @@ jobs:
             echo "::error::Expected exactly one commit on top of $BASE_SHA; got $count commit(s), parent $parent. Refusing."
             exit 1
           fi
-          blocked="$(git diff --no-renames --name-only "$BASE_SHA" "$TARGET_BRANCH" | grep -E '^\.github/' || true)"
-          if [ -n "$blocked" ]; then
-            echo "::error::The clone changes repo-config paths, which 702 never writes: $(printf '%s' "$blocked" | tr '\n' ' '). Refusing to push."
+          # Compare .github/ with the CURRENT default branch (HEAD here), not
+          # with BASE_SHA: a branch built on an older base would carry that
+          # base's workflows, and pushing it would run them. Asked by pathspec,
+          # so quoted (non-ASCII) file names cannot slip past a name match.
+          if ! git diff --quiet --no-renames HEAD "$TARGET_BRANCH" -- .github; then
+            blocked="$(git -c core.quotePath=false diff --no-renames --name-only HEAD "$TARGET_BRANCH" -- .github | tr '\n' ' ')"
+            echo "::error::The clone's .github/ differs from the FFC-EX default branch, and 702 never writes there: ${blocked}. Rebuild from the current default branch. Refusing to push."
             exit 1
           fi
           git checkout -q "$TARGET_BRANCH"

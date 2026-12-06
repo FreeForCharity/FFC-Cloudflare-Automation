@@ -54,6 +54,9 @@ def run_verify(
     base_override: str | None = None,
     sha_override: str | None = None,
     rename_into_github: bool = False,
+    rename_out_of_github: bool = False,
+    stale_base: bool = False,
+    base_from_other_branch: bool = False,
 ) -> tuple[subprocess.CompletedProcess, str]:
     script = step_run("702-ffc-ex-clone-deploy.yml", "publish", "Verify the packaged clone")
     with tempfile.TemporaryDirectory() as td:
@@ -62,15 +65,27 @@ def run_verify(
         origin.mkdir()
         git(origin, "init", "-q", "-b", "main")
         commit_file(origin, "README.md", "template\n", "template")
+        commit_file(origin, ".github/workflows/ci.yml", "v1\n", "ci v1")
         commit_file(origin, "old.txt", "x\n", "more")
+        # The default branch moves on: its workflow is now v2.
+        commit_file(origin, ".github/workflows/ci.yml", "v2\n", "ci v2")
+        git(origin, "checkout", "-q", "--orphan", "other")
+        commit_file(origin, "other.txt", "o\n", "unrelated branch")
+        other_sha = git(origin, "rev-parse", "HEAD")
+        git(origin, "checkout", "-q", "main")
 
         # What the unprivileged build job does.
         build = tdp / "build"
         git(tdp, "clone", "-q", str(origin), str(build))
+        if stale_base:
+            # An older default-branch commit, still carrying ci.yml v1.
+            git(build, "checkout", "-q", "HEAD~1")
         base_sha = git(build, "rev-parse", "HEAD")
         git(build, "checkout", "-q", "-b", BRANCH)
+        if rename_out_of_github:
+            git(build, "mv", ".github/workflows/ci.yml", "moved.yml")
         if rename_into_github:
-            (build / ".github").mkdir()
+            (build / ".github").mkdir(exist_ok=True)
             git(build, "mv", "old.txt", ".github/old.txt")
         for rel, text in build_changes:
             f = build / rel
@@ -98,7 +113,11 @@ def run_verify(
             GITHUB_OUTPUT=str(outputs),
             HOME=str(tdp),
             WANT_SHA256=sha_override if sha_override is not None else sha,
-            BASE_SHA=base_override if base_override is not None else base_sha,
+            BASE_SHA=(
+                other_sha if base_from_other_branch
+                else base_override if base_override is not None
+                else base_sha
+            ),
             TARGET_BRANCH=branch,
         )
         proc = subprocess.run(
@@ -145,6 +164,37 @@ def test_a_base_not_on_the_default_branch_is_refused():
     assert "is not on the FFC-EX default branch" in proc.stdout, proc.stdout
 
 
+def test_a_base_on_another_branch_of_the_repo_is_refused():
+    # A real commit that fetch-depth 0 brings into the checkout, but not on the
+    # default branch.
+    proc, _ = run_verify(base_from_other_branch=True)
+    assert proc.returncode != 0
+    assert "is not on the FFC-EX default branch" in proc.stdout, proc.stdout
+
+
+def test_an_old_default_branch_base_carrying_old_workflows_is_refused():
+    # The one commit leaves .github/ alone relative to its base, but the base
+    # is stale, so the pushed branch would run ci.yml v1.
+    proc, out = run_verify(stale_base=True)
+    assert proc.returncode != 0
+    assert ".github/workflows/ci.yml" in proc.stdout, proc.stdout
+    assert "branch=" not in out
+
+
+def test_a_non_ascii_file_name_under_dot_github_is_refused():
+    proc, _ = run_verify(
+        build_changes=(("index.html", "x"), (".github/workflows/\u00e9.yml", "on: push\n")),
+    )
+    assert proc.returncode != 0
+    assert ".github/workflows/\u00e9.yml" in proc.stdout, proc.stdout
+
+
+def test_a_rename_out_of_dot_github_is_refused():
+    proc, _ = run_verify(rename_out_of_github=True)
+    assert proc.returncode != 0
+    assert ".github/workflows/ci.yml" in proc.stdout, proc.stdout
+
+
 def test_more_than_one_commit_is_refused():
     proc, out = run_verify(extra_commit=True)
     assert proc.returncode != 0
@@ -157,7 +207,7 @@ def test_a_change_under_dot_github_is_refused():
         build_changes=(("index.html", "x"), (".github/workflows/evil.yml", "on: push\n")),
     )
     assert proc.returncode != 0
-    assert "changes repo-config paths" in proc.stdout, proc.stdout
+    assert "differs from the FFC-EX default branch" in proc.stdout, proc.stdout
     assert ".github/workflows/evil.yml" in proc.stdout, proc.stdout
     assert "branch=" not in out
 

@@ -43,7 +43,7 @@ import {
   mkdirSync,
   unlinkSync,
 } from 'node:fs';
-import { join, extname, relative, sep } from 'node:path';
+import { join, extname, relative, sep, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 
 function arg(name, def = undefined) {
@@ -75,8 +75,15 @@ export function localizeLegacyUrls(html, domain) {
   return html.replace(legacyUrlPattern(domain), (_m, path) => path || '/');
 }
 
-/** Matches a `srcset`/`imagesrcset` attribute and captures its quote and value. */
-export const SRCSET_ATTR_RE = /\b(srcset|imagesrcset)\s*=\s*(["'])([\s\S]*?)\2/gi;
+/**
+ * Matches a `srcset`/`imagesrcset` attribute and captures its name, quote and value.
+ * The lazy-load forms (`data-srcset`, `data-lazy-srcset`: WPMU Smush, Divi, a3 Lazy
+ * Load) are captured WITH their prefix. `\b` already matched the `srcset` inside
+ * them, so they were always counted, but an edit then rewrote or blanked only the
+ * suffix and left a dangling `data-` behind (browncanyonranch.org gallery, 2026-12-06).
+ */
+export const SRCSET_ATTR_RE =
+  /\b((?:data-(?:lazy-)?)?srcset|imagesrcset)\s*=\s*(["'])([\s\S]*?)\2/gi;
 
 /**
  * Parse a srcset attribute into candidates, per the WHATWG image-candidate
@@ -134,6 +141,39 @@ export function isCollapsedSrcset(value) {
  * isCollapsedSrcset are separate predicates. A descriptor embedded in a filename
  * is the tell; a real URL path never carries one.
  */
+/**
+ * True when any page-local candidate of a srcset value names a file that is not in
+ * the mirror. Catches collapsed attributes that do NOT carry the percent-encoded
+ * fingerprint isCollapsedSrcset looks for: after localization httrack can leave
+ * `…-1-2-3-/browncanyonranch.org/wp-content/…` or `…orig.jpg%204/…html`, both of
+ * which render a broken image. `exists` is injectable for the self-test.
+ */
+export function srcsetHasMissingCandidate(value, pageDir, exists = existsSync) {
+  for (const c of parseSrcset(value)) {
+    const u = c.url;
+    if (!u || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(u)) continue; // absolute / data: / external
+    let path = u.split('#')[0].split('?')[0];
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      return true; // a malformed escape is httrack debris, never a real file
+    }
+    const full = path.startsWith('/') ? join(siteRootForCheck(pageDir), path) : join(pageDir, path);
+    if (!exists(full)) return true;
+  }
+  return false;
+}
+
+// Resolve the site root for a root-relative candidate: the nearest ancestor that
+// holds index.html at the top of the clone. Callers in the main pass set it once.
+let SITE_ROOT_FOR_CHECK = null;
+function siteRootForCheck(pageDir) {
+  return SITE_ROOT_FOR_CHECK || pageDir;
+}
+export function setSiteRootForCheck(root) {
+  SITE_ROOT_FOR_CHECK = root;
+}
+
 export function isSrcsetArtifactPath(p) {
   return /\s\d+(?:\.\d+)?[wx],/.test(p);
 }
@@ -333,6 +373,26 @@ if (process.argv.includes('--self-test')) {
       !isCollapsedSrcset('/a-300.jpg 300w, /a.jpg 2048w'),
     ],
     ['artifact path is detected (literal separators)', isSrcsetArtifactPath(MANGLED_PATH)],
+    [
+      'lazy-load data-srcset is captured with its prefix',
+      (() => {
+        SRCSET_ATTR_RE.lastIndex = 0;
+        const m = SRCSET_ATTR_RE.exec('<img data-src="a.jpg" data-srcset="a.jpg 1x">');
+        return m && m[1] === 'data-srcset';
+      })(),
+    ],
+    [
+      'a localized-but-collapsed candidate with no file is detected (browncanyonranch.org)',
+      srcsetHasMissingCandidate(
+        '../wp-content/uploads/2022/06/house-exterior-set6-browncanranch-010815-1-2-3-/browncanyonranch.org/wp-content/uploads/2022/06/house-exterior-set6-browncanranch-010815-1-2-3-4-5hdr_1_orig-4',
+        '/m/gallery',
+        () => false,
+      ),
+    ],
+    [
+      'a healthy srcset whose files exist is kept',
+      !srcsetHasMissingCandidate('../a-300.jpg 300w, https://cdn.x/b.jpg 600w', '/m/p', () => true),
+    ],
     [
       'artifact detection spares a normal sized-image filename',
       !isSrcsetArtifactPath('public/uploads/a-300x169.jpg'),
@@ -622,6 +682,7 @@ async function fetchText(url) {
   }
 }
 
+setSiteRootForCheck(siteRoot);
 for (const page of htmlFiles) {
   const html = readFileSync(page, 'utf8');
   const attrs = [];
@@ -680,7 +741,9 @@ for (const page of htmlFiles) {
     // Cannot align live markup with the mirror. A collapsed attribute left in
     // place renders a broken image, so drop it and let `src` serve.
     srcsetUnalignable++;
-    for (const a of attrs) if (isCollapsedSrcset(a.value)) edits.push({ ...a, text: '' });
+    for (const a of attrs)
+      if (isCollapsedSrcset(a.value) || srcsetHasMissingCandidate(a.value, dirname(page)))
+        edits.push({ ...a, text: '' });
     console.error(
       `[clone] srcset: could not align ${page} (live=${liveValues.length}, mirror=${attrs.length})`,
     );

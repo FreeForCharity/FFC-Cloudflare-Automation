@@ -107,13 +107,13 @@ jobs:
             $m = "$($_.Exception.Message)"
             $kind = 'other'
             if ($m -match '^WHMCS API error: (.*)$') {
-              $safe = $Matches[1] -replace '\S+@\S+', '[address]' -replace 'https?://\S+', '[url]'
+              $safe = $Matches[1] -replace '\S+@\S+', '[address]' -replace 'https?://\S+', '[url]' -replace '\b\d{1,3}(\.\d{1,3}){3}\b', '[ip]' -replace '[^\x20-\x7E]', ' '
               if ($safe.Length -gt 120) { $safe = $safe.Substring(0, 120) }
               $kind = "WHMCS API error: $safe"
             }
+            elseif ($m -match 'failed after \d+ attempts') { $kind = 'transient failure after retries' }
             elseif ($m -match 'non-JSON response') { $kind = 'non-JSON response' }
             elseif ($m -match 'empty response') { $kind = 'empty response' }
-            elseif ($m -match 'failed after \d+ attempts') { $kind = 'transient failure after retries' }
             elseif ($m -match 'did not return result=success') { $kind = 'result was not success' }
             elseif ($m -match 'Refusing to send') { $kind = 'host not in allowlist' }
             Write-Host "Failure kind: $kind"

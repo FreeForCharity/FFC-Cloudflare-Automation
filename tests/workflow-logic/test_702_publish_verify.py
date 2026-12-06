@@ -15,7 +15,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from wf_extract import child_env, step_run
+from wf_extract import child_env, forward_slashes, step_run
 from wf_report import harden_report_streams
 
 BRANCH = "clone/static-from-live-20261206080000"
@@ -109,7 +109,7 @@ def run_verify(
         outputs.touch()
         env = child_env(
             **GIT_ENV,
-            RUNNER_TEMP=str(runner_temp),
+            RUNNER_TEMP=forward_slashes(str(runner_temp)),
             GITHUB_OUTPUT=str(outputs),
             HOME=str(tdp),
             WANT_SHA256=sha_override if sha_override is not None else sha,

@@ -312,6 +312,8 @@ function Get-FraudLabsSignal {
                 Select-Object -First 1
             if ($named) { $r.$named } else { '' }
         }
+        # FraudLabs sends an empty string when no rule fired (or the plan omits rules).
+        if ([string]::IsNullOrWhiteSpace([string]$text)) { continue }
         # A rule text that carries an identifier (an email, or an IPv4/IPv6 address) is dropped
         # whole: the output is public, and a partial redaction is easy to get wrong.
         if ($text -match '@' -or $text -match '\b\d{1,3}(\.\d{1,3}){3}\b' -or $text -match '[0-9A-Fa-f]{0,4}:[0-9A-Fa-f]{0,4}:' -or $text -match '\d{4,}') {

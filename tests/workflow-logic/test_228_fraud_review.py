@@ -335,6 +335,14 @@ def test_review_falls_back_to_stored_columns_when_the_api_gives_nothing():
     assert r and r["Summary"] == "proxy IP (Mobile ISP); free email"
 
 
+def test_an_empty_rules_string_is_not_a_rule():
+    # Live on FFC's plan (2026-12-06): fraudlabspro_rules is "" and every detail group is "".
+    # An empty rules value must not read as a withheld rule, or it hides the stored reasons.
+    s = signal(json.dumps({"fraudlabspro_status": "REVIEW", "fraudlabspro_rules": "",
+                           "ip_geolocation": "", "email_address": ""}))
+    assert s["Rules"] == "" and s["Summary"] == "", s
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

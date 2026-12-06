@@ -1,0 +1,142 @@
+name: '245. WHMCS - Re-send Client Emails (batch, one approval) [WHMCS]'
+# Fixed text on purpose: run-name is public and rendered before validation.
+run-name: 'WHMCS Email Re-send (dry_run=${{ inputs.dry_run }})'
+
+# Re-sends stock WHMCS client emails for existing records, in ONE run behind ONE
+# whmcs-prod approval. WHMCS never retries a failed send, so after a mail outage
+# (issue #1879: 2026-11-21 to 2026-12-05, expired Microsoft 365 client secret)
+# every one-time client email in the window is lost unless it is sent again.
+#
+# `plan` (no environment, no WHMCS credential) validates `emails_json` with
+# scripts/whmcs_email_resend.py: only allowlisted client-facing, one-time
+# templates, positive integer ids, no duplicates, at most 200. `send`
+# (whmcs-prod) calls the WHMCS `SendEmail` API once per entry, which renders the
+# EXISTING template for the EXISTING record. No free text, recipient name,
+# address or subject is in the dispatch, the log, or the summary: only template
+# names and internal record ids. One failure does not stop the rest; the job
+# fails if any email failed. Defaults to dry run.
+#
+# Deliberately NOT in config/charity-lane-gate-policy.json: a batch of client
+# emails is approved by a human, never by the broker (753).
+
+on:
+  workflow_dispatch:
+    inputs:
+      emails_json:
+        description:
+          'JSON object {"<template name>": [record ids]} (at most 200 emails). Templates are
+          allowlisted in scripts/whmcs_email_resend.py.'
+        required: true
+        type: string
+      dry_run:
+        description: 'Plan only: validate and list every email, send none'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 245-whmcs-email-resend
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Validate and list every email
+        id: plan
+        env:
+          EMAILS_JSON: ${{ inputs.emails_json }}
+        run: |
+          set -euo pipefail
+          python3 scripts/whmcs_email_resend.py --plan-out email-plan.json --summary "$GITHUB_STEP_SUMMARY"
+          count=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' email-plan.json)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: email-plan
+          path: email-plan.json
+          retention-days: 14
+
+  send:
+    needs: plan
+    if: inputs.dry_run == false
+    runs-on: ubuntu-latest
+    environment: whmcs-prod
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: email-plan
+          path: plan
+
+      # WHMCS credential from Key Vault at runtime via OIDC (single source of truth).
+      - uses: ./.github/actions/whmcs-secrets-from-kv
+        with:
+          azure-client-id: ${{ vars.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.WR_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Send every email
+        shell: pwsh
+        env:
+          WHMCS_API_URL: 'https://apim-ffc-gateway-prod.azure-api.net/whmcs/api.php'
+          EXPECTED_COUNT: ${{ needs.plan.outputs.count }}
+          # One attempt only: the helper retries gateway timeouts, and a 504 after
+          # WHMCS already sent would email the charity a second time.
+          WHMCS_API_MAX_ATTEMPTS: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . ./scripts/whmcs-api-common.ps1
+          $plan = @(Get-Content -LiteralPath plan/email-plan.json -Raw -Encoding utf8 | ConvertFrom-Json)
+          if ($plan.Count -ne [int]$env:EXPECTED_COUNT) {
+            Write-Output "::error::plan holds $($plan.Count) emails but the plan job listed $($env:EXPECTED_COUNT); refusing to send a different set than the one approved."
+            exit 1
+          }
+          $creds = Resolve-WhmcsCredentials
+          $rows = [System.Collections.Generic.List[string]]::new()
+          $failed = 0
+          foreach ($p in $plan) {
+            $n = [string]$p.n; $tpl = [string]$p.template; $id = [string]$p.id
+            try {
+              if ($id -notmatch '^[1-9][0-9]{0,8}$') { throw "id '$id' is not numeric" }
+              $body = @{
+                identifier   = $creds.Identifier
+                secret       = $creds.Secret
+                action       = 'SendEmail'
+                responsetype = 'json'
+                messagename  = $tpl
+                id           = $id
+              }
+              $resp = Invoke-WhmcsApi -ApiUrl $env:WHMCS_API_URL -Body $body
+              # Never echo the API message: a failure message can carry an address.
+              if ("$($resp.result)" -ne 'success') { throw 'WHMCS did not return result=success' }
+              Write-Output "SENT ${n}: ${tpl} id ${id}"
+              $rows.Add("| $n | $tpl | $id | sent |")
+            } catch {
+              $failed++
+              $reason = if ("$($_.Exception.Message)" -match '^(id .* is not numeric|WHMCS did not return result=success)$') { $Matches[1] } else { 'API call failed' }
+              Write-Output "::error::FAILED ${n}: ${tpl} id ${id}: $reason"
+              $rows.Add("| $n | $tpl | $id | FAILED |")
+            }
+            # Microsoft Graph throttles bursts; one email a second is far under any limit.
+            Start-Sleep -Seconds 1
+          }
+          $md = @('### Emails re-sent', '', '| # | template | id | result |', '| --- | --- | --- | --- |') + $rows
+          $md -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($failed -gt 0) {
+            Write-Output "::error::$failed of $($plan.Count) emails failed. Dispatch a NEW run with only the failed ids; never use Re-run, which would send the whole plan again."
+            exit 1
+          }

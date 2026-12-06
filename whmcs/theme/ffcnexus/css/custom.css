@@ -1,0 +1,210 @@
+/* *****************************************************
+
+    ** Custom Stylesheet **
+
+    Any custom styling you want to apply should be
+    defined here.
+
+***************************************************** */
+
+/* Custom CSS for Nexus Theme
+ *
+ * This file allows you to customize the theme colors and styles for the entire Nexus template.
+ *
+ * To customize colors:
+ * - Replace the var() references with your own hex colors or other CSS values.
+ * - For example, instead of --primary: #4b5563; use --primary: #your-color;
+ * - You can also override any CSS properties here.
+ */
+
+:root {
+    --white: #fff;
+
+    /* Neutral shades */
+    --neutral-50: #fbf9fa;
+    --neutral-100: #f4f5f7;
+    --neutral-200: #e4e4e7;
+    --neutral-300: #d0d5dd;
+    --neutral-400: #9ca3af;
+    --neutral-500: #6b7280;
+    --neutral-600: #4b5563;
+    --neutral-700: #374151;
+    --neutral-800: #1f2937;
+    --neutral-900: #111827;
+    --neutral-950: #030712;
+
+    /* Neutral shades */
+    /* define own pallet with brand colors */
+    --primary-50: var(--neutral-50);
+    --primary-100: var(--neutral-100);
+    --primary-200: var(--neutral-200);
+    --primary-300: var(--neutral-300);
+    --primary-400: var(--neutral-400);
+    --primary-500: var(--neutral-500);
+    --primary-600: var(--neutral-600);
+    --primary-700: var(--neutral-700);
+    --primary-800: var(--neutral-800);
+    --primary-900: var(--neutral-900);
+    --primary-950: var(--neutral-900);
+
+    /* Primary colors */
+    /* Use shades from comments if `primary` colors use other colors, then neutral */
+    --primary: #2a6682;          /* var(--primary-600) */
+    --primary-lifted: #22546b;   /* var(--primary-700) */
+    --primary-accented: #1b4457; /* var(--primary-800) */
+
+    /* Secondary colors */
+    --secondary: var(--neutral-500);
+    --secondary-lifted: var(--neutral-600);
+    --secondary-accented: var(--neutral-700);
+
+    /* Success colors */
+    --success: #00a63e;
+    --success-lifted: #008236;
+    --success-accented: #016630;
+
+    /* Info colors */
+    --info: #155dfc;
+    --info-lifted: #1447e6;
+    --info-accented: #193cb8;
+
+    /* Notice colors */
+    --notice: #7f22fe;
+    --notice-lifted: #7008e7;
+    --notice-accented: #5d0ec0;
+
+    /* Warning colors */
+    --warning: #f54a00;
+    --warning-lifted: #ca3500;
+    --warning-accented: #9f2d00;
+
+    /* Error colors */
+    --error: #e7000b;
+    --error-lifted: #c10007;
+    --error-accented: #9f0712;
+
+    /* Grayscale colors */
+    --grayscale: var(--neutral-900);
+    --grayscale-lifted: var(--neutral-800);
+    --grayscale-accented: var(--neutral-700);
+
+    /* Neutral colors */
+    --neutral: var(--neutral-500);
+    --neutral-lifted: var(--neutral-600);
+    --neutral-accented: var(--neutral-700);
+
+    /* Text neutral colors */
+    --text-inverted: var(--white);
+    --text-muted: var(--neutral-400);
+    --text-lifted: var(--neutral-500);
+    --text-accented: var(--neutral-600);
+    --text: var(--neutral-900);
+
+    /* Border neutral colors */
+    --border-muted: var(--neutral-200);
+    --border: var(--neutral-300);
+    --border-lifted: var(--neutral-400);
+    --border-accented: var(--neutral-600);
+
+    /* Background neutral colors */
+    --bg: var(--white);
+    --bg-muted: var(--neutral-50);
+    --bg-lifted: var(--neutral-100);
+    --bg-accented: var(--neutral-200);
+    --bg-inverted: var(--neutral-900);
+
+    /* Additional colors */
+    --yellow-200: #fff085;
+    --yellow-300: #ffdf20;
+    --teal-300: #46edd5;
+    --teal-400: #00d5be;
+    --emerald-300: #5ee9b5;
+    --pink-400: #fb64b6;
+
+    /* Additional custom properties */
+    /* Font sizes */
+    --text-xs: 0.625rem;
+    --text-sm: 0.75rem;
+    --text-md: 0.875rem;
+    --text-lg: 1rem;
+
+    /* Spacing */
+    --outline-sm: 1px;
+    --outline-md: 2px;
+    --outline-lg: 3px;
+
+    /* Rounding */
+    --rounding-sm: 0.25rem;
+    --rounding-md: 0.5rem;
+    --rounding-lg: 0.75rem;
+
+    /* Other */
+    --letter-spacing: 0em;
+    --disabled-opacity: 25%;
+}
+
+/* ===== Free For Charity brand (ffcnexus child theme) ===== */
+:root {
+    --ffc-primary: #2a6682;
+    --ffc-primary-dark: #22546b;
+    --ffc-accent: #f58629;
+    --ffc-accent-dark: #e0741c;
+}
+
+/* Logo: Nexus prints the company name when no logo is set in WHMCS. */
+.navbar-brand:not(:has(img)) {
+    display: inline-block;
+    width: 230px;
+    height: 54px;
+    overflow: hidden;
+    text-indent: -9999px;
+    white-space: nowrap;
+    background: url("../img/ffc-logo-banner.webp") left center / contain no-repeat;
+}
+
+/* Landing page */
+.ffc-hero {
+    margin: 0 0 2.5rem;
+    padding: 3.5rem 1.5rem;
+    border-radius: var(--rounding-lg);
+    background: linear-gradient(135deg, #2a6682 0%, #22546b 100%);
+    color: #fff;
+}
+.ffc-hero-title { margin: 0 0 0.75rem; font-size: 2.4rem; font-weight: 700; color: #fff; }
+.ffc-hero-lead { max-width: 38rem; margin: 0 auto 1.75rem; font-size: 1.15rem; color: #fff; }
+.ffc-btn-accent,
+.ffc-btn-accent:visited { padding: 0.8rem 2.2rem; border: 0; background: #f58629; color: #fff; font-weight: 600; }
+.ffc-btn-accent:hover,
+.ffc-btn-accent:focus { background: #e0741c; color: #fff; }
+.ffc-section-title { margin: 0 0 1.5rem; font-weight: 700; }
+.ffc-app-card { border: 1px solid var(--border-muted); border-radius: var(--rounding-lg); box-shadow: 0 2px 10px rgba(17, 24, 39, 0.06); }
+.ffc-app-card .card-body { padding: 2rem; }
+.ffc-app-card .card-title { font-weight: 700; }
+.ffc-app-tag { align-self: flex-start; margin-bottom: 0.75rem; padding: 0.2rem 0.7rem; border-radius: 999px; background: #fdebd8; color: #9a4a08; font-size: 0.85rem; font-weight: 600; }
+.ffc-help { margin: 1rem 0 2rem; color: var(--text-accented); }
+
+/* Footer: mirrors https://freeforcharity.org/ (black, three columns, bottom bar) */
+#footer.ffc-footer { padding: 0; background: #000; color: #fff; text-align: left; }
+.ffc-footer > .container { padding-top: 3rem; padding-bottom: 3rem; }
+.ffc-footer-col { margin-bottom: 2rem; }
+.ffc-footer h2 { margin: 0 0 1.5rem; font-size: 28px; font-weight: 400; color: #fff; }
+.ffc-footer h3 { margin: 1.5rem 0 0.5rem; font-size: 22px; font-weight: 400; color: #fff; }
+.ffc-footer h2.ffc-footer-policy { margin-top: 2rem; margin-bottom: 0.75rem; }
+.ffc-footer p { margin-bottom: 0.5rem; color: #fff; }
+.ffc-footer a { color: #fff; }
+.ffc-footer a:hover, .ffc-footer a:focus { color: #f58629; text-decoration: none; }
+.ffc-footer a.ffc-footer-blue, .ffc-footer a.ffc-footer-blue:hover { color: #5ba3d9; text-decoration: underline; font-size: 18px; }
+.ffc-footer-candid { display: block; max-width: 230px; margin: 1rem 0; padding: 0.6rem 1.25rem; border: 2px solid #5ba3d9; color: #5ba3d9 !important; font-size: 18px; font-weight: 500; line-height: 1.25; }
+.ffc-footer-ein { font-size: 22px; font-weight: 500; }
+.ffc-footer-links { margin: 0 0 1rem; padding: 0; list-style: none; }
+.ffc-footer-links li { margin-bottom: 0.5rem; font-size: 16px; font-weight: 500; }
+.ffc-footer p.ffc-footer-muted { font-size: 15px; font-weight: 500; color: #d1d5db; }
+.ffc-footer a.ffc-footer-donate { margin: 0.5rem 0 0; padding: 0.6rem 1.5rem; color: #fff; }
+.ffc-footer-contact { display: flex; align-items: flex-start; margin-bottom: 1rem; }
+.ffc-footer-contact > i { flex: 0 0 2.5rem; margin: 0.15rem 0.75rem 0 0; font-size: 2rem; color: #f97316; text-align: center; }
+.ffc-footer-contact p, .ffc-footer-contact a { font-size: 16px; font-weight: 500; word-break: break-word; }
+.ffc-footer p.ffc-footer-label { margin-bottom: 0.1rem; font-size: 22px; }
+.ffc-footer-social { display: flex; padding-top: 1rem; }
+.ffc-footer-social a { display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; margin-right: 0.75rem; border-radius: 50%; background: #f97316; color: #fff; font-size: 1.1rem; }
+.ffc-footer-social a:hover, .ffc-footer-social a:focus { background: #ea580c; color: #fff; }
+.ffc-footer-bottom { padding: 1.5rem 1rem; border-top: 1px solid #1f2937; text-align: center; font-size: 18px; font-weight: 500; }

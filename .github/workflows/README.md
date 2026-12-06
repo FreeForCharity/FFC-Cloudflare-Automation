@@ -550,6 +550,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 124 | Cloudflare - Cache Purge (Admin) [CF] | `124-cloudflare-cache-purge.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
 | 125 | Cloudflare - Cache Rules Audit (Read-only) [CF] | `125-cloudflare-cache-rules-audit.yml` | workflow_dispatch | Reads | cloudflare-prod-read |
 | 126 | Domain - Redirect Forensics (Read-only) [CF] | `126-domain-redirect-forensics.yml` | workflow_dispatch | Reads | cloudflare-prod-read |
+| 127 | Cloudflare - Email Routing Setup (Admin) [CF] | `127-cloudflare-email-routing.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
 ### 2xx — WHMCS
 
 | # | Workflow | File | Triggers | Safety | Approval env |
@@ -592,6 +593,13 @@ No additional setup is required for these workflows to run. However, to get the 
 | 236 | WHMCS - Open Charity Tickets (batch, one approval) [WHMCS] | `236-whmcs-ticket-batch.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
 | 237 | WHMCS - Application EIN Check (IRS lists, read-only) | `237-whmcs-application-ein-check.yml` | workflow_dispatch | Reads | whmcs-prod-read |
 | 238 | WHMCS - Open Custom Tickets (batch, one approval) [WHMCS] | `238-whmcs-ticket-custom-batch.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
+| 239 | WHMCS - Order Batch (cancel / release fraud hold) [WHMCS] | `239-whmcs-order-batch.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
+| 240 | WHMCS - Order Status Notes (record why) [WHMCS] | `240-whmcs-status-notes.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
+| 241 | WHMCS - Admin API (self-test / plan / apply) [WHMCS] | `241-whmcs-admin-api.yml` | workflow_dispatch | Writes (dry-run default) | whmcs-prod-read (plan) + ✅ whmcs-prod (apply) |
+| 242 | cPanel - Deploy WHMCS Admin API add-on (FTPS/lftp) [cPanel] | `242-whmcs-admin-api-deploy.yml` | workflow_dispatch | Writes (verify default) | ✅ whmcs-prod |
+| 243 | WHMCS - Email Health Monitor [WHMCS] | `243-whmcs-email-health.yml` | schedule, workflow_dispatch | Writes (issues only) | whmcs-prod-read |
+| 244 | cPanel - Deploy WHMCS Zeffy gateway (FTPS/lftp) [cPanel] | `244-whmcs-zeffy-gateway-deploy.yml` | workflow_dispatch | Writes (verify default) | ✅ whmcs-prod |
+| 245 | WHMCS - Re-send Client Emails (batch, one approval) [WHMCS] | `245-whmcs-email-resend.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
 ### 3xx — Microsoft (M365 / Azure / Graph)
 
 | # | Workflow | File | Triggers | Safety | Approval env |
@@ -673,6 +681,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 753 | Repo - Charity-Lane Gate Broker (policy-bound approvals) [GH] | `753-charity-lane-gate-broker.yml` | schedule, workflow_dispatch | Writes (policy approvals) | charity-lane-broker (no reviewer, `main` only) |
 | 754 | Org - Team Membership [Org] | `754-org-team-membership.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
 | 755 | Repo - Dependabot Advisory Deadlock Audit [Org] | `755-dependabot-advisory-deadlock-audit.yml` | schedule, workflow_dispatch | Reads | — |
+| 756 | Repo - Fleet Test and Build Rollout [Org] | `756-fleet-test-and-build-rollout.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
 ### 8xx — Candid (GuideStar)
 
 | # | Workflow | File | Triggers | Safety | Approval env |

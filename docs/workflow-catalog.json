@@ -550,6 +550,27 @@
       "categoryCode": "CF"
     },
     {
+      "number": 127,
+      "title": "Cloudflare - Email Routing Setup (Admin)",
+      "apis": [
+        "CF"
+      ],
+      "file": "127-cloudflare-email-routing.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "cloudflare-prod-read",
+        "cloudflare-prod-write"
+      ],
+      "description": "Sets up Cloudflare Email Routing for a charity domain so mail to the domain forwards to an inbox the charity already has (usually Gmail), with no hosted mailbox. Wraps scripts/cloudflare-email-routing.ps1. Steps, each skipped when already in place:  1. enable Email Routing on the zone (Cloudflare adds its MX/SPF/DKIM records) 2. add the destination address (Cloudflare emails it a verification link) 3. one forwarding rule per alias (info@, contact@ ...) 4. the catch-all rule (every other address on the domain)  Refuses, before writing anything: a zone that is not active yet; routing (or rules beside it) while the zone's MX still points at another mail provider (M365, cPanel ...); re-pointing an alias or catch-all set to send mail elsewhere unless replace_existing=true; an alias with several rules.  Token permissions this needs, on top of the usual Zone + DNS: Zone > Zone Settings, Zone > Email Routing Rules, Account > Email Routing Addresses (Read on the read token, Edit on the write token). A token without them is named in the preview's error. See docs/cloudflare-email-routing.md.  The destination address is shown redacted (j***@gmail.com) in the log: this repository is public and so are its run logs.",
+      "safetyLevel": "Writes (dry-run default)",
+      "approvalEnv": "cloudflare-prod-read / \u2705 cloudflare-prod-write",
+      "guard": "`dry_run` (default true); preview job always runs read-only and prints the plan; serialized per domain; refuses to enable routing while MX points at another mail provider, and to re-point an alias/catch-all that forwards elsewhere unless `replace_existing=true`; destination address masked in logs",
+      "category": "Cloudflare / DNS / Domain",
+      "categoryCode": "CF"
+    },
+    {
       "number": 201,
       "title": "WHMCS - Export Domains (Report)",
       "apis": [
@@ -1316,6 +1337,148 @@
       "safetyLevel": "Writes (gated)",
       "approvalEnv": "\u2705 whmcs-prod",
       "guard": "`dry_run` (default true); one run opens one custom-subject, custom-message ticket per `tickets_json` entry (at most 25) for record-checked hand-written replies; the ungated `plan` job validates with `scripts/whmcs_custom_ticket_batch.py` (refuses emails and any phone number but 520-222-8104, since the log is public) and writes every ticket verbatim to the run summary before the single approval; never in the gate-broker policy",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
+      "number": 239,
+      "title": "WHMCS - Order Batch (cancel / release fraud hold)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "239-whmcs-order-batch.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Cancels, or releases from Fraud back to Pending, a LIST of WHMCS orders in ONE run behind ONE whmcs-prod approval (Clarke, 2026-11-15: approve many at once rather than one run per item). Built for the 2026-12-05 Fraud-queue cleanup: 35 false positives to release and 41 international orders to cancel would have been 76 single 211 runs, and 211's concurrency group drops pending runs.  This is a deliberate, Clarke-approved exception to 211's \"no bulk\" rule, kept narrow: - only `cancel` and `release`; never accept (acceptance stays one order at a time through the quality gate) and never mark-fraud; - every order is re-read live and SKIPPED unless its status is `Fraud` (whmcs-order-update.ps1 -OnlyIfStatus Fraud), so a mistyped id cannot cancel an Active or Pending order. WHMCS only cancels a Pending order, so a cancel is release (Fraud -> Pending) then cancel (-OnlyIfStatus Pending); - no WHMCS email is sent (cancel suppresses it; release sends none); - human-gated only: NOT in config/charity-lane-gate-policy.json, so neither the gate broker (753) nor the Onboarding Conductor can approve it.  `plan` (no environment, no credential) validates the list with scripts/whmcs_order_batch.py and writes it to the run summary for the approver. `send` (whmcs-prod) applies it one order at a time; one failure does not stop the rest, and the job fails if any failed.",
+      "safetyLevel": "Writes (gated)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "`dry_run` (default true); cancels, or releases from Fraud to Pending, up to 50 listed orders in one run behind one approval (Clarke-approved exception to 211's no-bulk rule); never accepts or marks fraud; each order is re-read live and skipped unless its status is Fraud (`-OnlyIfStatus Fraud`), and a cancel is release then cancel because WHMCS only cancels a Pending order; no WHMCS email; the ungated `plan` job validates with `scripts/whmcs_order_batch.py` and lists every order in the run summary; never in the gate-broker policy",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
+      "number": 240,
+      "title": "WHMCS - Order Status Notes (record why)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "240-whmcs-status-notes.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Records WHY an order has its status, in WHMCS itself, for year-over-year analysis (Clarke, 2026-12-05). WHMCS keeps only the current status: a Cancelled order cannot say whether it was international or a duplicate, and a false positive released from Fraud leaves no trace. Actual fraud stays in Fraud for fraud velocity, so its reason has to be written down too.  For each entry this adds ONE tagged line, approved by Clarke on 2026-12-05: [FFC status 2026-12-05] Order 881: cancelled, outside the US, ticket sent (CANCEL-INTERNATIONAL). Run <url> to the client's Admin Notes and to the notes of each service the order created. It is append-only (existing notes are kept; a line already present is skipped) and it NEVER changes an order's status.  The text comes only from a fixed phrase per reason code (scripts/whmcs_status_note_plan.py), so nothing typed into the input reaches WHMCS or the public log as free text.  `plan` (no environment, no credential) validates the entries and writes the exact lines to the run summary for the approver. `send` (whmcs-prod, human-gated: not in config/charity-lane-gate-policy.json) writes them one order at a time; one failure does not stop the rest, and the job fails if any failed.",
+      "safetyLevel": "Writes (gated)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "`dry_run` (default true); appends one `[FFC status <date>] Order N: <phrase> (<CODE>)` line per entry (at most 50) to the client's Admin Notes and the order's service notes, built only from a fixed phrase per reason code (`scripts/whmcs_status_note_plan.py`); append-only, skips a line already present, never changes order status; never in the gate-broker policy",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
+      "number": 241,
+      "title": "WHMCS - Admin API (self-test / plan / apply)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "241-whmcs-admin-api.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod",
+        "whmcs-prod-read"
+      ],
+      "description": "Edits WHMCS admin settings the stock API cannot reach (email templates, product text, custom field definitions, product group headings) through FFC's own WHMCS add-on, whmcs/addons/ffc_admin_api/. Runbook: docs/whmcs-admin-api.md.  selftest  read-only: add-on version, WHMCS and PHP versions, schema check plan      read-only: reads each record in the changes file and previews the diff apply     the plan job runs first; then, only when dry_run is false, the gated `apply` job re-reads every record and writes it. Every write is stored with its before-image in the add-on's audit table and can be reverted.  Path: runner -> APIM (static IP, whmcs-ops subscription key) -> Cloudflare -> hub/modules/addons/ffc_admin_api/endpoint.php, signed with an HMAC key from Key Vault. The plan job holds only the READ key (it can preview, never write); the WRITE key is minted only inside the whmcs-prod gate.",
+      "safetyLevel": "Writes (dry-run default)",
+      "approvalEnv": "whmcs-prod-read (plan) + \u2705 whmcs-prod (apply)",
+      "guard": "selftest and plan are read-only and hold only the add-on READ key; the gated `apply` job runs only when `mode=apply`, `dry_run=false` and the ref is main, mints the WRITE key, re-reads each record and refuses if it changed (hash precondition); every write is stored with its before-image in the add-on's audit table and can be reverted; no deletes, no pricing, Show on invoice cannot be turned off",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
+      "number": 242,
+      "title": "cPanel - Deploy WHMCS Admin API add-on (FTPS/lftp)",
+      "apis": [
+        "cPanel"
+      ],
+      "file": "242-whmcs-admin-api-deploy.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Deploys FFC's WHMCS add-on (whmcs/addons/ffc_admin_api/) and its signing keys to the production cPanel host. Same transport as 227 (hooks): GH OIDC -> Azure -> Key Vault (kv-ffc-admin-prod-cbm) -> MAIN cPanel FTP creds -> lftp over FTPS. Runbook: docs/whmcs-admin-api.md.  mode=verify (default) READ-ONLY. Downloads the deployed add-on and reports whether every file matches the repo. Run it after any WHMCS upgrade or Softaculous restore. mode=deploy           uploads the add-on to public_html/hub/modules/addons/ffc_admin_api/, then downloads and byte-compares; fails on any mismatch. mode=keys             writes <cPanel home>/.ffc_admin_api/keys.json (chmod 600) from the two Key Vault secrets. With rotate_keys=true it first generates a NEW random pair and stores it in Key Vault, so no person ever sees or types a key. The file sits outside public_html: never web-served, not in the Softaculous backup.  Activating the add-on (WHMCS admin > System Settings > Addon Modules) is a separate one-time step; until then the endpoint refuses every request.",
+      "safetyLevel": "Writes (verify default)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "mode=verify (read-only compare) vs deploy (uploads whmcs/addons/ffc_admin_api) vs keys (writes keys.json outside public_html, chmod 600; `rotate_keys` generates a new pair straight into Key Vault); deploy and keys refuse refs other than main; shares 227's FTPS concurrency group",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
+      "number": 243,
+      "title": "WHMCS - Email Health Monitor",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "243-whmcs-email-health.yml",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod-read"
+      ],
+      "description": "Daily check that WHMCS is actually sending email.  Why (#1879): WHMCS sent nothing from 2026-11-21 to 2026-12-05 because its Microsoft Graph mail connection was refused as \"Unauthorized\". 598 sends failed, including ticket replies to charities, and nobody knew: WHMCS writes each failure to its Activity Log and its only notification is another email.  What it does: reads the newest Activity Log rows matching \"Email Sending Failed\" and \"Email Sent to\" (read-only GetActivityLog), counts those inside the last 30 hours, and upserts ONE rolling issue when 3 or more sends failed, when nothing at all was sent, or when the log could not be read. The issue closes itself when sends recover.  PRIVACY: this repository is public and Activity Log descriptions carry recipient names and subjects. Descriptions never reach the job log, the step summary, the artifact or the issue; only counts, timestamps and an address-free failure reason do (scripts/whmcs-email-health-lib.js, unit-tested under tests/workflow-logic/).  Runs on whmcs-prod-read (no approval gate): a monitor must not wait on a human.",
+      "safetyLevel": "Writes (issues only)",
+      "approvalEnv": "whmcs-prod-read",
+      "guard": "daily read-only `GetActivityLog` for `Email Sending Failed` / `Email Sent to` rows; counts the last 30 hours and upserts one rolling issue when 3+ sends failed, when nothing was sent, or when the log could not be read (never renders an unreadable log as healthy); descriptions (recipient names, subjects) never reach the log, summary, artifact or issue, only counts, timestamps and an address-free failure reason; self-closes on recovery; ungated by design (#1879)",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
+      "number": 244,
+      "title": "cPanel - Deploy WHMCS Zeffy gateway (FTPS/lftp)",
+      "apis": [
+        "cPanel"
+      ],
+      "file": "244-whmcs-zeffy-gateway-deploy.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Deploys the open-source Zeffy payment gateway for WHMCS (github.com/FreeForCharity/FFC-IN-WHMCS-Zeffy-Gateway) to FFC's production WHMCS. The module is treated like any third-party module. FFC's Zeffy API key is NOT handled here: it lives only in the gateway's encrypted WHMCS setting (like the Microsoft mail secret). Same transport as 227/242: GH OIDC -> Azure -> Key Vault (kv-ffc-admin-prod-cbm) -> MAIN cPanel FTP creds -> lftp over FTPS.  mode=verify (default) READ-ONLY. Downloads the deployed module and reports whether every file matches the chosen module_ref. mode=deploy           (module_ref must be merged to the module's main branch) uploads modules/gateways/zeffy.php, modules/gateways/zeffy/ and includes/hooks/zeffy.php into public_html/hub/, then byte-compares.  Activating the gateway (WHMCS admin > System Settings > Payment Gateways) is separate.",
+      "safetyLevel": "Writes (verify default)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "mode=verify (read-only compare against a module_ref of the public FFC-IN-WHMCS-Zeffy-Gateway repo) vs deploy (uploads the gateway file, its lib folder and its hook into public_html/hub; never deletes); deploy refuses refs other than main and module commits not merged to the module's main; module is linted and tested in an unprivileged job and only that exact commit is uploaded; the Zeffy API key is never handled here (it lives in the gateway's encrypted WHMCS setting); shares 227's FTPS concurrency group",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
+      "number": 245,
+      "title": "WHMCS - Re-send Client Emails (batch, one approval)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "245-whmcs-email-resend.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Re-sends stock WHMCS client emails for existing records, in ONE run behind ONE whmcs-prod approval. WHMCS never retries a failed send, so after a mail outage (issue #1879: 2026-11-21 to 2026-12-05, expired Microsoft 365 client secret) every one-time client email in the window is lost unless it is sent again.  `plan` (no environment, no WHMCS credential) validates `emails_json` with scripts/whmcs_email_resend.py: only allowlisted client-facing, one-time templates, positive integer ids, no duplicates, at most 200. `send` (whmcs-prod) calls the WHMCS `SendEmail` API once per entry, which renders the EXISTING template for the EXISTING record. No free text, recipient name, address or subject is in the dispatch, the log, or the summary: only template names and internal record ids. One failure does not stop the rest; the job fails if any email failed. Defaults to dry run.  Deliberately NOT in config/charity-lane-gate-policy.json: a batch of client emails is approved by a human, never by the broker (753).",
+      "safetyLevel": "Writes (gated)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "`dry_run` (default true); re-sends stock WHMCS client emails for existing records with the `SendEmail` API (at most 200 per run) after a mail outage, since WHMCS never retries a failed send; the ungated `plan` job validates with `scripts/whmcs_email_resend.py` (allowlisted one-time client templates only, never recurring or admin notices, and none that `SendEmail` cannot replay faithfully; positive ids; no duplicates) and lists template names and record ids before the single approval; no recipient data in the dispatch, log or summary; never in the gate-broker policy",
       "category": "WHMCS",
       "categoryCode": "WHMCS"
     },
@@ -2543,6 +2706,27 @@
       "safetyLevel": "Reads",
       "approvalEnv": "\u2014",
       "guard": "weekly audit for the one Dependabot state that cannot resolve itself (#1100): a set of open Dependabot PRs where every member's own dependency audit is held red by an advisory another member fixes, so **no member can ever go green alone** and waiting cannot clear it \u2014 `FFC-IN-freeforcharity.org` sat red for 4 days with both fixes already open the whole time (#522 and #523); reports ONLY the deadlock and deliberately never an ordinary unfixed advisory, because #1057 measured 793 open Dependabot PRs across 62 repos and the one state needing a human is invisible inside that list; residual advisories come from each PR's own failing audit job log, and whether a sibling fixes one is decided by whether the bumped version actually clears that advisory's range \u2014 never by the package name matching (npm prints one range per package NODE, the union of every advisory on it); an unparseable range, an unreadable check or an expired log credits nothing and is reported as a coverage limit rather than dropped (#966); rolling issue upsert/close, silent when clean; **the job stays green on a finding by design** \u2014 the script exits 2 for findings and 1 only for an enumeration it could not complete, so this monitor cannot become the thing 740 alerts about (#992's self-referential loop); read-only against every repo it sweeps (no merge, bump, comment or label anywhere), the single write is the rolling issue in this repo; ambient GITHUB_TOKEN only \u2014 deliberately no Key Vault credential and no environment, ungated",
+      "category": "GitHub (Website + Repo)",
+      "categoryCode": "GH"
+    },
+    {
+      "number": 756,
+      "title": "Repo - Fleet Test and Build Rollout",
+      "apis": [
+        "Org"
+      ],
+      "file": "756-fleet-test-and-build-rollout.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "github-prod",
+        "github-prod-read"
+      ],
+      "description": "Gets every FreeForCharity repo producing the \"Test and Build\" status check on both pull_request and merge_group, so the org-wide ruleset 16767884 can require it without stranding any repo (Clarke, 2026-12-05). A required check that a repo never produces blocks every merge there, and one that does not run on merge_group stalls a merge queue until it times out.  Per repo, scripts/fleet-test-and-build-lib.js picks one of: ok              already runs the check on pull_request + merge_group add-merge-group adds `merge_group:` to the workflow that produces the check rename-legacy   renames an older template's \"Build + Unit\" (or ffcadmin's \"Build, Test, and Verify\") job to \"Test and Build\" add-workflow    adds .github/workflows/test-and-build.yml sized to the repo (node build/test, static-site checks, Python/JS/PowerShell syntax checks, plus repository hygiene) manual          anything the text edit cannot do safely, with the reason skip            empty repository pr-open         a rollout PR is already open (waiting on review/merge)  Same shape as 742: `plan` is read-only and ungated, so `dry_run=true` (the default) shows the whole fleet's plan with no approval. `apply` is gated `github-prod` and opens one PR per repo; it never pushes a default branch. The target list is re-derived from the org listing on every run.  The org ruleset itself is NOT changed here: that stays a separate, explicit step once every repo reports the check.",
+      "safetyLevel": "Writes (dry-run default)",
+      "approvalEnv": "\u2705 github-prod (apply job only)",
+      "guard": "gets every non-archived FreeForCharity repo producing the **Test and Build** status check on both `pull_request` and `merge_group`, the precondition for requiring it in org-wide ruleset 16767884 (a required check a repo never produces blocks every merge; one missing from `merge_group` stalls the queue); per repo it adds `merge_group:` to the producing workflow, renames an older template's `Build + Unit` job, or adds `.github/workflows/test-and-build.yml` sized to the repo (node build/test, static-site, Python/JS/PowerShell syntax checks, hygiene); anything unusual (inline `on:`, `paths` filters, an unfiltered `workflow_run` listener, a ruleset already requiring the old job name) is reported `manual`, never guessed; `dry_run` (default true) runs only the ungated read-lane `plan` job; `apply` re-classifies each fresh clone, opens one PR per repo, never pushes a default branch and never stacks a second PR; does **not** change the ruleset itself",
       "category": "GitHub (Website + Repo)",
       "categoryCode": "GH"
     },

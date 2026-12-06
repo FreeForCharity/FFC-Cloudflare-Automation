@@ -1,0 +1,227 @@
+name: '243. WHMCS - Email Health Monitor [WHMCS]'
+run-name: 'WHMCS email health monitor'
+
+# Daily check that WHMCS is actually sending email.
+#
+# Why (#1879): WHMCS sent nothing from 2026-11-21 to 2026-12-05 because its
+# Microsoft Graph mail connection was refused as "Unauthorized". 598 sends
+# failed, including ticket replies to charities, and nobody knew: WHMCS writes
+# each failure to its Activity Log and its only notification is another email.
+#
+# What it does: reads the newest Activity Log rows matching "Email Sending
+# Failed" and "Email Sent to" (read-only GetActivityLog), counts those inside
+# the last 30 hours, and upserts ONE rolling issue when 3 or more sends failed,
+# when nothing at all was sent, or when the log could not be read. The issue closes itself when sends recover.
+#
+# PRIVACY: this repository is public and Activity Log descriptions carry
+# recipient names and subjects. Descriptions never reach the job log, the step
+# summary, the artifact or the issue; only counts, timestamps and an
+# address-free failure reason do (scripts/whmcs-email-health-lib.js, unit-tested
+# under tests/workflow-logic/).
+#
+# Runs on whmcs-prod-read (no approval gate): a monitor must not wait on a
+# human.
+
+on:
+  schedule:
+    # Daily 14:33 UTC (9:33 AM Eastern) — a minute no other hub workflow uses,
+    # after the 20:00 UTC WHMCS daily cron of the previous day has sent its
+    # invoice and report mail, so a healthy day always has sends to see.
+    - cron: '33 14 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+  issues: write
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    environment: whmcs-prod-read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      # WHMCS credential from Key Vault at runtime via OIDC (single source of truth).
+      - uses: ./.github/actions/whmcs-secrets-from-kv
+        with:
+          scope: read
+          azure-client-id: ${{ vars.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.READ_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Read recent email rows from the Activity Log (descriptions never printed)
+        id: gather
+        shell: pwsh
+        env:
+          WHMCS_API_URL: 'https://apim-ffc-gateway-prod.azure-api.net/whmcs/api.php'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . ./scripts/whmcs-api-common.ps1
+
+          $failed = @()
+          $sent = @()
+          $fetchError = $null
+          try {
+            $creds = Resolve-WhmcsCredentials
+            $fetch = {
+              param([string]$Phrase)
+              $body = @{
+                identifier   = $creds.Identifier
+                secret       = $creds.Secret
+                action       = 'GetActivityLog'
+                responsetype = 'json'
+                description  = $Phrase
+                limitstart   = 0
+                limitnum     = 250
+              }
+              $resp = Invoke-WhmcsApi -ApiUrl $env:WHMCS_API_URL -Body $body
+              if ("$($resp.result)" -ne 'success') { throw 'GetActivityLog did not return result=success' }
+              $node = if ($resp.PSObject.Properties['activity']) { $resp.activity } else { $null }
+              # Keep ONLY date + description; the row also carries usernames and IPs.
+              @(Get-WhmcsNodeList -Node $node -ChildName 'entry' | ForEach-Object {
+                  [pscustomobject]@{ date = "$($_.date)"; description = "$($_.description)" }
+                })
+            }
+            $failed = & $fetch 'Email Sending Failed'
+            $sent = & $fetch 'Email Sent to'
+            Write-Host "Read $($failed.Count) failure row(s) and $($sent.Count) sent row(s)."
+            # Dates only (never descriptions): shows whether the API returned the newest rows.
+            foreach ($set in @(@('failed', $failed), @('sent', $sent))) {
+              $dates = @($set[1] | ForEach-Object { $_.date } | Sort-Object)
+              if ($dates.Count) { Write-Host "  $($set[0]): oldest $($dates[0]) newest $($dates[-1])" }
+            }
+          }
+          catch {
+            # A fixed label only: an exception string can quote a response body.
+            $fetchError = 'the WHMCS GetActivityLog call failed (see the run log of 243)'
+            Write-Host "::warning::$fetchError"
+            Write-Host "Error type: $($_.Exception.GetType().Name)"
+            # Which failure, so a broken monitor can be fixed from its own log. Only the
+            # helper's fixed prefixes are echoed; for a WHMCS API error the server's
+            # short message follows with addresses and URLs removed (an error for a
+            # refused or unknown action never carries log rows).
+            $m = "$($_.Exception.Message)"
+            $kind = 'other'
+            if ($m -match '^WHMCS API error: (.*)$') {
+              $safe = $Matches[1] -replace '\S+@\S+', '[address]' -replace 'https?://\S+', '[url]' -replace '\b\d{1,3}(\.\d{1,3}){3}\b', '[ip]' -replace '[^\x20-\x7E]', ' '
+              if ($safe.Length -gt 120) { $safe = $safe.Substring(0, 120) }
+              $kind = "WHMCS API error: $safe"
+            }
+            elseif ($m -match 'failed after \d+ attempts') { $kind = 'transient failure after retries' }
+            elseif ($m -match 'non-JSON response') { $kind = 'non-JSON response' }
+            elseif ($m -match 'empty response') { $kind = 'empty response' }
+            elseif ($m -match 'did not return result=success') { $kind = 'result was not success' }
+            elseif ($m -match 'Refusing to send') { $kind = 'host not in allowlist' }
+            Write-Host "Failure kind: $kind"
+          }
+
+          $payload = [pscustomobject]@{
+            fetchError = $fetchError
+            failed     = @($failed)
+            sent       = @($sent)
+          }
+          # RUNNER_TEMP, not the workspace: this file holds descriptions and
+          # must never be picked up by the artifact upload below.
+          $out = "$env:RUNNER_TEMP/whmcs-email-rows.json"
+          $payload | ConvertTo-Json -Depth 4 | Set-Content $out -Encoding utf8
+          "payload_file=$out" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Analyze + upsert/close rolling issue
+        uses: actions/github-script@v9
+        env:
+          PAYLOAD_FILE: ${{ steps.gather.outputs.payload_file }}
+        with:
+          script: |
+            const fs = require('fs');
+            const lib = require('./scripts/whmcs-email-health-lib.js');
+
+            const payload = JSON.parse(fs.readFileSync(process.env.PAYLOAD_FILE, 'utf8'));
+            const nowIso = new Date().toISOString();
+            const analysis = lib.analyze({
+              failed: payload.failed,
+              sent: payload.sent,
+              fetchError: payload.fetchError || null,
+              now: nowIso,
+            });
+            core.notice(lib.summary(analysis));
+
+            const { owner, repo } = context.repo;
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const body = lib.renderBody(analysis, nowIso, runUrl);
+            fs.writeFileSync('whmcs-email-health.json', JSON.stringify(analysis, null, 2));
+            await core.summary.addRaw(body.replace(lib.MARKER, '')).write();
+
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              owner,
+              repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const existing = lib.findRollingIssue(open);
+
+            if (!analysis.hasFinding) {
+              if (existing) {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: existing.number,
+                  body: `✅ Recovered: ${lib.summary(analysis)} ([run](${runUrl})). Auto-closing.`,
+                });
+                await github.rest.issues.update({
+                  owner,
+                  repo,
+                  issue_number: existing.number,
+                  state: 'closed',
+                  state_reason: 'completed',
+                });
+                core.notice(`Closed rolling issue #${existing.number}`);
+              }
+              return;
+            }
+
+            const labelColors = { 'priority: high': 'd93f0b', 'agentic-os': '5319e7', whmcs: '0e8a16' };
+            for (const name of lib.ISSUE_LABELS) {
+              try {
+                await github.rest.issues.createLabel({
+                  owner,
+                  repo,
+                  name,
+                  color: labelColors[name] || 'ededed',
+                });
+              } catch (e) {
+                if (e.status !== 422) throw e; // 422 = already exists
+              }
+            }
+
+            if (existing) {
+              await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number: existing.number,
+                labels: lib.ISSUE_LABELS,
+              });
+              core.notice(`Updated rolling issue #${existing.number}`);
+            } else {
+              const created = await github.rest.issues.create({
+                owner,
+                repo,
+                title: lib.ISSUE_TITLE,
+                labels: lib.ISSUE_LABELS,
+                assignees: ['clarkemoyer'],
+                body,
+              });
+              core.notice(`Opened rolling issue #${created.data.number}`);
+            }
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: whmcs-email-health
+          path: whmcs-email-health.json
+          retention-days: 90
+          if-no-files-found: warn

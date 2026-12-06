@@ -10,7 +10,9 @@
     CSV columns follow the live GetOrders response shape:
     id, ordernum, userid, contactid, name, status, paymentstatus, amount,
     paymentmethod, paymentmethodname, date, fraudmodule, invoiceid, ipaddress,
-    lineitemcount, products.
+    lineitemcount, products, then fraud_* columns: the coarse, non-identifying reasons from the
+    screening result WHMCS stored on the order (rules fired, IP country / usage type / proxy flag,
+    free email). The raw stored result is never written.
 #>
 [CmdletBinding()]
 param(
@@ -48,6 +50,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'whmcs-api-common.ps1')
+. (Join-Path $PSScriptRoot 'fraudlabspro-api-common.ps1')
 
 function New-DirectoryForFile {
     param([string]$Path)
@@ -122,25 +125,46 @@ try {
         if ($total -gt 0 -and $start -ge $total) { break }
     }
 
+    $shapeLogged = $false
     $rows = foreach ($o in $all) {
         $li = Get-OrderLineItems -Order $o
+        # Coarse reasons from the screening result WHMCS stored (fraudoutput). The raw text holds
+        # the IP, email and location, so only Get-FraudLabsSignal's non-identifying fields leave
+        # this loop. Its shape is logged once (never values) so a blank column can be traced.
+        $rawFraud = $null
+        if ($o.PSObject.Properties['fraudoutput']) { $rawFraud = $o.fraudoutput }
+        # A parse surprise must never fail the export that 210 also depends on: blank columns instead.
+        try { $stored = Get-FraudLabsSignal (ConvertFrom-StoredFraudOutput $rawFraud) }
+        catch { $stored = Get-FraudLabsSignal $null }
+        if (-not $shapeLogged -and $o.fraudmodule) {
+            $present = if ($o.PSObject.Properties['fraudoutput']) { Get-StoredFraudOutputShape $rawFraud } else { 'field absent' }
+            Write-Host "Stored fraud result (first screened order): $present"
+            $shapeLogged = $true
+        }
         [pscustomobject]@{
-            id                = $o.id
-            ordernum          = $o.ordernum
-            userid            = $o.userid
-            contactid         = $o.contactid
-            name              = $o.name
-            status            = $o.status
-            paymentstatus     = $o.paymentstatus
-            amount            = $o.amount
-            paymentmethod     = $o.paymentmethod
-            paymentmethodname = $o.paymentmethodname
-            date              = $o.date
-            fraudmodule       = $o.fraudmodule
-            invoiceid         = $o.invoiceid
-            ipaddress         = $o.ipaddress
-            lineitemcount     = $li.Count
-            products          = $li.Products
+            id                    = $o.id
+            ordernum              = $o.ordernum
+            userid                = $o.userid
+            contactid             = $o.contactid
+            name                  = $o.name
+            status                = $o.status
+            paymentstatus         = $o.paymentstatus
+            amount                = $o.amount
+            paymentmethod         = $o.paymentmethod
+            paymentmethodname     = $o.paymentmethodname
+            date                  = $o.date
+            fraudmodule           = $o.fraudmodule
+            invoiceid             = $o.invoiceid
+            ipaddress             = $o.ipaddress
+            lineitemcount         = $li.Count
+            products              = $li.Products
+            fraud_flagged_because = $stored.Summary
+            fraud_rules           = $stored.Rules
+            fraud_ip_country      = $stored.IpCountry
+            fraud_ip_usage_type   = $stored.IpUsageType
+            fraud_ip_proxy        = $stored.IpProxy
+            fraud_ip_proxy_type   = $stored.IpProxyType
+            fraud_free_email      = $stored.FreeEmail
         }
     }
     $rows | Export-Csv -Path $OutputFile -NoTypeInformation -Encoding UTF8

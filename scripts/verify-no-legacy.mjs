@@ -956,6 +956,26 @@ if (process.argv.includes('--self-test')) {
         !isLegacyFor('https://notoidev.org/a.css', 'a.org'),
       true,
     ],
+    [
+      'a page that sends visitors to an outside donation form passes',
+      selfRedirectTarget(
+        'https://givebutter.com/x',
+        'http://127.0.0.1:1',
+        '/please-donate/',
+        'a.org',
+      ),
+      'https://givebutter.com/x',
+    ],
+    [
+      'a self-redirect back to the retiring site still fails',
+      selfRedirectTarget('https://a.org/donate/', 'http://127.0.0.1:1', '/please-donate/', 'a.org'),
+      null,
+    ],
+    [
+      'a home page that redirects itself still fails',
+      selfRedirectTarget('https://givebutter.com/x', 'http://127.0.0.1:1', '/', 'a.org'),
+      null,
+    ],
   ];
   let failed = 0;
   for (const [name, got, want] of cases) {
@@ -1021,6 +1041,27 @@ function isLegacyFor(url, siteDomain) {
   return [String(siteDomain).toLowerCase(), ...retiringHosts()].some(
     (d) => hostname === d || hostname.endsWith(`.${d}`),
   );
+}
+
+/**
+ * A page (never the home page) that navigates itself away on load, e.g. a
+ * "Please donate" page whose script or meta refresh sends the visitor to an
+ * outside donation form (southamptonfriends.org /please-donate/). Returns the
+ * destination when that is a deliberate hop to a live, non-legacy page, else
+ * null so the navigation error stays fatal.
+ */
+function selfRedirectTarget(destUrl, origin, pagePath, siteDomain) {
+  if (pagePath === '/' || !destUrl || destUrl === 'about:blank') return null;
+  let u;
+  try {
+    u = new URL(destUrl);
+  } catch {
+    return null;
+  }
+  if (!/^https?:$/.test(u.protocol)) return null;
+  if (destUrl === origin + pagePath) return null;
+  if (isLegacyFor(destUrl, siteDomain)) return null;
+  return destUrl;
 }
 
 /**
@@ -1300,6 +1341,13 @@ async function main() {
       }
     });
 
+    // The last main-frame navigation this page asked for: if it sends itself
+    // to an outside host that CI cannot reach, tab.url() ends on an error page.
+    let lastNav = null;
+    tab.on('request', (r) => {
+      if (r.isNavigationRequest() && r.frame() === tab.mainFrame()) lastNav = r.url();
+    });
+
     const problems = [];
     try {
       const resp = await tab.goto(origin + path, { waitUntil: 'load', timeout: 45000 });
@@ -1341,8 +1389,18 @@ async function main() {
       // Never for the home page: a home that redirects (bucktownbullsbaseball.org
       // bounces to a password-protected login) means there is no public site.
       const stub = dir && path !== '/' ? await redirectStubTarget(dir, path) : null;
-      if (stub && /Execution context was destroyed/i.test(err.message)) {
+      const destroyed = /Execution context was destroyed/i.test(err.message);
+      let hop = null;
+      if (!stub && destroyed) {
+        await tab.waitForLoadState('domcontentloaded', { timeout: 15000 }).catch(() => {});
+        hop =
+          selfRedirectTarget(tab.url(), origin, path, domain) ||
+          selfRedirectTarget(lastNav, origin, path, domain);
+      }
+      if (stub && destroyed) {
         console.log(`        redirect stub (not a defect): ${path} -> ${stub}`);
+      } else if (hop) {
+        console.log(`        page redirects itself on load (not a defect): ${path} -> ${hop}`);
       } else {
         problems.push(`navigation error: ${err.message}`);
       }

@@ -650,7 +650,8 @@ export function addFfcFooterToClone(publicDir, appDir) {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = join(dir, e.name);
       if (e.isDirectory()) walk(p);
-      else if (/\.html?$/i.test(e.name)) {
+      // Search-console verification files must keep their exact bytes.
+      else if (/\.html?$/i.test(e.name) && !/^google[0-9a-f]+\.html$/i.test(e.name)) {
         const before = readFileSync(p, 'utf8');
         const after = injectFfcFooter(before, policies);
         if (after !== before) {
@@ -684,7 +685,10 @@ export function parkHomePageE2eSpecs(repoArg, backupDir) {
         const src = readFileSync(p, 'utf8');
         if (/\bgoto\(\s*(['"`])\/\1/.test(src)) {
           const rel = relative(repo, p);
-          const dest = join(backupDir, 'e2e', rel);
+          // `.disabled` keeps the template's `**/*.ts` tsconfig glob from
+          // type-checking a moved spec whose relative imports now point at
+          // nothing (TS2307), as parkOrphanedTemplateTests already does.
+          const dest = join(backupDir, 'e2e', `${rel}.disabled`);
           mkdirSync(dirname(dest), { recursive: true });
           renameSync(p, dest);
           moved.push(rel.split(sep).join('/'));
@@ -1450,7 +1454,9 @@ function selfTest() {
       "a spec that opens '/' is parked; one that opens only a policy page stays",
       moved.join() === 'tests/copyright.spec.ts' &&
         existsSync(join(rr, 'tests', 'policy.spec.ts')) &&
-        existsSync(join(rr, '_disabled_template_routes', 'e2e', 'tests', 'copyright.spec.ts')),
+        existsSync(
+          join(rr, '_disabled_template_routes', 'e2e', 'tests', 'copyright.spec.ts.disabled'),
+        ),
     );
   }
   console.log(failures ? `\n${failures} self-test failure(s)` : '\nall self-tests passed');

@@ -86,6 +86,7 @@ export function injectFfcFooter(html, policies) {
   // httrack redirect stubs bounce the visitor away; a footer there is noise.
   if (/<meta[^>]+http-equiv=["']?refresh/i.test(s)) return s;
   const strip = ffcFooterHtml(policies);
-  const i = s.search(/<\/body>/i);
+  // The LAST </body>: an inline script may hold the string earlier.
+  const i = s.toLowerCase().lastIndexOf('</body>');
   return i === -1 ? s + strip : s.slice(0, i) + strip + s.slice(i);
 }

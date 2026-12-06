@@ -305,6 +305,13 @@ def test_ffc_footer_is_added_once_before_body_close_with_supported_by():
     assert again == out
 
 
+def test_ffc_footer_goes_before_the_last_body_close_not_one_inside_a_script():
+    page = '<html><body><script>var t="<body></body>";</script><p>x</p></body></html>'
+    out = footer_call("m.injectFfcFooter(a[0], a[1])", page, ["privacy-policy"])
+    assert 'var t="<body></body>";</script>' in out, out
+    assert out.index('id="ffc-standard-footer"') > out.index("<p>x</p>"), out
+
+
 def test_ffc_footer_skips_redirect_stubs():
     stub = '<html><head><meta http-equiv="refresh" content="0; url=/x/"></head><body>x</body></html>'
     assert footer_call("m.injectFfcFooter(a[0], a[1])", stub, ["privacy-policy"]) == stub

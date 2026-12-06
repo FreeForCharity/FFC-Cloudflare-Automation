@@ -192,7 +192,37 @@ async function fetchWithRetry(url, attempts = 4) {
       if (i < attempts - 1) await new Promise((r) => setTimeout(r, 1500 * 2 ** i));
     }
   }
+  // undici says only "fetch failed". Walk the redirects by hand once so the
+  // report names what the origin really does: a 404 behind a redirect, or a
+  // redirect loop (canadatokeywestcoastalrun.org smush-webp images, 2026-12-06),
+  // is a reference already broken on the live site, not a capture failure.
+  if (/fetch failed/i.test(String(lastErr?.message))) {
+    const why = await diagnoseOrigin(url).catch(() => null);
+    if (why) throw new Error(why);
+  }
   throw lastErr;
+}
+
+/** Follow up to 10 redirects by hand; return 'HTTP <code>' or 'redirect loop', else null. */
+async function diagnoseOrigin(url) {
+  const visited = new Set();
+  let cur = url;
+  for (let hop = 0; hop < 10; hop++) {
+    if (visited.has(cur)) return 'redirect loop on the origin';
+    visited.add(cur);
+    const res = await fetch(cur, {
+      redirect: 'manual',
+      headers: { 'User-Agent': BROWSER_UA },
+      signal: AbortSignal.timeout(20000),
+    });
+    const loc = res.headers.get('location');
+    if (res.status >= 300 && res.status < 400 && loc) {
+      cur = new URL(loc, cur).href;
+      continue;
+    }
+    return res.ok ? null : `HTTP ${res.status}`;
+  }
+  return 'redirect loop on the origin';
 }
 
 /**

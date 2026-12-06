@@ -48,6 +48,18 @@ def test_the_two_misses_from_the_failed_runs_are_not_fatal():
     assert got == [True, True], got
 
 
+def test_an_asset_the_origin_itself_breaks_is_not_fatal():
+    # canadatokeywestcoastalrun.org: smush-webp images the live site cannot serve
+    got = classify(
+        [
+            "/wp-content/smush-webp/2015/10/a-300x169.jpg.webp (redirect loop on the origin)",
+            "/wp-content/uploads/2015/11/b.jpg (HTTP 410)",
+        ],
+        "canadatokeywestcoastalrun.org",
+    )
+    assert got == [True, True], got
+
+
 def test_a_first_party_miss_still_fails_the_clone():
     got = classify(
         [

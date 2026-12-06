@@ -18,7 +18,9 @@
  */
 export function isNonFatalMiss(entry, domain = '') {
   const s = String(entry);
-  if (s.includes('HTTP 404')) return true;
+  if (s.includes('HTTP 404') || s.includes('HTTP 410')) return true;
+  // The live origin redirects the asset in a circle: broken upstream, nothing to mirror.
+  if (s.includes('redirect loop on the origin')) return true;
   const path = s.split(' ')[0];
   if (path.startsWith('/cdn-cgi/')) return true;
   // WordPress's dynamic endpoints are never files to mirror. Whether the copy

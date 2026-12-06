@@ -235,4 +235,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wpmudev-domain-inventory
+          retention-days: 7
           path: ${{ inputs.output_file }}

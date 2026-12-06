@@ -276,6 +276,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: whmcs_products
+          retention-days: 30
           path: |
             ${{ inputs.products_output_file }}
             ${{ inputs.client_products_output_file }}

@@ -613,38 +613,6 @@ jobs:
           path: ffc-ex
           fetch-depth: 0
 
-      - name: Seed the Footer-only template into a plain static repo
-        shell: bash
-        # Older FFC-EX repos are plain static mirrors (index.html, wp-content/ at
-        # the root, no package.json), so there is no Next app to integrate into
-        # and the build step dies on `npm ci` (cvrs-us.org, emc-professional.com,
-        # nochaos.org and others, 2026-12-06). Lay the Footer-only template down
-        # on THIS run's PR branch only: main and the live site are untouched
-        # until a person merges, and the old mirror stays in main's history.
-        # The template is public, so it is cloned without the PAT.
-        run: |
-          set -euo pipefail
-          if [ -f ffc-ex/package.json ]; then
-            echo "ffc-ex has package.json; no seeding needed."
-            exit 0
-          fi
-          cname=""
-          for f in ffc-ex/CNAME ffc-ex/public/CNAME; do
-            if [ -f "$f" ]; then cname="$(tr -d '[:space:]' < "$f")"; break; fi
-          done
-          tpl="$RUNNER_TEMP/footer-only-template"
-          git clone --depth 1 https://github.com/FreeForCharity/FFC-IN-Footer_Only_Template.git "$tpl"
-          find ffc-ex -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          (cd "$tpl" && tar --exclude=./.git -cf - .) | (cd ffc-ex && tar -xf -)
-          # The template's CNAME names the template; keep the repo's own, else
-          # let integrate fall back to the dispatched domain.
-          rm -f ffc-ex/public/CNAME
-          if [ -n "$cname" ]; then printf '%s\n' "$cname" > ffc-ex/public/CNAME; fi
-          {
-            echo "### Seeded from FFC-IN-Footer_Only_Template"
-            echo "The repo had no package.json (plain static mirror). This PR replaces it with the template plus the fresh clone; the old mirror remains in main's history."
-          } >> "$GITHUB_STEP_SUMMARY"
-
       - name: Integrate clone into the Next.js app
         shell: bash
         # First step AFTER the target repo is checked out with the Key Vault PAT,

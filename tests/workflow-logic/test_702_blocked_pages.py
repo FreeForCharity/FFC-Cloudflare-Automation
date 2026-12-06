@@ -77,7 +77,8 @@ def test_the_self_test_passes_and_says_so():
 
 def test_clone_checks_every_captured_page_and_exits():
     src = CLONE.read_text(encoding="utf-8")
-    assert "import { findBlockedPages } from './clone-blocked-pages.mjs';" in src
+    assert "import { blockedPageReason, findBlockedPages } from './clone-blocked-pages.mjs';" in src
+    assert "return blockedPageReason(html) !== null;" in src, "home-page gate must share the signatures"
     at = src.index("const blockedPages = findBlockedPages(htmlFiles);")
     block = src[at : at + 1200]
     assert "process.exit(1)" in block, "a blocked page must fail the clone"

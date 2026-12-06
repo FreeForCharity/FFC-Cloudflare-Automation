@@ -45,7 +45,7 @@ import {
 } from 'node:fs';
 import { join, extname, relative, sep, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
-import { findBlockedPages } from './clone-blocked-pages.mjs';
+import { blockedPageReason, findBlockedPages } from './clone-blocked-pages.mjs';
 
 function arg(name, def = undefined) {
   const i = process.argv.indexOf(`--${name}`);
@@ -290,10 +290,9 @@ export function seedLocalPath(url) {
  * gate because a challenge page is self-contained (702 run 47616153940).
  */
 export function isChallengePage(html) {
-  const t = (String(html).match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
-  return /one moment,? please|just a moment|checking your browser|attention required|verifying you are human|ddos protection/i.test(
-    t,
-  );
+  // One list of signatures for the home-page gate and the every-page gate
+  // (lockouts, critical errors and challenge titles): clone-blocked-pages.mjs.
+  return blockedPageReason(html) !== null;
 }
 
 if (process.argv.includes('--self-test')) {

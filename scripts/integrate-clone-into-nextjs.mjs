@@ -347,32 +347,39 @@ function ensureSiteConfig(repo, domain) {
  */
 const FFC_TEMPLATE_IDENTITY = /46-?2471893|name:\s*['"]Free For Charity['"]/;
 
+function codePoint(raw, n) {
+  return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : raw;
+}
+
 function decodeEntities(t) {
-  return String(t)
-    .replace(/&#x([0-9a-f]+);/gi, (_m, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_m, d) => String.fromCodePoint(Number(d)))
-    .replace(/&amp;/g, '&')
-    .replace(/&apos;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&ndash;|&mdash;/g, '-')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/[–—]/g, '-')
-    .replace(/’/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
+  return (
+    String(t)
+      // Scraped HTML: an out-of-range or NUL code point stays as written.
+      .replace(/&#x([0-9a-f]+);/gi, (m, h) => codePoint(m, parseInt(h, 16)))
+      .replace(/&#(\d+);/g, (m, d) => codePoint(m, Number(d)))
+      .replace(/&amp;/g, '&')
+      .replace(/&apos;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/&ndash;|&mdash;/g, '-')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/[–—]/g, '-')
+      .replace(/’/g, "'")
+      .replace(/\s+/g, ' ')
+      .trim()
+  );
 }
 
 function metaContent(html, attr, value) {
   const a = new RegExp(
-    `<meta[^>]+${attr}=["']${value}["'][^>]*content=(["'])([\\s\\S]*?)\\1`,
+    `<meta[^>]+${attr}=["']${value}["'][^>]*content=(?:"([^"]*)"|'([^']*)')`,
     'i',
   ).exec(html);
   const b = new RegExp(
-    `<meta[^>]+content=(["'])([\\s\\S]*?)\\1[^>]*${attr}=["']${value}["']`,
+    `<meta[^>]+content=(?:"([^"]*)"|'([^']*)')[^>]*${attr}=["']${value}["']`,
     'i',
   ).exec(html);
   const m = a || b;
-  return m ? decodeEntities(m[2]) : '';
+  return m ? decodeEntities(m[1] ?? m[2]) : '';
 }
 
 export function cloneSiteName(html, domain) {
@@ -397,7 +404,7 @@ function setTopLevelKey(src, key, value) {
   // A string too long for one 100-column line goes on its own line, as prettier
   // would put it, so the target repo's format check stays green.
   const one = `  ${key}: ${value},`;
-  const line = one.length > 100 && value.startsWith("'") ? `  ${key}:\n    ${value},` : one;
+  const line = one.length > 100 && /^['"]/.test(value) ? `  ${key}:\n    ${value},` : one;
   return re.test(src) ? src.replace(re, () => `\n${line}`) : src;
 }
 
@@ -458,7 +465,12 @@ export function retireTemplateIdentity(repo, domain, homeHtml) {
     metaContent(html, 'name', 'description') ||
     metaContent(html, 'property', 'og:description') ||
     name;
-  const q = (v) => `'${String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+  // Quote as prettier (singleQuote) would: double quotes when that needs fewer escapes.
+  const q = (v) => {
+    const t = String(v).replace(/\\/g, '\\\\');
+    const dq = (t.match(/'/g) || []).length > (t.match(/"/g) || []).length;
+    return dq ? `"${t.replace(/"/g, '\\"')}"` : `'${t.replace(/'/g, "\\'")}'`;
+  };
   let obj = src.slice(start, end);
   const fields = {
     name: q(name),
@@ -491,8 +503,19 @@ export function retireTemplateIdentity(repo, domain, homeHtml) {
   // Everything blanked above is awaited from the charity; the template shows a
   // visible "Awaiting information" note for a pending field instead of a gap.
   if (/\bPendingField\b/.test(src)) {
-    // One entry per line, as prettier lays out an array this long.
-    const pending = `[\n${PENDING_FIELDS.map((f) => `    '${f}',`).join('\n')}\n  ]`;
+    // Only the fields this template's PendingField union names, or tsc fails
+    // on an older template with a narrower union.
+    const union = /export type PendingField\s*=([^;]*?)(?:\n\n|;|\n\/)/.exec(src);
+    const allowed = union
+      ? new Set([...union[1].matchAll(/'([A-Za-z]+)'/g)].map((m) => m[1]))
+      : null;
+    const fieldsPending = PENDING_FIELDS.filter((f) => !allowed || allowed.has(f));
+    // On one line when it fits in 100 columns, else one entry per line, as prettier does.
+    const flat = `[${fieldsPending.map((f) => `'${f}'`).join(', ')}]`;
+    const pending =
+      `  pending: ${flat},`.length <= 100
+        ? flat
+        : `[\n${fieldsPending.map((f) => `    '${f}',`).join('\n')}\n  ]`;
     obj = /\n  pending:/.test(obj)
       ? setTopLevelKey(obj, 'pending', pending)
       : obj.replace(/\n\}$/, () => `\n  pending: ${pending},\n}`);
@@ -1487,7 +1510,9 @@ function selfTest() {
     writeFileSync(
       join(cur, 'src', 'lib', 'site.config.ts'),
       [
-        "export type PendingField = 'email' | 'team'",
+        "export type PendingField = 'email' | 'phone' | 'address' | 'ein' | 'guidestar'",
+        "  | 'social' | 'team' | 'donationUrl' | 'volunteerUrl'",
+        '',
         'export const siteConfig: SiteConfig = {',
         "  name: 'Free For Charity',",
         "  tagline: 'Reduce Costs',",
@@ -1550,7 +1575,39 @@ function selfTest() {
         cloneSiteName('<html></html>', 'x.org') === 'x.org' &&
         cloneSiteName(`<meta property="og:site_name" content="St. Mary's Shelter">`, 'd') ===
           "St. Mary's Shelter" &&
-        cloneSiteName('<title>Tom &#038; Jerry Fund</title>', 'd') === 'Tom & Jerry Fund',
+        cloneSiteName('<title>Tom &#038; Jerry Fund</title>', 'd') === 'Tom & Jerry Fund' &&
+        cloneSiteName('<title>Bad &#99999999999; &#0; Name</title>', 'd') ===
+          'Bad &#99999999999; &#0; Name' &&
+        cloneSiteName(
+          '<meta http-equiv="X-UA-Compatible" content="IE=edge"><meta content="Real Name" property="og:site_name">',
+          'd',
+        ) === 'Real Name',
+    );
+    const apo = join(root, 'identity-apostrophe');
+    mkdirSync(join(apo, 'src', 'lib'), { recursive: true });
+    writeFileSync(
+      join(apo, 'src', 'lib', 'site.config.ts'),
+      "export const siteConfig = {\n  name: 'Free For Charity',\n  tagline: 'x',\n}\n",
+    );
+    retireTemplateIdentity(apo, 'a.example', `<meta property="og:site_name" content="St. Mary's">`);
+    const narrow = join(root, 'identity-narrow');
+    mkdirSync(join(narrow, 'src', 'lib'), { recursive: true });
+    writeFileSync(
+      join(narrow, 'src', 'lib', 'site.config.ts'),
+      "export type PendingField = 'email' | 'team'\n\nexport const siteConfig = {\n  name: 'Free For Charity',\n}\n",
+    );
+    retireTemplateIdentity(narrow, 'n.example', '');
+    check(
+      "pending lists only the fields the template's PendingField union names",
+      readFileSync(join(narrow, 'src', 'lib', 'site.config.ts'), 'utf8').includes(
+        "  pending: ['email', 'team'],\n}",
+      ),
+    );
+    check(
+      'a name with an apostrophe is double-quoted, as prettier would write it',
+      readFileSync(join(apo, 'src', 'lib', 'site.config.ts'), 'utf8').includes(
+        `  name: "St. Mary's",\n  tagline: "St. Mary's",`,
+      ),
     );
   }
   // FFC's policy pages are kept (the one thing a migration adds), template

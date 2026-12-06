@@ -299,6 +299,25 @@ def test_751_rule_clears_only_github_prod_without_a_live_site_check():
     assert [d["environment"]["name"] for d in todo] == ["github-prod"]
 
 
+def test_702_rule_opens_draft_clone_prs_only():
+    rule = gate.find_rule(POLICY, "702-clone")
+    assert rule["environments"] == ["github-prod"]
+    assert not refused("702-clone", {"domain": "example.org", "dry_run": "false"})
+    assert not refused(
+        "702-clone",
+        {"domain": "example.org", "ffc_ex_repo": "FFC-EX-example.org", "depth": "8", "exclude": "/beta,/members"},
+    )
+    # the two overrides of 702's own safety checks can never come through the broker
+    assert refused("702-clone", {"domain": "example.org", "force": "true"})
+    assert refused("702-clone", {"domain": "example.org", "force_sibling": "true"})
+    # only FFC-EX targets, sane depth, path-only excludes, real domains
+    assert refused("702-clone", {"domain": "example.org", "ffc_ex_repo": "FFC-Cloudflare-Automation"})
+    assert refused("702-clone", {"domain": "example.org", "depth": "50"})
+    assert refused("702-clone", {"domain": "example.org", "exclude": "/x;rm -rf /"})
+    assert refused("702-clone", {"domain": "evil.com/x#"})
+    assert refused("702-clone", {"dry_run": "false"})
+
+
 def test_every_rule_matches_its_workflow_dispatch_inputs():
     """The policy is the closed set the conductor dispatches verbatim; an input the
     workflow does not define makes GitHub refuse the dispatch (HTTP 422), and an

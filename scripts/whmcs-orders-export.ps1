@@ -9,10 +9,14 @@
 
     CSV columns follow the live GetOrders response shape:
     id, ordernum, userid, contactid, name, status, paymentstatus, amount,
-    paymentmethod, paymentmethodname, date, fraudmodule, invoiceid, ipaddress,
+    paymentmethod, paymentmethodname, date, fraudmodule, invoiceid,
     lineitemcount, products, then fraud_* columns: the coarse, non-identifying reasons from the
     screening result WHMCS stored on the order (rules fired, IP country / usage type / proxy flag,
     free email). The raw stored result is never written.
+
+    The CSV is uploaded as a run artifact, which anyone signed in to GitHub can download from this
+    public repository. So `name` is masked here, at the source (first letter + ***), and the
+    applicant's IP address is not exported at all.
 #>
 [CmdletBinding()]
 param(
@@ -146,7 +150,7 @@ try {
             ordernum              = $o.ordernum
             userid                = $o.userid
             contactid             = $o.contactid
-            name                  = $o.name
+            name                  = Format-MaskedName ([string]$o.name)
             status                = $o.status
             paymentstatus         = $o.paymentstatus
             amount                = $o.amount
@@ -155,7 +159,6 @@ try {
             date                  = $o.date
             fraudmodule           = $o.fraudmodule
             invoiceid             = $o.invoiceid
-            ipaddress             = $o.ipaddress
             lineitemcount         = $li.Count
             products              = $li.Products
             fraud_flagged_because = $stored.Summary

@@ -60,6 +60,7 @@ def test_bad_entries_are_refused():
     raises("", "empty")
     raises("88a,FP-RELEASED", "not a numeric")
     raises("881,MADE-UP", "not a known reason code")
+    assert p.build_plan("46,CANCEL-UNPAID", "2026-12-06", "")["entries"][0]["line"].endswith("(CANCEL-UNPAID).")
     raises("881,FP-RELEASED;881,DECLINED", "listed twice")
     raises("881,FP-RELEASED,hello", "may only be 'ticket'")
     raises("881", "must be <order id>")

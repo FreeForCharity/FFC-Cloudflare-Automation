@@ -1,15 +1,38 @@
 # CODEOWNERS for FFC-Cloudflare-Automation
 # https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+#
+# This file lists ONLY the files that decide what runs or gets approved without
+# Clarke. With "Require review from Code Owners" on in the Protect Main ruleset,
+# a PR touching any of them cannot merge without his review (or his admin
+# bypass, since agents open PRs as him). Every other path has no code owner, so
+# the agent merge lanes in AGENTS.md keep working.
+#
+# Keep in step with CLARKE_PREFIXES, CLARKE_FILES and GUARD_WORKFLOWS in
+# scripts/classify-merge-lane.py.
 
-# Default owners for everything in the repository
-*       @clarkemoyer
+# This file, the rulesets and agent permissions
+/.github/CODEOWNERS                                   @clarkemoyer
+/.github/rulesets/                                    @clarkemoyer
+/.github/actions/                                     @clarkemoyer
+/.claude/settings*                                    @clarkemoyer
+/.mcp.json                                            @clarkemoyer
 
-# Governance + security
-/SECURITY.md            @clarkemoyer
-/.github/               @clarkemoyer
-/.github/workflows/     @clarkemoyer
-/.github/actions/       @clarkemoyer
+# Charity-lane gate broker (753): its token approves gates as Clarke
+/.github/workflows/753-charity-lane-gate-broker.yml   @clarkemoyer
+/config/charity-lane-gate-policy.json                 @clarkemoyer
+/config/charity-lane-adjudicated-orders.json          @clarkemoyer
+/scripts/charity_lane_gate.py                         @clarkemoyer
+/scripts/charity-lane-completeness.ps1                @clarkemoyer
+/tests/workflow-logic/test_charity_lane_gate.py       @clarkemoyer
 
-# Scripts that touch DNS or Pages
-/scripts/               @clarkemoyer
-/Update-CloudflareDns.ps1   @clarkemoyer
+# The merge-lane checker and its tests
+/scripts/classify-merge-lane.py                       @clarkemoyer
+/tests/workflow-logic/test_classify_merge_lane.py     @clarkemoyer
+
+# Required checks and repo guard rails
+/.github/workflows/722-ci.yml                         @clarkemoyer
+/.github/workflows/723-codeql-analysis.yml            @clarkemoyer
+/.github/workflows/726-repo-rulesets-drift-audit.yml  @clarkemoyer
+/.github/workflows/727-phantom-revert-guard.yml       @clarkemoyer
+/.github/workflows/728-ai-agent-hooks-validate.yml    @clarkemoyer
+/scripts/check-environment-protection.py              @clarkemoyer

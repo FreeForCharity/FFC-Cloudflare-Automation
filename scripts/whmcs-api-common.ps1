@@ -284,7 +284,11 @@ function Invoke-WhmcsApi {
             $resp = Invoke-RestMethod -Method Post -Uri $ApiUrl -Headers $headers -Body $Body -ContentType 'application/x-www-form-urlencoded' -ErrorAction Stop
 
             if ($resp -is [string]) {
-                $raw = $resp
+                # WHMCS can prefix a response with a UTF-8 byte-order mark (seen on
+                # GetActivityLog after the 9.1.2 upgrade, #1886). Invoke-RestMethod then
+                # hands back a string, and ConvertFrom-Json rejects the mark even though
+                # the JSON behind it is valid. Strip it; nothing else is tolerated.
+                $raw = $resp.TrimStart([char]0xFEFF)
                 try {
                     $resp = $raw | ConvertFrom-Json -ErrorAction Stop
                 }
@@ -294,6 +298,12 @@ function Invoke-WhmcsApi {
                         $transientReason = "$rawLabel (non-JSON response)"
                     }
                     else {
+                        # Say WHY the parse failed (#1886). The parser's own message names
+                        # a key, a position or one offending character, never a value, but
+                        # it is scrubbed and capped anyway because job logs are public.
+                        $why = "$($_.Exception.Message)" -replace '\S+@\S+', '[address]' -replace 'https?://\S+', '[url]' -replace '[^\x20-\x7E]', ' '
+                        if ($why.Length -gt 240) { $why = $why.Substring(0, 240) }
+                        Write-Host "WHMCS API JSON parse error: $why"
                         $snippet = if ($raw.Length -gt 400) { $raw.Substring(0, 400) + '...' } else { $raw }
                         throw "WHMCS API returned a non-JSON response: $snippet"
                     }

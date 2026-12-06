@@ -30,7 +30,7 @@ service by **id and IP**, never by name (InterServer "RS ONE" is not the sheet's
 - Record who controls DNS (FFC Cloudflare, the CM account, a charity's own account, registrar).
 - Record mail: if MX points at the host, mail moves too (M365, Google, or Cloudflare Email Routing
   via workflow 127). **A domain with no MX at all also gets its mail on the host**, in a real
-  mailbox (armstrongaces' info@ did). Email Routing to a Gmail only forwards after someone clicks
+  mailbox (armstrongaces' did). Email Routing to a Gmail only forwards after someone clicks
   Cloudflare's verification email, so ask early.
 - Count a site as hosted here only if its apex resolves here **and** the panel shows traffic this
   month (WHM `showbw`, DirectAdmin `CMD_API_SHOW_USER_DOMAINS`). A file copy with no traffic needs a
@@ -49,8 +49,8 @@ service by **id and IP**, never by name (InterServer "RS ONE" is not the sheet's
 a full backup per account on the server, download each one (WHM `create_user_session`, then
 `goto_uri=/download?skipencode=1&file=/home/<user>/<file>`, **one browser tab per download**,
 because several downloads started in one tab can cancel each other), then copy them to
-`C:\Users\clark\OneDrive - Free For Charity\1-Backups\<Host>\` on CBM_Surface. **Verify every file's
-size against the server listing** before you call it done. Keep the backups even after the copies go
+`1-Backups\<Host>\` in the Free For Charity OneDrive on Clarke's PC. **Verify every file's size
+against the server listing** before you call it done. Keep the backups even after the copies go
 live.
 
 - **Size is not integrity.** A 9.8 GB copy into OneDrive matched in size and was corrupt. Copy in
@@ -118,7 +118,8 @@ renewal date, and get Clarke's explicit yes before cancelling. Then revert any t
   the safety check wants his own written line naming the action and targets; a card tap or a relayed
   yes is refused.
 - Match a site to WHMCS by domain, organization name, contact email, phone and the client's other
-  services; an exact-domain match listed wonderseedstudios.org as "no client" when it was client 74.
+  services; an exact-domain match listed wonderseedstudios.org as "no client" when it was a client
+  under the charity's name.
 - Re-read live state right before you report it, and timestamp it; a gate list 20 minutes old was
   wrong twice that night.
 - Anything this public repo's workflows print or upload is public: no names, emails, phone numbers,

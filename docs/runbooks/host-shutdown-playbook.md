@@ -37,9 +37,8 @@ DNS change and billing change needs Clarke's own yes.
       the PC awake and plugged in if the work runs overnight.
 - [ ] One browser tab per download and one panel session at a time. Check the first file arrived
       before queueing the rest.
-- [ ] Copy into `C:\Users\clark\OneDrive - Free For Charity\1-Backups\<Host>\`, in chunks of 1 GiB
-      or less, and verify **every byte** with `cmp` (or a sha256 manifest). A matching size is not
-      proof.
+- [ ] Copy into `1-Backups\<Host>\` in the Free For Charity OneDrive, in chunks of 1 GiB or less,
+      and verify **every byte** with `cmp` (or a sha256 manifest). A matching size is not proof.
 - [ ] Keep a manifest of verified files, so a resumed session skips them.
 
 ## 3. Faithful copy per site

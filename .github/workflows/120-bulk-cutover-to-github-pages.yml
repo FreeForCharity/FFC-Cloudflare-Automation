@@ -559,8 +559,8 @@ jobs:
           echo "All $dispatched smoke tests passed post-cutover."
 
       # Enforce HTTPS once the Pages cert is issued, so a plain http:// visit is
-      # redirected to https:// (Clarke 2026-12-06: savewatersaveplanet.org was
-      # cut over by this workflow and still served http:// unencrypted). GitHub
+      # redirected to https:// (Clarke 2026-12-06: a site cut over by this
+      # workflow still served http:// unencrypted). GitHub
       # refuses https_enforced=true until the cert exists, so wait for it. Runs
       # after the smokes even if one failed: enforcing HTTPS is independent of
       # page content. A domain whose cert is not ready in time gets a warning,

@@ -997,7 +997,7 @@ if (process.argv.includes('--self-test')) {
     [
       'a forwarding target the copy lacks is excused only when the source 404s it too',
       (() => {
-        const f = missingHopFinding('http://127.0.0.1:1', '/contact-us/');
+        const f = missingHopFinding('http://127.0.0.1:1', '/contact-us/', '/index.php/contact-us/');
         const dead = splitFindings(
           { localMissing: [f] },
           new Map([[f.url, classifyMissing({ url: f.url, status: 404 })]]),
@@ -1015,8 +1015,14 @@ if (process.argv.includes('--self-test')) {
           dead.excusedMissing.length === 1 &&
           served.fatalMissing.length === 1 &&
           unchecked.fatalMissing.length === 1 &&
-          missingHopFinding('http://127.0.0.1:1', null) === null &&
-          missingHopFinding('http://127.0.0.1:1', 'https://evil.example/') === null
+          missingHopFinding('http://127.0.0.1:1', null, '/a/') === null &&
+          missingHopFinding('http://127.0.0.1:1', 'https://evil.example/', '/a/') === null &&
+          missingHopFinding('http://127.0.0.1:1', '//evil.example/x/', '/a/') === null &&
+          // A bounce to the login screen, the home page, an asset or itself is never excused.
+          missingHopFinding('http://127.0.0.1:1', '/wp-login.php', '/a/') === null &&
+          missingHopFinding('http://127.0.0.1:1', '/', '/a/') === null &&
+          missingHopFinding('http://127.0.0.1:1', '/files/x.pdf', '/a/') === null &&
+          missingHopFinding('http://127.0.0.1:1', '/a/', '/a/') === null
         );
       })(),
       true,
@@ -1407,9 +1413,14 @@ async function redirectStubRawTarget(root, pagePath) {
  * site serves stays fatal (e2inc.org /index.php/contact-us/ ->
  * /contact-us/, 404 on both, run 47665878374).
  */
-export function missingHopFinding(origin, targetPath) {
-  if (!targetPath || !targetPath.startsWith('/')) return null;
-  return { url: `${origin}${targetPath}`, why: 'forwarding target not in the copy' };
+export function missingHopFinding(origin, targetPath, pagePath) {
+  if (!targetPath || !targetPath.startsWith('/') || targetPath.startsWith('//')) return null;
+  const url = `${origin}${targetPath}`;
+  // Only another real page: never the home page (a soft 404 or private-page
+  // bounce), never an asset or a PHP endpoint such as /wp-login.php, which the
+  // probe would excuse without a request (review of 46ef092).
+  if (!localHopPath(url, origin, pagePath) || isDynamicWordPressEndpoint(url)) return null;
+  return { url, why: 'forwarding target not in the copy' };
 }
 
 /** Local target of a meta-refresh stub page, or null if it is not one / target missing. */
@@ -1624,6 +1635,7 @@ async function main() {
               origin,
               (dir && path !== '/' ? await redirectStubRawTarget(dir, path) : null) ||
                 localHopPath(tab.url(), origin, path),
+              path,
             )
           : null;
       if (stub && destroyed) {

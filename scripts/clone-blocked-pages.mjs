@@ -79,12 +79,25 @@ export function blockedPageReason(html) {
 }
 
 /**
+ * A file httrack saved from a URL a script builds at run time, such as
+ * `give/p,window.location.html` (GiveWP). The page behind it is whatever the
+ * server says to a nonsense path, often a critical-error screen, and no real
+ * page links to it (lighthouseycs.org, run 47639686741).
+ */
+export function isScriptUrlArtifact(file) {
+  const name = String(file).split(/[\\/]/).pop() || '';
+  // A comma or plus joined to window./document. and a property, never just the extension.
+  return /[,+]\s*(?:window|document)\.(?!html?$)[A-Za-z_]/i.test(name);
+}
+
+/**
  * Check every captured HTML file. Returns `[{ file, reason }]` for each page
  * that is not real content. `read` is injectable for tests.
  */
 export function findBlockedPages(files, read = (f) => readFileSync(f, 'utf8')) {
   const hits = [];
   for (const file of files) {
+    if (isScriptUrlArtifact(file)) continue;
     let html;
     try {
       html = read(file);
@@ -128,6 +141,16 @@ if (
       blockedPageReason('<title>One moment, please...</title>') === 'bot challenge',
     ],
     ['look-alike phrases inside scripts do not flag a real page', blockedPageReason(real) === null],
+    [
+      'a file httrack named from a script-built URL is not judged',
+      isScriptUrlArtifact('/m/x.org/give/p,window.location.html') &&
+        isScriptUrlArtifact('a+document.title.html') &&
+        !isScriptUrlArtifact('a,window.html') &&
+        !isScriptUrlArtifact('document.location.html') &&
+        !isScriptUrlArtifact('/m/x.org/give/index.html') &&
+        findBlockedPages(['give/p,window.location.html'], () => critical).length === 0 &&
+        findBlockedPages(['give/index.html'], () => critical).length === 1,
+    ],
     [
       'content pages whose titles start like a challenge are not flagged',
       [

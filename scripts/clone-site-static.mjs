@@ -50,7 +50,11 @@ import {
 } from 'node:fs';
 import { join, extname, relative, sep, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
-import { blockedPageReason, findBlockedPages } from './clone-blocked-pages.mjs';
+import {
+  blockedPageReason,
+  findBlockedPages,
+  isScriptUrlArtifact,
+} from './clone-blocked-pages.mjs';
 
 function arg(name, def = undefined) {
   const i = process.argv.indexOf(`--${name}`);
@@ -934,6 +938,22 @@ for (const f of [...htmlFiles, ...cssFiles]) {
 // (instituteofforgiveness.org: 94 WPMU Defender pages; browncanyonranch.org:
 // 7 `indexXXXX.html` stubs; armstrongacesbaseball.org: 3 WordPress critical
 // error pages, 2026-12-06). See scripts/clone-blocked-pages.mjs.
+// Files named from a script-built URL (`p,window.location.html`) are junk, not
+// pages: drop them so neither the check nor the copy carries them.
+let scriptUrlArtifacts = 0;
+for (let i = htmlFiles.length - 1; i >= 0; i--) {
+  if (isScriptUrlArtifact(htmlFiles[i])) {
+    console.error(`[clone] removing script-URL junk: ${relative(siteRoot, htmlFiles[i])}`);
+    unlinkSync(htmlFiles[i]);
+    htmlPages--;
+    htmlFiles.splice(i, 1);
+    scriptUrlArtifacts++;
+  }
+}
+if (scriptUrlArtifacts)
+  console.error(
+    `[clone] removed ${scriptUrlArtifacts} file(s) httrack named from a script-built URL`,
+  );
 const blockedPages = findBlockedPages(htmlFiles);
 if (blockedPages.length) {
   console.error(

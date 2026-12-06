@@ -456,6 +456,28 @@ def test_inline_script_url_calls_are_not_rewritten_but_css_urls_are():
     assert out.count('<title>') == 1 and '</html>' not in out.split('</title>')[0], out
 
 
+def test_a_policy_page_the_clone_already_had_is_not_rewrapped():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        root = pathlib.Path(d)
+        (root / "index.html").write_text(SHELL, encoding="utf-8")
+        (root / "privacy-policy").mkdir()
+        (root / "terms-of-service").mkdir()
+        wp = '<html><body><main><h1>WP privacy</h1></main></body></html>'
+        nxt = TEMPLATE_POLICY.replace('</head>', '<script src="/_next/static/chunks/a.js" async></script></head>', 1)
+        (root / "privacy-policy" / "index.html").write_text(wp, encoding="utf-8")
+        (root / "terms-of-service" / "index.html").write_text(nxt, encoding="utf-8")
+        done = wrap_call("m.wrapPolicyPages(a[0])", str(root))
+        assert done == ["terms-of-service"], done
+        assert (root / "privacy-policy" / "index.html").read_text(encoding="utf-8") == wp
+
+
+def test_css_urls_with_query_ampersands_are_still_lifted():
+    out = wrap_call("m.liftRelativeUrls(a[0], 1)",
+                    '<div style="background:url(wp-content/a.png?a=1&amp;b=2)"></div>')
+    assert 'url(../wp-content/a.png?a=1&amp;b=2)' in out, out
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

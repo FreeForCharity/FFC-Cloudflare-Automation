@@ -146,7 +146,7 @@ export function liftRelativeUrls(html, depth) {
  */
 function liftCssUrls(css, up) {
   return css.replace(
-    /(?<![\w$.-])(url\(\s*)("|'|&quot;|&#39;|&#x27;)?([^"')&]+?)\2?(\s*\))/gi,
+    /(?<![\w$.-])(url\(\s*)("|'|&quot;|&#39;|&#x27;)?((?:(?!&quot;|&#39;|&#x27;)[^"')])+?)\2?(\s*\))/gi,
     (m, a, q = '', v, z) => `${a}${q}${lift(v, up)}${q}${z}`,
   );
 }
@@ -195,6 +195,11 @@ export function wrapPolicyPage(shellHtml, policyHtml, route) {
 }
 
 /** Re-wrap every policy page present in outDir. Returns the routes changed. */
+/** A page Next.js rendered (it loads /_next/ chunks), not a cloned WordPress page. */
+export function isNextBuilt(html) {
+  return /<script\b[^>]*\ssrc=["'][^"']*\/_next\/static\//i.test(String(html));
+}
+
 export function wrapPolicyPages(outDir) {
   const shellPath = join(outDir, 'index.html');
   if (!existsSync(shellPath)) return [];
@@ -205,6 +210,9 @@ export function wrapPolicyPages(outDir) {
     if (!existsSync(p)) continue;
     const page = readFileSync(p, 'utf8');
     if (page.includes(`id="${WRAP_MARKER}"`)) continue;
+    // Only the template's own (Next-built) policy pages. A policy page the
+    // cloned site had itself is already in its design (instituteofforgiveness.org).
+    if (!isNextBuilt(page)) continue;
     const wrapped = wrapPolicyPage(shell, page, route);
     if (!wrapped) continue;
     writeFileSync(p, wrapped);

@@ -262,6 +262,7 @@ async function main() {
 
   const fetched = [];
   const unavailable = [];
+  const staticUnavailable = [];
   const seen = new Set();
 
   // Static pass: absolute own-origin references the browser never requests
@@ -284,8 +285,12 @@ async function main() {
       fetched.push(pathOnly);
       console.error(`   + ${pathOnly} (static reference)`);
     } catch (err) {
-      unavailable.push(`${pathOnly} (${err.message})`);
-      console.error(`   ! ${pathOnly} (${err.message})`);
+      // Not fatal here: the browser never asked for it, so a miss may be a dead
+      // reference on an old page (instituteofforgiveness.org: plugin CSS a browser
+      // gets 404 for, the runner 403). verify-no-legacy is the real check: if a page
+      // does load it, the gate reports it as missing.
+      staticUnavailable.push(`${pathOnly} (${err.message})`);
+      console.error(`   ! ${pathOnly} (${err.message}; static reference, left to the gate)`);
     }
   }
   // Google Fonts stylesheets httrack renamed but could not fetch (Google 403s
@@ -380,7 +385,7 @@ async function main() {
   await browser.close();
   server.close();
 
-  const report = { domain, fetched: fetched.length, unavailable };
+  const report = { domain, fetched: fetched.length, unavailable, staticUnavailable };
   await writeFile(join(dir, '..', 'runtime-assets-report.json'), JSON.stringify(report, null, 2));
   console.error('[runtime-sync] ' + JSON.stringify(report, null, 2));
 

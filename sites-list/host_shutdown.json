@@ -101,7 +101,7 @@
           "domain": "bboc4vets.org",
           "plan": "retire",
           "stage": "done",
-          "note": "Domain expired; its Cloudflare zone (one dead A record) was removed on 2026-12-06, Clarke's choice."
+          "note": "Its Cloudflare zone (one dead A record) was removed from the FFC account on 2026-12-06, Clarke's choice. Registry still lists the domain until 2027-05-26."
         },
         {
           "domain": "cochiserobotics.org",
@@ -223,7 +223,7 @@
           "plan": "pages",
           "stage": "copy",
           "repo": "FFC-EX-armstrongacesbaseball.org",
-          "note": "702 faithful copy is open as draft PR 97; footer, policies and side-by-side still to do. Email catch-all forward waiting on the club's Gmail verification.",
+          "note": "702 faithful copy is open as draft PR 97; footer, policies and side-by-side still to do. Email catch-all forward waiting on the club's Gmail verification. Site is still live WordPress on HostPapa (not cut over); its www returns a WordPress error.",
           "links": [
             {
               "label": "Draft PR 97",
@@ -260,9 +260,9 @@
         {
           "domain": "bucktownbullsbaseball.org",
           "plan": "pages",
-          "stage": "parity",
+          "stage": "cutover",
           "repo": "FFC-EX-bucktownbullsbaseball.org",
-          "note": "Static copy built from the HostPapa backup and merged (PR 92) on the staging address only; theme demo text removed, FFC footer and policies added. Go-live needs the owner's confirmation and Clarke's yes.",
+          "note": "Static copy (PR 92) is live on Pages at the apex since 2026-12-06 08:06Z (HTTPS 200, checked 08:26Z). www still returns Cloudflare 526 (proxied www record) and Enforce HTTPS is not on yet.",
           "links": [
             {
               "label": "PR 92 (merged)",
@@ -325,9 +325,9 @@
         {
           "domain": "savewatersaveplanet.org",
           "plan": "pages",
-          "stage": "cutover",
+          "stage": "done",
           "repo": "FFC-EX-savewatersaveplanet.org",
-          "note": "Live on Pages; WordPress copy kept until confirmed."
+          "note": "Live on Pages with HTTPS enforced, verified 2026-12-06. Old WordPress URLs ending in / (e.g. /about/) return 404 on the copy."
         },
         {
           "domain": "trendylittlegeek.com",
@@ -481,7 +481,7 @@
           "plan": "pages",
           "stage": "todo",
           "repo": "FFC-EX-cortesdesignworks.com",
-          "note": "Clarke chose a Pages copy (2026-12-06). New repo and an FFC Cloudflare zone are being created; domain is registered through FFC."
+          "note": "Clarke chose a Pages copy (2026-12-06). FFC Cloudflare zone created with the mail, www and SPF records, but it is still pending: the live nameservers belong to another Cloudflare account whose zone has no MX, mail or www, so mail and www are down until the nameserver switch completes. Site still served from InterServer DA."
         },
         {
           "domain": "amplifiedaid.org",

@@ -15,6 +15,12 @@ A host is only safe to cancel when every site on it is either **live elsewhere w
 **deliberately retired with Clarke's yes**, and a **final backup is in OneDrive**. Work in this
 order. Every cancel, delete, live DNS cutover or billing change needs Clarke's own yes.
 
+Tick through
+[`docs/runbooks/host-shutdown-playbook.md`](../../../docs/runbooks/host-shutdown-playbook.md) as you
+go; the reasons behind each step are ledger rows L380 onward in `docs/lessons-ledger.md`. Before
+acting on a site, check its owning thread in `sites-list/host_shutdown.json` and identify the vendor
+service by **id and IP**, never by name (InterServer "RS ONE" is not the sheet's "RS1").
+
 ## 1. Inventory what actually lives on the host
 
 - List accounts from the host panel (WHM `json-api/listaccts`; cPanel; vendor dashboard).
@@ -23,15 +29,20 @@ order. Every cancel, delete, live DNS cutover or billing change needs Clarke's o
 - Classify each domain: charity site · FFC/Moyer site · redirect-only · email-only · dead.
 - Record who controls DNS (FFC Cloudflare, the CM account, a charity's own account, registrar).
 - Record mail: if MX points at the host, mail moves too (M365, Google, or Cloudflare Email Routing
-  via workflow 127).
-- "Make sure the site is really hosted on the server not just that a copy of the site is on the
-  server" (Clarke, 2026-12-05): a domain counts only if live DNS points there **and** the panel
-  shows recent traffic (WHM `showbw`). Copies with zero traffic are backed up, not migrated.
-- Do the sites whose DNS FFC controls first ("What on this server do we have domain control of and
-  those should be the priority"); sites where the charity holds DNS come after.
+  via workflow 127). **A domain with no MX at all also gets its mail on the host**, in a real
+  mailbox (armstrongaces' did). Email Routing to a Gmail only forwards after someone clicks
+  Cloudflare's verification email, so ask early.
+- Count a site as hosted here only if its apex resolves here **and** the panel shows traffic this
+  month (WHM `showbw`, DirectAdmin `CMD_API_SHOW_USER_DOMAINS`). A file copy with no traffic needs a
+  backup, not a migration.
+- "Already on GitHub?" means the apex resolves to Pages and the response carries
+  `x-github-request-id`. A `staging.` record or the repo's custom-domain setting proves nothing. The
+  cloud sandbox cannot do DNS-over-HTTPS; read DNS with workflows 121 and 109.
+- Zones in a charity's own Cloudflare account are invisible to every workflow (109 says "token not
+  found for zone"); their cutover is a dashboard edit in Clarke's browser. Do FFC-controlled DNS
+  first (Clarke's priority).
+- Run workflow 126 on each domain: a redirect that lives on the old origin dies with it.
 - Fix every wrong `sites-list/sites_list.csv` row you find, in a data PR, as you go.
-- From a cloud sandbox, DoH and many charity hosts are blocked: use workflow **121** (ungated) for
-  live DNS and **109** for zone records rather than concluding a site is down.
 
 ## 2. Final backups first (Clarke's rule)
 
@@ -39,15 +50,18 @@ order. Every cancel, delete, live DNS cutover or billing change needs Clarke's o
 a full backup per account on the server, download each one (WHM `create_user_session`, then
 `goto_uri=/download?skipencode=1&file=/home/<user>/<file>`, **one browser tab per download**,
 because several downloads started in one tab can cancel each other), then copy them to
-`C:\Users\clark\OneDrive - Free For Charity\1-Backups\<Host>\` on CBM_Surface. **Verify every file's
-size against the server listing, and `cmp` each OneDrive copy against the download**, before you
-call it done. Keep the backups even after the copies go live.
+`1-Backups\<Host>\` in the Free For Charity OneDrive on Clarke's PC. **Verify every file's size
+against the server listing** before you call it done. Keep the backups even after the copies go
+live.
 
-Copying multi-GB files on the PC: a plain `cp` through the device shell silently corrupted two files
-on 2026-12-06, and background (`nohup`) jobs die when the call that started them ends. Copy in
-chunks (`dd` with `iflag=skip_bytes,fullblock oflag=seek_bytes`, a few hundred MB to 1 GiB per call)
-and `cmp` the result. Several cPanel logins open at once in one browser collide (one cookie per
-host), and Chrome blocks a second programmatic download in the same tab: one tab per file.
+- **Size is not integrity.** A 9.8 GB copy into OneDrive matched in size and was corrupt. Copy in
+  chunks of 1 GiB or less (`dd` ranges) and `cmp` every file against the download, or keep a sha256
+  manifest. Device-shell `nohup` jobs die when the call returns, so keep each call to one chunk.
+- Chrome blocks a second programmatic download from the same site until Clarke chooses "Always
+  allow" for it; ask at the start and check the first file arrived. One panel session at a time.
+- If a full backup stalls (quota, placeholder file), stream the home directory and each database
+  dump instead of waiting. Ask Clarke to keep the PC awake for overnight downloads; a sleeping PC
+  takes the device session offline with no error.
 
 ## 3. Move each site with the right pipeline
 
@@ -55,6 +69,18 @@ Use the decision table in the
 [`wordpress-to-pages-migration` skill, section 0](../wordpress-to-pages-migration/SKILL.md). In
 short: **702 faithful clone** for a live WordPress/Divi site, 705 for its page inventory, 706 only
 when a clone can't render, 111 for redirect-only domains.
+
+Classify the repo before dispatching: a Next app, a **plain static mirror** (July 2026 repos with
+`index.html` at the root and no `package.json`; seed them from FFC-IN-Footer_Only_Template through a
+PR first, or 702 fails at `npm ci` after the gate tap), or a scaffold. After seeding, fill the site
+config and both `security.txt` files from the WHMCS application, unknowns marked pending.
+
+When 702 was just fixed, prove **one site end to end** before fanning out (an ungated, secret-less
+test workflow on your branch can run clone, build and the gate without spending taps). Before asking
+for a tap, check the run's `head_sha` holds the fix, and relay every run link with its domain, read
+from the API. If a run fails only at `gh pr create` (GraphQL limit) after pushing its branch, open
+the draft PR by REST rather than rerun. Dispatch in small waves: 49 queued runs saturated the
+runners on 2026-12-06.
 
 **Do not assume an existing `FFC-EX-<domain>` repo is a copy.** Most repos from the 2026-05 wave are
 template scaffolds (`docs/ffc-ex-clone-fidelity-audit.md`). Regenerate them with 702 (`force=true`),
@@ -84,7 +110,7 @@ After every site is live or retired and the backups are verified: present the pl
 renewal date, and get Clarke's explicit yes before cancelling. Then revert any temporary changes
 (raised disk quotas) and delete server-side backup files only with his word.
 
-## Lessons from 2026-12-06 (HostPapa)
+## Lessons from 2026-12-06 (HostPapa, Krystal, Hostinger, InterServer)
 
 - Four sites were cut over on a 121 READY and reverted the same night: the repos were redesigns that
   lost design, pages and a YouTube embed. The fidelity audit had already said so in June.
@@ -95,3 +121,19 @@ renewal date, and get Clarke's explicit yes before cancelling. Then revert any t
 - Cloudflare Email Routing to a Gmail needs the destination to click a verification email before the
   catch-all can forward. Ask early.
 - Track the work on the host's issue under epic #1852 (subscription removal).
+- A self-contained gate passed a one-page copy that was the host's bot challenge (cvrs, Imunify360
+  "One moment, please..."). Compare the copy's page count and titles with the live inventory.
+- When `verify-no-legacy` blocks a copy, fix capture (fonts, images, Cloudflare email protection);
+  never loosen the gate.
+- Ask Clarke per site, with a line of context each, not for a batch. For broad or destructive steps
+  the safety check wants his own written line naming the action and targets; a card tap or a relayed
+  yes is refused.
+- Match a site to WHMCS by domain, organization name, contact email, phone and the client's other
+  services; an exact-domain match listed wonderseedstudios.org as "no client" when it was a client
+  under the charity's name.
+- Re-read live state right before you report it, and timestamp it; a gate list 20 minutes old was
+  wrong twice that night.
+- Anything this public repo's workflows print or upload is public: no names, emails, phone numbers,
+  visitor IPs or prices. Raw dumps go to project files.
+- InterServer auto-login lands on an empty DirectAdmin form until Clarke resets the panel password
+  on the package page.

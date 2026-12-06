@@ -185,3 +185,31 @@ export function metaRefreshTarget(html, pagePath, domain) {
     return null;
   }
 }
+
+/**
+ * Remove the old host's WPMU DEV analytics (Matomo via analytics.wpmucdn.com /
+ * analytics*.wpmudev.com): external <script src> tags and inline loaders that
+ * name those hosts. Seen on every page of the nj4israel.org copy (2026-12-06).
+ */
+export function stripHostAnalytics(html) {
+  const host = /analytics\.wpmucdn\.com|analytics\d*\.wpmudev\.com/i;
+  return String(html).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, (tag) =>
+    host.test(tag) ? '' : tag,
+  );
+}
+
+const DIVI_REVEAL_ID = 'ffc-divi-reveal';
+/**
+ * Divi entrance animations start every .et_animated element at opacity 0 and
+ * never fire on a static copy, so whole columns stay invisible (nj4israel.org
+ * home page, 2026-12-06). Show them. Idempotent; pages without .et_animated
+ * are returned unchanged.
+ */
+export function revealDiviAnimations(html) {
+  const s = String(html);
+  if (!/\bet_animated\b/.test(s) || s.includes(DIVI_REVEAL_ID)) return s;
+  const style =
+    `<style id="${DIVI_REVEAL_ID}">.et_animated{opacity:1!important;` +
+    'animation:none!important;transform:none!important}</style>';
+  return /<\/head>/i.test(s) ? s.replace(/<\/head>/i, `${style}</head>`) : style + s;
+}

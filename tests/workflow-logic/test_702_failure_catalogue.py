@@ -307,6 +307,13 @@ def test_a_template_site_config_is_renamed_for_the_cloned_site():
     assert_self_test_case("integrate-clone-into-nextjs.mjs", "the template's FFC board is removed from the team list")
 
 
+
+def test_a_file_named_from_a_script_built_url_does_not_fail_the_lockout_check():
+    # lighthouseycs.org run 47639686741: 60 good pages, failed on one httrack
+    # junk file, give/p,window.location.html, holding a GiveWP error body.
+    assert_self_test_case("clone-blocked-pages.mjs", "a file httrack named from a script-built URL is not judged")
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

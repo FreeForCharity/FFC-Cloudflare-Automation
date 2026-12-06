@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -78,7 +79,8 @@ def test_the_self_test_passes_and_says_so():
 
 def test_clone_checks_every_captured_page_and_exits():
     src = CLONE.read_text(encoding="utf-8")
-    assert "import { blockedPageReason, findBlockedPages } from './clone-blocked-pages.mjs';" in src
+    imp = re.search(r"import \{([^}]*)\} from './clone-blocked-pages\.mjs';", src)
+    assert imp and {"blockedPageReason", "findBlockedPages"} <= {n.strip() for n in imp.group(1).split(",")}, imp
     assert "return blockedPageReason(html) !== null;" in src, "home-page gate must share the signatures"
     assert "const homeBlocked = blockedPageReason(" in src, "the home-page error names the reason"
     at = src.index("const blockedPages = findBlockedPages(htmlFiles);")

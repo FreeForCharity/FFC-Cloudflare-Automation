@@ -142,6 +142,14 @@ jobs:
           # only_paths: plain root-relative paths only, so a typo cannot widen the
           # copy or reach another host. clone-site-static.mjs checks again.
           if [ -n "${IN_ONLY_PATHS:-}" ]; then
+            # One line only: grep matches per line, and a second line would reach the
+            # step summary and this ::error:: as text of its own.
+            case "$IN_ONLY_PATHS" in
+              *$'\n'* | *$'\r'*)
+                echo "::error::only_paths must be a single line of comma-separated site paths."
+                exit 1
+                ;;
+            esac
             if ! printf '%s' "$IN_ONLY_PATHS" | grep -qE '^ *\/[A-Za-z0-9/._~%-]*( *, *\/[A-Za-z0-9/._~%-]*)* *$' \
               || printf '%s' "$IN_ONLY_PATHS" | grep -q '\.\.'; then
               echo "::error::only_paths must be comma-separated site paths that start with / (for example /,/about-us/), with no wildcards, URLs or '..' (got '$IN_ONLY_PATHS')."

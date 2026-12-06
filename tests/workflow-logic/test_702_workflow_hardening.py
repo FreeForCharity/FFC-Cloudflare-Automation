@@ -109,6 +109,15 @@ def test_only_paths_accepts_plain_site_paths():
         assert proc.returncode == 0, (v, proc.stdout + proc.stderr)
 
 
+def test_only_paths_refuses_a_second_line_before_the_gate():
+    # grep checks each line on its own, so "/\nhttps://evil.org/x" passed the
+    # pattern and its second line reached the step summary (review of fab547d).
+    for v in ("/\nhttps://evil.org/x", "/about/\r\n| force | false |", "/\n"):
+        proc = run_step("preflight", "Validate the timeout inputs", IN_ONLY_PATHS=v)
+        assert proc.returncode != 0, (v, proc.stdout)
+        assert "only_paths must be a single line" in proc.stdout, (v, proc.stdout)
+
+
 def test_only_paths_refuses_wildcards_urls_and_traversal_before_the_gate():
     for v in ("/blog/*", "https://x.org/", "about-us", "/a/../b", "/a;rm -rf /", "/$(id)"):
         proc = run_step("preflight", "Validate the timeout inputs", IN_ONLY_PATHS=v)

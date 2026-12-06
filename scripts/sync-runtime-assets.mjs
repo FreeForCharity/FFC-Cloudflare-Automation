@@ -34,6 +34,7 @@ import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, readdir, access } from 'node:fs/promises';
 import { join, dirname, extname, relative, resolve, isAbsolute, sep } from 'node:path';
 import { existsSync } from 'node:fs';
+import { isNonFatalMiss } from './runtime-assets-lib.mjs';
 
 function arg(name, def = undefined) {
   const i = process.argv.indexOf(`--${name}`);
@@ -278,7 +279,9 @@ async function main() {
   // A 404 on the live origin means the reference is already broken upstream —
   // worth reporting, but there is nothing to mirror and it is not this script's
   // failure. Anything else is.
-  if (unavailable.some((u) => !u.includes('HTTP 404'))) process.exitCode = 1;
+  // /cdn-cgi/ edge endpoints and httrack's external-host directories are not
+  // fetchable from the origin either; see runtime-assets-lib.mjs.
+  if (unavailable.some((u) => !isNonFatalMiss(u, domain))) process.exitCode = 1;
 }
 
 main().catch((err) => {

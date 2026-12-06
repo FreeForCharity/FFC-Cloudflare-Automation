@@ -1,0 +1,87 @@
+"""Unit tests for scripts/runtime-assets-lib.mjs (which runtime-asset misses fail a 702 clone).
+
+Regression anchor 2026-12-06: the browncanyonranch.org and Coronado clones fetched every
+first-party asset but failed `Mirror runtime-loaded assets` on two misses that no origin
+can satisfy: Cloudflare's /cdn-cgi/rum beacon and httrack's renamed Google Fonts file
+under /fonts.googleapis.com/. A real first-party miss must still fail the run.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from wf_report import harden_report_streams
+
+REPO = pathlib.Path(__file__).resolve().parents[2]
+LIB = REPO / "scripts" / "runtime-assets-lib.mjs"
+NODE = shutil.which("node") or "node"
+
+
+def classify(entries, domain="browncanyonranch.org"):
+    code = (
+        "import(process.argv[1]).then(m => {"
+        " const xs = JSON.parse(process.argv[2]);"
+        " console.log(JSON.stringify(xs.map(x => m.isNonFatalMiss(x, process.argv[3]))));"
+        "})"
+    )
+    r = subprocess.run(
+        [NODE, "-e", code, LIB.as_uri(), json.dumps(entries), domain],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=dict(os.environ),
+    )
+    assert r.returncode == 0, f"node failed rc={r.returncode}: {r.stderr[:300]}"
+    return json.loads(r.stdout)
+
+
+def test_the_two_misses_from_the_failed_runs_are_not_fatal():
+    got = classify(
+        ["/fonts.googleapis.com/cssded4.css (HTTP 403)", "/cdn-cgi/rum (HTTP 404)"]
+    )
+    assert got == [True, True], got
+
+
+def test_a_first_party_miss_still_fails_the_clone():
+    got = classify(
+        [
+            "/wp-content/uploads/2024/01/hero.jpg (HTTP 403)",
+            "/wp-includes/js/jquery/jquery.min.js (fetch failed)",
+            "/../etc/passwd (refused: escapes clone directory)",
+        ]
+    )
+    assert got == [False, False, False], got
+
+
+def test_a_root_file_with_a_dot_is_not_mistaken_for_an_external_host():
+    assert classify(["/favicon.ico (HTTP 500)", "/robots.txt (HTTP 403)"]) == [False, False]
+
+
+def test_the_sites_own_host_directory_is_not_treated_as_external():
+    got = classify(["/www.browncanyonranch.org/wp-content/x.css (HTTP 403)"])
+    assert got == [False], got
+
+
+def test_a_404_is_never_fatal():
+    assert classify(["/wp-content/uploads/gone.png (HTTP 404)"]) == [True]
+
+
+TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+
+if __name__ == "__main__":
+    harden_report_streams()
+    failures = 0
+    for t in TESTS:
+        try:
+            t()
+            print(f"  PASS {t.__name__}")
+        except AssertionError as e:
+            failures += 1
+            print(f"  FAIL {t.__name__}: {str(e)[:400]}")
+    sys.exit(1 if failures else 0)

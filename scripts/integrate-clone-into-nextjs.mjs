@@ -288,7 +288,51 @@ const CLONE_SOURCE_FILES = [
  * that does not carry the template's sitemap has nothing here to correct, and
  * writing one in would be inventing a route it never asked for.
  */
-function installCloneSitemap(repo, assetsDir) {
+/**
+ * The clone sitemap imports `siteUrl`/`siteConfig` from `@/lib/site.config`,
+ * which the current template ships. FFC-EX repos scaffolded before that file
+ * existed (the 2026-05 wave) carry the template sitemap but no site.config, so
+ * the clone build failed with "Can't resolve '@/lib/site.config'" on every one
+ * of them (2026-12-06, five HostPapa sites). Write a minimal one only when the
+ * repo has none; an existing site.config is the charity's and is never touched.
+ */
+const SITE_CONFIG_NAMES = [
+  'site.config.ts',
+  'site.config.tsx',
+  'site.config.js',
+  'site.config.mjs',
+];
+function ensureSiteConfig(repo, domain) {
+  const libDir = join(repo, 'src', 'lib');
+  if (SITE_CONFIG_NAMES.some((n) => existsSync(join(libDir, n)))) return null;
+  const host = String(domain || '')
+    .trim()
+    .toLowerCase();
+  if (!/^[a-z0-9.-]+$/.test(host)) {
+    throw new Error(
+      `refusing to write site.config for an invalid domain: ${JSON.stringify(domain)}`,
+    );
+  }
+  mkdirSync(libDir, { recursive: true });
+  writeFileSync(
+    join(libDir, 'site.config.ts'),
+    [
+      '// Written by integrate-clone-into-nextjs.mjs because this repo had no site.config.',
+      '// It exists only so the clone-derived sitemap can build absolute URLs.',
+      `export const siteConfig = { url: 'https://${host}' }`,
+      '',
+      "export function siteUrl(path = '/'): string {",
+      "  const base = siteConfig.url.replace(/\\/$/, '')",
+      "  const p = path.startsWith('/') ? path : `/${path}`",
+      "  return p === '/' ? `${base}/` : `${base}${p}`",
+      '}',
+      '',
+    ].join('\n'),
+  );
+  return 'src/lib/site.config.ts';
+}
+
+function installCloneSitemap(repo, assetsDir, domain) {
   const target = join(repo, 'src', 'app', 'sitemap.ts');
   if (!existsSync(target)) return [];
   const written = [];
@@ -305,6 +349,8 @@ function installCloneSitemap(repo, assetsDir) {
     cpSync(from, dest);
     written.push(rel.split(sep).join('/'));
   }
+  const config = ensureSiteConfig(repo, domain);
+  if (config) written.push(config);
   return written;
 }
 
@@ -515,7 +561,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   // the other's work. Said explicitly because the first draft of this line
   // claimed the opposite, and a mutation that swapped the order proved the
   // claim untestable — which is the tell that it was not true.
-  const sitemapFiles = installCloneSitemap(repo, assetsDir);
+  const sitemapFiles = installCloneSitemap(repo, assetsDir, domain);
 
   // Ensure CNAME (apex) is present for GitHub Pages.
   writeFileSync(cnamePath, (keptCname || domain) + '\n');
@@ -684,8 +730,39 @@ function selfTest() {
   check(
     'both replacements are reported rather than done silently',
     JSON.stringify(report.cloneSourceFilesWritten) ===
-      JSON.stringify(['src/app/sitemap.ts', '__tests__/app/sitemap.test.ts']),
+      JSON.stringify([
+        'src/app/sitemap.ts',
+        '__tests__/app/sitemap.test.ts',
+        'src/lib/site.config.ts',
+      ]),
   );
+  // A 2026-05-era repo has the template sitemap but no site.config; the clone
+  // sitemap imports it, so the build failed until one was supplied.
+  {
+    const cfg = readFileSync(join(repo, 'src', 'lib', 'site.config.ts'), 'utf8');
+    check(
+      'a repo with no site.config gets one naming the cloned domain',
+      cfg.includes("url: 'https://fallback.example'") && cfg.includes('export function siteUrl'),
+    );
+    check('and its siteUrl strips a trailing slash correctly', cfg.includes("replace(/\\/$/, '')"));
+  }
+  {
+    const own = join(root, 'own-config-repo');
+    mkdirSync(join(own, 'src', 'app'), { recursive: true });
+    mkdirSync(join(own, 'src', 'lib'), { recursive: true });
+    mkdirSync(join(own, 'public'), { recursive: true });
+    writeFileSync(join(own, 'src', 'app', 'sitemap.ts'), 'export const routes = []\n');
+    writeFileSync(join(own, 'src', 'lib', 'site.config.ts'), 'CHARITY-OWNED\n');
+    const ownClone = join(root, 'own-config-clone');
+    mkdirSync(ownClone, { recursive: true });
+    writeFileSync(join(ownClone, 'index.html'), '<html>home</html>');
+    const r = integrate({ clone: ownClone, repo: own, domain: 'own.example' });
+    check(
+      "an existing site.config is the charity's and is never overwritten",
+      readFileSync(join(own, 'src', 'lib', 'site.config.ts'), 'utf8') === 'CHARITY-OWNED\n' &&
+        !r.cloneSourceFilesWritten.includes('src/lib/site.config.ts'),
+    );
+  }
   // A repo that never carried the template's sitemap has nothing to correct,
   // and writing one in would invent a route it never asked for.
   {

@@ -47,7 +47,7 @@ import {
   readFileSync,
   mkdirSync,
   unlinkSync,
-  cpSync,
+  copyFileSync,
 } from 'node:fs';
 import { join, extname, relative, sep, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -411,6 +411,8 @@ export function forwardTargets(html, pagePath, domain) {
     return q.endsWith('/') ? q : `${q}/`;
   };
   const found = new Set();
+  // Returns still-encoded pathnames: the fetch URL is built from them, and only
+  // the local-file check (seedLocalPath) decodes, once.
   const add = (raw) => {
     let u;
     try {
@@ -421,21 +423,70 @@ export function forwardTargets(html, pagePath, domain) {
     if (!/^https?:$/.test(u.protocol)) return;
     const host = u.hostname.toLowerCase().replace(/^www\./, '');
     if (host !== 'local.invalid' && host !== own) return;
-    let path;
+    let decoded;
     try {
-      path = decodeURIComponent(u.pathname);
+      decoded = decodeURIComponent(u.pathname);
     } catch {
       return;
     }
-    if (norm(path) === norm(pagePath)) return;
-    found.add(path);
+    if (norm(decoded) === norm(decodeURIComponent(pagePath))) return;
+    found.add(u.pathname);
   };
+  // metaRefreshTarget hands back a decoded path; re-encode it so it is not
+  // decoded a second time below.
   const meta = metaRefreshTarget(html, pagePath, domain);
-  if (meta) add(meta);
+  if (meta) add(encodeURI(meta));
+  // Navigation only: `location = '...'`, `window.location.href = '...'`,
+  // `location.replace('...')`. Not data-location="...", obj.location = ...,
+  // or a `var location = ...` declaration.
   const js =
-    /\blocation(?:\.href)?\s*=\s*["']([^"']+)["']|\blocation\.replace\(\s*["']([^"']+)["']\s*\)/g;
+    /(?<![\w$.\-])(?<!\b(?:var|let|const)\s+)(?:(?:window|document|top|self)\.)?location(?:\.href)?\s*=(?!=)\s*["']([^"']+)["']|(?<![\w$.\-])(?:(?:window|document|top|self)\.)?location\.replace\(\s*["']([^"']+)["']\s*\)/g;
   for (const m of String(html).matchAll(js)) add(m[1] || m[2]);
   return [...found];
+}
+
+/**
+ * Whether a forward target (an encoded pathname from forwardTargets) may be
+ * fetched: no whitespace or `..` segment once decoded, not an admin, login,
+ * feed or REST path (the main pass drops those too), and not under an
+ * operator --exclude prefix. Start URLs bypass httrack's filters, so this is
+ * the only place those rules apply to the forward pass.
+ */
+export function forwardTargetAllowed(path, excludedPrefixes = []) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(path);
+  } catch {
+    return false;
+  }
+  if (/\s/.test(decoded)) return false;
+  if (decoded.split('/').some((seg) => seg === '..' || seg === '.')) return false;
+  if (/^\/(wp-login\.php|wp-admin\/|wp-json\/|xmlrpc)|\/feed\//i.test(decoded)) return false;
+  const dir = decoded.endsWith('/') ? decoded : `${decoded}/`;
+  return !excludedPrefixes.some((p) => dir.startsWith(p));
+}
+
+/**
+ * Copy files from src into dest without replacing anything already there; a
+ * name that exists in dest as the other kind (file vs folder) is skipped.
+ * (fs.cpSync with force:false aborted the whole Node process on such a
+ * collision when tried.)
+ */
+export function mergeTreeNoOverwrite(src, dest) {
+  let copied = 0;
+  for (const e of readdirSync(src, { withFileTypes: true })) {
+    const from = join(src, e.name);
+    const to = join(dest, e.name);
+    if (e.isDirectory()) {
+      if (existsSync(to) && !statSync(to).isDirectory()) continue;
+      if (!existsSync(to)) mkdirSync(to, { recursive: true });
+      copied += mergeTreeNoOverwrite(from, to);
+    } else if (e.isFile() && !existsSync(to)) {
+      copyFileSync(from, to);
+      copied++;
+    }
+  }
+  return copied;
 }
 
 /** The URL path a captured file under the site root was served at. */
@@ -754,6 +805,31 @@ if (process.argv.includes('--self-test')) {
         forwardTargets("<a href='/x/'>x</a>", '/y/', 'x.org').length === 0,
     ],
     [
+      'forward targets: data attributes, property writes and var declarations are not navigation',
+      forwardTargets('<div data-location="New York, NY">', '/contact/', 'x.org').length === 0 &&
+        forwardTargets('<script>var location = "x";</script>', '/a/', 'x.org').length === 0 &&
+        forwardTargets("<script>obj.location = '/z/'</script>", '/a/', 'x.org').length === 0 &&
+        forwardTargets("<script>if (location == '/q/') {}</script>", '/a/', 'x.org').length === 0,
+    ],
+    [
+      'forward targets: a meta refresh target is not decoded twice',
+      forwardTargets(
+        '<meta http-equiv="refresh" content="0; url=/a%253Fb/">',
+        '/index.php/a/',
+        'x.org',
+      ).join() === '/a%253Fb/',
+    ],
+    [
+      'forward targets: whitespace, dot segments, admin/feed paths and excluded prefixes are refused',
+      forwardTargetAllowed('/our-stories/') &&
+        !forwardTargetAllowed('/a%20evil.com/x/') &&
+        !forwardTargetAllowed('/%2e%2e/%2e%2e/etc/') &&
+        !forwardTargetAllowed('/wp-login.php') &&
+        !forwardTargetAllowed('/wp-admin/x/') &&
+        !forwardTargetAllowed('/blog/feed/') &&
+        !forwardTargetAllowed('/members/area/', ['/members/']),
+    ],
+    [
       'a captured file maps back to the page path it was served at',
       pagePathForFile(['index.php', 'our-stories', 'index.html'].join(sep)) ===
         '/index.php/our-stories/' && pagePathForFile('index.html') === '/',
@@ -873,6 +949,7 @@ const args = [
 ];
 
 console.error(`[clone] httrack ${domain} (depth=${depth}, timeout=${timeoutSec}s)`);
+const cloneStartedAt = Date.now();
 const res = spawnSync('httrack', args, {
   stdio: ['ignore', 'ignore', 'inherit'],
   timeout: timeoutSec * 1000,
@@ -929,6 +1006,7 @@ if (!onlyPaths.length) {
           continue;
         }
         for (const t of forwardTargets(html, pagePathForFile(relative(siteRoot, p)), domain)) {
+          if (!forwardTargetAllowed(t, excludedPrefixes)) continue;
           const url = `https://${domain}${t}`;
           let local;
           try {
@@ -942,7 +1020,13 @@ if (!onlyPaths.length) {
     }
   };
   scan(siteRoot);
-  if (pending.size) {
+  // The forward pass shares the clone's --timeout budget (at most 5 min of it).
+  const remainingMs = timeoutSec * 1000 - (Date.now() - cloneStartedAt);
+  if (pending.size && remainingMs < 30_000) {
+    console.error(
+      `::warning::${pending.size} forward target(s) not captured and no clone time left to fetch them`,
+    );
+  } else if (pending.size) {
     const targets = [...pending];
     console.error(`[clone] ${targets.length} forward target(s) not captured; fetching them`);
     for (const u of targets.slice(0, 20)) console.error(`   + ${u}`);
@@ -969,10 +1053,14 @@ if (!onlyPaths.length) {
     ];
     spawnSync('httrack', fwdArgs, {
       stdio: ['ignore', 'ignore', 'inherit'],
-      timeout: Math.min(300, timeoutSec) * 1000,
+      timeout: Math.min(300_000, remainingMs),
     });
     const fwdRoot = join(fwdOut, domain);
-    if (existsSync(fwdRoot)) cpSync(fwdRoot, siteRoot, { recursive: true, force: false });
+    try {
+      if (existsSync(fwdRoot)) mergeTreeNoOverwrite(fwdRoot, siteRoot);
+    } catch (e) {
+      console.error(`::warning::could not merge forward targets: ${e.message}`);
+    }
     const still = targets.filter((u) => !existsSync(join(siteRoot, seedLocalPath(u))));
     console.error(`[clone] fetched ${targets.length - still.length} forward target(s)`);
     for (const u of still) console.error(`::warning::forward target still missing: ${u}`);

@@ -339,6 +339,7 @@ def test_a_page_that_hops_to_another_page_of_the_copy_is_not_a_verify_failure():
         "verify-no-legacy.mjs", "a local hop to a page the copy does not hold is not excused"
     )
 
+
 def test_a_page_that_only_forwards_gets_its_target_fetched():
     # e2inc.org 47654213294: WordPress on PATHINFO permalinks served
     # /index.php/our-stories/ and /index.php/contact-us/ as on-load forwards to
@@ -355,6 +356,19 @@ def test_a_page_that_only_forwards_gets_its_target_fetched():
     )
     assert_self_test_case(
         "clone-site-static.mjs", "a captured file maps back to the page path it was served at"
+    )
+    # ...and it stays narrow: only real navigation counts, nothing is decoded
+    # twice, and admin/feed paths, dot segments and --exclude prefixes are refused.
+    assert_self_test_case(
+        "clone-site-static.mjs",
+        "forward targets: data attributes, property writes and var declarations are not navigation",
+    )
+    assert_self_test_case(
+        "clone-site-static.mjs", "forward targets: a meta refresh target is not decoded twice"
+    )
+    assert_self_test_case(
+        "clone-site-static.mjs",
+        "forward targets: whitespace, dot segments, admin/feed paths and excluded prefixes are refused",
     )
 
 

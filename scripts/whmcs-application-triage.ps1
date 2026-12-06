@@ -1702,7 +1702,8 @@ function Get-WhmcsClientDetails {
 # at the start of the name on purpose: 232's looser pattern also matches
 # "Current public website or page, if any (even without your own domain)",
 # whose answer is a page URL (a canva.site link, say), never the repo name.
-$script:AcceptDesiredDomainPattern = '(?i)^\s*(desired-domain\b|your website domain|desired domain|requested domain|current or desired website domain)'
+# pid 16 asks "What is your current/desired domain name?".
+$script:AcceptDesiredDomainPattern = '(?i)^\s*(desired-domain\b|your website domain|desired domain|requested domain|current or desired website domain|what is your current/desired domain)'
 
 function ConvertTo-AcceptDomain {
     # A desired-domain answer reduced to a bare lowercase hostname, or '' when it

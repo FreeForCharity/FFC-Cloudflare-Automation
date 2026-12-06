@@ -1,0 +1,1954 @@
+{
+  "domain": "nj4israel.org",
+  "liveBase": "https://nj4israel.org",
+  "generatedAt": "2026-12-06T08:03:26.205Z",
+  "pages": 32,
+  "missingFromCopy": [
+    "/about/"
+  ],
+  "rows": [
+    {
+      "path": "/",
+      "slug": "home",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/",
+        "status": 200,
+        "error": null,
+        "title": "Home | nj4israel.org | New Jersey Support Israel!",
+        "h1": [],
+        "textLength": 2608,
+        "images": 2,
+        "brokenImages": [],
+        "links": 35,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 2127,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/",
+        "status": 200,
+        "error": null,
+        "title": "Home | nj4israel.org | New Jersey Support Israel!",
+        "h1": [],
+        "textLength": 2783,
+        "images": 2,
+        "brokenImages": [],
+        "links": 29,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 2206,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/404/",
+      "slug": "404",
+      "inClone": true,
+      "notes": [
+        "live returns 404",
+        "forms: live 1, copy 0",
+        "copy loads from: www.google-analytics.com, www.googletagmanager.com"
+      ],
+      "live": {
+        "url": "https://nj4israel.org/404/",
+        "status": 404,
+        "error": null,
+        "title": "Page not found | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 553,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://nj4israel.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1112,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/404/",
+        "status": 200,
+        "error": null,
+        "title": "Page Not Found | New Jersey Support Israel",
+        "h1": [
+          "We couldn't find that page."
+        ],
+        "textLength": 1141,
+        "images": 0,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 940,
+        "legacyRequests": [],
+        "externalHosts": [
+          "www.google-analytics.com",
+          "www.googletagmanager.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:37617/terms-of-service/",
+          "http://127.0.0.1:37617/privacy-policy/",
+          "http://127.0.0.1:37617/contact/",
+          "http://127.0.0.1:37617/volunteer/",
+          "http://127.0.0.1:37617/donate/",
+          "http://127.0.0.1:37617/financial-reports/",
+          "http://127.0.0.1:37617/our-partners/",
+          "http://127.0.0.1:37617/media-coverage/",
+          "http://127.0.0.1:37617/leadership/",
+          "http://127.0.0.1:37617/our-history/"
+        ]
+      }
+    },
+    {
+      "path": "/_not-found/",
+      "slug": "_not_found",
+      "inClone": true,
+      "notes": [
+        "live returns 404",
+        "forms: live 1, copy 0",
+        "copy loads from: www.googletagmanager.com"
+      ],
+      "live": {
+        "url": "https://nj4israel.org/_not-found/",
+        "status": 404,
+        "error": null,
+        "title": "Page not found | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 553,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://nj4israel.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1112,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/_not-found/",
+        "status": 200,
+        "error": null,
+        "title": "Page Not Found | New Jersey Support Israel",
+        "h1": [
+          "We couldn't find that page."
+        ],
+        "textLength": 1141,
+        "images": 0,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 940,
+        "legacyRequests": [],
+        "externalHosts": [
+          "www.googletagmanager.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:37617/terms-of-service/",
+          "http://127.0.0.1:37617/privacy-policy/",
+          "http://127.0.0.1:37617/contact/",
+          "http://127.0.0.1:37617/volunteer/",
+          "http://127.0.0.1:37617/donate/",
+          "http://127.0.0.1:37617/media-coverage/",
+          "http://127.0.0.1:37617/financial-reports/",
+          "http://127.0.0.1:37617/our-partners/",
+          "http://127.0.0.1:37617/leadership/",
+          "http://127.0.0.1:37617/operating-principles/"
+        ]
+      }
+    },
+    {
+      "path": "/about/",
+      "slug": "about",
+      "inClone": false,
+      "notes": [
+        "MISSING from copy"
+      ],
+      "live": {
+        "url": "https://nj4israel.org/about/",
+        "status": 404,
+        "error": null,
+        "title": "Page not found | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 553,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://nj4israel.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1112,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": null,
+        "status": 0,
+        "error": "page not in copy"
+      }
+    },
+    {
+      "path": "/category/events/",
+      "slug": "category_events",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/category/events/",
+        "status": 200,
+        "error": null,
+        "title": "Events | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 553,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://nj4israel.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1112,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/category/events/",
+        "status": 200,
+        "error": null,
+        "title": "Events | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 728,
+        "images": 1,
+        "brokenImages": [],
+        "links": 24,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1191,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/category/letters/",
+      "slug": "category_letters",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/category/letters/",
+        "status": 200,
+        "error": null,
+        "title": "Words of Gratitude | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 553,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://nj4israel.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1112,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/category/letters/",
+        "status": 200,
+        "error": null,
+        "title": "Words of Gratitude | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 728,
+        "images": 1,
+        "brokenImages": [],
+        "links": 24,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1191,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/category/ru-events/",
+      "slug": "category_ru_events",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/category/ru-events/",
+        "status": 200,
+        "error": null,
+        "title": "Мероприятия | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 553,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://nj4israel.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1112,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/category/ru-events/",
+        "status": 200,
+        "error": null,
+        "title": "Мероприятия | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 728,
+        "images": 1,
+        "brokenImages": [],
+        "links": 24,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1191,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/category/ru-letters/",
+      "slug": "category_ru_letters",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/category/ru-letters/",
+        "status": 200,
+        "error": null,
+        "title": "Слова благодарности | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 553,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://nj4israel.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1112,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/category/ru-letters/",
+        "status": 200,
+        "error": null,
+        "title": "Слова благодарности | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 728,
+        "images": 1,
+        "brokenImages": [],
+        "links": 24,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1191,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/category/ru-stories/",
+      "slug": "category_ru_stories",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/category/ru-stories/",
+        "status": 200,
+        "error": null,
+        "title": "Персональные истории | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 553,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://nj4israel.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1112,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/category/ru-stories/",
+        "status": 200,
+        "error": null,
+        "title": "Персональные истории | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 728,
+        "images": 1,
+        "brokenImages": [],
+        "links": 24,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1191,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/category/stories/",
+      "slug": "category_stories",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/category/stories/",
+        "status": 200,
+        "error": null,
+        "title": "People We've Helped | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 553,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://nj4israel.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1112,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/category/stories/",
+        "status": 200,
+        "error": null,
+        "title": "People We've Helped | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 728,
+        "images": 1,
+        "brokenImages": [],
+        "links": 24,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1191,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/contact/",
+      "slug": "contact",
+      "inClone": true,
+      "notes": [
+        "forms: live 1, copy 0"
+      ],
+      "live": {
+        "url": "https://nj4israel.org/contact/",
+        "status": 200,
+        "error": null,
+        "title": "Contact | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Get in Touch!"
+        ],
+        "textLength": 512,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://nj4israel.org/contact/",
+            "method": "post",
+            "fields": 4
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1292,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/contact/",
+        "status": 200,
+        "error": null,
+        "title": "Contact | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Get in Touch!"
+        ],
+        "textLength": 758,
+        "images": 1,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1177,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/donate/",
+      "slug": "donate",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/donate/",
+        "status": 200,
+        "error": null,
+        "title": "Donate | nj4israel.org | New Jersey Support Israel!",
+        "h1": [],
+        "textLength": 2085,
+        "images": 1,
+        "brokenImages": [],
+        "links": 33,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1852,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/donate/",
+        "status": 200,
+        "error": null,
+        "title": "Donate | nj4israel.org | New Jersey Support Israel!",
+        "h1": [],
+        "textLength": 2260,
+        "images": 1,
+        "brokenImages": [],
+        "links": 28,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1930,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/events/",
+      "slug": "events",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/events/",
+        "status": 200,
+        "error": null,
+        "title": "Events | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 553,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://nj4israel.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1112,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/events/",
+        "status": 200,
+        "error": null,
+        "title": "Events | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 728,
+        "images": 1,
+        "brokenImages": [],
+        "links": 24,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1191,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/financial-reports/",
+      "slug": "financial_reports",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/financial-reports/",
+        "status": 200,
+        "error": null,
+        "title": "Financial Reports | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Financial Reports"
+        ],
+        "textLength": 5868,
+        "images": 1,
+        "brokenImages": [],
+        "links": 32,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 4806,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/financial-reports/",
+        "status": 200,
+        "error": null,
+        "title": "Financial Reports | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Financial Reports"
+        ],
+        "textLength": 6043,
+        "images": 1,
+        "brokenImages": [],
+        "links": 26,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 4885,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/leadership/",
+      "slug": "leadership",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/leadership/",
+        "status": 200,
+        "error": null,
+        "title": "Our Leadership | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Our Leadership"
+        ],
+        "textLength": 646,
+        "images": 1,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1558,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/leadership/",
+        "status": 200,
+        "error": null,
+        "title": "Our Leadership | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Our Leadership"
+        ],
+        "textLength": 821,
+        "images": 1,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1636,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/media-coverage/",
+      "slug": "media_coverage",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/media-coverage/",
+        "status": 200,
+        "error": null,
+        "title": "Media Coverage | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Media Coverage"
+        ],
+        "textLength": 625,
+        "images": 1,
+        "brokenImages": [],
+        "links": 32,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1264,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/media-coverage/",
+        "status": 200,
+        "error": null,
+        "title": "Media Coverage | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Media Coverage"
+        ],
+        "textLength": 800,
+        "images": 1,
+        "brokenImages": [],
+        "links": 26,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1342,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/operating-principles/",
+      "slug": "operating_principles",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/operating-principles/",
+        "status": 200,
+        "error": null,
+        "title": "Operating Principles | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Operating Principles"
+        ],
+        "textLength": 2903,
+        "images": 1,
+        "brokenImages": [],
+        "links": 32,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 2047,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/operating-principles/",
+        "status": 200,
+        "error": null,
+        "title": "Operating Principles | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Operating Principles"
+        ],
+        "textLength": 3078,
+        "images": 1,
+        "brokenImages": [],
+        "links": 26,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 2126,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/our-history/",
+      "slug": "our_history",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/our-history/",
+        "status": 200,
+        "error": null,
+        "title": "Our History | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Our History"
+        ],
+        "textLength": 1665,
+        "images": 2,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 2255,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/our-history/",
+        "status": 200,
+        "error": null,
+        "title": "Our History | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Our History"
+        ],
+        "textLength": 1840,
+        "images": 2,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 2334,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/our-partners/",
+      "slug": "our_partners",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/our-partners/",
+        "status": 200,
+        "error": null,
+        "title": "Our Partners | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Our Partners"
+        ],
+        "textLength": 906,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1412,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/our-partners/",
+        "status": 200,
+        "error": null,
+        "title": "Our Partners | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Our Partners"
+        ],
+        "textLength": 1081,
+        "images": 1,
+        "brokenImages": [],
+        "links": 24,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1490,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/privacy-policy/",
+      "slug": "privacy_policy",
+      "inClone": true,
+      "notes": [
+        "live returns 404",
+        "forms: live 1, copy 0",
+        "copy loads from: www.googletagmanager.com"
+      ],
+      "live": {
+        "url": "https://nj4israel.org/privacy-policy/",
+        "status": 404,
+        "error": null,
+        "title": "Page not found | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 553,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://nj4israel.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1112,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/privacy-policy/",
+        "status": 200,
+        "error": null,
+        "title": "Privacy Policy | New Jersey Support Israel",
+        "h1": [
+          "Privacy Policy"
+        ],
+        "textLength": 3475,
+        "images": 0,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 3190,
+        "legacyRequests": [],
+        "externalHosts": [
+          "www.googletagmanager.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:37617/about/",
+          "http://127.0.0.1:37617/donate/",
+          "http://127.0.0.1:37617/volunteer/",
+          "http://127.0.0.1:37617/contact/",
+          "http://127.0.0.1:37617/"
+        ]
+      }
+    },
+    {
+      "path": "/ru-contact/",
+      "slug": "ru_contact",
+      "inClone": true,
+      "notes": [
+        "forms: live 1, copy 0"
+      ],
+      "live": {
+        "url": "https://nj4israel.org/ru-contact/",
+        "status": 200,
+        "error": null,
+        "title": "Связаться с нами | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Отправить сообщение"
+        ],
+        "textLength": 537,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://nj4israel.org/ru-contact/",
+            "method": "post",
+            "fields": 4
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1351,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/ru-contact/",
+        "status": 200,
+        "error": null,
+        "title": "Связаться с нами | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Отправить сообщение"
+        ],
+        "textLength": 781,
+        "images": 1,
+        "brokenImages": [],
+        "links": 37,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1314,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/ru-donate/",
+      "slug": "ru_donate",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/ru-donate/",
+        "status": 200,
+        "error": null,
+        "title": "Сделать пожертвование | nj4israel.org | New Jersey Support Israel!",
+        "h1": [],
+        "textLength": 2430,
+        "images": 1,
+        "brokenImages": [],
+        "links": 32,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 2089,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/ru-donate/",
+        "status": 200,
+        "error": null,
+        "title": "Сделать пожертвование | nj4israel.org | New Jersey Support Israel!",
+        "h1": [],
+        "textLength": 2605,
+        "images": 1,
+        "brokenImages": [],
+        "links": 39,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 2168,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/ru-financial-reports/",
+      "slug": "ru_financial_reports",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/ru-financial-reports/",
+        "status": 200,
+        "error": null,
+        "title": "Финансовые отчеты | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Финансовые отчёты"
+        ],
+        "textLength": 6222,
+        "images": 1,
+        "brokenImages": [],
+        "links": 32,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 5036,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/ru-financial-reports/",
+        "status": 200,
+        "error": null,
+        "title": "Финансовые отчеты | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Финансовые отчёты"
+        ],
+        "textLength": 6397,
+        "images": 1,
+        "brokenImages": [],
+        "links": 38,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 5115,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/ru-leadership/",
+      "slug": "ru_leadership",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/ru-leadership/",
+        "status": 200,
+        "error": null,
+        "title": "Руководство организации | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Руководство организации"
+        ],
+        "textLength": 683,
+        "images": 1,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1616,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/ru-leadership/",
+        "status": 200,
+        "error": null,
+        "title": "Руководство организации | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Руководство организации"
+        ],
+        "textLength": 858,
+        "images": 1,
+        "brokenImages": [],
+        "links": 37,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1695,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/ru-media-coverage/",
+      "slug": "ru_media_coverage",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/ru-media-coverage/",
+        "status": 200,
+        "error": null,
+        "title": "Публикации | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Публикации о нашей деятельности"
+        ],
+        "textLength": 1104,
+        "images": 1,
+        "brokenImages": [],
+        "links": 32,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1797,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/ru-media-coverage/",
+        "status": 200,
+        "error": null,
+        "title": "Публикации | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Публикации о нашей деятельности"
+        ],
+        "textLength": 1279,
+        "images": 1,
+        "brokenImages": [],
+        "links": 38,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1876,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/ru-operating-principles/",
+      "slug": "ru_operating_principles",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/ru-operating-principles/",
+        "status": 200,
+        "error": null,
+        "title": "Принципы нашей деятельности | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Принципы нашей деятельности"
+        ],
+        "textLength": 2600,
+        "images": 1,
+        "brokenImages": [],
+        "links": 32,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 2026,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/ru-operating-principles/",
+        "status": 200,
+        "error": null,
+        "title": "Принципы нашей деятельности | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Принципы нашей деятельности"
+        ],
+        "textLength": 2775,
+        "images": 1,
+        "brokenImages": [],
+        "links": 38,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 2105,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/ru-our-history/",
+      "slug": "ru_our_history",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/ru-our-history/",
+        "status": 200,
+        "error": null,
+        "title": "История организации | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "История организации"
+        ],
+        "textLength": 1894,
+        "images": 2,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 2398,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/ru-our-history/",
+        "status": 200,
+        "error": null,
+        "title": "История организации | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "История организации"
+        ],
+        "textLength": 2069,
+        "images": 2,
+        "brokenImages": [],
+        "links": 37,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 2476,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/ru-our-partners/",
+      "slug": "ru_our_partners",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/ru-our-partners/",
+        "status": 200,
+        "error": null,
+        "title": "Наши партнёры | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Наши партнёры"
+        ],
+        "textLength": 975,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1582,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/ru-our-partners/",
+        "status": 200,
+        "error": null,
+        "title": "Наши партнёры | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "Наши партнёры"
+        ],
+        "textLength": 1150,
+        "images": 1,
+        "brokenImages": [],
+        "links": 36,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1660,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/ru-volunteer/",
+      "slug": "ru_volunteer",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/ru-volunteer/",
+        "status": 200,
+        "error": null,
+        "title": "Поиск волонтёров | nj4israel.org | New Jersey Support Israel!",
+        "h1": [],
+        "textLength": 403,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 934,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/ru-volunteer/",
+        "status": 200,
+        "error": null,
+        "title": "Поиск волонтёров | nj4israel.org | New Jersey Support Israel!",
+        "h1": [],
+        "textLength": 578,
+        "images": 1,
+        "brokenImages": [],
+        "links": 36,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1013,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/ru/",
+      "slug": "ru",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/ru/",
+        "status": 200,
+        "error": null,
+        "title": "Домашняя страница | nj4israel.org | New Jersey Support Israel!",
+        "h1": [],
+        "textLength": 2804,
+        "images": 2,
+        "brokenImages": [],
+        "links": 35,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 2298,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/ru/",
+        "status": 200,
+        "error": null,
+        "title": "Домашняя страница | nj4israel.org | New Jersey Support Israel!",
+        "h1": [],
+        "textLength": 2979,
+        "images": 2,
+        "brokenImages": [],
+        "links": 41,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 2377,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/terms-of-service/",
+      "slug": "terms_of_service",
+      "inClone": true,
+      "notes": [
+        "live returns 404",
+        "forms: live 1, copy 0",
+        "copy loads from: www.googletagmanager.com"
+      ],
+      "live": {
+        "url": "https://nj4israel.org/terms-of-service/",
+        "status": 404,
+        "error": null,
+        "title": "Page not found | nj4israel.org | New Jersey Support Israel!",
+        "h1": [
+          "No Results Found"
+        ],
+        "textLength": 553,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://nj4israel.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 1112,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/terms-of-service/",
+        "status": 200,
+        "error": null,
+        "title": "Terms of Service | New Jersey Support Israel",
+        "h1": [
+          "Terms of Service"
+        ],
+        "textLength": 3384,
+        "images": 0,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 3124,
+        "legacyRequests": [],
+        "externalHosts": [
+          "www.googletagmanager.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:37617/donate/",
+          "http://127.0.0.1:37617/contact/",
+          "http://127.0.0.1:37617/volunteer/",
+          "http://127.0.0.1:37617/about/",
+          "http://127.0.0.1:37617/privacy-policy/",
+          "http://127.0.0.1:37617/"
+        ]
+      }
+    },
+    {
+      "path": "/volunteer/",
+      "slug": "volunteer",
+      "inClone": true,
+      "notes": [],
+      "live": {
+        "url": "https://nj4israel.org/volunteer/",
+        "status": 200,
+        "error": null,
+        "title": "Volunteer | nj4israel.org | New Jersey Support Israel!",
+        "h1": [],
+        "textLength": 362,
+        "images": 1,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "height": 927,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "nj4israel.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:37617/volunteer/",
+        "status": 200,
+        "error": null,
+        "title": "Volunteer | nj4israel.org | New Jersey Support Israel!",
+        "h1": [],
+        "textLength": 537,
+        "images": 1,
+        "brokenImages": [],
+        "links": 24,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "height": 1006,
+        "legacyRequests": [],
+        "externalHosts": [],
+        "failedRequests": []
+      }
+    }
+  ]
+}

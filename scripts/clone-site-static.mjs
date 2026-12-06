@@ -29,7 +29,12 @@
  *
  * Usage:
  *   node scripts/clone-site-static.mjs --domain <domain> --out <dir> \
- *        [--depth 8] [--timeout 600] [--exclude /beta,/members]
+ *        [--depth 8] [--timeout 600] [--exclude /beta,/members] [--only /,/about-us/]
+ *
+ * --only copies exactly the listed pages (plus their assets) and nothing else:
+ * no sitemap seeding, no link-following into other pages, and links to pages
+ * that were not copied are unlinked. For a hacked site whose real pages are a
+ * handful among hundreds of spam posts (tribute-aviation.com, 2026-12-06).
  *
  * The servable site root is <out>/<domain>/ (index.html at its root).
  */
@@ -291,6 +296,91 @@ async function sitemapSeeds(
   return [];
 }
 
+/**
+ * Normalize an --only list into root-relative page paths ("/", "/about-us/").
+ * Throws on anything that is not a same-site path, so a typo cannot widen the copy.
+ */
+export function parseOnlyPaths(spec) {
+  const out = [];
+  for (const raw of String(spec || '').split(',')) {
+    const s = raw.trim();
+    if (!s) continue;
+    if (!s.startsWith('/') || /[*?#\s]|\.\./.test(s))
+      throw new Error(`--only: not a plain site path: ${s}`);
+    const path = s === '/' || /\.[a-z0-9]{2,5}$/i.test(s) || s.endsWith('/') ? s : `${s}/`;
+    if (!out.includes(path)) out.push(path);
+  }
+  return out;
+}
+
+/** httrack filters that admit only the listed pages, plus WordPress asset folders. */
+export function onlyFilters(domain, paths) {
+  return [
+    '-*',
+    `+${domain}/wp-content/*`,
+    `+${domain}/wp-includes/*`,
+    ...paths.flatMap((p) =>
+      p.endsWith('/') ? [`+${domain}${p}`, `+${domain}${p}index.html`] : [`+${domain}${p}`],
+    ),
+  ];
+}
+
+/**
+ * Remove the href from links to this site's pages that were not copied, so an
+ * --only copy neither 404s nor points back at the old host. The home page,
+ * /wp-content/ and /wp-includes/ assets, and in-page anchors are left alone.
+ */
+export function unlinkUncopiedPages(html, domain, keptPaths) {
+  // httrack always fetches the home page (its start URL), so it is always kept.
+  const kept = new Set(
+    ['/', ...keptPaths].map((p) =>
+      (p.endsWith('/') || /\.[a-z0-9]{2,5}$/i.test(p) ? p : `${p}/`).toLowerCase(),
+    ),
+  );
+  const esc = domain.replace(/[.]/g, '\\.');
+  const re = new RegExp(
+    `(<a\\b[^>]*?)\\s+href\\s*=\\s*(["'])((?:https?:)?//(?:www\\.)?${esc}(?=[/"'?#])|(?=/(?!/)))([^"'#?]*)([^"']*)\\2`,
+    'gi',
+  );
+  return String(html).replace(re, (all, head, _q, _origin, path, _rest) => {
+    let p = path || '/';
+    p = p.replace(/index\.html?$/i, '');
+    // An asset in the WordPress folders the filters copy. Anything else that was
+    // not listed (wp-login.php, a stray PDF) was not copied and would 404.
+    if (/^\/wp-(?:content|includes)\//i.test(p)) return all;
+    if (!p.endsWith('/') && !/\.[a-z0-9]{2,5}$/i.test(p)) p += '/';
+    return kept.has(p.toLowerCase()) ? all : head;
+  });
+}
+
+/**
+ * Off-host asset URLs a copy must carry with it: anything under /wp-content/ on
+ * another host (a staging or template site's uploads), and images on hosts that
+ * serve only one site's pasted images. The Online Impacts sites on Krystal load
+ * their images from *.oidev.org / *.oitemplates.org, which die with the reseller
+ * account (QA of teamwrangell, lighthouseycs, muckfichigan, 2026-12-06).
+ * Returns unique absolute URLs, in order of appearance.
+ */
+export function crossHostAssetUrls(text, domain) {
+  const own = (h) => h === domain || h === `www.${domain}`;
+  const found = [];
+  // The path stops at an HTML-escaped quote (an inline style's url(&quot;...&quot;))
+  // and at a backslash (a JS string). JSON's escaped slashes are read as plain ones.
+  const re =
+    /(?:https?:)?\/\/([a-z0-9.-]+\.[a-z]{2,})(\/(?:(?!&quot;|&#0?3[49];|&#x2[27];)[^\s"'()<>,\\])*)/gi;
+  const src = String(text);
+  for (const m of `${src}\n${src.replace(/\\\//g, '/')}`.matchAll(re)) {
+    const host = m[1].toLowerCase();
+    if (own(host)) continue;
+    const path = m[2].replace(/&amp;/g, '&');
+    const imageHost = /^lh\d+(?:-rt)?\.googleusercontent\.com$|^images\.rawpixel\.com$/.test(host);
+    if (!/\/wp-content\//i.test(path) && !imageHost) continue;
+    const url = `https://${host}${path}`;
+    if (!found.includes(url)) found.push(url);
+  }
+  return found;
+}
+
 /** Where httrack writes a seeded page URL under the site root. */
 export function seedLocalPath(url) {
   const p = decodeURIComponent(new URL(url).pathname).replace(/^\/+/, '');
@@ -367,7 +457,96 @@ if (process.argv.includes('--self-test')) {
   const MANGLED_PATH =
     'public/wp-content/smush-webp/2015/07/20150713_114143-300x169.jpg.webp 300w, ' +
     'https_/x.org/wp-content/smush-webp/2015/07/20150713_114143-/20150713_114143.148.del';
+  const ONLY_HTML =
+    '<a href="https://x.org/about-us/">A</a> <a href="https://x.org/spam-post/">S</a> ' +
+    '<a class="b" href="/blog/">B</a> <a href="https://www.x.org/">H</a> <a href="#top">T</a> ' +
+    '<a href="/wp-content/f.pdf">F</a> <a href="https://other.org/x/">O</a> <a href="//x.org/donate">D</a>';
+  const onlyOut = unlinkUncopiedPages(ONLY_HTML, 'x.org', ['/', '/about-us/', '/donate/']);
+  const XHOST =
+    '<img src="https://nurse.oidev.org/wp-content/uploads/2024/01/a.jpg" ' +
+    'srcset="https://block20.oitemplates.org/wp-content/uploads/b-300.jpg 300w, //block20.oitemplates.org/wp-content/uploads/b.jpg 900w">' +
+    '<div style="background:url(https://x.org/wp-content/uploads/own.jpg)"></div>' +
+    '<img src="https://lh7-rt.googleusercontent.com/docsz/AD_abc?key=1">' +
+    '<a href="https://other.org/page/">x</a><img src="https://cdn.other.org/logo.png">';
+  const xhost = crossHostAssetUrls(XHOST, 'x.org');
+  const xhostEsc = crossHostAssetUrls(
+    '<div style="background-image:url(&quot;https://h.oidev.org/wp-content/a.jpg&quot;)"></div>' +
+      '<div data-settings="{&quot;bg&quot;:&quot;https:\\/\\/h.oidev.org\\/wp-content\\/b.jpg&quot;}"></div>' +
+      "<script>var u='https://h.oidev.org/wp-content/c.jpg\\';</script>",
+    'x.org',
+  );
+  const homeOut = unlinkUncopiedPages(
+    '<a href="https://x.org/">L</a><a href="https://X.ORG/About-Us/">A</a>' +
+      '<a href="/wp-login.php">W</a><a href="/wp-content/f.pdf">F</a>',
+    'x.org',
+    ['/about-us/'],
+  );
   const checks = [
+    [
+      'off-host uploads: an escaped quote, a JSON-escaped slash or a JS backslash ends the URL',
+      xhostEsc.join(' ') ===
+        [
+          'https://h.oidev.org/wp-content/a.jpg',
+          'https://h.oidev.org/wp-content/c.jpg',
+          'https://h.oidev.org/wp-content/b.jpg',
+        ].join(' '),
+    ],
+    [
+      '--only: the home page is always kept, paths compare without case, unlisted .php is unlinked',
+      homeOut ===
+        '<a href="https://x.org/">L</a><a href="https://X.ORG/About-Us/">A</a>' +
+          '<a>W</a><a href="/wp-content/f.pdf">F</a>',
+    ],
+    [
+      "off-host uploads: another host's /wp-content/ and pasted-image hosts are carried; own host and others are not",
+      xhost.join(' ') ===
+        [
+          'https://nurse.oidev.org/wp-content/uploads/2024/01/a.jpg',
+          'https://block20.oitemplates.org/wp-content/uploads/b-300.jpg',
+          'https://block20.oitemplates.org/wp-content/uploads/b.jpg',
+          'https://lh7-rt.googleusercontent.com/docsz/AD_abc?key=1',
+        ].join(' '),
+    ],
+    [
+      '--only: links to copied pages stay, links to uncopied pages are unlinked',
+      onlyOut.includes('href="https://x.org/about-us/"') &&
+        onlyOut.includes('href="https://www.x.org/"') &&
+        onlyOut.includes('href="//x.org/donate"') &&
+        !onlyOut.includes('spam-post') &&
+        onlyOut.includes('<a>S</a>') &&
+        onlyOut.includes('<a class="b">B</a>'),
+    ],
+    [
+      '--only: in-page anchors, assets and other sites are left alone',
+      onlyOut.includes('href="#top"') &&
+        onlyOut.includes('href="/wp-content/f.pdf"') &&
+        onlyOut.includes('href="https://other.org/x/"'),
+    ],
+    [
+      '--only: paths are normalized and a wildcard or foreign URL is refused',
+      parseOnlyPaths('/, /about-us,/about-us/,/team').join(' ') === '/ /about-us/ /team/' &&
+        (() => {
+          try {
+            parseOnlyPaths('/blog/*');
+            return false;
+          } catch {
+            return true;
+          }
+        })() &&
+        (() => {
+          try {
+            parseOnlyPaths('https://x.org/');
+            return false;
+          } catch {
+            return true;
+          }
+        })(),
+    ],
+    [
+      '--only: httrack filters admit the listed pages and WordPress assets only',
+      onlyFilters('x.org', ['/', '/team/']).join(' ') ===
+        '-* +x.org/wp-content/* +x.org/wp-includes/* +x.org/ +x.org/index.html +x.org/team/ +x.org/team/index.html',
+    ],
     [
       'srcset: three WordPress candidates parse',
       parseSrcset('a-300.jpg 300w, a-1024.jpg 1024w, a.jpg 2048w').length === 3,
@@ -513,6 +692,13 @@ const out = arg('out');
 const depth = parseInt(arg('depth', '8'), 10);
 const timeoutSec = parseInt(arg('timeout', '600'), 10);
 const extraExcludes = (arg('exclude', '') || '').split(',').filter(Boolean);
+let onlyPaths = [];
+try {
+  onlyPaths = parseOnlyPaths(arg('only', ''));
+} catch (e) {
+  console.error(`[clone] ERROR: ${e.message}`);
+  process.exit(2);
+}
 if (!domain || !out) {
   console.error('Usage: --domain <domain> --out <dir> [--depth N] [--timeout S] [--exclude /a,/b]');
   process.exit(2);
@@ -535,17 +721,25 @@ const dropFilters = [
 // (HTML + same-host assets), then allow specific off-host asset providers.
 // --near pulls images/objects referenced by a kept page even if off-domain,
 // while -%e0 stops httrack from following <a> links into external HTML sites.
-const filters = ['-*', `+${domain}/*`, ...assetHostFilters, ...dropFilters];
+const filters = onlyPaths.length
+  ? [...onlyFilters(domain, onlyPaths), ...assetHostFilters, ...dropFilters]
+  : ['-*', `+${domain}/*`, ...assetHostFilters, ...dropFilters];
 
 // Seed with the sitemap's pages (deduped against the root, which stays first).
 const excludedPrefixes = extraExcludes.map((p) => '/' + p.replace(/^\/+|\/+$/g, '') + '/');
-const seeds = (await sitemapSeeds(domain, UA)).filter((u) => {
+const seeds = (
+  onlyPaths.length ? onlyPaths.map((p) => `https://${domain}${p}`) : await sitemapSeeds(domain, UA)
+).filter((u) => {
   if (u === `https://${domain}/`) return false;
   const path = new URL(u).pathname;
   const dir = path.endsWith('/') ? path : path + '/';
   return !excludedPrefixes.some((p) => dir.startsWith(p));
 });
-console.error(`[clone] sitemap seeds: ${seeds.length} page(s)`);
+console.error(
+  onlyPaths.length
+    ? `[clone] --only: copying exactly ${onlyPaths.length} page(s): ${onlyPaths.join(' ')}`
+    : `[clone] sitemap seeds: ${seeds.length} page(s)`,
+);
 
 const args = [
   `https://${domain}/`,
@@ -557,6 +751,12 @@ const args = [
   '-%e0', // external HTML depth 0: do NOT spider into linked external sites
   `-r${depth}`,
   '-c6', // connections
+  // A stalled asset used to hold a connection for httrack's default timeout,
+  // retried; soulcap.org averaged ~12 s a page against ~0.5 s in a browser and
+  // hit the 600 s budget twice (2026-12-06). Give up on one link after 30 s,
+  // retry once, and let the runtime-asset sync fetch what was skipped.
+  '-T30',
+  '-R1',
   '-A50000000', // per-file size cap (50 MB)
   '--robots=0',
   '--disable-security-limits',
@@ -572,9 +772,29 @@ const res = spawnSync('httrack', args, {
   timeout: timeoutSec * 1000,
 });
 const timedOut = res.error && res.error.code === 'ETIMEDOUT';
-if (timedOut)
+if (timedOut) {
   console.error('[clone] httrack hit the time budget; verifying what was captured so far.');
-else if (res.status !== 0 && res.status !== null)
+  // Say where the time went: httrack's own log names every link it gave up on.
+  try {
+    const log = readFileSync(join(out, 'hts-log.txt'), 'utf8').split('\n');
+    const errors = log.filter((l) => /Error:/.test(l));
+    const byHost = {};
+    for (const l of errors) {
+      const h = (l.match(/https?:\/\/([^/\s"]+)/) || l.match(/at link ([^/\s"]+)/) || [])[1] || '?';
+      byHost[h] = (byHost[h] || 0) + 1;
+    }
+    console.error(
+      `[clone] httrack logged ${errors.length} error(s); by host: ` +
+        (Object.entries(byHost)
+          .sort((a, b) => b[1] - a[1])
+          .map(([h, n]) => `${h} ${n}`)
+          .join(', ') || 'none'),
+    );
+    for (const l of errors.slice(0, 15)) console.error(`   ${l.trim()}`);
+  } catch {
+    console.error('[clone] (no hts-log.txt to say where the time went)');
+  }
+} else if (res.status !== 0 && res.status !== null)
   console.error(`[clone] httrack exit ${res.status}`);
 
 const siteRoot = join(out, domain);
@@ -626,6 +846,13 @@ const missingSeeds = seeds.filter((u) => {
 if (missingSeeds.length) {
   console.error(`[clone] ${missingSeeds.length} sitemap page(s) are not in the mirror:`);
   for (const u of missingSeeds.slice(0, 40)) console.error(`   - ${u}`);
+  if (onlyPaths.length) {
+    console.error(
+      '[clone] ERROR: a page listed in --only was not captured (a 404, or a redirect to a ' +
+        'path the list does not name). Fix the list; links to it would 404 after cutover.',
+    );
+    process.exit(1);
+  }
   if (timedOut) {
     console.error(
       '[clone] ERROR: httrack ran out of time before capturing every sitemap page. ' +
@@ -642,6 +869,20 @@ if (homeBlocked) {
       ' Allowlist the runner on the host, or build the copy from the account backup.',
   );
   process.exit(1);
+}
+
+// --only: unlink links to this site's pages that were deliberately not copied.
+if (onlyPaths.length) {
+  let unlinked = 0;
+  for (const f of htmlFiles) {
+    const html = readFileSync(f, 'utf8');
+    const next = unlinkUncopiedPages(html, domain, onlyPaths);
+    if (next !== html) {
+      writeFileSync(f, next);
+      unlinked++;
+    }
+  }
+  console.error(`[clone] --only: unlinked pages that were not copied in ${unlinked} file(s)`);
 }
 
 // Localize legacy URLs httrack could not see, then count what is still external.
@@ -714,7 +955,17 @@ async function fetchAsset(url) {
       redirect: 'follow',
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-    if (r.ok) {
+    const isHtml = /text\/html/i.test(r.headers.get('content-type') || '');
+    if (
+      r.ok &&
+      isHtml &&
+      /\.(?:jpe?g|png|gif|webp|avif|svg|ico|css|js|woff2?|ttf|otf|eot|mp4|webm|pdf)(?:[?#]|$)/i.test(
+        url,
+      )
+    ) {
+      // A suspended or parked host answers 200 with a placeholder page.
+      console.error(`[clone] asset answered with an HTML page, not saved: ${url}`);
+    } else if (r.ok) {
       const buf = Buffer.from(await r.arrayBuffer());
       if (buf.length > 0) {
         mkdirSync(assetsDir, { recursive: true });
@@ -831,6 +1082,39 @@ for (const page of htmlFiles) {
     writeFileSync(page, next);
   }
 }
+
+// Carry off-host uploads with the copy (crossHostAssetUrls says which). A URL
+// that cannot be fetched is left as it is, for the self-contained gate to name.
+let crossHostLocalized = 0;
+let crossHostFailed = 0;
+for (const f of [...htmlFiles, ...cssFiles]) {
+  const text = readFileSync(f, 'utf8');
+  let next = text;
+  // Longest first, so a URL that is a prefix of another cannot corrupt it.
+  for (const url of crossHostAssetUrls(text, domain).sort((a, b) => b.length - a.length)) {
+    const localPath = await fetchAsset(url);
+    if (!localPath) {
+      crossHostFailed++;
+      continue;
+    }
+    const bare = url.replace(/^https:/, '');
+    const forms = [`https:${bare}`, `http:${bare}`, bare];
+    for (const form of [...forms, ...forms.map((u) => u.replace(/&/g, '&amp;'))]) {
+      // Replace only a whole URL, never the front of a longer one that failed.
+      const tail = '(?=["\'()\\s,&\\\\<>]|$)';
+      const plain = form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      next = next.replace(new RegExp(plain + tail, 'g'), localPath);
+      const json = form.replace(/\//g, '\\/').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      next = next.replace(new RegExp(json + tail, 'g'), localPath.replace(/\//g, '\\/'));
+    }
+    crossHostLocalized++;
+  }
+  if (next !== text) writeFileSync(f, next);
+}
+if (crossHostLocalized || crossHostFailed)
+  console.error(
+    `[clone] off-host uploads: ${crossHostLocalized} localized, ${crossHostFailed} could not be fetched`,
+  );
 
 // Drop httrack's fabricated srcset files; nothing references them now.
 let artifactsRemoved = 0;

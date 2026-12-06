@@ -595,6 +595,7 @@ jobs:
             repo="FreeForCharity/FFC-EX-${d}"
             echo "::group::Enforce HTTPS: $d"
             enforced=unknown
+            puts=0
             deadline=$(( $(date +%s) + 600 ))   # up to 10 min per domain for the cert
             while [ "$(date +%s)" -lt "$deadline" ]; do
               if ! cur=$(gh_get api "repos/$repo/pages" --jq '"\(.https_enforced) \(.https_certificate.state // "none")"'); then
@@ -606,11 +607,24 @@ jobs:
               [ "$enforced" = "true" ] && break
               case "$cert" in
                 approved|issued)
-                  if gh api -X PUT "repos/$repo/pages" -F https_enforced=true >/dev/null; then
-                    sleep 5
+                  # At most 3 PUTs per domain: a PUT that "succeeds" without
+                  # taking effect must not loop writes against the shared
+                  # secondary rate limit.
+                  if [ "$puts" -ge 3 ]; then
+                    echo "::warning::$repo: 3 PUTs accepted but https_enforced still false"
+                    break
+                  fi
+                  puts=$(( puts + 1 ))
+                  if gh_get api -X PUT "repos/$repo/pages" -F https_enforced=true >/dev/null; then
+                    sleep 10
                     continue   # re-read to confirm, never trust the PUT alone
                   fi
                   echo "::warning::PUT https_enforced=true failed for $repo"
+                  break
+                  ;;
+                errored)
+                  # GitHub will not reissue an errored cert without a re-bind.
+                  echo "::warning::$repo: Pages certificate state is errored"
                   break
                   ;;
               esac
@@ -619,7 +633,7 @@ jobs:
             if [ "$enforced" = "true" ]; then
               echo "✓ $d: HTTPS enforced"
             else
-              echo "::warning::$d: HTTPS NOT enforced yet (last read: ${cur:-none}). Re-run this workflow with skip_cname, or set it in Settings -> Pages, once the cert is issued."
+              echo "::warning::$d: HTTPS NOT enforced yet (last read: ${cur:-none}). Tick Enforce HTTPS in Settings -> Pages once the cert is issued (or re-run this workflow with skip_cname)."
               not_enforced=$(( not_enforced + 1 ))
             fi
             echo "::endgroup::"

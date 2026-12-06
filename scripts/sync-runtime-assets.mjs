@@ -380,7 +380,7 @@ async function main() {
       let res = await fetch(src, { headers: { 'User-Agent': BROWSER_UA } });
       const v1 = res.status === 400 ? googleFontFallbackUrl(src) : null;
       if (v1) {
-        await res.body?.cancel();
+        await res.body?.cancel().catch(() => {});
         res = await fetch(v1, { headers: { 'User-Agent': BROWSER_UA } });
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);

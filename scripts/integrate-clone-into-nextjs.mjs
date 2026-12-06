@@ -492,8 +492,41 @@ function ensureLinkinatorSkip(repo, host) {
     }
   });
   if (matches) return false;
-  cfg.skip.unshift(`^https://${host.replace(/\./g, '\\.')}/.*`);
-  writeFileSync(fp, `${JSON.stringify(cfg, null, 2)}\n`);
+  // Insert as text, keeping the file's own layout, so its prettier check stays green.
+  const entry = JSON.stringify(`^https://${host.replace(/\./g, '\\.')}/.*`);
+  const raw = readFileSync(fp, 'utf8');
+  const m = /^([ \t]*)"skip":\s*\[(\s*)/m.exec(raw);
+  if (!m) return false;
+  const at = m.index + m[0].length;
+  let out;
+  if (m[2].includes('\n')) {
+    const indent = m[2].slice(m[2].lastIndexOf('\n') + 1);
+    out = `${raw.slice(0, at)}${entry},\n${indent}${raw.slice(at)}`;
+  } else {
+    out = `${raw.slice(0, at)}${entry}, ${raw.slice(at)}`;
+    const lineStart = out.lastIndexOf('\n', m.index) + 1;
+    const lineEnd = out.indexOf('\n', at);
+    const line = out.slice(lineStart, lineEnd < 0 ? undefined : lineEnd);
+    // Too long for one line: one entry per line, as prettier would print it.
+    if (line.length > 100 && line.trimEnd().match(/\],?$/)) {
+      const items = JSON.parse(line.slice(line.indexOf('['), line.lastIndexOf(']') + 1));
+      const tail = line.trimEnd().endsWith(',') ? ',' : '';
+      const block =
+        `${m[1]}"skip": [\n` +
+        items
+          .map((x) => `${m[1]}  ${JSON.stringify(x)},`)
+          .join('\n')
+          .replace(/,$/, '') +
+        `\n${m[1]}]${tail}`;
+      out = out.slice(0, lineStart) + block + out.slice(lineStart + line.length);
+    }
+  }
+  try {
+    if (!JSON.parse(out).skip.includes(JSON.parse(entry))) return false;
+  } catch {
+    return false;
+  }
+  writeFileSync(fp, out);
   return true;
 }
 

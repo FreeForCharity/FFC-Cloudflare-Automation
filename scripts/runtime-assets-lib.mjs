@@ -39,7 +39,8 @@ export function isNonFatalMiss(entry, domain = '') {
 /**
  * Root-relative paths of every absolute reference to the site's own origin
  * (`http(s)://[www.]<domain>/...`, also JSON-escaped `https:\/\/...`) in a text
- * file. httrack leaves these in CSS it did not parse (e.g. Divi's
+ * file, including protocol-relative `//<domain>/...` (Divi's inline
+ * @font-face for ETmodules uses that form). httrack leaves these in CSS it did not parse (e.g. Divi's
  * `core/admin/fonts/modules.woff` in a theme stylesheet), the browser pass in
  * sync-runtime-assets never requests them, and the self-contained gate then
  * fails on them (browncanyonranch.org, 2026-12-06). Query strings and fragments
@@ -52,7 +53,7 @@ export function ownOriginAssetPaths(text, domain) {
     .replace(/^www\./, '')
     .replace(/\./g, '\\.');
   const re = new RegExp(
-    `https?:(?:\\\\?/){2}(?:www\\.)?${host}((?:\\\\?/[^\\s"'()<>\\\\?#]*)+)`,
+    `(?:https?:)?(?:\\\\?/){2}(?:www\\.)?${host}((?:\\\\?/[^\\s"'()<>\\\\?#]*)+)`,
     'gi',
   );
   const out = new Set();

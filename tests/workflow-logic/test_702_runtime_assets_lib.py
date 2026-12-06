@@ -100,6 +100,18 @@ def test_the_divi_font_left_in_unparsed_css_is_found():
     ], own_paths(css)
 
 
+def test_protocol_relative_divi_font_face_is_found():
+    # The live browncanyonranch.org home page, 2026-12-06: Divi's inline ETmodules
+    # @font-face uses //<domain>/..., which the run after the static-pass fix still missed.
+    css = (
+        "@font-face{font-family:ETmodules;src:url(//browncanyonranch.org/wp-content/themes/"
+        "Divi/core/admin/fonts/modules/base/modules.woff) format(\"woff\")}"
+    )
+    assert own_paths(css) == [
+        "/wp-content/themes/Divi/core/admin/fonts/modules/base/modules.woff"
+    ], own_paths(css)
+
+
 def test_json_escaped_references_are_found_too():
     js = '{"src":"https:\\/\\/browncanyonranch.org\\/wp-content\\/uploads\\/x.png"}'
     assert own_paths(js) == ["/wp-content/uploads/x.png"], own_paths(js)

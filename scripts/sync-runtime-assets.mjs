@@ -187,7 +187,10 @@ async function fetchWithRetry(url, attempts = 4) {
  */
 function localizeLegacy(text) {
   return text.replace(
-    new RegExp(`https?:(?:\\\\?/){2}(?:www\\.)?${domain.replace(/\./g, '\\.')}`, 'g'),
+    new RegExp(
+      `(?:https?:)?(?:\\\\?/){2}(?:www\\.)?${domain.replace(/\./g, '\\.')}(?![a-z0-9.-])`,
+      'gi',
+    ),
     '',
   );
 }

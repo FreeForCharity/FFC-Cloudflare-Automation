@@ -35,7 +35,7 @@ import {
   writeFileSync,
   readFileSync,
 } from 'node:fs';
-import { join, relative, dirname, sep } from 'node:path';
+import { join, relative, dirname, sep, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -355,15 +355,35 @@ function installCloneSitemap(repo, assetsDir, domain) {
 }
 
 /** Move template app page routes aside so they don't collide with the clone. */
-function disableTemplatePages(appDir, backupDir) {
+/**
+ * FFC's six policy pages are the one thing a migration ADDS to a charity's
+ * site (Clarke 2026-12-06: "adding features and capabilities like the footer
+ * and policies and cookies but not destroying content and design"). Keep their
+ * app routes unless the clone itself publishes a page at the same path.
+ */
+export const KEPT_POLICY_ROUTES = [
+  'privacy-policy',
+  'cookie-policy',
+  'terms-of-service',
+  'donation-policy',
+  'vulnerability-disclosure-policy',
+  'security-acknowledgements',
+];
+
+function disableTemplatePages(appDir, backupDir, publicDir = null) {
   const movedRoutes = [];
+  const keep = (rel) => {
+    const parts = rel.split(sep);
+    if (parts.length !== 2 || !KEPT_POLICY_ROUTES.includes(parts[0])) return false;
+    return !(publicDir && existsSync(join(publicDir, parts[0])));
+  };
   function walk(dir) {
     if (!existsSync(dir)) return;
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = join(dir, e.name);
       if (e.isDirectory()) {
         walk(p);
-      } else if (PAGE.test(e.name)) {
+      } else if (PAGE.test(e.name) && !keep(relative(appDir, p))) {
         const rel = relative(appDir, p);
         const dest = join(backupDir, rel);
         mkdirSync(dirname(dest), { recursive: true });
@@ -374,6 +394,51 @@ function disableTemplatePages(appDir, backupDir) {
   }
   walk(appDir);
   return movedRoutes;
+}
+
+/**
+ * Park template unit tests that import a src/app module this script moved
+ * aside. The repo's tsconfig includes every *.ts/*.tsx, so such a test fails
+ * the type check (`TS2307 Cannot find module '../../src/app/page'`) and the
+ * clone never builds; makeacalendarinvite.org, 2026-12-06. The test is moved
+ * to `_disabled_template_routes/` with a `.disabled` suffix so TypeScript no
+ * longer sees it, beside the route it tested; nothing is deleted.
+ */
+const TEST_FILE = /\.(test|spec)\.(tsx?|jsx?)$/;
+const MODULE_EXTS = ['', '.tsx', '.ts', '.jsx', '.js', '/index.tsx', '/index.ts'];
+function parkOrphanedTemplateTests(repo, backupDir) {
+  const parked = [];
+  const appDir = join(repo, 'src', 'app');
+  function resolves(spec, fromDir) {
+    let base;
+    if (spec.startsWith('@/')) base = join(repo, 'src', spec.slice(2));
+    else if (spec.startsWith('.')) base = resolve(fromDir, spec);
+    else return true;
+    if (!base.startsWith(appDir + sep) && base !== appDir) return true;
+    return MODULE_EXTS.some((x) => existsSync(base + x));
+  }
+  function walk(dir) {
+    if (!existsSync(dir)) return;
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
+      const p = join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (TEST_FILE.test(e.name)) {
+        const src = readFileSync(p, 'utf8');
+        const specs = [
+          ...src.matchAll(/(?:from\s+|import\s*\(\s*|require\(\s*)['"]([^'"]+)['"]/g),
+        ].map((m) => m[1]);
+        if (specs.some((sp) => !resolves(sp, dirname(p)))) {
+          const dest = join(backupDir, relative(repo, p)) + '.disabled';
+          mkdirSync(dirname(dest), { recursive: true });
+          renameSync(p, dest);
+          parked.push(relative(repo, p).split(sep).join('/'));
+        }
+      }
+    }
+  }
+  for (const d of ['__tests__', 'tests', 'test', 'src']) walk(join(repo, d));
+  return parked;
 }
 
 /**
@@ -554,7 +619,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   const backupDir = join(repo, '_disabled_template_routes');
 
   const removedSentinels = removeDeadSentinel(appDir, backupDir);
-  const movedRoutes = disableTemplatePages(appDir, backupDir);
+  const movedRoutes = disableTemplatePages(appDir, backupDir, publicDir);
   // Order-independent of the two lines above, deliberately: the sitemap this
   // installs reads `public/` at build time and never looks at `src/app`, and
   // `disableTemplatePages` moves only `page.*` files, so neither step can see
@@ -562,6 +627,8 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   // claimed the opposite, and a mutation that swapped the order proved the
   // claim untestable — which is the tell that it was not true.
   const sitemapFiles = installCloneSitemap(repo, assetsDir, domain);
+  // After the sitemap: its test is replaced, not parked, when the template has one.
+  const parkedTests = parkOrphanedTemplateTests(repo, backupDir);
 
   // Ensure CNAME (apex) is present for GitHub Pages.
   writeFileSync(cnamePath, (keptCname || domain) + '\n');
@@ -573,6 +640,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
     publicFiles: countFiles(publicDir),
     disabledTemplateRoutes: movedRoutes,
     cloneSourceFilesWritten: sitemapFiles,
+    parkedTemplateTests: parkedTests,
     removedDeadSentinels: removedSentinels.map((p) => relative(repo, p)),
     appRoutesRemaining: countRoutablePages(appDir),
     cname: keptCname || domain,
@@ -762,6 +830,62 @@ function selfTest() {
       readFileSync(join(own, 'src', 'lib', 'site.config.ts'), 'utf8') === 'CHARITY-OWNED\n' &&
         !r.cloneSourceFilesWritten.includes('src/lib/site.config.ts'),
     );
+  }
+  // FFC's policy pages are kept (the one thing a migration adds), template
+  // tests that import a moved route are parked so the type check passes, and a
+  // policy page the clone itself publishes still yields to the clone.
+  {
+    const pr = join(root, 'policy-repo');
+    const pa = join(pr, 'src', 'app');
+    for (const d of ['privacy-policy', 'cookie-policy', 'about']) {
+      mkdirSync(join(pa, d), { recursive: true });
+      writeFileSync(join(pa, d, 'page.tsx'), 'export default function X(){return null}\n');
+    }
+    writeFileSync(join(pa, 'page.tsx'), 'export default function H(){return null}\n');
+    mkdirSync(join(pr, 'public'), { recursive: true });
+    mkdirSync(join(pr, '__tests__', 'app'), { recursive: true });
+    writeFileSync(
+      join(pr, '__tests__', 'app', 'root-page.test.tsx'),
+      "import Home from '../../src/app/page'\n",
+    );
+    writeFileSync(
+      join(pr, '__tests__', 'app', 'policy.test.tsx'),
+      "import P from '../../src/app/privacy-policy/page'\nimport C from '@/app/cookie-policy/page'\n",
+    );
+    writeFileSync(
+      join(pr, '__tests__', 'app', 'about.test.tsx'),
+      "import A from '@/app/about/page'\n",
+    );
+    const pc = join(root, 'policy-clone');
+    mkdirSync(join(pc, 'cookie-policy'), { recursive: true });
+    writeFileSync(join(pc, 'index.html'), '<html>home</html>');
+    writeFileSync(join(pc, 'cookie-policy', 'index.html'), '<html>their cookie page</html>');
+    const r = integrate({ clone: pc, repo: pr, domain: 'policy.example' });
+    check(
+      'the FFC privacy policy route is kept beside the clone',
+      existsSync(join(pa, 'privacy-policy', 'page.tsx')),
+    );
+    check(
+      'a policy page the clone publishes itself still yields to the clone',
+      !existsSync(join(pa, 'cookie-policy', 'page.tsx')),
+    );
+    check(
+      'non-policy template pages are still moved aside',
+      !existsSync(join(pa, 'about', 'page.tsx')) && !existsSync(join(pa, 'page.tsx')),
+    );
+    check(
+      'tests importing a moved route are parked with a .disabled suffix, not deleted',
+      JSON.stringify([...r.parkedTemplateTests].sort()) ===
+        JSON.stringify([
+          '__tests__/app/about.test.tsx',
+          '__tests__/app/policy.test.tsx',
+          '__tests__/app/root-page.test.tsx',
+        ]) &&
+        existsSync(
+          join(pr, '_disabled_template_routes', '__tests__', 'app', 'root-page.test.tsx.disabled'),
+        ),
+    );
+    check('report.appRoutesRemaining counts the kept policy route', r.appRoutesRemaining === 1);
   }
   // A repo that never carried the template's sitemap has nothing to correct,
   // and writing one in would invent a route it never asked for.

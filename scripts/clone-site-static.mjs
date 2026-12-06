@@ -47,9 +47,11 @@ import {
   readFileSync,
   mkdirSync,
   unlinkSync,
+  cpSync,
 } from 'node:fs';
 import { join, extname, relative, sep, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
+import { metaRefreshTarget } from './runtime-assets-lib.mjs';
 import {
   blockedPageReason,
   findBlockedPages,
@@ -393,6 +395,56 @@ export function seedLocalPath(url) {
 }
 
 /**
+ * Same-site paths a captured page forwards the visitor to on load: a meta
+ * refresh, or a plain `location = '/x/'` / `location.href = ...` /
+ * `location.replace('/x/')` script. WordPress on PATHINFO permalinks serves
+ * /index.php/our-stories/ as such a forward to /our-stories/, and httrack
+ * captures only the forwarding page (e2inc.org, 702 run 47654213294). Other
+ * hosts and a forward back to the same page are ignored.
+ */
+export function forwardTargets(html, pagePath, domain) {
+  const own = String(domain)
+    .toLowerCase()
+    .replace(/^www\./, '');
+  const norm = (p) => {
+    const q = p.replace(/\/index\.html?$/i, '/');
+    return q.endsWith('/') ? q : `${q}/`;
+  };
+  const found = new Set();
+  const add = (raw) => {
+    let u;
+    try {
+      u = new URL(String(raw).trim().replace(/&amp;/g, '&'), `http://local.invalid${pagePath}`);
+    } catch {
+      return;
+    }
+    if (!/^https?:$/.test(u.protocol)) return;
+    const host = u.hostname.toLowerCase().replace(/^www\./, '');
+    if (host !== 'local.invalid' && host !== own) return;
+    let path;
+    try {
+      path = decodeURIComponent(u.pathname);
+    } catch {
+      return;
+    }
+    if (norm(path) === norm(pagePath)) return;
+    found.add(path);
+  };
+  const meta = metaRefreshTarget(html, pagePath, domain);
+  if (meta) add(meta);
+  const js =
+    /\blocation(?:\.href)?\s*=\s*["']([^"']+)["']|\blocation\.replace\(\s*["']([^"']+)["']\s*\)/g;
+  for (const m of String(html).matchAll(js)) add(m[1] || m[2]);
+  return [...found];
+}
+
+/** The URL path a captured file under the site root was served at. */
+export function pagePathForFile(relPath) {
+  const p = '/' + relPath.split(sep).join('/');
+  return p.endsWith('/index.html') ? p.slice(0, -'index.html'.length) : p;
+}
+
+/**
  * True when a captured page is a host's bot challenge or interstitial rather
  * than the site (Imunify360 "One moment, please...", Cloudflare "Just a
  * moment..."). cvrs-us.org's whole copy was one such page and passed every
@@ -674,6 +726,39 @@ if (process.argv.includes('--self-test')) {
         !isChallengePage('<title>Home | Coastal Run</title>'),
     ],
     [
+      'forward targets: meta refresh and a JS location hop to the same site are found',
+      forwardTargets(
+        '<meta http-equiv="refresh" content="0; url=/our-stories/">',
+        '/index.php/our-stories/',
+        'x.org',
+      ).join() === '/our-stories/' &&
+        forwardTargets(
+          "<script>window.location.href = 'https://www.x.org/contact-us/';</script>",
+          '/index.php/contact-us/',
+          'x.org',
+        ).join() === '/contact-us/' &&
+        forwardTargets("<script>location.replace('/a/')</script>", '/b/', 'x.org').join() === '/a/',
+    ],
+    [
+      'forward targets: another host and a hop back to the same page are ignored',
+      forwardTargets(
+        "<script>location.href='https://givebutter.com/x'</script>",
+        '/donate/',
+        'x.org',
+      ).length === 0 &&
+        forwardTargets(
+          '<meta http-equiv="refresh" content="0; url=/donate/index.html">',
+          '/donate/',
+          'x.org',
+        ).length === 0 &&
+        forwardTargets("<a href='/x/'>x</a>", '/y/', 'x.org').length === 0,
+    ],
+    [
+      'a captured file maps back to the page path it was served at',
+      pagePathForFile(['index.php', 'our-stories', 'index.html'].join(sep)) ===
+        '/index.php/our-stories/' && pagePathForFile('index.html') === '/',
+    ],
+    [
       'the site root maps to the apex',
       originUrlForPage('index.html', 'x.org') === 'https://x.org/',
     ],
@@ -822,6 +907,76 @@ const siteRoot = join(out, domain);
 if (!existsSync(join(siteRoot, 'index.html'))) {
   console.error(`[clone] ERROR: no index.html at site root ${siteRoot}`);
   process.exit(1);
+}
+
+// Forward targets: a captured page that only forwards to another page of the
+// site (WordPress PATHINFO permalinks: /index.php/x/ -> /x/) leaves the real
+// page uncaptured, and the self-contained gate then refuses the copy. Fetch
+// those targets in one extra shallow pass; still-missing ones are warned about
+// and left for the gate to name. Not with --only, which copies exactly the
+// listed pages.
+if (!onlyPaths.length) {
+  const pending = new Set();
+  const scan = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) scan(p);
+      else if (/\.html?$/i.test(e.name) && pending.size < 50) {
+        let html;
+        try {
+          html = readFileSync(p, 'utf8');
+        } catch {
+          continue;
+        }
+        for (const t of forwardTargets(html, pagePathForFile(relative(siteRoot, p)), domain)) {
+          const url = `https://${domain}${t}`;
+          let local;
+          try {
+            local = seedLocalPath(url);
+          } catch {
+            continue;
+          }
+          if (!existsSync(join(siteRoot, local)) && pending.size < 50) pending.add(url);
+        }
+      }
+    }
+  };
+  scan(siteRoot);
+  if (pending.size) {
+    const targets = [...pending];
+    console.error(`[clone] ${targets.length} forward target(s) not captured; fetching them`);
+    for (const u of targets.slice(0, 20)) console.error(`   + ${u}`);
+    const fwdOut = `${out}-forward-targets`;
+    const fwdArgs = [
+      ...targets,
+      // A separate output dir, merged in below without overwriting: an
+      // --update pass over the main mirror would purge every file this pass
+      // does not reference (httrack's default -X).
+      '-O',
+      fwdOut,
+      '--near',
+      '-%e0',
+      '-r1',
+      '-c4',
+      '-T30',
+      '-R1',
+      '-A50000000',
+      '--robots=0',
+      '--disable-security-limits',
+      '-F',
+      UA,
+      ...filters,
+    ];
+    spawnSync('httrack', fwdArgs, {
+      stdio: ['ignore', 'ignore', 'inherit'],
+      timeout: Math.min(300, timeoutSec) * 1000,
+    });
+    const fwdRoot = join(fwdOut, domain);
+    if (existsSync(fwdRoot)) cpSync(fwdRoot, siteRoot, { recursive: true, force: false });
+    const still = targets.filter((u) => !existsSync(join(siteRoot, seedLocalPath(u))));
+    console.error(`[clone] fetched ${targets.length - still.length} forward target(s)`);
+    for (const u of still) console.error(`::warning::forward target still missing: ${u}`);
+  }
 }
 
 // Walk the captured site root.

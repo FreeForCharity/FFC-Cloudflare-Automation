@@ -347,34 +347,94 @@ function ensureSiteConfig(repo, domain) {
  */
 const FFC_TEMPLATE_IDENTITY = /46-?2471893|name:\s*['"]Free For Charity['"]/;
 
+function decodeEntities(t) {
+  return String(t)
+    .replace(/&#x([0-9a-f]+);/gi, (_m, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_m, d) => String.fromCodePoint(Number(d)))
+    .replace(/&amp;/g, '&')
+    .replace(/&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&ndash;|&mdash;/g, '-')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/[–—]/g, '-')
+    .replace(/’/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function metaContent(html, attr, value) {
+  const a = new RegExp(
+    `<meta[^>]+${attr}=["']${value}["'][^>]*content=(["'])([\\s\\S]*?)\\1`,
+    'i',
+  ).exec(html);
+  const b = new RegExp(
+    `<meta[^>]+content=(["'])([\\s\\S]*?)\\1[^>]*${attr}=["']${value}["']`,
+    'i',
+  ).exec(html);
+  const m = a || b;
+  return m ? decodeEntities(m[2]) : '';
+}
+
 export function cloneSiteName(html, domain) {
-  const decode = (t) =>
-    t
-      .replace(/&amp;/g, '&')
-      .replace(/&#0?39;|&apos;|&#8217;/g, "'")
-      .replace(/&quot;/g, '"')
-      .replace(/&#8211;|&#8212;|&ndash;|&mdash;/g, '-')
-      .replace(/\s+/g, ' ')
-      .trim();
-  const og =
-    /<meta[^>]+property=["']og:site_name["'][^>]*content=["']([^"']+)["']/i.exec(html) ||
-    /<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:site_name["']/i.exec(html);
-  if (og && decode(og[1])) return decode(og[1]);
+  const og = metaContent(html, 'property', 'og:site_name');
+  if (og) return og;
   const title = /<title[^>]*>([^<]+)<\/title>/i.exec(html);
   if (title) {
-    const parts = decode(title[1])
-      .split(/\s+[-|–—:]\s+/)
-      .filter(Boolean);
-    // WordPress titles read "Page - Site"; the home page's is often "Site - Tagline".
+    // WordPress titles read "Page - Site"; the home page's is often "Site - Tagline"
+    // or "Home - Site". Never name a charity "Home".
+    const parts = decodeEntities(title[1])
+      .split(/\s+[-|:]\s+/)
+      .filter((x) => x && !/^(home|home ?page|welcome)$/i.test(x));
     if (parts.length) return parts[0];
   }
   return domain;
 }
 
+const TOP_KEY_END = '(?=\\n  [A-Za-z_]+\\??:|\\n\\}|\\n  \\/\\/)';
 function setTopLevelKey(src, key, value) {
   // A top-level key sits at two-space indent; its value runs to the next one.
-  const re = new RegExp(`\\n  ${key}:[\\s\\S]*?(?=\\n  [A-Za-z_]+:|\\n\\}|\\n  \\/\\/)`);
-  return re.test(src) ? src.replace(re, `\n  ${key}: ${value},`) : src;
+  const re = new RegExp(`\\n  ${key}:[\\s\\S]*?${TOP_KEY_END}`);
+  // A string too long for one 100-column line goes on its own line, as prettier
+  // would put it, so the target repo's format check stays green.
+  const one = `  ${key}: ${value},`;
+  const line = one.length > 100 && value.startsWith("'") ? `  ${key}:\n    ${value},` : one;
+  return re.test(src) ? src.replace(re, () => `\n${line}`) : src;
+}
+
+const PENDING_FIELDS = [
+  'email',
+  'phone',
+  'address',
+  'ein',
+  'guidestar',
+  'social',
+  'team',
+  'donationUrl',
+  'volunteerUrl',
+];
+function dropTopLevelKey(src, key) {
+  return src.replace(new RegExp(`\\n  ${key}:[\\s\\S]*?${TOP_KEY_END}`), '');
+}
+
+// The template's FFC identity, as check-drift.mjs names it.
+const FFC_IDENTITY_IN_SOURCE =
+  /Free For Charity|freeforcharity\.org|46-?2471893|520[\s.-]?222[\s.-]?8104/i;
+
+function remainingFfcIdentity(repo) {
+  const hits = [];
+  const walk = (dir) => {
+    if (!existsSync(dir)) return;
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.(t|j)sx?$/.test(e.name) && !/site\.config\./.test(e.name)) {
+        if (FFC_IDENTITY_IN_SOURCE.test(readFileSync(p, 'utf8')))
+          hits.push(relative(repo, p).split(sep).join('/'));
+      }
+    }
+  };
+  for (const d of ['app', 'components', 'data']) walk(join(repo, 'src', d));
+  return hits;
 }
 
 export function retireTemplateIdentity(repo, domain, homeHtml) {
@@ -383,47 +443,92 @@ export function retireTemplateIdentity(repo, domain, homeHtml) {
   const src = readFileSync(p, 'utf8');
   const start = src.search(/export const siteConfig\b[^=]*=\s*\{/);
   if (start < 0) return null;
-  const end = src.indexOf('\n}', start);
-  if (end < 0) return null;
+  const close = src.indexOf('\n}', start);
+  if (close < 0) return null;
+  const end = close + 2; // through the closing brace, so the last key is found too
   // Judge only the config object, minus the supportedBy credit that keeps FFC's name.
   const body = src.slice(start, end).replace(/supportedBy:\s*\{[^}]*\}/g, '');
   if (!FFC_TEMPLATE_IDENTITY.test(body)) return null;
   const host = String(domain).trim().toLowerCase();
   if (!/^[a-z0-9.-]+$/.test(host)) return null;
-  const name = cloneSiteName(homeHtml || '', host);
+  const html = homeHtml || '';
+  const name = cloneSiteName(html, host);
+  // Words the site says about itself; the name when it says nothing.
+  const about =
+    metaContent(html, 'name', 'description') ||
+    metaContent(html, 'property', 'og:description') ||
+    name;
   const q = (v) => `'${String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
   let obj = src.slice(start, end);
   const fields = {
     name: q(name),
-    tagline: "''",
-    mission: "''",
-    description: "''",
-    shortDescription: "''",
+    tagline: q(name),
+    mission: q(about),
+    description: q(about),
+    shortDescription: q(about),
     url: q(`https://${host}`),
     twitterHandle: "''",
     contactEmail: "''",
-    keywords: '[]',
+    keywords: `[${q(name)}]`,
     social: '[]',
     ein: "''",
     phone: "{ display: '', tel: '' }",
     addresses: '[]',
     taxStatusLabel: "''",
     guidestar: "{ sealUrl: '', profileUrl: '', directProfileUrl: '' }",
+    // Single Page template: FFC's own donation form, Idealist, Facebook and form.
+    integrations: [
+      '{',
+      "    zeffyDonationUrl: '',",
+      "    idealistUrl: '',",
+      "    eventsFacebookPageUrl: '',",
+      "    microsoftFormUrl: '',",
+      '  }',
+    ].join('\n'),
   };
   for (const [k, v] of Object.entries(fields)) obj = setTopLevelKey(obj, k, v);
+  for (const k of ['foundingDate', 'alternateNames']) obj = dropTopLevelKey(obj, k);
+  // Everything blanked above is awaited from the charity; the template shows a
+  // visible "Awaiting information" note for a pending field instead of a gap.
+  if (/\bPendingField\b/.test(src)) {
+    // One entry per line, as prettier lays out an array this long.
+    const pending = `[\n${PENDING_FIELDS.map((f) => `    '${f}',`).join('\n')}\n  ]`;
+    obj = /\n  pending:/.test(obj)
+      ? setTopLevelKey(obj, 'pending', pending)
+      : obj.replace(/\n\}$/, () => `\n  pending: ${pending},\n}`);
+  }
   writeFileSync(p, src.slice(0, start) + obj + src.slice(end));
-  // security.txt names where it is published; point it at the domain.
+  // security.txt names where it is published. Rebuild those lines for the
+  // domain (a template's carry the repo's project path) and drop FFC's contact.
+  const vdp =
+    (/\n  vulnerabilityDisclosurePath:\s*['"]([^'"]+)['"]/.exec(obj) || [])[1] ||
+    '/vulnerability-disclosure-policy';
   for (const rel of ['public/.well-known/security.txt', 'public/security.txt']) {
     const fp = join(repo, ...rel.split('/'));
     if (!existsSync(fp)) continue;
-    const t = readFileSync(fp, 'utf8').replace(
-      /^(Canonical|Policy|Acknowledgments):\s*https?:\/\/[^/\s]+/gm,
-      (_m, k) => `${k}: https://${host}`,
-    );
+    let t = readFileSync(fp, 'utf8')
+      .replace(/^(Canonical|Policy|Acknowledgments):.*\n?/gm, '')
+      .replace(/^Contact:.*freeforcharity\.org.*\n?/gim, '');
+    t =
+      t.replace(/\n*$/, '\n') +
+      `Canonical: https://${host}/.well-known/security.txt\n` +
+      `Canonical: https://${host}/security.txt\n` +
+      `Policy: https://${host}${vdp}\n` +
+      `Acknowledgments: https://${host}/security-acknowledgements\n`;
     writeFileSync(fp, t);
   }
   const team = retireTemplateTeam(repo);
-  return { file: 'src/lib/site.config.ts', name, ...(team ? { team } : {}) };
+  const left = remainingFfcIdentity(repo);
+  if (left.length)
+    console.warn(
+      `::warning::the copy still names Free For Charity in ${left.length} source file(s): ${left.join(', ')}`,
+    );
+  return {
+    file: 'src/lib/site.config.ts',
+    name,
+    ...(team ? { team } : {}),
+    remainingFfcIdentity: left,
+  };
 }
 
 /**
@@ -451,7 +556,10 @@ export function retireTemplateTeam(repo) {
     .replace(
       /export const team(\s*:\s*[\w[\]]+)?\s*=\s*\[[\s\S]*?\]/,
       (_m, t) => `export const team${t || ''} = []`,
-    );
+    )
+    // The removed imports leave a run of blank lines prettier would collapse.
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/^\n+/, '');
   writeFileSync(p, next);
   return { file: 'src/data/team.ts', removed };
 }
@@ -1371,12 +1479,78 @@ function selfTest() {
       'a site.config the charity already edited is left alone',
       retireTemplateIdentity(ir, 'emc.example', '<title>Other</title>') === null,
     );
+    // A current template: typed pending list, project-path security.txt, a
+    // last key with FFC's donation form (Single Page), a "Home - Site" title.
+    const cur = join(root, 'identity-current');
+    mkdirSync(join(cur, 'src', 'lib'), { recursive: true });
+    mkdirSync(join(cur, 'public', '.well-known'), { recursive: true });
+    writeFileSync(
+      join(cur, 'src', 'lib', 'site.config.ts'),
+      [
+        "export type PendingField = 'email' | 'team'",
+        'export const siteConfig: SiteConfig = {',
+        "  name: 'Free For Charity',",
+        "  tagline: 'Reduce Costs',",
+        '  mission:',
+        "    'Free For Charity connects students.',",
+        "  vulnerabilityDisclosurePath: '/vulnerability-disclosure-policy',",
+        "  foundingDate: '2014',",
+        "  ein: '46-2471893',",
+        '  supportedBy: {',
+        "    name: 'Free For Charity',",
+        '  },',
+        '  integrations: {',
+        "    zeffyDonationUrl: 'https://www.zeffy.com/embed/donation-form/free-for-charity-endowment-fund',",
+        '  },',
+        '}',
+        '',
+      ].join('\n'),
+    );
+    writeFileSync(
+      join(cur, 'public', '.well-known', 'security.txt'),
+      '# keep\nContact: mailto:help@freeforcharity.org\nExpires: 2027-01-01T00:00:00Z\n' +
+        'Canonical: https://ffcworkingsite1.org/FFC-IN-Footer_Only_Template/.well-known/security.txt\n' +
+        'Policy: https://ffcworkingsite1.org/FFC-IN-Footer_Only_Template/vulnerability-disclosure-policy\n',
+    );
+    const cr = retireTemplateIdentity(
+      cur,
+      'harmony.example',
+      '<title>Home - Harmony Arts</title><meta name="description" content="Music &#038; art for kids">',
+    );
+    const ccfg = readFileSync(join(cur, 'src', 'lib', 'site.config.ts'), 'utf8');
+    const sec = readFileSync(join(cur, 'public', '.well-known', 'security.txt'), 'utf8');
+    check(
+      "a current template config is filled for the clone: never named Home, described in the site's words, fields pending, FFC's donation form gone",
+      cr?.name === 'Harmony Arts' &&
+        ccfg.includes("tagline: 'Harmony Arts',") &&
+        ccfg.includes("mission: 'Music & art for kids',") &&
+        ccfg.includes("  integrations: {\n    zeffyDonationUrl: '',\n") &&
+        !ccfg.includes('foundingDate') &&
+        !ccfg.includes('endowment') &&
+        ccfg.includes("  pending: [\n    'email',\n    'phone',\n") &&
+        ccfg.includes("    'volunteerUrl',\n  ],\n}") &&
+        ccfg.trimEnd().endsWith('}') &&
+        cr.remainingFfcIdentity.length === 0,
+    );
+    check(
+      'security.txt is rebuilt for the domain, without the template path or FFC contact',
+      sec.includes('Canonical: https://harmony.example/.well-known/security.txt\n') &&
+        sec.includes('Canonical: https://harmony.example/security.txt\n') &&
+        sec.includes('Policy: https://harmony.example/vulnerability-disclosure-policy\n') &&
+        sec.includes('Expires: 2027') &&
+        sec.includes('# keep') &&
+        !/FFC-IN-|freeforcharity/.test(sec),
+    );
     check(
       'the site name prefers og:site_name, and falls back to the domain',
       cloneSiteName(
         '<meta property="og:site_name" content="Team Wrangell"><title>Home - X</title>',
         'd',
-      ) === 'Team Wrangell' && cloneSiteName('<html></html>', 'x.org') === 'x.org',
+      ) === 'Team Wrangell' &&
+        cloneSiteName('<html></html>', 'x.org') === 'x.org' &&
+        cloneSiteName(`<meta property="og:site_name" content="St. Mary's Shelter">`, 'd') ===
+          "St. Mary's Shelter" &&
+        cloneSiteName('<title>Tom &#038; Jerry Fund</title>', 'd') === 'Tom & Jerry Fund',
     );
   }
   // FFC's policy pages are kept (the one thing a migration adds), template

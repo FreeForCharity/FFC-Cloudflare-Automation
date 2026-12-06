@@ -943,6 +943,7 @@ for (const f of [...htmlFiles, ...cssFiles]) {
 let scriptUrlArtifacts = 0;
 for (let i = htmlFiles.length - 1; i >= 0; i--) {
   if (isScriptUrlArtifact(htmlFiles[i])) {
+    console.error(`[clone] removing script-URL junk: ${relative(siteRoot, htmlFiles[i])}`);
     unlinkSync(htmlFiles[i]);
     htmlPages--;
     htmlFiles.splice(i, 1);

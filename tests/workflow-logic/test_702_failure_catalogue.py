@@ -305,6 +305,7 @@ def test_a_template_site_config_is_renamed_for_the_cloned_site():
     )
     assert_self_test_case("integrate-clone-into-nextjs.mjs", "a site.config the charity already edited is left alone")
     assert_self_test_case("integrate-clone-into-nextjs.mjs", "the template's FFC board is removed from the team list")
+    assert_self_test_case("integrate-clone-into-nextjs.mjs", "security.txt is rebuilt for the domain, without the template path or FFC contact")
 
 
 

@@ -104,6 +104,13 @@ pages and cookie consent. Only after his yes: 121 preflight → 120 cutover (gat
 121 means the plumbing works, not that the site is right.** Keep the old site reachable until parity
 is confirmed live.
 
+Read each 120 run's Pages binding step by name: the run ends red whenever an advisory smoke test
+fails, so a red run does not tell you the binding failed, and a red binding hides among the others.
+Before switching nameservers, export the old authoritative zone and diff it against the new one (MX,
+www, SPF); then verify with the nameservers the registry delegates to, not the zone export. A revert
+undoes three things: the DNS record, the repo's `CNAME` file and the Pages binding. After a server
+is deleted, sweep every zone for its IP in A and SPF records (L454-L458).
+
 ## 5. Cancel
 
 After every site is live or retired and the backups are verified: present the plan's cost and

@@ -550,6 +550,27 @@
       "categoryCode": "CF"
     },
     {
+      "number": 127,
+      "title": "Cloudflare - Email Routing Setup (Admin)",
+      "apis": [
+        "CF"
+      ],
+      "file": "127-cloudflare-email-routing.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "cloudflare-prod-read",
+        "cloudflare-prod-write"
+      ],
+      "description": "Sets up Cloudflare Email Routing for a charity domain so mail to the domain forwards to an inbox the charity already has (usually Gmail), with no hosted mailbox. Wraps scripts/cloudflare-email-routing.ps1. Steps, each skipped when already in place:  1. enable Email Routing on the zone (Cloudflare adds its MX/SPF/DKIM records) 2. add the destination address (Cloudflare emails it a verification link) 3. one forwarding rule per alias (info@, contact@ ...) 4. the catch-all rule (every other address on the domain)  Refuses, before writing anything, to enable routing while the zone's MX still points at another mail provider (M365, cPanel ...), and to re-point an alias or catch-all that already forwards elsewhere unless replace_existing=true.  Token permissions this needs, on top of the usual Zone + DNS: Zone > Zone Settings, Zone > Email Routing Rules, Account > Email Routing Addresses (Read on the read token, Edit on the write token). A token without them is named in the preview's error. See docs/cloudflare-email-routing.md.  The destination address is shown redacted (j***@gmail.com) in the log: this repository is public and so are its run logs.",
+      "safetyLevel": "Writes (dry-run default)",
+      "approvalEnv": "cloudflare-prod-read / \u2705 cloudflare-prod-write",
+      "guard": "`dry_run` (default true); preview job always runs read-only and prints the plan; serialized per domain; refuses to enable routing while MX points at another mail provider, and to re-point an alias/catch-all that forwards elsewhere unless `replace_existing=true`; destination address masked in logs",
+      "category": "Cloudflare / DNS / Domain",
+      "categoryCode": "CF"
+    },
+    {
       "number": 201,
       "title": "WHMCS - Export Domains (Report)",
       "apis": [

@@ -462,11 +462,9 @@ async function main() {
         const fontDest = resolveWithin(dir, u.replace('https://', ''));
         if (!fontDest || (await exists(fontDest))) continue;
         const { body } = await fetchWithRetry(u);
-        await mkdir(dirname(fontDest), { recursive: true });
-        await writeFile(fontDest, Buffer.isBuffer(body) ? body : Buffer.from(body));
+        await writeAsset(fontDest, Buffer.isBuffer(body) ? body : Buffer.from(body));
       }
-      await mkdir(dirname(dest), { recursive: true });
-      await writeFile(dest, css);
+      await writeAsset(dest, css);
       fetched.push(`/${file}`);
       console.error(`   + /${file} (Google Fonts, ${urls.length} font file(s) self-hosted)`);
     } catch (err) {

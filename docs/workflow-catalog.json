@@ -27,6 +27,11 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "dmarc_mgmt_debug",
+        "domain",
+        "issue_number"
+      ],
       "environments": [
         "cloudflare-prod-read",
         "m365-prod"
@@ -48,6 +53,16 @@
       "file": "102-domain-add-ffc-cloudflare-and-whmcs.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "dmarc_mgmt_debug",
+        "domain",
+        "enforce_dry_run",
+        "issue_number",
+        "jump_start",
+        "require_whmcs_domain",
+        "update_whmcs_nameservers",
+        "zone_type"
       ],
       "environments": [
         "cloudflare-prod-read",
@@ -71,6 +86,14 @@
       "file": "103-enforce-domain-standard.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "dmarc_mgmt_debug",
+        "domain",
+        "dry_run",
+        "github_pages_only",
+        "issue_number",
+        "manage_m365"
       ],
       "environments": [
         "cloudflare-prod-write",
@@ -96,6 +119,7 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [
         "cloudflare-prod-read",
         "m365-prod",
@@ -120,6 +144,14 @@
         "issues",
         "workflow_dispatch"
       ],
+      "inputs": [
+        "domain",
+        "dry_run",
+        "record_action",
+        "record_content",
+        "record_name",
+        "record_type"
+      ],
       "environments": [
         "cloudflare-prod-read",
         "cloudflare-prod-write"
@@ -141,6 +173,16 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "ai_crawlers",
+        "confirm_mail_change",
+        "dmarc_mgmt_debug",
+        "domain",
+        "dry_run",
+        "mail_provider",
+        "pages_only",
+        "proxy_on"
+      ],
       "environments": [
         "cloudflare-prod-write"
       ],
@@ -160,6 +202,9 @@
       "file": "107-audit-compliance.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "domain"
       ],
       "environments": [
         "cloudflare-prod-read"
@@ -181,6 +226,7 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [
         "cloudflare-prod-read"
       ],
@@ -200,6 +246,9 @@
       "file": "109-dns-export-all-records.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "domain"
       ],
       "environments": [
         "cloudflare-prod-read"
@@ -221,6 +270,14 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "account",
+        "ai_crawlers",
+        "custom_nameservers",
+        "domain",
+        "jump_start",
+        "zone_type"
+      ],
       "environments": [
         "cloudflare-prod-write"
       ],
@@ -240,6 +297,15 @@
       "file": "111-dns-create-redirect-rule.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "dry_run",
+        "include_www",
+        "preserve_query_string",
+        "proxy_source_records",
+        "source_domain",
+        "status_code",
+        "target_domain"
       ],
       "environments": [
         "cloudflare-prod-read",
@@ -262,6 +328,11 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "dry_run",
+        "new_ip",
+        "old_ip"
+      ],
       "environments": [
         "cloudflare-prod-write"
       ],
@@ -283,6 +354,16 @@
         "issues",
         "workflow_dispatch"
       ],
+      "inputs": [
+        "account",
+        "auto_renew",
+        "confirm_domain",
+        "domain",
+        "issue_number",
+        "max_registration_cost",
+        "mode",
+        "search_query"
+      ],
       "environments": [
         "cloudflare-prod-write"
       ],
@@ -302,6 +383,10 @@
       "file": "114-cloudflare-registrar-access-check.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "account",
+        "require_write"
       ],
       "environments": [
         "cloudflare-prod-write"
@@ -323,6 +408,11 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "issue_number",
+        "min_days_to_expiry",
+        "post_reg_lock_days"
+      ],
       "environments": [
         "whmcs-prod-read"
       ],
@@ -342,6 +432,11 @@
       "file": "116-domain-transfer-epp-probe.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "domain",
+        "mode",
+        "show_code"
       ],
       "environments": [
         "whmcs-prod"
@@ -363,6 +458,11 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "account",
+        "domain",
+        "require_verified"
+      ],
       "environments": [
         "cloudflare-prod-read"
       ],
@@ -383,6 +483,11 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "action",
+        "domain",
+        "dry_run"
+      ],
       "environments": [
         "whmcs-prod"
       ],
@@ -402,6 +507,11 @@
       "file": "119-bulk-staging-cname-github-pages.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "domains",
+        "dry_run",
+        "target"
       ],
       "environments": [
         "cloudflare-prod-write"
@@ -424,6 +534,13 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "domains",
+        "dry_run",
+        "legacy_apex_ip",
+        "skip_cname",
+        "skip_dns"
+      ],
       "environments": [
         "cloudflare-prod-write",
         "github-prod"
@@ -443,6 +560,11 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "domains",
+        "marker",
+        "origin"
+      ],
       "environments": [],
       "description": "Read-only go/no-go preflight for the FFC-EX DNS cutover \u2014 the checked companion to workflow 120 (bulk cutover staging -> apex). For each domain it confirms the GitHub Pages origin is healthy, reads live apex/www DNS over DoH, verifies CAA won't block Let's Encrypt issuance, and probes HTTPS on the target domain, then prints one verdict table (also written to the job summary). It changes nothing and loads no credentials, so it needs no environment approval gate. Run it before 120 to confirm readiness and after 120 to confirm the cutover landed.",
       "safetyLevel": "Reads",
@@ -460,6 +582,12 @@
       "file": "122-cloudflare-zone-member-add.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "domain",
+        "dry_run",
+        "email",
+        "permission_group"
       ],
       "environments": [
         "cloudflare-prod-read",
@@ -480,6 +608,12 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "domains",
+        "issue_number",
+        "min_days_to_expiry",
+        "post_reg_lock_days"
+      ],
       "environments": [],
       "description": "READ-ONLY: probes the registry (RDAP) for the given domains, then runs scripts/domain-inbound-transfer-preflight.ps1 offline to classify how each domain held at a FOREIGN registrar (Wix / Squarespace / GoDaddy / ...) comes under FFC management -- via eNom/WHMCS, then Cloudflare nameservers.  Counterpart to workflow 115, which handles the outbound leg (eNom -> Cloudflare Registrar) and assumes the losing registrar is already eNom.  No secrets and no WHMCS credentials: RDAP is public and the preflight itself is pure offline analysis. Initiates no transfer and spends no money.  SCOPE: `domains` is required and there is no fleet-wide default. This workflow only ever looks at domains someone names explicitly -- it does not sweep the estate, and it is not a source of truth about it.  WHMCS is FFC's live record of what we hold. docs/domain-registry-truth.csv is a committed point-in-time RDAP snapshot for reference only; do not treat it as current, and do not drive work from it.  run-name echoes the requested domains so a run is identifiable in the Actions list without opening it.",
       "safetyLevel": "Reads",
@@ -497,6 +631,13 @@
       "file": "124-cloudflare-cache-purge.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "domain",
+        "dry_run",
+        "purge_everything",
+        "urls",
+        "verify"
       ],
       "environments": [
         "cloudflare-prod-read",
@@ -519,6 +660,10 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "domain",
+        "fail_on_finding"
+      ],
       "environments": [
         "cloudflare-prod-read"
       ],
@@ -539,6 +684,10 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "domains",
+        "skip_cloudflare"
+      ],
       "environments": [
         "cloudflare-prod-read"
       ],
@@ -558,6 +707,14 @@
       "file": "127-cloudflare-email-routing.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "aliases",
+        "catch_all",
+        "destination_email",
+        "domain",
+        "dry_run",
+        "replace_existing"
       ],
       "environments": [
         "cloudflare-prod-read",
@@ -580,6 +737,10 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "api_url",
+        "output_file"
+      ],
       "environments": [
         "whmcs-prod-read"
       ],
@@ -599,6 +760,11 @@
       "file": "202-whmcs-export-products.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "api_url",
+        "client_products_output_file",
+        "products_output_file"
       ],
       "environments": [
         "whmcs-prod-read"
@@ -620,6 +786,10 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "api_url",
+        "output_file"
+      ],
       "environments": [
         "whmcs-prod-read"
       ],
@@ -639,6 +809,10 @@
       "file": "204-whmcs-charity-onboard.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "dry_run",
+        "intake_json"
       ],
       "environments": [
         "whmcs-prod"
@@ -660,6 +834,17 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "client_email",
+        "client_id",
+        "deptid",
+        "dry_run",
+        "extra_message",
+        "message",
+        "priority",
+        "subject",
+        "template"
+      ],
       "environments": [
         "whmcs-prod"
       ],
@@ -680,6 +865,7 @@
       "triggers": [
         "issues"
       ],
+      "inputs": [],
       "environments": [
         "whmcs-prod"
       ],
@@ -700,6 +886,14 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "admin_username",
+        "api_url",
+        "dry_run",
+        "extra_message",
+        "template",
+        "ticket_id"
+      ],
       "environments": [
         "whmcs-prod"
       ],
@@ -719,6 +913,10 @@
       "file": "208-whmcs-tickets-export.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "output_file",
+        "status"
       ],
       "environments": [
         "whmcs-prod-read"
@@ -741,6 +939,11 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [
+        "api_url",
+        "open_tracking_issue",
+        "statuses"
+      ],
       "environments": [
         "whmcs-prod-read"
       ],
@@ -762,6 +965,11 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [
+        "api_url",
+        "open_tracking_issue",
+        "statuses"
+      ],
       "environments": [
         "whmcs-prod-read"
       ],
@@ -781,6 +989,14 @@
       "file": "211-whmcs-order-update.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "action",
+        "api_url",
+        "dry_run",
+        "order_id",
+        "reason",
+        "release_first"
       ],
       "environments": [
         "whmcs-prod"
@@ -802,6 +1018,13 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "api_url",
+        "dry_run",
+        "gid",
+        "product_key",
+        "run_capability_check"
+      ],
       "environments": [
         "whmcs-prod"
       ],
@@ -821,6 +1044,19 @@
       "file": "213-whmcs-zeffy-payments-import-draft.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "api_url",
+        "clients_output",
+        "end_date",
+        "include_zero_invoices",
+        "invoices_output",
+        "max_rows",
+        "max_rows_per_file",
+        "start_date",
+        "transactions_output",
+        "zeffy_output",
+        "zeffy_output_xlsx"
       ],
       "environments": [
         "whmcs-prod-read"
@@ -842,6 +1078,10 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "api_url",
+        "output_file"
+      ],
       "environments": [
         "whmcs-prod-read"
       ],
@@ -861,6 +1101,10 @@
       "file": "215-whmcs-nonprofit-clients-metrics.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "api_url",
+        "output_file"
       ],
       "environments": [
         "whmcs-prod-read"
@@ -882,6 +1126,11 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "api_url",
+        "charity_gids",
+        "output_file"
+      ],
       "environments": [
         "whmcs-prod-read"
       ],
@@ -901,6 +1150,11 @@
       "file": "217-whmcs-client-fields-survey.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "api_url",
+        "output_file",
+        "throttle_ms"
       ],
       "environments": [
         "whmcs-prod-read"
@@ -922,6 +1176,12 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "api_url",
+        "cloudflare_pid",
+        "github_pages_pid",
+        "output_file"
+      ],
       "environments": [
         "whmcs-prod-read"
       ],
@@ -941,6 +1201,11 @@
       "file": "219-whmcs-application-detail.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "api_url",
+        "client_id",
+        "issue_number"
       ],
       "environments": [
         "whmcs-prod-read"
@@ -962,6 +1227,11 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "api_url",
+        "charity_gids",
+        "output_file"
+      ],
       "environments": [
         "whmcs-prod-read"
       ],
@@ -981,6 +1251,12 @@
       "file": "221-whmcs-application-search.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "api_url",
+        "issue_number",
+        "max_matches",
+        "query"
       ],
       "environments": [
         "whmcs-prod-read"
@@ -1002,6 +1278,10 @@
       "file": "222-whmcs-product-alignment.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "dry_run",
+        "product_id"
       ],
       "environments": [
         "cloudflare-prod-read",
@@ -1025,6 +1305,11 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "accept_onboarding",
+        "domain_client_map",
+        "dry_run"
+      ],
       "environments": [
         "whmcs-prod"
       ],
@@ -1045,6 +1330,10 @@
       "file": "224-whmcs-github-pages-product-alignment.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "dry_run",
+        "product_id"
       ],
       "environments": [
         "whmcs-prod"
@@ -1067,6 +1356,11 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [
+        "api_url",
+        "footer_marker",
+        "product_ids"
+      ],
       "environments": [
         "whmcs-prod-read"
       ],
@@ -1087,6 +1381,11 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "api_url",
+        "mode",
+        "orderids"
+      ],
       "environments": [
         "whmcs-prod"
       ],
@@ -1106,6 +1405,11 @@
       "file": "227-whmcs-hooks-deploy.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "hooks",
+        "mode",
+        "target_dir"
       ],
       "environments": [
         "whmcs-prod"
@@ -1129,6 +1433,11 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [
+        "api_url",
+        "dry_run",
+        "order_id_field"
+      ],
       "environments": [
         "fraudlabspro-prod-read",
         "whmcs-prod-read"
@@ -1150,6 +1459,12 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "client_id",
+        "dry_run",
+        "email",
+        "overwrite"
+      ],
       "environments": [
         "whmcs-prod"
       ],
@@ -1170,6 +1485,15 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "api_url",
+        "dry_run",
+        "field",
+        "force",
+        "record_id",
+        "target",
+        "value"
+      ],
       "environments": [
         "whmcs-prod"
       ],
@@ -1189,6 +1513,18 @@
       "file": "231-whmcs-domain-order-add.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "allow_duplicate",
+        "billing_cycle",
+        "client_id",
+        "domain",
+        "issue_number",
+        "mode",
+        "no_email",
+        "no_invoice",
+        "order_type",
+        "payment_method"
       ],
       "environments": [
         "whmcs-prod"
@@ -1211,6 +1547,11 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "api_url",
+        "fraud_order_id_field",
+        "issue_number"
+      ],
       "environments": [
         "fraudlabspro-prod-read",
         "whmcs-prod-read"
@@ -1232,6 +1573,11 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "client_id",
+        "issue_number",
+        "subject_prefix"
+      ],
       "environments": [
         "whmcs-prod-read"
       ],
@@ -1251,6 +1597,10 @@
       "file": "234-whmcs-charity-lane-site-fields.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "client_id",
+        "issue_number"
       ],
       "environments": [
         "whmcs-prod-read"
@@ -1272,6 +1622,11 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "client_id",
+        "recipient_public_key",
+        "ticket_ids"
+      ],
       "environments": [
         "whmcs-prod"
       ],
@@ -1292,6 +1647,15 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "dry_run",
+        "head",
+        "orders",
+        "previews_json",
+        "specials_json",
+        "template",
+        "verdicts_run"
+      ],
       "environments": [
         "whmcs-prod"
       ],
@@ -1309,6 +1673,9 @@
       "file": "237-whmcs-application-ein-check.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "api_url"
       ],
       "environments": [
         "whmcs-prod-read"
@@ -1330,6 +1697,10 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "dry_run",
+        "tickets_json"
+      ],
       "environments": [
         "whmcs-prod"
       ],
@@ -1349,6 +1720,12 @@
       "file": "239-whmcs-order-batch.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "action",
+        "dry_run",
+        "order_ids",
+        "reason"
       ],
       "environments": [
         "whmcs-prod"
@@ -1370,6 +1747,10 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "dry_run",
+        "entries"
+      ],
       "environments": [
         "whmcs-prod"
       ],
@@ -1389,6 +1770,11 @@
       "file": "241-whmcs-admin-api.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "changes_file",
+        "dry_run",
+        "mode"
       ],
       "environments": [
         "whmcs-prod",
@@ -1411,6 +1797,10 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "mode",
+        "rotate_keys"
+      ],
       "environments": [
         "whmcs-prod"
       ],
@@ -1432,6 +1822,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [
         "whmcs-prod-read"
       ],
@@ -1452,6 +1843,10 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "mode",
+        "module_ref"
+      ],
       "environments": [
         "whmcs-prod"
       ],
@@ -1471,6 +1866,10 @@
       "file": "245-whmcs-email-resend.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "dry_run",
+        "emails_json"
       ],
       "environments": [
         "whmcs-prod"
@@ -1493,6 +1892,9 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "domain"
+      ],
       "environments": [
         "cloudflare-prod-read",
         "m365-prod"
@@ -1514,6 +1916,7 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [
         "m365-prod"
       ],
@@ -1533,6 +1936,11 @@
       "file": "303-m365-domain-and-dkim.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "action",
+        "create_if_missing",
+        "domain"
       ],
       "environments": [
         "m365-prod"
@@ -1555,6 +1963,9 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "domain"
+      ],
       "environments": [
         "cloudflare-prod-write",
         "m365-prod"
@@ -1576,6 +1987,10 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "domain",
+        "dry_run"
+      ],
       "environments": [
         "m365-prod"
       ],
@@ -1595,6 +2010,10 @@
       "file": "306-discover-uncaptured-comms.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "mailboxes",
+        "since_days"
       ],
       "environments": [
         "m365-prod"
@@ -1617,6 +2036,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [
         "google-prod-read"
       ],
@@ -1640,6 +2060,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [
         "google-prod-read"
       ],
@@ -1660,6 +2081,7 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [
         "github-prod",
         "zeffy-prod"
@@ -1681,6 +2103,9 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "status"
+      ],
       "environments": [
         "zeffy-prod"
       ],
@@ -1701,6 +2126,7 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [
         "zeffy-prod"
       ],
@@ -1721,6 +2147,9 @@
       "triggers": [
         "workflow_call",
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "property_id"
       ],
       "environments": [
         "google-prod-read"
@@ -1743,6 +2172,9 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [
+        "days"
+      ],
       "environments": [
         "github-prod-read",
         "google-prod-read"
@@ -1763,6 +2195,16 @@
       "file": "503-google-gtm-provision.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "account_id",
+        "clarity_id",
+        "domain",
+        "dry_run",
+        "grantee_email",
+        "issue_number",
+        "measurement_id",
+        "meta_pixel_id"
       ],
       "environments": [
         "google-prod-write"
@@ -1785,6 +2227,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [
         "google-prod-read"
       ],
@@ -1804,6 +2247,15 @@
       "file": "505-google-ga-property-provision.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "account_id",
+        "account_name",
+        "display_name",
+        "domain",
+        "dry_run",
+        "issue_number",
+        "time_zone"
       ],
       "environments": [
         "google-prod-write"
@@ -1826,6 +2278,11 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [
+        "days",
+        "domains",
+        "skip_live_probe"
+      ],
       "environments": [
         "google-prod-read"
       ],
@@ -1845,6 +2302,9 @@
       "file": "601-wpmudev-export-sites.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "output_file"
       ],
       "environments": [
         "wpmudev-prod"
@@ -1869,6 +2329,30 @@
         "repository_dispatch",
         "workflow_dispatch"
       ],
+      "inputs": [
+        "charity_name",
+        "current_website_url",
+        "domain",
+        "domain_registrar",
+        "donation_url",
+        "dry_run",
+        "footer_address",
+        "footer_ein",
+        "footer_email",
+        "footer_phone",
+        "guidestar_direct_profile_url",
+        "guidestar_profile_url",
+        "irs_status",
+        "leadership_lines",
+        "mission",
+        "requester_github_username",
+        "skip_dns",
+        "social_links",
+        "technical_poc_github_username",
+        "template_repo",
+        "volunteer_url",
+        "website_situation"
+      ],
       "environments": [
         "cloudflare-prod-read",
         "cloudflare-prod-write",
@@ -1888,6 +2372,18 @@
       "file": "702-ffc-ex-clone-deploy.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "build_check",
+        "clone_timeout_minutes",
+        "depth",
+        "domain",
+        "dry_run",
+        "exclude",
+        "ffc_ex_repo",
+        "force",
+        "force_sibling",
+        "job_timeout_minutes"
       ],
       "environments": [
         "github-prod",
@@ -1910,6 +2406,9 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "prime_wpmudev"
+      ],
       "environments": [
         "github-prod"
       ],
@@ -1929,6 +2428,12 @@
       "file": "704-website-analytics-wire.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "domain",
+        "dry_run",
+        "gtm_id",
+        "measurement_id"
       ],
       "environments": [
         "github-prod"
@@ -1950,6 +2455,14 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "delay_ms",
+        "domain",
+        "ignore_hosts",
+        "include_posts",
+        "max_items",
+        "mode"
+      ],
       "environments": [],
       "description": "Captures a live WordPress site from its own REST API plus a rendered-HTML scrape, and uploads the result as an artifact for the FFC-EX migration PR.  Why this sits beside 702 rather than replacing it: 702 mirrors with httrack, which discovers pages by following links, so its page count is a property of the theme's navigation. 705 takes the inventory from /wp-json/wp/v2/pages \u2014 the CMS's own list, with an X-WP-Total to check it against \u2014 and then fetches the rendered markup for each of those URLs. That makes \"did we get the whole site?\" a question the run can answer and fail on, instead of one nobody can ask. See the header of scripts/capture-wordpress-api.mjs.  A cPanel/FTP backup is deliberately not an input. It yields PHP, a database dump and a plugin tree \u2014 the inputs to a renderer that will not exist after the migration \u2014 rather than the rendered artifact being migrated.  Read-only and ungated: it loads no credentials and writes nothing outside the run's own artifact. `mode=inspect` (the default) additionally makes no request beyond a handful of probes, so it is the safe first dispatch for any domain.  Two jobs, for one reason: the concurrency group that protects a small charity origin from two simultaneous crawls has to key on the NORMALISED domain, and a workflow-level `concurrency:` can only see the raw dispatch input. Keying on `inputs.domain` would let `VPMin.org` and `vpmin.org` \u2014 or `www.` and the apex \u2014 run at the same time against the same server, which is precisely what the group exists to prevent. `resolve` normalises and makes no network request; `capture` does every live request and carries the group.",
       "safetyLevel": "Reads",
@@ -1967,6 +2480,25 @@
       "file": "706-website-wordpress-to-pages.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "contact_email",
+        "delay_ms",
+        "domain",
+        "extra_hosts",
+        "extract_shared_css",
+        "ignore_hosts",
+        "include_posts",
+        "max_items",
+        "max_pdf_mb",
+        "min_capture_percent",
+        "mode",
+        "publish_domain",
+        "recode_all_images",
+        "reuse_capture_from_run",
+        "reuse_max_age_hours",
+        "shrink_all_pdfs",
+        "target_repo"
       ],
       "environments": [
         "github-prod"
@@ -1988,6 +2520,16 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "auto_merge",
+        "content_json",
+        "dry_run",
+        "issue_url",
+        "land_wait_minutes",
+        "land_when_green",
+        "target_repo",
+        "title"
+      ],
       "environments": [
         "github-prod"
       ],
@@ -2007,6 +2549,18 @@
       "file": "720-create-repo.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "CNAME",
+        "Description",
+        "DryRun",
+        "EnableIssues",
+        "EnablePages",
+        "Force",
+        "PagesDomainType",
+        "RepoName",
+        "TemplateRepo",
+        "Visibility"
       ],
       "environments": [
         "github-prod",
@@ -2030,6 +2584,7 @@
         "push",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [
         "github-pages"
       ],
@@ -2052,6 +2607,7 @@
         "pull_request",
         "push"
       ],
+      "inputs": [],
       "environments": [],
       "description": "",
       "safetyLevel": "",
@@ -2074,6 +2630,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [],
       "description": "",
       "safetyLevel": "",
@@ -2092,6 +2649,7 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [],
       "description": "",
       "safetyLevel": "",
@@ -2111,6 +2669,7 @@
         "push",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [],
       "description": "",
       "safetyLevel": "",
@@ -2130,6 +2689,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [
         "github-prod-read"
       ],
@@ -2152,6 +2712,10 @@
         "pull_request",
         "workflow_dispatch"
       ],
+      "inputs": [
+        "base_ref",
+        "head_sha"
+      ],
       "environments": [],
       "description": "Detects PRs that would silently revert work that landed on main while the PR was open. The classic failure mode (we hit it twice on 2026-05-03) is:  1. Branch B is forked from main at commit M0. 2. PR P1, P2, ... merge into main between M0 and now (HEAD = M_now). 3. Branch B is not updated; CI still passes because it tests B merged with M_now (the virtual merge commit), which is fine as a build -- but a subsequent squash- or rebase-merge of the stale branch writes B's old file tree, silently reverting everything P1, P2, ... added to files B never touched. 4. The PR's \"diff vs main\" shows those files as deleted/reverted.  This guard explicitly compares \"files modified on main since fork\" against \"files changed by this PR\" and fails when untouched-but-updated files fall in critical paths or the branch is sufficiently far behind.  Note: this guard reruns only when a new commit is pushed to the PR branch. If main advances while a PR is open and the PR author pushes nothing new, the guard will not automatically rerun. For full coverage, pair this guard with branch protection's \"Require branches to be up to date before merging\" rule, which forces a fresh CI pass after updating the branch. Manual reruns are supported via workflow_dispatch; supply head_sha and base_ref inputs to analyze a specific branch (defaults: HEAD of the dispatched ref, compared against the repository's default branch).",
       "safetyLevel": "",
@@ -2172,6 +2736,7 @@
         "pull_request",
         "push"
       ],
+      "inputs": [],
       "environments": [],
       "description": "Runs the AI-agent hook self-tests (.claude/hooks/test_hooks.py) and the staged-secret pre-commit scanner. Unfiltered and merge-queue evaluated, so the suite is checked against the MERGED result rather than after the fact.",
       "safetyLevel": "",
@@ -2190,6 +2755,13 @@
       "triggers": [
         "workflow_call",
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "dry_run",
+        "permission",
+        "repo",
+        "soft_fail",
+        "username"
       ],
       "environments": [
         "github-prod"
@@ -2212,6 +2784,7 @@
         "push",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [],
       "description": "Read-only. Lists every GitHub Environment's required reviewers, wait timer, and deployment branch policy to the job summary (and the log). Answers \"which environments gate a deployment behind a human approval?\" \u2014 which the docs hedge on because environment protection rules can't be read from the agent sandbox proxy. Uses the built-in GITHUB_TOKEN (repo read is enough to read protection rules), so it needs no environment and no approval. Dispatch-only.",
       "safetyLevel": "Reads",
@@ -2231,6 +2804,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [],
       "description": "Aggregates the last 30 days of Actions runs into per-workflow stats (runs, success rate, avg duration) as a JSON artifact \u2014 feeds the ffcadmin automation-metrics dashboard. Read-only against the GitHub API using the ambient GITHUB_TOKEN; no environment gate.",
       "safetyLevel": "Reads",
@@ -2248,6 +2822,15 @@
       "file": "732-bulk-create-repos.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "Domains",
+        "DryRun",
+        "EnableIssues",
+        "EnablePages",
+        "Force",
+        "TemplateRepo",
+        "Visibility"
       ],
       "environments": [
         "github-prod"
@@ -2270,6 +2853,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [],
       "description": "Opens (or refreshes) one rotation-reminder issue per credential family each quarter, each embedding its runbook link. GitHub issues only; the rotations themselves stay human/gated.",
       "safetyLevel": "Writes (issues only)",
@@ -2288,6 +2872,11 @@
       "triggers": [
         "schedule",
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "dry_run",
+        "max_age_days",
+        "warn_days"
       ],
       "environments": [],
       "description": "Cancels (or, in dry-run, just reports) workflow runs left in the `waiting` state \u2014 i.e. paused at an environment approval gate \u2014 for longer than max_age_days. Scheduled read/triage runs that no one approves otherwise stack up indefinitely and the Actions history stops reflecting real state (see the 209/210 backlog cleared manually on 2026-07-07, issue #637).  It also warns before it reaps: a run inside the last warn_days of its life is reported to the Conductor Log with the exact instant it will be cancelled, and anything actually cancelled is reported too. Before #960 the only output was core.summary on this job \u2014 a page no human opens \u2014 so a gate that had waited a week on a human reviewer was destroyed silently, and the deadlines circulated by hand were wrong by a day (this is a daily cron, so a run dies at the first 06:31Z tick AFTER it crosses the threshold, not at the threshold).  Read + cancel only; never approves a gate. Uses the ambient GITHUB_TOKEN.",
@@ -2308,6 +2897,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [
         "github-prod-read"
       ],
@@ -2327,6 +2917,13 @@
       "file": "736-repo-archive.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "confirm_repo",
+        "dry_run",
+        "issue_number",
+        "reason",
+        "repo"
       ],
       "environments": [
         "github-prod"
@@ -2350,6 +2947,9 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [
+        "dry_run"
+      ],
       "environments": [],
       "description": "Mechanizes the AGENTS.md work-claiming protocol (available = `is:open -label:claimed`). Two independent triggers:  1. Event-driven label sync (pull_request): parse Closes/Fixes/Refs #N from the PR body and add `claimed` to those open hub issues while the PR is active; remove it when the last open linked PR closes/merges. It also comments ON THE PR naming what it just claimed \u2014 `Refs #N` is both the claiming form and how people write a citation, and only the PR author can tell which they meant (#948). 2. Daily sweep (schedule): reconcile this repo's `claimed` labels against every open PR in the org. The pickup query in AGENTS.md is org-wide but trigger 1 is repo-local, so a hub issue implemented by a PR in a template or site repo read as unclaimed and invited a duplicate (#939). The sweep claims those, releases a claim once the last open PR referencing the issue \u2014 in any repo \u2014 is closed or merged, and still releases a stale hand-labeled claim after 48h of inactivity. It also REPORTS (never releases) claims whose only claimant is a draft PR older than 48h \u2014 a draft suppresses a pickup exactly as hard as a ready PR (#948). Cross-repo is READ-only here: every write targets this repo's own issues, so the ambient token suffices. (ffcadmin still needs its own sweep for ITS issues: cross-repo writes require CBM_TOKEN, which lives only in the gated github-prod environment \u2014 unusable for an ungated daily job.)  Writes issues/labels only; no external API; ungated. The decision logic lives in scripts/claim-sync-lib.js (unit-tested in tests/workflow-logic/).",
       "safetyLevel": "Writes (issues/labels only)",
@@ -2369,6 +2969,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [],
       "description": "Weekly byte-identity audit of the canonical post-deploy smoke engine across the FFC fleet. Two fix variants once raced into the fleet (2026-07-19), so this mechanically compares every deployed `.github/workflows/post-deploy-smoke.yml` against the canonical copy in FFC-IN-FFC_Single_Page_Template@main and upserts a single rolling issue on divergence (auto-closing when the fleet is uniform).  Read-only: GITHUB_TOKEN reads public repo contents org-wide and lists the org's public repos; the only write is the rolling issue in THIS repo. No external API, no environment gate. Comparison/report logic lives in scripts/fleet-smoke-drift-lib.js (unit-tested under tests/workflow-logic/).",
       "safetyLevel": "Reads",
@@ -2388,6 +2989,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [],
       "description": "Weekly, read-only \"monitor the monitors\" report for the Agentic OS (process-assurance epic #752, issue #756). A REST sweep of THIS repo turns the backlog + data-pipeline signals into a metrics object and posts it as a new comment on the Conductor log (#719) \u2014 the comment thread is the visible trend history. Each comment embeds its metrics in a hidden data block; the next run reads the most recent block to render week-over-week deltas (\"trends over absolute numbers\"). The same JSON is uploaded as an artifact for later ffcadmin rendering (#723).  ONE finding does not go to #719: the Conductor-silence verdict (#1215) drives a rolling issue instead, assigned and labelled, the way 744 handles a stale public feed. #719 is the Conductor log, so delivering \"the Conductor has stopped\" there addresses it to the component that is down \u2014 four correct alarms reached nobody across a 30-day outage (#1269). A run that could not assess liveness leaves any open alarm open and raises none: an unreadable log cannot prove a recovery.  Read-only otherwise: the ambient GITHUB_TOKEN reads issues + Actions runs and writes one comment on #719 plus that one rolling issue, both in this repo. No external API, no environment gate, no Key Vault credential, no push to `main`. Aggregation/trend/render/delivery logic lives in scripts/process-health-metrics-lib.js (unit-tested under tests/workflow-logic/).",
       "safetyLevel": "Reads",
@@ -2406,6 +3008,9 @@
       "triggers": [
         "schedule",
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "dry_run"
       ],
       "environments": [],
       "description": "Watches every scheduled hub workflow (726 drift audit, 734 janitor, 738 smoke drift, Google 502 analytics + 504 GTM backups, and the other cron-driven monitors \u2014 the authoritative list is WATCHED_WORKFLOWS below). For each one it upserts ONE rolling alert issue PER WATCHED WORKFLOW, and closes that issue on the next success of that same workflow. The marker is keyed by workflow name precisely so a green run of one watched workflow can never close another's alert \u2014 with a dozen workflows watched, a shared marker would let a weekly job's success silently clear a daily job's outage.  IT IS NO LONGER HUB-ONLY (#1296). Until 2026-09-12 the target was `context.repo`, so every scheduled workflow in every satellite repo failed silently forever. The cost was measured: `FFC-IN-FFC_Single_Page_Template`'s Security Audit \u2014 the canonical template the 78-repo FFC-EX fleet derives from \u2014 was red every day from 2026-09-02 to 2026-09-12 reporting two critical Next.js unauthenticated-RCE advisories, and eleven days of a daily signal produced no notification of any kind (#1295). Nothing was broken; nothing was watching. The satellite list is WATCHED_SATELLITE_WORKFLOWS below, and every alert it raises is opened HERE, in the hub: one place to read, and satellite repos keep clean issue lists.  COVERAGE IS NOW EVERY SCHEDULED WORKFLOW BUT THIS ONE (#932). The watch list originally stopped at \"hub plumbing\" because that was #832's scope; the WHMCS lane (209/210/225/228) and the Azure inventory (320) were excluded for being out of that ticket's scope, not for being unwatchable. The evidence went the other way: 228 failed all four of its scheduled runs, 07-27 through 07-30, and no mechanism said a word \u2014 it surfaced only because a conductor audited `main`'s failure list by hand (#912). The lanes carrying live credentials and a payment/fraud pipeline were the ones with no alerting. Nothing about a WHMCS or Azure cron makes the poll unsound, so the only remaining exclusion is this workflow itself, which cannot watch itself without looping (#752).  POLL, NOT `workflow_run` (#843). This workflow used to trigger on the `workflow_run` completed event. That event has NEVER fired in this repository \u2014 `?event=workflow_run` returns 0 runs all time, while sibling repos show hundreds \u2014 so both this alerter and the Google one (732, now retired into this file) were `active` and had produced exactly zero runs. The alerting layer was dead for six days and nothing could tell us, because a `workflow_run` watcher cannot be tested on demand. The poll can: `workflow_dispatch` below is REQUIRED, not a convenience \u2014 it is what makes this alerter provable. That argument is what the `dry_run` input extends across repositories: the multi-repo sweep can now be rehearsed against live data without writing a single issue.  BEHAVIOUR CHANGE, deliberate: the event saw *every* run; the poll sees only the LATEST completed default-branch run per workflow, so a failure that self-heals between polls is missed. That is an acceptable \u2014 arguably better \u2014 fit, because the rolling issue answers \"is this workflow currently broken?\", which is exactly what latest-run state models. Do not add cursor/state tracking to chase the transient case; it would trade away the simplicity that makes this verifiable.  Consequence worth knowing: the poll model only makes sense for SCHEDULED workflows. For a dispatch-only workflow the \"latest run\" is whatever a human last ran by hand \u2014 a stale red would alert forever and a stale green would mean nothing. `test_watched_workflows_are_actually_scheduled` enforces that, and it is why 501 (workflow_dispatch/workflow_call only) is excluded even though retired 732 watched it.  Ambient GITHUB_TOKEN only, no environment: \u2014 the alerter must never be blocked by the very gate it is watching. That constraint survives the multi-repo change: the satellite repos are public, so their Actions history is readable without widening any credential. If a satellite read ever starts failing, this workflow says so loudly and goes red rather than reporting a clean sweep \u2014 see the unreadable-repo reporting at the end of the script. Reports `cancelled` as well as `failure`: a run cancelled before it reaches a runner (the 2026-07-24 726 incident) executes zero steps and is exactly the kind of silent breakage this workflow exists to surface.  It does NOT alert on a declined or expired approval gate. Those also surface as run-level `failure`, so the run conclusion alone cannot tell \"the job broke\" from \"a human said no\"; the job list can, and `actions: read` already allows reading it. See the discriminator in the step below.",
@@ -2426,6 +3031,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [],
       "description": "Weekly audit of whether each Node app in the FFC-EX fleet has dependency-vulnerability detection wired at all. A repo counts as covered only when it has BOTH `.github/workflows/security-audit.yml` and an `audit:high` script in package.json \u2014 the workflow without the script fails on every run, the script without the workflow never runs. Findings are upserted into a single rolling issue that auto-closes once the fleet is fully covered.  Why (#838): 34 of the 44 Node FFC-EX repos had no detection of any kind, so a published advisory against a charity site was invisible until somebody swept by hand \u2014 and nothing was measuring that, which is why #822's scope was estimated at 13 repos when the real number was 38. This workflow re-derives the fleet from the org listing every run rather than trusting a count carried between sessions.  It also answers the question presence cannot (#889, ledger L06): does each repo's package-lock.json actually RESOLVE? A lockfile that exists but is out of sync with package.json makes `npm ci` exit non-zero, so the nightly audit installs nothing, scans nothing and reports clean \u2014 a covered repo that is not being scanned. The verdict comes from running the real `npm ci --dry-run`, not from re-implementing npm's sync check, so this audit cannot hold a second opinion about semver from the one the fleet's own audits run on.  Read-only: GITHUB_TOKEN reads public repo contents org-wide and lists the org's public repos; the only write is the rolling issue in THIS repo. The lockfile stage additionally reads the npm registry (unauthenticated, no credential, and `npm ci --dry-run` downloads no package) \u2014 that is the one external API this workflow touches, and it is read-only. No environment gate. It reports coverage only and never bumps a dependency \u2014 remediation belongs to 822. Classification/report logic lives in scripts/fleet-audit-coverage-lib.js (unit-tested under tests/workflow-logic/).  Cost of the resolution check: one lockfile download plus one short npm run per Node repo (~44). That is the trade 742 declined \u2014 it never downloads a lockfile because it runs on demand across the whole fleet and writes files. This job is weekly and read-only, so it can afford to be the place that measures.",
       "safetyLevel": "Reads",
@@ -2443,6 +3049,12 @@
       "file": "742-fleet-security-audit-backfill.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "dry_run",
+        "max_repos",
+        "only_repos",
+        "open_as_draft"
       ],
       "environments": [
         "github-prod"
@@ -2463,6 +3075,9 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [
+        "domains"
+      ],
       "environments": [],
       "description": "Weekly audit of the security headers each FFC-delivered site ACTUALLY SERVES.  Why (#884): every FFC template ships `public/_headers`, and on this stack the file does nothing. `_headers` is a Cloudflare Pages / Netlify build feature; these sites are a GitHub Pages origin behind a Cloudflare proxy, and neither leg of that path reads it. FFC_Single_Page_Template ships the file with HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy, COOP and CORP \u2014 and its live response carries not one of them. The convergence plan was about to copy that file across the fleet and mark the gap closed, which would have produced green checklists and zero headers everywhere.  So this audit asserts on the RESPONSE and never on a file in a repo. Nothing in this repo measured a security header before it (#884). It reports only \u2014 remediation (Cloudflare Transform Rules per zone, and proxying the domains that bypass Cloudflare entirely) is a gated write and belongs elsewhere.  Read-only: plain HTTPS GETs to public websites, no credentials, no API, no environment gate. The only write is the rolling issue in THIS repo. Parsing/classification lives in scripts/fleet-security-header-lib.js (unit-tested under tests/workflow-logic/test_743_security_headers.py).",
       "safetyLevel": "Reads",
@@ -2482,6 +3097,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [],
       "description": "Daily outcome check on the PUBLISHED Agentic OS status feed in FFC-IN-ffcadmin.org \u2014 the data behind https://ffcadmin.org/agentic-os/.  Why (#977): three separate mechanisms are supposed to keep that page current, and none of them checks whether its data is fresh. #921 (via 740) watches whether 502 succeeds, not whether its PR merged. #908 watches data-refresh PRs hanging behind main, not the publisher never opening one. #771 watches drift between the two copies, not both being equally stale. All three are PROCESS checks, and every one of them was green while the public feed sat three days old \u2014 502's deliver job had been failing since 2026-07-29 on a dead PAT (#848), and nobody connected the two.  This workflow asserts the outcome instead: how old is the timestamp the public page is actually serving. That catches all three causes above plus the next unknown one, and it is cheap.  Every published copy is checked and reported BY PATH rather than averaged, because copies are written separately and can disagree (#771). There is one copy as of 2026-08-11: FFC-IN-ffcadmin.org#904 deleted the dead `src/` render and #1180 deregistered it here. The by-path reporting stays regardless of the count \u2014 it is what makes a single unobserved path a finding instead of a smaller average.  A path that is missing, unreadable, or carries an absent, empty, non-ISO or future `generated_at` is reported as a FINDING, never as fresh. \"Could not check\" and \"checked, fine\" are different answers, and collapsing them is the exact fail-open this workflow exists to close (ledger L02).  Credentials: NONE beyond the ambient GITHUB_TOKEN. The two files are public and the only write is one issue in this repository. Using `read-all-cbm-github-pat` here would be circular: a freshness monitor that depends on the credential whose death it exists to reveal goes dark at precisely the moment it is needed. No Key Vault access, no environment, no approval gate.  Classification + report logic lives in scripts/public-feed-freshness-lib.js (unit-tested under tests/workflow-logic/).",
       "safetyLevel": "Reads",
@@ -2501,6 +3117,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [
         "github-prod-read"
       ],
@@ -2520,6 +3137,10 @@
       "file": "746-bulk-enable-pages.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "Domains",
+        "DryRun"
       ],
       "environments": [
         "github-prod"
@@ -2542,6 +3163,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [],
       "description": "Two-hourly OUTCOME check on whether the Conductor \u2014 the locally-run routine that is the only actor with promotion and merge authority \u2014 is still working.  RETIRED 2026-10-19: the local Conductor was retired and supervision moved to the FFC Cloudflare Automation Claude project, which posts no heartbeat to the log (#719). `conductor-silence` is now reported as context (INFO) and never as a finding; `merge-silence` and `pr-growth` keep their verdicts, because whether work is landing is still the outcome this workflow exists to assert.  Why (#1339): the Conductor posted its run 174 END to the Conductor Log (#719) at 2026-09-14T10:20Z and then went quiet for about five days. Nothing noticed. This repo has 17 monitoring workflows (730-746) and every one of them watches something that happens INSIDE GitHub Actions \u2014 waiting runs (734), scheduled-workflow failures (740), board drift (745), feed freshness (744) \u2014 so a routine whose only GitHub footprint is a comment on an issue is invisible to the entire fleet by construction. All 17 were green while 0 agentic-os PRs merged, the open pile grew from 4 to 13, and about 39 consecutive cloud-worker runs each correctly computed \"0 worker-actionable PRs\" and filed it as a normal terminal state. A terminal state reached 39 times in a row is not a terminal state, it is an outage.  744's header already makes this argument one level down: #921 watches whether 502 succeeds, not whether its PR merged; #908 watches PRs hanging behind main, not the publisher never opening one. Same shape, one level up. This workflow asserts the outcome instead \u2014 are the Conductor's comments still arriving, and is work still landing.  Four signals, each reported BY NAME with its measured value and never averaged into a single verdict:  conductor-silence  age of the newest `Run N \u2014 START / END` comment on #719 merge-silence      age of the newest merged agentic-os PR (independent) open-pr-cap        open agentic-os PR count vs the worker cap of 3, CONTEXT pr-growth          monotonic growth in that count across consecutive runs  open-pr-cap is deliberately never a finding on its own. The pile stood at 4 \u2014 above the cap \u2014 throughout the healthy window before the outage, so a level-triggered rule reports every ordinary day and teaches its reader to ignore it. Sustained growth is the shape a stalled supervisor makes, and pr-growth is what reports it.  An unreadable log, an empty comment page, a pattern that no longer matches the log's format (ledger L215), or a timestamp that is absent, empty, non-ISO or in the future is a FINDING, never \"alive\". \"Could not check\" and \"checked, fine\" are different answers and collapsing them is the exact fail-open this workflow exists to close (ledger L02).  Credentials: NONE beyond the ambient GITHUB_TOKEN. The log is a public issue in this repository and so are the PRs. Using a Key Vault PAT here would be circular in 744's sense, carried up a level: a liveness check must not depend on a credential whose death it might need to report, and it must not sit behind an environment gate that only the absent supervisor can approve. No Key Vault access, no environment, no approval gate.  Classification + report logic lives in scripts/conductor-liveness-lib.js (unit-tested under tests/workflow-logic/).",
       "safetyLevel": "Reads",
@@ -2562,6 +3184,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [],
       "description": "Proves that website provisioning (701) produces a site that passes its OWN CI on either template. For every template x sample charity pair it clones the template's default branch, applies the charity from tests/fixtures/sample-charities.json exactly as 701's content job does (701's real parse script, then scripts/Apply-WebsiteReactTemplate.ps1), and runs the checks that template's own CI runs, then reads the built pages for the charity's own donate/volunteer links (tests/workflow-logic/check_provisioned_build.py).  A red cell means a charity provisioned onto that template would ship a site whose CI fails (and so never deploys), would ship Free For Charity's identity under the charity's name (the templates' drift checks catch that), or would send the charity's donors or volunteers to FFC's own pages (the built-page check catches that).  Read-only: public template clones and a local build, no credentials, no environment gate, no writes anywhere. It runs on PRs that change the provisioning path, weekly (the templates change independently of this repo), and on demand. The fast offline half of the same test runs on every PR as tests/workflow-logic/test_sample_charities.py.",
       "safetyLevel": "Reads",
@@ -2580,6 +3203,12 @@
       "triggers": [
         "workflow_call",
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "dry_run",
+        "org",
+        "role",
+        "username"
       ],
       "environments": [
         "github-prod",
@@ -2602,6 +3231,12 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "domain",
+        "ein",
+        "issue_number",
+        "org_name"
+      ],
       "environments": [],
       "description": "Where does this charity already exist? Run by the Onboarding Conductor before it queues a [CHARITY-LANE] item or provisions a repo (epic #1618), so the pipeline never builds a second site for a charity already in flight or live. A cloud session cannot search the whole org (its GitHub proxy serves only attached repos), so the search runs here.  SAFETY. No environment and no credential beyond the job token: it reads public data only (FreeForCharity repo names, org-wide issue/PR search, ffcadmin's docs/sites_list.csv, ProPublica for an EIN). The only write is the optional comment on a hub issue. Free-text inputs reach the script through env, never through ${{ }} in a run body.",
       "safetyLevel": "Reads",
@@ -2619,6 +3254,10 @@
       "file": "751-website-security-overrides-sync.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "dry_run",
+        "target_repos"
       ],
       "environments": [
         "github-prod"
@@ -2639,6 +3278,10 @@
       "file": "752-repo-merge-queue-backfill.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "dry_run",
+        "target_repos"
       ],
       "environments": [
         "github-prod"
@@ -2661,6 +3304,12 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [
+        "dry_run",
+        "inputs_json",
+        "mode",
+        "rule"
+      ],
       "environments": [
         "charity-lane-broker"
       ],
@@ -2680,6 +3329,15 @@
       "file": "754-org-team-membership.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "action",
+        "create_team",
+        "dry_run",
+        "org",
+        "role",
+        "team",
+        "username"
       ],
       "environments": [
         "github-prod",
@@ -2703,6 +3361,10 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [
+        "report_issue",
+        "repos"
+      ],
       "environments": [],
       "description": "Weekly audit for the one Dependabot state that cannot resolve itself.  Why (#1100): `Security Audit` on FFC-IN-freeforcharity.org \u2014 the org's main public website \u2014 failed 8 consecutive runs over 4 days (2026-08-04 \u2192 2026-08-07) while the fix for every advisory it reported was already open the whole time, as two Dependabot PRs. #522 bumped `brace-expansion` and its own audit still reported `fast-uri`; #523 bumped `fast-uri` and its own audit still reported `brace-expansion`. The gate is `npm audit --omit=dev --audit-level=high`, which evaluates the WHOLE dependency tree rather than the PR's diff, so each PR was held red by the advisory the other one fixed and NEITHER COULD EVER GO GREEN ALONE. The remedy is one PR carrying the union; it was done by hand once somebody happened to look.  Nothing in the fleet distinguished that from a backlog, and the distinction is the whole point: a backlog clears when somebody gets to it, a deadlock does not clear at all. #1057 measured 793 open Dependabot PRs across 62 repos, so \"list the red Dependabot PRs\" is not a usable signal \u2014 the one state that needs a human is invisible inside it. This audit reports ONLY the deadlock, and deliberately says nothing about an ordinary unfixed advisory (#1100 AC3).  THE JOB STAYS GREEN WHEN IT FINDS SOMETHING, and that is a decision rather than an oversight (#1100 AC4, #992). 745 exits 1 on any board drift; 740 watches 745; so an ordinary morning's latency opened a rolling \"scheduled workflow failing\" alert, daily, and the loop needed a human to break it \u2014 twice (#997, and again after). The script therefore exits 2 for findings and 1 only for \"this audit went blind\", and this job fails on 1 alone. A monitor that reports through 740 can become the thing 740 alerts about; a monitor that upserts its own rolling issue cannot.  Read-only against every repository it sweeps: no merge, no bump, no comment, no label, nothing written to a fleet repo under any input. The single write is the rolling issue in THIS repository, which is how 741/743/744/747 report.  Credentials: NONE beyond the ambient GITHUB_TOKEN. Deliberately no Key Vault PAT \u2014 the repos are public, the issue is local, and a security monitor that depends on a rotatable credential goes dark exactly when the credential dies (744 carries the same reasoning for the same reason).  Detection, parsing and reporting all live in scripts/audit-dependabot-advisory-deadlock.py, unit-tested under tests/workflow-logic/test_755_dependabot_deadlock.py against two CAPTURED audit reports (a real pnpm job log and a real npm report) rather than hand-written ones.",
       "safetyLevel": "Reads",
@@ -2720,6 +3382,13 @@
       "file": "756-fleet-test-and-build-rollout.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "actions",
+        "dry_run",
+        "max_repos",
+        "only_repos",
+        "open_as_draft"
       ],
       "environments": [
         "github-prod",
@@ -2743,6 +3412,7 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [],
       "environments": [],
       "description": "Weekly source audit: does any fleet site still load fonts from Google? `next/font/google` downloads every font from fonts.googleapis.com during `next build`, so a slow or failed Google response fails CI, Lighthouse and the Pages deploy. The templates moved to next/font/local on 2026-09-27, but the fleet rollout stalled for two months without anyone noticing (#1405): the ffcadmin fleet audit reads live HTML, where a build-time fetch leaves no trace. This workflow reads the SOURCE instead. It sparse-clones each repo's src/, flags any non-comment import of next/font/google or any Google Fonts stylesheet/font URL, and upserts one rolling issue (auto-closing when the fleet is clean and every repo could be scanned).  Read-only: anonymous public clones plus GITHUB_TOKEN to list the org's public repos; the only write is the rolling issue in THIS repo. No external API, no environment gate. Scan/classify/report logic lives in scripts/fleet-font-source-lib.js (unit-tested under tests/workflow-logic/).",
       "safetyLevel": "Reads",
@@ -2760,6 +3430,10 @@
       "file": "801-candid-charity-check.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "ein",
+        "output_file"
       ],
       "environments": [
         "candid-prod-read"
@@ -2781,6 +3455,11 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "output_file",
+        "search_terms",
+        "size"
+      ],
       "environments": [
         "candid-prod-read"
       ],
@@ -2801,6 +3480,9 @@
       "triggers": [
         "pull_request",
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "profile_urls"
       ],
       "environments": [],
       "description": "Read-only: checks each charity's Candid footer badge the way a signed-out visitor meets it. The seal widget must be a real, visible seal, the badge must render in a page, and the shareable profile link must show the full profile. Blank input = self-test against known live answers. No credentials. Runs on a GitHub runner because cloud agent containers cannot reach Candid.",

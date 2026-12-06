@@ -253,6 +253,32 @@ def test_an_email_link_with_child_markup_is_decoded():
     assert "mailto:info@example.org" in out, out
 
 
+def test_an_httrack_localized_email_link_is_decoded():
+    # 2026-12-06 overnight QA: httrack rewrites the link before the runtime sync
+    # decodes it, so it arrives page-relative with a .html suffix and no leading
+    # slash on a root page. Four 702 copies (makeacalendarinvite, browncanyonranch,
+    # instituteofforgiveness, nj4israel) shipped every email link pointing at
+    # cdn-cgi/l/email-protection.html, which does nothing on GitHub Pages.
+    h = _cf("info@example.org")
+    html = (
+        f'<a href="cdn-cgi/l/email-protection.html#{h}">Email</a>'
+        f'<a href="../../cdn-cgi/l/email-protection.html#{h}">Email</a>'
+        '<a href="../cdn-cgi/l/email-protection.html">info@example.org</a>'
+    )
+    out = decode_emails(html)
+    assert "email-protection" not in out, out
+    assert out.count('href="mailto:info@example.org"') == 3, out
+
+
+def test_a_page_mentioning_email_protection_in_prose_is_untouched():
+    html = '<p>We use email-protection.html links</p><a href="/about/">About</a>'
+    assert decode_emails(html) == html
+    # Near misses in a real quoted href: not the cdn-cgi/l/ path, so left alone.
+    for href in ("/mycdn-cgi/l/email-protection#abcd", "/blog/email-protection.html#abcd"):
+        near = f'<a href="{href}">x</a>'
+        assert decode_emails(near) == near, near
+
+
 def test_a_malformed_percent_escape_in_a_refresh_target_is_ignored():
     bad = '<meta http-equiv="refresh" content="0; url=/a%E0%A4%A/">'
     assert lib_call("m.metaRefreshTarget(a[0], a[1], a[2])", bad, "/x/", "b.org") is None

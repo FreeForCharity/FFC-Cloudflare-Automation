@@ -43,8 +43,9 @@ import {
   mkdirSync,
   unlinkSync,
 } from 'node:fs';
-import { join, extname, relative, sep } from 'node:path';
+import { join, extname, relative, sep, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
+import { blockedPageReason, findBlockedPages } from './clone-blocked-pages.mjs';
 
 function arg(name, def = undefined) {
   const i = process.argv.indexOf(`--${name}`);
@@ -75,8 +76,14 @@ export function localizeLegacyUrls(html, domain) {
   return html.replace(legacyUrlPattern(domain), (_m, path) => path || '/');
 }
 
-/** Matches a `srcset`/`imagesrcset` attribute and captures its quote and value. */
-export const SRCSET_ATTR_RE = /\b(srcset|imagesrcset)\s*=\s*(["'])([\s\S]*?)\2/gi;
+/**
+ * Matches a `srcset`/`imagesrcset` attribute and captures its name, quote and value.
+ * The lazy-load forms (`data-srcset`, `data-lazy-srcset`, `data-original-srcset`: WPMU
+ * Smush, Divi, a3 Lazy Load) are captured WITH their prefix. `\b` already matched the `srcset` inside
+ * them, so they were always counted, but an edit then rewrote or blanked only the
+ * suffix and left a dangling `data-` behind (browncanyonranch.org gallery, 2026-12-06).
+ */
+export const SRCSET_ATTR_RE = /\b((?:data-[a-z-]*)?srcset|imagesrcset)\s*=\s*(["'])([\s\S]*?)\2/gi;
 
 /**
  * Parse a srcset attribute into candidates, per the WHATWG image-candidate
@@ -134,6 +141,55 @@ export function isCollapsedSrcset(value) {
  * isCollapsedSrcset are separate predicates. A descriptor embedded in a filename
  * is the tell; a real URL path never carries one.
  */
+/**
+ * True when any page-local candidate of a srcset value names a file that is not in
+ * the mirror. Catches collapsed attributes that do NOT carry the percent-encoded
+ * fingerprint isCollapsedSrcset looks for: after localization httrack can leave
+ * `…-1-2-3-/browncanyonranch.org/wp-content/…` or `…orig.jpg%204/…html`, both of
+ * which render a broken image. `exists` is injectable for the self-test.
+ */
+export function srcsetHasMissingCandidate(value, pageDir, exists = existsSync) {
+  return srcsetExistingCandidates(value, pageDir, exists).length < parseSrcset(value).length;
+}
+
+/**
+ * The candidates of a srcset that are usable: absolute, data: or external URLs,
+ * plus page-local ones whose file is in the mirror. A raw `%` in a real filename
+ * (`100%-off.jpg`) is tried undecoded when it does not decode.
+ */
+export function srcsetExistingCandidates(value, pageDir, exists = existsSync) {
+  const keep = [];
+  for (const c of parseSrcset(value)) {
+    const u = c.url;
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(u)) {
+      keep.push(c); // absolute / data: / external
+      continue;
+    }
+    const raw = u.split('#')[0].split('?')[0];
+    const paths = [raw];
+    try {
+      const d = decodeURIComponent(raw);
+      if (d !== raw) paths.unshift(d);
+    } catch {
+      // keep only the undecoded form
+    }
+    const resolve = (p) =>
+      p.startsWith('/') ? join(siteRootForCheck(pageDir), p) : join(pageDir, p);
+    if (paths.some((p) => exists(resolve(p)))) keep.push(c);
+  }
+  return keep;
+}
+
+// Resolve the site root for a root-relative candidate: the nearest ancestor that
+// holds index.html at the top of the clone. Callers in the main pass set it once.
+let SITE_ROOT_FOR_CHECK = null;
+function siteRootForCheck(pageDir) {
+  return SITE_ROOT_FOR_CHECK || pageDir;
+}
+export function setSiteRootForCheck(root) {
+  SITE_ROOT_FOR_CHECK = root;
+}
+
 export function isSrcsetArtifactPath(p) {
   return /\s\d+(?:\.\d+)?[wx],/.test(p);
 }
@@ -249,10 +305,9 @@ export function seedLocalPath(url) {
  * gate because a challenge page is self-contained (702 run 47616153940).
  */
 export function isChallengePage(html) {
-  const t = (String(html).match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
-  return /one moment,? please|just a moment|checking your browser|attention required|verifying you are human|ddos protection/i.test(
-    t,
-  );
+  // One list of signatures for the home-page gate and the every-page gate
+  // (lockouts, critical errors and challenge titles): clone-blocked-pages.mjs.
+  return blockedPageReason(html) !== null;
 }
 
 if (process.argv.includes('--self-test')) {
@@ -333,6 +388,51 @@ if (process.argv.includes('--self-test')) {
       !isCollapsedSrcset('/a-300.jpg 300w, /a.jpg 2048w'),
     ],
     ['artifact path is detected (literal separators)', isSrcsetArtifactPath(MANGLED_PATH)],
+    [
+      'lazy-load data-srcset is captured with its prefix',
+      (() => {
+        SRCSET_ATTR_RE.lastIndex = 0;
+        const m = SRCSET_ATTR_RE.exec('<img data-src="a.jpg" data-srcset="a.jpg 1x">');
+        return m && m[1] === 'data-srcset';
+      })(),
+    ],
+    [
+      'a localized-but-collapsed candidate with no file is detected (browncanyonranch.org)',
+      srcsetHasMissingCandidate(
+        '../wp-content/uploads/2022/06/house-exterior-set6-browncanranch-010815-1-2-3-/browncanyonranch.org/wp-content/uploads/2022/06/house-exterior-set6-browncanranch-010815-1-2-3-4-5hdr_1_orig-4',
+        '/m/gallery',
+        () => false,
+      ),
+    ],
+    [
+      'a healthy srcset whose files exist is kept',
+      !srcsetHasMissingCandidate('../a-300.jpg 300w, https://cdn.x/b.jpg 600w', '/m/p', () => true),
+    ],
+    [
+      'data-original-srcset is captured with its whole prefix',
+      (() => {
+        SRCSET_ATTR_RE.lastIndex = 0;
+        const m = SRCSET_ATTR_RE.exec('<img data-original-srcset="a.jpg 1x">');
+        return m && m[1] === 'data-original-srcset';
+      })(),
+    ],
+    [
+      'candidates resolve against the page dir, the site root, query/fragment and percent-decoding',
+      (() => {
+        setSiteRootForCheck('/m');
+        const files = new Set(['/m/p/a b.jpg', '/m/wp-content/c.jpg', '/m/p/100%-off.jpg']);
+        const keep = srcsetExistingCandidates(
+          'a%20b.jpg 1x, /wp-content/c.jpg?ver=2#x 2x, 100%-off.jpg 3x, missing.jpg 4x, //cdn.x/d.jpg 5x',
+          '/m/p',
+          (f) => files.has(f.split(sep).join('/')),
+        );
+        setSiteRootForCheck(null);
+        return (
+          serializeSrcset(keep) ===
+          'a%20b.jpg 1x, /wp-content/c.jpg?ver=2#x 2x, 100%-off.jpg 3x, //cdn.x/d.jpg 5x'
+        );
+      })(),
+    ],
     [
       'artifact detection spares a normal sized-image filename',
       !isSrcsetArtifactPath('public/uploads/a-300x169.jpg'),
@@ -535,9 +635,10 @@ if (missingSeeds.length) {
   }
 }
 
-if (isChallengePage(readFileSync(join(siteRoot, 'index.html'), 'utf8'))) {
+const homeBlocked = blockedPageReason(readFileSync(join(siteRoot, 'index.html'), 'utf8'));
+if (homeBlocked) {
   console.error(
-    `[clone] ERROR: the home page is the host's bot challenge, not the site (${htmlPages} HTML page(s) captured).` +
+    `[clone] ERROR: the home page is a ${homeBlocked} screen, not the site (${htmlPages} HTML page(s) captured).` +
       ' Allowlist the runner on the host, or build the copy from the account backup.',
   );
   process.exit(1);
@@ -567,6 +668,28 @@ for (const f of [...htmlFiles, ...cssFiles]) {
     writeFileSync(f, rewritten);
     localizedInPlace++;
   }
+}
+
+// Fail when any captured page is a lockout, challenge or error screen. A
+// security plugin can let the home page through and lock the crawler out
+// part-way, and every page after that is saved as the lockout screen
+// (instituteofforgiveness.org: 94 WPMU Defender pages; browncanyonranch.org:
+// 7 `indexXXXX.html` stubs; armstrongacesbaseball.org: 3 WordPress critical
+// error pages, 2026-12-06). See scripts/clone-blocked-pages.mjs.
+const blockedPages = findBlockedPages(htmlFiles);
+if (blockedPages.length) {
+  console.error(
+    `[clone] ERROR: ${blockedPages.length} of ${htmlPages} captured page(s) are a lockout, challenge or error screen, not the site:`,
+  );
+  for (const { file, reason } of blockedPages.slice(0, 50)) {
+    console.error(`  ${relative(siteRoot, file).split(sep).join('/')}  (${reason})`);
+  }
+  if (blockedPages.length > 50) console.error(`  ... and ${blockedPages.length - 50} more`);
+  console.error(
+    '[clone] Allowlist the runner in the host or security plugin (WPMU Defender, Imunify360) and rerun,' +
+      ' fix the site error, or build the copy from the account backup.',
+  );
+  process.exit(1);
 }
 
 // Repair srcset. httrack collapsed each attribute into one percent-encoded
@@ -622,6 +745,7 @@ async function fetchText(url) {
   }
 }
 
+setSiteRootForCheck(siteRoot);
 for (const page of htmlFiles) {
   const html = readFileSync(page, 'utf8');
   const attrs = [];
@@ -680,7 +804,21 @@ for (const page of htmlFiles) {
     // Cannot align live markup with the mirror. A collapsed attribute left in
     // place renders a broken image, so drop it and let `src` serve.
     srcsetUnalignable++;
-    for (const a of attrs) if (isCollapsedSrcset(a.value)) edits.push({ ...a, text: '' });
+    // A lazy-load attribute may be the only real image on a placeholder `src`,
+    // so keep the candidates that exist and drop the attribute only when none do.
+    for (const a of attrs) {
+      if (isCollapsedSrcset(a.value)) {
+        edits.push({ ...a, text: '' });
+        continue;
+      }
+      const all = parseSrcset(a.value);
+      const keep = srcsetExistingCandidates(a.value, dirname(page));
+      if (keep.length === all.length) continue;
+      edits.push({
+        ...a,
+        text: keep.length ? `${a.attr}=${a.quote}${serializeSrcset(keep)}${a.quote}` : '',
+      });
+    }
     console.error(
       `[clone] srcset: could not align ${page} (live=${liveValues.length}, mirror=${attrs.length})`,
     );

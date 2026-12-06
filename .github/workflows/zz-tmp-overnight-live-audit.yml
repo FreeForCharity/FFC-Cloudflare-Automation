@@ -1,0 +1,20 @@
+# TEMPORARY read-only recheck, branch only, never merged.
+name: "zz. TEMP - Overnight live audit (read-only)"
+on:
+  push:
+    branches: [claude/project-thread-fw3f7l]
+    paths: ['.github/tmp-audit/audit2.sh']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash .github/tmp-audit/audit2.sh .github/tmp-audit/results2.txt
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/tmp-audit/results2.txt; git commit -m "chore: recheck results [skip ci]"; git push origin HEAD:claude/project-thread-fw3f7l

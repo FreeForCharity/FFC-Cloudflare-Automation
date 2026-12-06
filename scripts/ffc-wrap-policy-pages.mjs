@@ -68,6 +68,8 @@ export function contentRegion(html) {
     /<(div|section)\b[^>]*(?<![\w-])id=["']?content(?=["'\s>])[^>]*>/i,
     /<(div|section)\b[^>]*(?<![\w-])class=["'](?:[^"']*\s)?site-content(?=["'\s])[^>]*>/i,
     /<(div|section)\b[^>]*(?<![\w-])id=["']?primary(?=["'\s>])[^>]*>/i,
+    // Elementor theme-builder sites (Hello / ElementsKit) have no <main>: the page body is the wp-page block.
+    /<div\b[^>]*\sdata-elementor-type=["']wp-page["'][^>]*>/i,
     /<article(?=[\s>])[^>]*>/i,
   ];
   for (const re of candidates) {
@@ -86,9 +88,10 @@ export function contentRegion(html) {
 /** The template page's <main> inner HTML with its styling classes removed. */
 export function policyBody(policyHtml) {
   const s = String(policyHtml);
-  const r = /<main(?=[\s>])[^>]*>/i.exec(s);
+  // Older FFC-EX repos wrap the policy text in <article> with no <main>.
+  const r = /<main(?=[\s>])[^>]*>/i.exec(s) || /<article(?=[\s>])[^>]*>/i.exec(s);
   if (!r) return null;
-  const end = matchingClose(s, r.index, 'main');
+  const end = matchingClose(s, r.index, /^<([a-z]+)/i.exec(r[0])[1].toLowerCase());
   if (end === -1) return null;
   let inner = s.slice(r.index + r[0].length, s.lastIndexOf('</', end - 1));
   // Next's RSC payload and any template scripts stay behind.

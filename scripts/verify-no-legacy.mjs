@@ -982,6 +982,19 @@ if (process.argv.includes('--self-test')) {
       null,
     ],
     [
+      'PayPal and its subdomains count as donation hosts',
+      isDonationHost('https://www.paypal.com/donate/?hosted_button_id=X') &&
+        isDonationHost('https://zeffy.com/en-US/donation-form/x'),
+      true,
+    ],
+    [
+      'a lookalike or unrelated host is not a donation host',
+      isDonationHost('https://notpaypal.com/x') ||
+        isDonationHost('https://paypal.com.evil.example/x') ||
+        isDonationHost('not a url'),
+      false,
+    ],
+    [
       'a home page that redirects itself still fails',
       selfRedirectTarget('https://givebutter.com/x', 'http://127.0.0.1:1', '/', 'a.org'),
       null,
@@ -1122,6 +1135,38 @@ function selfRedirectTarget(destUrl, origin, pagePath, siteDomain) {
   if (u.origin === new URL(origin).origin) return null;
   if (isLegacyFor(destUrl, siteDomain)) return null;
   return destUrl;
+}
+
+/**
+ * Donation and payment processors a charity page commonly forwards visitors
+ * to. Their bot walls refuse headless browsers, so a hop to one counts as
+ * reaching a live service even when the challenge page answers 4xx.
+ */
+function isDonationHost(url) {
+  // Inside the function: the self-test runs at load, before a top-level const exists.
+  const DONATION_HOSTS = [
+    'paypal.com',
+    'paypal.me',
+    'zeffy.com',
+    'givebutter.com',
+    'donorbox.org',
+    'givelively.org',
+    'gofundme.com',
+    'classy.org',
+    'networkforgood.com',
+    'networkforgood.org',
+    'stripe.com',
+    'square.link',
+    'squareup.com',
+    'venmo.com',
+  ];
+  let host;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return DONATION_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
 }
 
 /**
@@ -1456,7 +1501,14 @@ async function main() {
     let lastNavStatus = 0;
     tab.on('response', (r) => {
       const q = r.request();
-      if (q.isNavigationRequest() && q.frame() === tab.mainFrame()) lastNavStatus = r.status();
+      if (!q.isNavigationRequest() || q.frame() !== tab.mainFrame()) return;
+      // Only an off-site response is a hop: the page's own 200 must not stand in
+      // for a destination that never answered.
+      let off = false;
+      try {
+        off = new URL(r.url()).origin !== new URL(origin).origin;
+      } catch {}
+      if (off) lastNavStatus = r.status();
     });
 
     const problems = [];
@@ -1508,11 +1560,17 @@ async function main() {
         await tab.waitForURL((u) => u.href !== origin + path, { timeout: 15000 }).catch(() => {});
         await tab.waitForLoadState('load', { timeout: 15000 }).catch(() => {});
         const dest = tab.url();
-        hop =
-          lastNavStatus > 0 && lastNavStatus < 400
-            ? selfRedirectTarget(dest, origin, path, domain)
-            : null;
+        // A donation processor's bot protection answers a headless browser with
+        // a challenge page (PayPal's DataDome did on southamptonfriends.org), so
+        // for those hosts a 401/403/429 still proves the hop reached a live
+        // service. A 404 or 5xx (a deleted button or form) stays fatal.
+        const challenge = [401, 403, 429].includes(lastNavStatus) && isDonationHost(dest);
+        const loaded = (lastNavStatus > 0 && lastNavStatus < 400) || challenge;
+        hop = loaded ? selfRedirectTarget(dest, origin, path, domain) : null;
         if (!hop) localHop = localHopTarget(dir, dest, origin, path);
+        if (!hop && !localHop) {
+          console.log(`        redirect went to ${dest} (HTTP ${lastNavStatus || 'none'})`);
+        }
       }
       if (stub && destroyed) {
         console.log(`        redirect stub (not a defect): ${path} -> ${stub}`);

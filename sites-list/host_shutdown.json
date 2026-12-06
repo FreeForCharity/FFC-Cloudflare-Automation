@@ -88,8 +88,8 @@
       "issue": 1844,
       "status": "in_progress",
       "backup": "n/a",
-      "summary": "The server was retired years ago. Five zones still point at its old IP and serve nothing. Confirm no Azure resource still bills, then fix the records.",
-      "next_step": "Check Azure for a resource holding 52.184.222.116; point each active charity at its Pages site or remove the dead record.",
+      "summary": "Confirmed retired: Clarke's Azure sign-in found no VM, IP, disk or backup and no charge for it in 12 months. Left: WHMCS still lists 2 services on its server record, and 6 FFC zones have dead apex records pointing at the old IP.",
+      "next_step": "Move WHMCS services 103 and 171 off the ffc-whm-01 server record (Clarke choosing the target), then decide each dead domain: build a real site or remove the record.",
       "sites": [
         {
           "domain": "bboc4vets.org",
@@ -102,21 +102,34 @@
           "plan": "pages",
           "stage": "todo",
           "repo": "FFC-EX-cochiserobotics.org",
-          "note": "Nothing served today; needs real content before its apex moves."
+          "note": "Dead apex record; repo is still a 732 stub, not a site copy."
+        },
+        {
+          "domain": "hasbeensandgonnabees.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-hasbeensandgonnabees.org",
+          "note": "Dead apex record; repo is still a 732 stub."
         },
         {
           "domain": "pantryforadaircounty.org",
           "plan": "pages",
           "stage": "todo",
           "repo": "FFC-EX-pantryforadaircounty.org",
-          "note": "Nothing served today; needs real content before its apex moves."
+          "note": "Dead apex record; repo is still a 732 stub, not a site copy."
+        },
+        {
+          "domain": "root2stem-edu.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "note": "WHMCS-only: service 171 still on server record ffc-whm-01."
         },
         {
           "domain": "roottostem.org",
           "plan": "pages",
           "stage": "todo",
           "repo": "FFC-EX-roottostem.org",
-          "note": "Nothing served today; needs real content before its apex moves."
+          "note": "Dead apex record; repo is still a 732 stub, not a site copy."
         },
         {
           "domain": "soulfoodwhangarei.org",
@@ -124,6 +137,12 @@
           "stage": "todo",
           "repo": "FFC-EX-soulfoodwhangarei.org",
           "note": "Non-US wind-down (#473)."
+        },
+        {
+          "domain": "ucanmadison.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "note": "WHMCS-only: service 103 still on server record ffc-whm-01."
         }
       ]
     },

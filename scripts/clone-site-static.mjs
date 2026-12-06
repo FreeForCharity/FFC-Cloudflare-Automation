@@ -45,6 +45,7 @@ import {
 } from 'node:fs';
 import { join, extname, relative, sep, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
+import { findBlockedPages } from './clone-blocked-pages.mjs';
 
 function arg(name, def = undefined) {
   const i = process.argv.indexOf(`--${name}`);
@@ -627,6 +628,28 @@ for (const f of [...htmlFiles, ...cssFiles]) {
     writeFileSync(f, rewritten);
     localizedInPlace++;
   }
+}
+
+// Fail when any captured page is a lockout, challenge or error screen. A
+// security plugin can let the home page through and lock the crawler out
+// part-way, and every page after that is saved as the lockout screen
+// (instituteofforgiveness.org: 94 WPMU Defender pages; browncanyonranch.org:
+// 7 `indexXXXX.html` stubs; armstrongacesbaseball.org: 3 WordPress critical
+// error pages, 2026-12-06). See scripts/clone-blocked-pages.mjs.
+const blockedPages = findBlockedPages(htmlFiles);
+if (blockedPages.length) {
+  console.error(
+    `[clone] ERROR: ${blockedPages.length} of ${htmlPages} captured page(s) are a lockout, challenge or error screen, not the site:`,
+  );
+  for (const { file, reason } of blockedPages.slice(0, 50)) {
+    console.error(`  ${relative(siteRoot, file).split(sep).join('/')}  (${reason})`);
+  }
+  if (blockedPages.length > 50) console.error(`  ... and ${blockedPages.length - 50} more`);
+  console.error(
+    '[clone] Allowlist the runner in the host or security plugin (WPMU Defender, Imunify360) and rerun,' +
+      ' fix the site error, or build the copy from the account backup.',
+  );
+  process.exit(1);
 }
 
 // Repair srcset. httrack collapsed each attribute into one percent-encoded

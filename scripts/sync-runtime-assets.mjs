@@ -373,7 +373,15 @@ async function main() {
     for (const miss of fresh) {
       seen.add(miss);
       const pathOnly = miss.split('?')[0];
-      const dest = resolveWithin(dir, decodeURIComponent(pathOnly));
+      let decoded;
+      try {
+        decoded = decodeURIComponent(pathOnly);
+      } catch {
+        unavailable.push(`${pathOnly} (refused: malformed percent-escape)`);
+        console.error(`   ! ${pathOnly} (refused: malformed percent-escape)`);
+        continue;
+      }
+      const dest = resolveWithin(dir, decoded);
       if (!dest) {
         // The clone's own JavaScript asked for a path outside the clone dir.
         // Never fetch-and-write that; record it and move on.

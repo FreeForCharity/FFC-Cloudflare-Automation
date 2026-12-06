@@ -620,9 +620,15 @@ export function stripRedesignChrome(appDir) {
     const m = src.match(imp);
     if (!m) continue;
     const local = m[1];
-    src = src.replace(imp, '');
-    src = src.replace(new RegExp(`^[ \\t]*<${local}\\s*/>[ \\t]*\\r?\\n`, 'gm'), '');
-    src = src.replace(new RegExp(`<${local}\\s*/>`, 'g'), '');
+    // Any spelling of the element: self-closing with props, or open/close.
+    let next = src
+      .replace(new RegExp(`^[ \\t]*<${local}\\b[^>]*/>[ \\t]*\\r?\\n`, 'gm'), '')
+      .replace(new RegExp(`<${local}\\b[^>]*/>`, 'g'), '')
+      .replace(new RegExp(`<${local}\\b[^>]*>[\\s\\S]*?</${local}>`, 'g'), '');
+    // Only drop the import when no use is left, or the build would fail on
+    // an undefined component.
+    if (new RegExp(`<${local}\\b`).test(next)) continue;
+    src = next.replace(imp, '');
     removed.push(name);
   }
   if (removed.length) writeFileSync(layout, src);
@@ -1330,6 +1336,21 @@ function selfTest() {
     );
     const got = stripRedesignChrome(ra);
     const out = readFileSync(join(ra, 'layout.tsx'), 'utf8');
+    {
+      const pa = join(mkdtempSync(join(tmpdir(), 'chrome-')), 'app');
+      mkdirSync(pa, { recursive: true });
+      writeFileSync(
+        join(pa, 'layout.tsx'),
+        "import Header from '@/components/Header'\nimport Footer from '@/components/Footer'\n" +
+          'export default function L({ children }) {\n  return (<body><Header active="home" />{children}<Footer>x</Footer></body>)\n}\n',
+      );
+      const r = stripRedesignChrome(pa);
+      const o = readFileSync(join(pa, 'layout.tsx'), 'utf8');
+      check(
+        'props and open/close spellings are removed with their import',
+        r.join(',') === 'Header,Footer' && !o.includes('Header') && !o.includes('Footer'),
+      );
+    }
     check(
       'a redesign Header/Footer is removed from the root layout',
       got.join(',') === 'Header,Footer' &&

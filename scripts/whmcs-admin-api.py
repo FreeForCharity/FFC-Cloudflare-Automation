@@ -66,6 +66,9 @@ def sign(key: str, timestamp: str, nonce: str, key_id: str, body: bytes) -> str:
     return hmac.new(key.encode(), msg.encode(), hashlib.sha256).hexdigest()
 
 
+USER_AGENT = "FFC-Admin-API-Client/1.0 (+https://github.com/FreeForCharity/FFC-Cloudflare-Automation)"
+
+
 def http_transport(url: str, body: bytes, headers: dict) -> "tuple[int, dict]":
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
@@ -99,6 +102,9 @@ class Client:
         body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         ts, nonce = str(int(time.time())), secrets.token_hex(16)
         headers = {
+            # Cloudflare's Browser Integrity Check refuses urllib's default "Python-urllib/x.y"
+            # with error 1010 before the request reaches WHMCS (seen on the first live selftest).
+            "User-Agent": USER_AGENT,
             "Content-Type": "application/json",
             "X-FFC-Key-Id": self.key_id,
             "X-FFC-Timestamp": ts,

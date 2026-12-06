@@ -55,6 +55,7 @@ DOMAIN_CONSUMERS = (
     ("dns-flip", "Flip Cloudflare apex DNS"),
     (JOB, "Bind Pages custom domain"),
     (JOB, "Dispatch Post-Deploy Smoke Test"),
+    (JOB, "Enforce HTTPS on each Pages site"),
 )
 
 

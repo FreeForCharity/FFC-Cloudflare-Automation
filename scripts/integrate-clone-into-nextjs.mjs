@@ -450,15 +450,33 @@ function remainingFfcIdentity(repo) {
  */
 function firstParagraphText(html) {
   const body = String(html)
-    .replace(/<(script|style|noscript|header|nav|footer)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<(script|style|noscript|header|nav|footer)(?=[\s>/])[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<!--[\s\S]*?-->/g, ' ');
-  for (const m of body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
-    const t = decodeEntities(m[1].replace(/<[^>]+>/g, ' '));
+  const named = {
+    rsquo: "'",
+    lsquo: "'",
+    ldquo: '"',
+    rdquo: '"',
+    hellip: '...',
+    lt: '<',
+    gt: '>',
+    copy: '©',
+  };
+  for (const m of body.matchAll(/<p(?=[\s>])[^>]*>([\s\S]*?)<\/p>/gi)) {
+    const t = decodeEntities(
+      m[1]
+        .replace(/<[^>]+>/g, ' ')
+        .replace(
+          /&(rsquo|lsquo|ldquo|rdquo|hellip|lt|gt|copy);/gi,
+          (_, n) => named[n.toLowerCase()],
+        ),
+    );
     if (t.length < 60 || /cookie|©|copyright|all rights reserved/i.test(t)) continue;
     if (t.length <= 200) return t;
     const cut = t.slice(0, 200);
     const end = cut.lastIndexOf('. ');
-    return end >= 60 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}...`;
+    const out = end >= 60 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}...`;
+    if (out.length >= 60) return out;
   }
   return '';
 }
@@ -478,8 +496,11 @@ function siteDescription(html, name, host) {
   ];
   const good = candidates.find((c) => c.length > 50);
   if (good) return good;
-  const best = candidates.reduce((a, c) => (c.length > a.length ? c : a), '') || name;
-  return `${best.replace(/[.\s]+$/, '')}. The website of ${name} at ${host}.`;
+  const best = candidates.reduce((a, c) => (c.length > a.length ? c : a), '');
+  const lead = best.replace(/[.\s]+$/, '') || name;
+  const text = `${lead}. The website of ${name} at ${host}.`;
+  // A short name and domain can still fall under 51 characters.
+  return text.length > 50 ? text : `${text} Official website: https://${host}/.`;
 }
 
 export function retireTemplateIdentity(repo, domain, homeHtml) {
@@ -1608,7 +1629,16 @@ function selfTest() {
           `<meta name="description" content="${'A long description of the charity. '.repeat(2)}">`,
           'X',
           'x.example',
-        ) === 'A long description of the charity. A long description of the charity.',
+        ) === 'A long description of the charity. A long description of the charity.' &&
+        siteDescription('', 'x.org', 'x.org').length > 50 &&
+        siteDescription('<meta name="description" content="...">', 'Hope', 'h.org').startsWith(
+          'Hope. ',
+        ) &&
+        siteDescription(
+          `<p>&copy; 2024 The Hope Center of Grant County, a charity for families in need.</p><p>Visit us ${'x'.repeat(250)}</p><header-bar></header-bar><p>Hope Center gives families in Grant County food, shelter and a path home.</p>`,
+          'Hope',
+          'h.org',
+        ) === 'Hope Center gives families in Grant County food, shelter and a path home.',
     );
     check(
       'security.txt is rebuilt for the domain, without the template path or FFC contact',

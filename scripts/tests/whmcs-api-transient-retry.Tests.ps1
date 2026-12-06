@@ -251,6 +251,25 @@ Describe 'Invoke-WhmcsApi retry path' {
         $script:Warnings.Count | Should -Be 0
     }
 
+    It 'parses a JSON response that arrives behind a byte-order mark' {
+        # Issue 1886: GetActivityLog on WHMCS 9.1.2 answers with U+FEFF in front of
+        # valid JSON, so Invoke-RestMethod hands back a string.
+        Mock Invoke-RestMethod { [string][char]0xFEFF + '{"result":"success","totalresults":3}' }
+
+        $resp = Invoke-WhmcsApi -ApiUrl $script:ApiUrl -Body @{ action = 'GetActivityLog' }
+
+        $resp.result | Should -Be 'success'
+        $resp.totalresults | Should -Be 3
+        Should -Invoke Invoke-RestMethod -Times 1 -Exactly
+    }
+
+    It 'still rejects a non-JSON body that arrives behind a byte-order mark' {
+        Mock Invoke-RestMethod { [string][char]0xFEFF + 'Warning: something went wrong on line 12' }
+
+        { Invoke-WhmcsApi -ApiUrl $script:ApiUrl -Body @{ action = 'GetActivityLog' } } |
+            Should -Throw '*non-JSON response*'
+    }
+
     It 'keeps the response body out of the error raised for an unrecognised response' {
         Mock Invoke-RestMethod {
             '{"result":"error","ticketid":502,"email":"donor@example.org","message":""}' | ConvertFrom-Json

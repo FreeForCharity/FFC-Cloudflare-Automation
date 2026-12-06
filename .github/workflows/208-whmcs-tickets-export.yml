@@ -263,3 +263,6 @@ jobs:
           name: whmcs_tickets
           path: ${{ inputs.output_file }}
           if-no-files-found: error
+          # Public repo: anyone signed in can download this. It holds client
+          # names/emails, so keep it one day only (#1914 class). Download promptly.
+          retention-days: 1

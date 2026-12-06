@@ -54,7 +54,7 @@ MASK_LINE = 'echo "::add-mask::$token"'
 # The census is asserted, not assumed. A helper that quietly returns [] makes
 # every "for every step ..." test below pass over nothing -- the reassuring
 # direction, and the shape L47 warns about one layer down in the harness.
-EXPECTED_STEPS = 31  # +2: 754 preflight (read PAT) and apply (write PAT); +2: 756 plan (read) and apply (write)
+EXPECTED_STEPS = 33  # +1: 720 preflight (read PAT, pre-gate budget); +1: 702 preflight (read PAT, pre-gate budget and repo checks); +2: 754 preflight (read PAT) and apply (write PAT); +2: 756 plan (read) and apply (write)
 
 BASH = shutil.which("bash")
 CURL = shutil.which("curl")

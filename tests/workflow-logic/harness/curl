@@ -47,5 +47,10 @@ case "$url" in
     else
       printf 'HTTP/2 %s\r\nserver: %s\r\n' "${TEST_APEX_CODE:-200}" "${TEST_APEX_SERVER:-cloudflare}"
     fi
+    # GitHub Pages behind the Cloudflare proxy: Server says cloudflare, but the
+    # origin's x-github-request-id header passes through.
+    if [ "${TEST_APEX_GITHUB_ID:-}" = "1" ]; then
+      printf 'x-github-request-id: ABCD:1234:5678\r\n'
+    fi
     ;;
 esac

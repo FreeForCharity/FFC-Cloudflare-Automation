@@ -198,6 +198,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: whmcs-domain-order-add
+          retention-days: 7
           path: artifacts/order/order_add_result.json
           if-no-files-found: error
 

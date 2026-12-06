@@ -258,6 +258,26 @@ def test_a_malformed_percent_escape_in_a_refresh_target_is_ignored():
     assert lib_call("m.metaRefreshTarget(a[0], a[1], a[2])", bad, "/x/", "b.org") is None
 
 
+def test_wpmu_dev_analytics_is_stripped_and_other_scripts_kept():
+    html = (
+        '<script src="https://analytics.wpmucdn.com/matomo.js"></script>'
+        "<script>var _paq=[];u='https://analytics1.wpmudev.com/';</script>"
+        '<script src="/wp-includes/js/jquery/jquery.min.js"></script>'
+    )
+    out = lib_call("m.stripHostAnalytics(a[0])", html)
+    assert "wpmucdn" not in out and "wpmudev" not in out, out
+    assert "jquery.min.js" in out, out
+
+
+def test_divi_animations_are_revealed_once_and_only_where_present():
+    page = '<html><head></head><body><div class="et_pb_text et_animated">x</div></body></html>'
+    once = lib_call("m.revealDiviAnimations(a[0])", page)
+    assert "ffc-divi-reveal" in once and once.index("ffc-divi-reveal") < once.index("</head>"), once
+    assert lib_call("m.revealDiviAnimations(a[0])", once) == once
+    plain = "<html><head></head><body>hi</body></html>"
+    assert lib_call("m.revealDiviAnimations(a[0])", plain) == plain
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

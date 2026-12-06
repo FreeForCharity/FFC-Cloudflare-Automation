@@ -60,7 +60,7 @@
   "hosts": [
     {
       "id": "interserver-rs1",
-      "name": "InterServer RS1 (reseller)",
+      "name": "InterServer RS1 (DirectAdmin account)",
       "issue": 1842,
       "status": "in_progress",
       "backup": "todo",

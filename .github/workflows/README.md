@@ -550,6 +550,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 124 | Cloudflare - Cache Purge (Admin) [CF] | `124-cloudflare-cache-purge.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
 | 125 | Cloudflare - Cache Rules Audit (Read-only) [CF] | `125-cloudflare-cache-rules-audit.yml` | workflow_dispatch | Reads | cloudflare-prod-read |
 | 126 | Domain - Redirect Forensics (Read-only) [CF] | `126-domain-redirect-forensics.yml` | workflow_dispatch | Reads | cloudflare-prod-read |
+| 127 | Cloudflare - Email Routing Setup (Admin) [CF] | `127-cloudflare-email-routing.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
 ### 2xx — WHMCS
 
 | # | Workflow | File | Triggers | Safety | Approval env |
@@ -681,6 +682,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 754 | Org - Team Membership [Org] | `754-org-team-membership.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
 | 755 | Repo - Dependabot Advisory Deadlock Audit [Org] | `755-dependabot-advisory-deadlock-audit.yml` | schedule, workflow_dispatch | Reads | — |
 | 756 | Repo - Fleet Test and Build Rollout [Org] | `756-fleet-test-and-build-rollout.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
+| 757 | Repo - Fleet Font Source Audit [Org] | `757-fleet-font-source-audit.yml` | schedule, workflow_dispatch | Reads | — |
 ### 8xx — Candid (GuideStar)
 
 | # | Workflow | File | Triggers | Safety | Approval env |

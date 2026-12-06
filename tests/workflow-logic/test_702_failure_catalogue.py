@@ -294,6 +294,19 @@ def test_off_host_uploads_are_carried_with_the_copy():
     )
 
 
+
+def test_a_template_site_config_is_renamed_for_the_cloned_site():
+    # emc #16, exceptionalriders #18, harmony #18 and five Krystal copies: 720
+    # repos kept the template's FFC identity, so policy pages named FFC as the
+    # charity and the drift check failed on CNAME vs siteConfig.url.
+    assert_self_test_case(
+        "integrate-clone-into-nextjs.mjs",
+        "a template site.config gets the cloned site's name and domain, and loses FFC's EIN, phone, email and addresses",
+    )
+    assert_self_test_case("integrate-clone-into-nextjs.mjs", "a site.config the charity already edited is left alone")
+    assert_self_test_case("integrate-clone-into-nextjs.mjs", "the template's FFC board is removed from the team list")
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

@@ -334,6 +334,128 @@ function ensureSiteConfig(repo, domain) {
   return 'src/lib/site.config.ts';
 }
 
+/**
+ * A repo made by 720 from the template still carries the template's identity in
+ * src/lib/site.config.ts: FFC's name, EIN, phone, addresses and email. A copy
+ * PR then shows Free For Charity as the charity on every policy page, and the
+ * drift check fails because public/CNAME names the domain while siteConfig.url
+ * names the template's (emc, exceptionalriders, harmony, five Krystal copies,
+ * cvrs-us; 2026-12-06). When the config still holds that identity, name the
+ * cloned site, point url at the domain, and blank what only FFC can claim. The
+ * permanent supportedBy credit is kept. A config the charity has edited (no
+ * FFC EIN and not named Free For Charity) is never touched.
+ */
+const FFC_TEMPLATE_IDENTITY = /46-?2471893|name:\s*['"]Free For Charity['"]/;
+
+export function cloneSiteName(html, domain) {
+  const decode = (t) =>
+    t
+      .replace(/&amp;/g, '&')
+      .replace(/&#0?39;|&apos;|&#8217;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/&#8211;|&#8212;|&ndash;|&mdash;/g, '-')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const og =
+    /<meta[^>]+property=["']og:site_name["'][^>]*content=["']([^"']+)["']/i.exec(html) ||
+    /<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:site_name["']/i.exec(html);
+  if (og && decode(og[1])) return decode(og[1]);
+  const title = /<title[^>]*>([^<]+)<\/title>/i.exec(html);
+  if (title) {
+    const parts = decode(title[1])
+      .split(/\s+[-|–—:]\s+/)
+      .filter(Boolean);
+    // WordPress titles read "Page - Site"; the home page's is often "Site - Tagline".
+    if (parts.length) return parts[0];
+  }
+  return domain;
+}
+
+function setTopLevelKey(src, key, value) {
+  // A top-level key sits at two-space indent; its value runs to the next one.
+  const re = new RegExp(`\\n  ${key}:[\\s\\S]*?(?=\\n  [A-Za-z_]+:|\\n\\}|\\n  \\/\\/)`);
+  return re.test(src) ? src.replace(re, `\n  ${key}: ${value},`) : src;
+}
+
+export function retireTemplateIdentity(repo, domain, homeHtml) {
+  const p = join(repo, 'src', 'lib', 'site.config.ts');
+  if (!existsSync(p)) return null;
+  const src = readFileSync(p, 'utf8');
+  const start = src.search(/export const siteConfig\b[^=]*=\s*\{/);
+  if (start < 0) return null;
+  const end = src.indexOf('\n}', start);
+  if (end < 0) return null;
+  // Judge only the config object, minus the supportedBy credit that keeps FFC's name.
+  const body = src.slice(start, end).replace(/supportedBy:\s*\{[^}]*\}/g, '');
+  if (!FFC_TEMPLATE_IDENTITY.test(body)) return null;
+  const host = String(domain).trim().toLowerCase();
+  if (!/^[a-z0-9.-]+$/.test(host)) return null;
+  const name = cloneSiteName(homeHtml || '', host);
+  const q = (v) => `'${String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+  let obj = src.slice(start, end);
+  const fields = {
+    name: q(name),
+    tagline: "''",
+    mission: "''",
+    description: "''",
+    shortDescription: "''",
+    url: q(`https://${host}`),
+    twitterHandle: "''",
+    contactEmail: "''",
+    keywords: '[]',
+    social: '[]',
+    ein: "''",
+    phone: "{ display: '', tel: '' }",
+    addresses: '[]',
+    taxStatusLabel: "''",
+    guidestar: "{ sealUrl: '', profileUrl: '', directProfileUrl: '' }",
+  };
+  for (const [k, v] of Object.entries(fields)) obj = setTopLevelKey(obj, k, v);
+  writeFileSync(p, src.slice(0, start) + obj + src.slice(end));
+  // security.txt names where it is published; point it at the domain.
+  for (const rel of ['public/.well-known/security.txt', 'public/security.txt']) {
+    const fp = join(repo, ...rel.split('/'));
+    if (!existsSync(fp)) continue;
+    const t = readFileSync(fp, 'utf8').replace(
+      /^(Canonical|Policy|Acknowledgments):\s*https?:\/\/[^/\s]+/gm,
+      (_m, k) => `${k}: https://${host}`,
+    );
+    writeFileSync(fp, t);
+  }
+  const team = retireTemplateTeam(repo);
+  return { file: 'src/lib/site.config.ts', name, ...(team ? { team } : {}) };
+}
+
+/**
+ * The template's src/data/team.ts lists FFC's board from src/data/team/*.json,
+ * so a copy showed FFC's board as the charity's team (emc, 2026-12-06). Empty
+ * the list and remove the JSON files it imported. Acts only while the list
+ * still imports Clarke Moyer's card, the template's marker.
+ */
+export function retireTemplateTeam(repo) {
+  const p = join(repo, 'src', 'data', 'team.ts');
+  if (!existsSync(p)) return null;
+  const src = readFileSync(p, 'utf8');
+  if (!/from\s+['"]\.\/team\/clarke-moyer\.json['"]/.test(src)) return null;
+  const removed = [];
+  const importRe = /^import\s+\w+\s+from\s+['"]\.\/team\/([a-z0-9-]+\.json)['"];?\n/gm;
+  for (const m of src.matchAll(importRe)) {
+    const fp = join(repo, 'src', 'data', 'team', m[1]);
+    if (existsSync(fp)) {
+      rmSync(fp);
+      removed.push(`src/data/team/${m[1]}`);
+    }
+  }
+  const next = src
+    .replace(importRe, '')
+    .replace(
+      /export const team(\s*:\s*[\w[\]]+)?\s*=\s*\[[\s\S]*?\]/,
+      (_m, t) => `export const team${t || ''} = []`,
+    );
+  writeFileSync(p, next);
+  return { file: 'src/data/team.ts', removed };
+}
+
 function installCloneSitemap(repo, assetsDir, domain) {
   const target = join(repo, 'src', 'app', 'sitemap.ts');
   if (!existsSync(target)) return [];
@@ -953,6 +1075,12 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
 
   // Ensure CNAME (apex) is present for GitHub Pages.
   writeFileSync(cnamePath, (keptCname || domain) + '\n');
+  const homePath = join(publicDir, 'index.html');
+  const identity = retireTemplateIdentity(
+    repo,
+    keptCname || domain,
+    existsSync(homePath) ? readFileSync(homePath, 'utf8') : '',
+  );
 
   ensurePublicIgnored(repo);
 
@@ -974,6 +1102,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
     removedDeadSentinels: removedSentinels.map((p) => relative(repo, p)),
     appRoutesRemaining: countRoutablePages(appDir),
     cname: keptCname || domain,
+    templateIdentityRetired: identity,
     note: 'Run `npm ci && npm run build` in the repo; the static export (out/) serves the clone.',
   };
 }
@@ -1159,6 +1288,95 @@ function selfTest() {
       "an existing site.config is the charity's and is never overwritten",
       readFileSync(join(own, 'src', 'lib', 'site.config.ts'), 'utf8') === 'CHARITY-OWNED\n' &&
         !r.cloneSourceFilesWritten.includes('src/lib/site.config.ts'),
+    );
+  }
+  // A 720-made repo keeps the template's FFC identity; the copy names the site.
+  {
+    const ir = join(root, 'identity-repo');
+    mkdirSync(join(ir, 'src', 'lib'), { recursive: true });
+    mkdirSync(join(ir, 'public', '.well-known'), { recursive: true });
+    const tpl = [
+      "import type { SiteConfig } from './types'",
+      'export const siteConfig: SiteConfig = {',
+      "  name: 'Free For Charity',",
+      "  tagline: 'Free websites for nonprofits',",
+      '  mission:',
+      "    'Free For Charity helps charities.',",
+      "  url: 'https://freeforcharity.github.io',",
+      "  contactEmail: 'help@freeforcharity.org',",
+      "  keywords: ['nonprofit'],",
+      "  social: [{ label: 'X', href: 'https://x.com/ffc' }],",
+      "  ein: '46-2471893',",
+      "  phone: { display: '(520) 222-8104', tel: '5202228104' },",
+      '  addresses: [',
+      "    { label: 'HQ', lines: ['1 Main St'], mapUrl: 'https://maps' },",
+      '  ],',
+      "  themeColor: '#ffffff',",
+      '  supportedBy: {',
+      "    name: 'Free For Charity',",
+      "    url: 'https://freeforcharity.org',",
+      "    hubUrl: 'https://freeforcharity.org/hub/',",
+      '  },',
+      '}',
+      '',
+    ].join('\n');
+    writeFileSync(join(ir, 'src', 'lib', 'site.config.ts'), tpl);
+    writeFileSync(
+      join(ir, 'public', '.well-known', 'security.txt'),
+      'Contact: mailto:help@freeforcharity.org\nCanonical: https://freeforcharity.github.io/.well-known/security.txt\n',
+    );
+    const res = retireTemplateIdentity(
+      ir,
+      'emc.example',
+      '<title>EMC Professional &amp; Co &#8211; Home</title>',
+    );
+    const cfg = readFileSync(join(ir, 'src', 'lib', 'site.config.ts'), 'utf8');
+    const main = cfg.replace(/supportedBy:\s*\{[^}]*\}/, '');
+    check(
+      "a template site.config gets the cloned site's name and domain, and loses FFC's EIN, phone, email and addresses",
+      res?.name === 'EMC Professional & Co' &&
+        cfg.includes("name: 'EMC Professional & Co',") &&
+        cfg.includes("url: 'https://emc.example',") &&
+        !/46-2471893|222-8104|freeforcharity\.org|Free For Charity/.test(main) &&
+        cfg.includes('addresses: [],') &&
+        cfg.includes("themeColor: '#ffffff',") &&
+        cfg.includes("hubUrl: 'https://freeforcharity.org/hub/'") &&
+        readFileSync(join(ir, 'public', '.well-known', 'security.txt'), 'utf8').includes(
+          'Canonical: https://emc.example/.well-known/security.txt',
+        ),
+    );
+    mkdirSync(join(ir, 'src', 'data', 'team'), { recursive: true });
+    for (const n of ['clarke-moyer', 'chris-rae']) {
+      writeFileSync(join(ir, 'src', 'data', 'team', `${n}.json`), '{"name":"x","role":"y"}');
+    }
+    writeFileSync(
+      join(ir, 'src', 'data', 'team.ts'),
+      "import clarkeMoyer from './team/clarke-moyer.json'\n" +
+        "import chrisRae from './team/chris-rae.json'\n\n" +
+        'export type TeamMember = { name: string; role: string }\n\n' +
+        'export const team: TeamMember[] = [\n  clarkeMoyer,\n  chrisRae,\n]\n',
+    );
+    const tr = retireTemplateTeam(ir);
+    const teamSrc = readFileSync(join(ir, 'src', 'data', 'team.ts'), 'utf8');
+    check(
+      "the template's FFC board is removed from the team list",
+      tr?.removed.length === 2 &&
+        !existsSync(join(ir, 'src', 'data', 'team', 'clarke-moyer.json')) &&
+        teamSrc.includes('export const team: TeamMember[] = []') &&
+        teamSrc.includes('export type TeamMember') &&
+        !teamSrc.includes('import ') &&
+        retireTemplateTeam(ir) === null,
+    );
+    check(
+      'a site.config the charity already edited is left alone',
+      retireTemplateIdentity(ir, 'emc.example', '<title>Other</title>') === null,
+    );
+    check(
+      'the site name prefers og:site_name, and falls back to the domain',
+      cloneSiteName(
+        '<meta property="og:site_name" content="Team Wrangell"><title>Home - X</title>',
+        'd',
+      ) === 'Team Wrangell' && cloneSiteName('<html></html>', 'x.org') === 'x.org',
     );
   }
   // FFC's policy pages are kept (the one thing a migration adds), template

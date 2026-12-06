@@ -92,7 +92,7 @@ export function policyBody(policyHtml) {
   if (end === -1) return null;
   let inner = s.slice(r.index + r[0].length, s.lastIndexOf('</', end - 1));
   // Next's RSC payload and any template scripts stay behind.
-  inner = stripUntilStable(inner, /<script\b[\s\S]*?<\/script\s*>/gi);
+  inner = stripUntilStable(inner, /<script\b[\s\S]*?<\/script\b[^>]*>/gi);
   // Template colours, sizes and fonts live in class/style; the site's own CSS
   // styles bare h1/h2/p/ul/a, which is the point.
   inner = inner.replace(/\s(class|style)=("[^"]*"|'[^']*')/gi, '');
@@ -202,7 +202,7 @@ export function wrapPolicyPage(shellHtml, policyHtml, route) {
   );
   out = stripUntilStable(
     out,
-    /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script\s*>/gi,
+    /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script\b[^>]*>/gi,
   );
   if (route) {
     out = out.replace(/<\/title>/i, `</title><link rel="canonical" href="/${route}/">`);

@@ -664,6 +664,38 @@ export function addFfcFooterToClone(publicDir, appDir) {
   return changed;
 }
 
+/**
+ * Playwright specs that open `/` assert the template's own home page and React
+ * footer, which the clone now replaces (harmonycenterfoundation.org E2E,
+ * 2026-12-06: copyright.spec.ts found only the WordPress footer). They are
+ * moved to the backup, not deleted; the clone itself is gated by
+ * verify-no-legacy. Returns the repo-relative paths moved.
+ */
+export function parkHomePageE2eSpecs(repoArg, backupDir) {
+  const repo = resolve(repoArg);
+  const moved = [];
+  const walk = (dir) => {
+    if (!existsSync(dir)) return;
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) {
+        if (e.name !== 'node_modules') walk(p);
+      } else if (/\.spec\.(t|j)sx?$/.test(e.name)) {
+        const src = readFileSync(p, 'utf8');
+        if (/\bgoto\(\s*(['"`])\/\1/.test(src)) {
+          const rel = relative(repo, p);
+          const dest = join(backupDir, 'e2e', rel);
+          mkdirSync(dirname(dest), { recursive: true });
+          renameSync(p, dest);
+          moved.push(rel.split(sep).join('/'));
+        }
+      }
+    }
+  };
+  for (const d of ['tests', 'e2e']) walk(join(repo, d));
+  return moved;
+}
+
 function countFiles(d) {
   let n = 0;
   for (const e of readdirSync(d, { withFileTypes: true }))
@@ -703,6 +735,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   const sitemapFiles = installCloneSitemap(repo, assetsDir, domain);
   // After the sitemap: its test is replaced, not parked, when the template has one.
   const parkedTests = parkOrphanedTemplateTests(repo, backupDir);
+  const parkedE2e = parkHomePageE2eSpecs(repo, backupDir);
 
   // Ensure CNAME (apex) is present for GitHub Pages.
   writeFileSync(cnamePath, (keptCname || domain) + '\n');
@@ -717,6 +750,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
     ffcFooterPages: footerPages,
     cloneSourceFilesWritten: sitemapFiles,
     parkedTemplateTests: parkedTests,
+    parkedHomePageE2eSpecs: parkedE2e,
     removedDeadSentinels: removedSentinels.map((p) => relative(repo, p)),
     appRoutesRemaining: countRoutablePages(appDir),
     cname: keptCname || domain,
@@ -1398,6 +1432,25 @@ function selfTest() {
     check(
       "the template's own footer and cookie consent are left alone",
       stripRedesignChrome(ta).length === 0 && readFileSync(join(ta, 'layout.tsx'), 'utf8') === tpl,
+    );
+  }
+  {
+    const rr = mkdtempSync(join(tmpdir(), 'e2e-'));
+    mkdirSync(join(rr, 'tests'), { recursive: true });
+    writeFileSync(
+      join(rr, 'tests', 'copyright.spec.ts'),
+      "test('x', async ({ page }) => { await page.goto('/') })",
+    );
+    writeFileSync(
+      join(rr, 'tests', 'policy.spec.ts'),
+      "test('y', async ({ page }) => { await page.goto('/privacy-policy/') })",
+    );
+    const moved = parkHomePageE2eSpecs(rr, join(rr, '_disabled_template_routes'));
+    check(
+      "a spec that opens '/' is parked; one that opens only a policy page stays",
+      moved.join() === 'tests/copyright.spec.ts' &&
+        existsSync(join(rr, 'tests', 'policy.spec.ts')) &&
+        existsSync(join(rr, '_disabled_template_routes', 'e2e', 'tests', 'copyright.spec.ts')),
     );
   }
   console.log(failures ? `\n${failures} self-test failure(s)` : '\nall self-tests passed');

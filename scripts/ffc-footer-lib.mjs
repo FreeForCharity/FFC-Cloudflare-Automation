@@ -37,7 +37,7 @@ export function ffcFooterHtml(policies) {
     .join('');
   const year = new Date().getUTCFullYear();
   return (
-    `<div id="${FFC_FOOTER_MARKER}" style="clear:both;background:#111;color:#ddd;` +
+    `<footer id="${FFC_FOOTER_MARKER}" style="clear:both;background:#111;color:#ddd;` +
     'font:14px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;' +
     'padding:14px 12px;position:relative;z-index:1">' +
     (links ? `<nav aria-label="Policies" style="margin-bottom:6px">${links}</nav>` : '') +
@@ -45,7 +45,7 @@ export function ffcFooterHtml(policies) {
     '<a href="https://freeforcharity.org" style="color:#2EA3F2;text-decoration:underline">' +
     'Free For Charity</a> | ' +
     '<a href="#" id="ffc-cookie-settings" style="color:inherit;text-decoration:underline">' +
-    'Cookie settings</a></p></div>' +
+    'Cookie settings</a></p></footer>' +
     COOKIE_NOTICE
   );
 }

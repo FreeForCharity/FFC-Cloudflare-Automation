@@ -258,6 +258,65 @@ def test_a_malformed_percent_escape_in_a_refresh_target_is_ignored():
     assert lib_call("m.metaRefreshTarget(a[0], a[1], a[2])", bad, "/x/", "b.org") is None
 
 
+def test_wpmu_dev_analytics_is_stripped_and_other_scripts_kept():
+    html = (
+        '<script src="https://analytics.wpmucdn.com/matomo.js"></script>'
+        "<script>var _paq=[];u='https://analytics1.wpmudev.com/';</script>"
+        '<script src="/wp-includes/js/jquery/jquery.min.js"></script>'
+    )
+    out = lib_call("m.stripHostAnalytics(a[0])", html)
+    assert "wpmucdn" not in out and "wpmudev" not in out, out
+    assert "jquery.min.js" in out, out
+
+
+def test_divi_animations_are_revealed_once_and_only_where_present():
+    page = '<html><head></head><body><div class="et_pb_text et_animated">x</div></body></html>'
+    once = lib_call("m.revealDiviAnimations(a[0])", page)
+    assert "ffc-divi-reveal" in once and once.index("ffc-divi-reveal") < once.index("</head>"), once
+    assert lib_call("m.revealDiviAnimations(a[0])", once) == once
+    plain = "<html><head></head><body>hi</body></html>"
+    assert lib_call("m.revealDiviAnimations(a[0])", plain) == plain
+
+
+FOOTER_LIB = REPO / "scripts" / "ffc-footer-lib.mjs"
+
+
+def footer_call(expr, *args):
+    code = (
+        "import(process.argv[1]).then(m => { const a = JSON.parse(process.argv[2]);"
+        f" process.stdout.write(JSON.stringify({expr})); }})"
+    )
+    r = subprocess.run(
+        [NODE, "-e", code, FOOTER_LIB.as_uri(), json.dumps(list(args))],
+        capture_output=True, text=True, encoding="utf-8", env=dict(os.environ),
+    )
+    assert r.returncode == 0, f"node failed rc={r.returncode}: {r.stderr[:300]}"
+    return json.loads(r.stdout)
+
+
+def test_ffc_footer_is_added_once_before_body_close_with_supported_by():
+    page = "<html><body><main>hi</main></body></html>"
+    out = footer_call("m.injectFfcFooter(a[0], a[1])", page, ["privacy-policy", "cookie-policy"])
+    assert out.index('id="ffc-standard-footer"') < out.index("</body>"), out
+    assert "Supported by" in out and "project of" not in out.lower(), out
+    assert 'href="/privacy-policy/"' in out and 'href="/terms-of-service/"' not in out, out
+    assert "cookie-consent=" in out, out
+    again = footer_call("m.injectFfcFooter(a[0], a[1])", out, ["privacy-policy"])
+    assert again == out
+
+
+def test_ffc_footer_goes_before_the_last_body_close_not_one_inside_a_script():
+    page = '<html><body><script>var t="<body></body>";</script><p>x</p></body></html>'
+    out = footer_call("m.injectFfcFooter(a[0], a[1])", page, ["privacy-policy"])
+    assert 'var t="<body></body>";</script>' in out, out
+    assert out.index('id="ffc-standard-footer"') > out.index("<p>x</p>"), out
+
+
+def test_ffc_footer_skips_redirect_stubs():
+    stub = '<html><head><meta http-equiv="refresh" content="0; url=/x/"></head><body>x</body></html>'
+    assert footer_call("m.injectFfcFooter(a[0], a[1])", stub, ["privacy-policy"]) == stub
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

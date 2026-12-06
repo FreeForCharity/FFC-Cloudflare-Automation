@@ -179,6 +179,20 @@ def test_apply_stops_at_the_first_error():
     assert "onlineimpacts.org" in after["data"]["record"]["description"], after
 
 
+def test_client_sends_its_own_user_agent():
+    # Cloudflare answers urllib's default User-Agent with error 1010 (403) before WHMCS sees it.
+    seen = {}
+
+    def fake(url, body, headers):
+        seen.update(headers)
+        return 200, {"result": "success"}
+
+    c = CLIENT.Client("https://example.invalid/", "read", READ_KEY, apim_key="k", transport=fake)
+    c.call("selftest")
+    ua = seen.get("User-Agent", "")
+    assert ua.startswith("FFC-Admin-API-Client/") and "urllib" not in ua.lower(), seen
+
+
 def test_file_values_must_live_under_whmcs():
     try:
         CLIENT.resolve_values({"message_file": "../../etc/passwd"})

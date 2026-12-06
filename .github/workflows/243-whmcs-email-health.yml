@@ -100,6 +100,40 @@ jobs:
             $fetchError = 'the WHMCS GetActivityLog call failed (see the run log of 243)'
             Write-Host "::warning::$fetchError"
             Write-Host "Error type: $($_.Exception.GetType().Name)"
+            # Which failure, so a broken monitor can be fixed from its own log. Only the
+            # helper's fixed prefixes are echoed; for a WHMCS API error the server's
+            # short message follows with addresses and URLs removed (an error for a
+            # refused or unknown action never carries log rows).
+            $m = "$($_.Exception.Message)"
+            $kind = 'other'
+            if ($m -match '^WHMCS API error: (.*)$') {
+              $safe = $Matches[1] -replace '\S+@\S+', '[address]' -replace 'https?://\S+', '[url]' -replace '\b\d{1,3}(\.\d{1,3}){3}\b', '[ip]' -replace '[^\x20-\x7E]', ' '
+              if ($safe.Length -gt 120) { $safe = $safe.Substring(0, 120) }
+              $kind = "WHMCS API error: $safe"
+            }
+            elseif ($m -match '^WHMCS API failed after \d+ attempts') { $kind = 'transient failure after retries' }
+            elseif ($m -match '^WHMCS API returned a non-JSON response: (?s)(.*)$') {
+              # The helper appends up to 400 characters of the body, which can hold log
+              # rows, so only its SHAPE is reported: fixed labels, never the text.
+              $bom = $Matches[1].StartsWith([string][char]0xFEFF)
+              $b = $Matches[1].TrimStart([char]0xFEFF).TrimStart()
+              $shape = if ($b.StartsWith('{') -or $b.StartsWith('[')) { 'starts like JSON but does not parse' }
+              elseif ($b -match '(?i)^<\?xml') { 'XML' }
+              elseif ($b -match '(?i)^<(!doctype|html)') { 'HTML page' }
+              elseif ($b -match '(?i)^(<br\s*/?>\s*)?(<b>)?(warning|deprecated|notice|fatal error|parse error)') { 'PHP error text before the body' }
+              elseif ($b.StartsWith('result=')) { 'WHMCS name=value response' }
+              else { 'other text' }
+              $marks = @()
+              if ($bom) { $marks += 'a leading byte-order mark' }
+              if ($b -match '(?i)imunify') { $marks += 'Imunify360' }
+              if ($b -match '(?i)cloudflare') { $marks += 'Cloudflare' }
+              if ($b -match '(?i)malformed utf-8') { $marks += 'malformed UTF-8' }
+              $kind = "non-JSON response ($shape" + $(if ($marks.Count) { '; mentions ' + ($marks -join ', ') } else { '' }) + ')'
+            }
+            elseif ($m -match 'empty response') { $kind = 'empty response' }
+            elseif ($m -match 'did not return result=success') { $kind = 'result was not success' }
+            elseif ($m -match 'Refusing to send') { $kind = 'host not in allowlist' }
+            Write-Host "Failure kind: $kind"
           }
 
           $payload = [pscustomobject]@{

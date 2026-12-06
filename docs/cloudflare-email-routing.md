@@ -31,12 +31,20 @@ permission named, before anything is written.
 
 ## What it refuses to do
 
-- **Enable routing while the domain's MX points at another mail provider** (Microsoft 365, a cPanel
-  host, Google Workspace). Enabling would take mail away from that mailbox. Remove those MX records
-  first with workflow 105, once the old mailbox is no longer needed, then run 127.
-- **Re-point an alias or the catch-all that already forwards to a different address**, unless
-  `replace_existing=true`.
+- **Touch a zone that is not `active` yet** (nameservers not on Cloudflare). Its records are not the
+  ones the internet sees, and enabling would move mail silently on the day the nameservers switch.
+- **Enable routing, or add rules, while the domain's MX points at another mail provider** (Microsoft
+  365, a cPanel host, Google Workspace). Enabling would take mail away from that mailbox; adding
+  rules beside it would end green while no mail reaches Cloudflare. Remove those MX records first
+  with workflow 105, once the old mailbox is no longer needed, then run 127.
+- **Re-point an alias or the catch-all that is set to send mail somewhere else**, enabled or not,
+  unless `replace_existing=true`. Only Cloudflare's default catch-all (drop) is replaced freely.
+- **Change an alias that has more than one rule**, since only one of them takes effect.
 - **Forward to an address on the same domain** (a mail loop).
+
+It also warns, without blocking, when the domain already has an SPF record that does not include
+Cloudflare (two SPF records break SPF, so remove or merge the old one), and when Cloudflare reports
+routing status other than `ready`.
 
 ## Running it
 

@@ -87,10 +87,42 @@ Describe 'New-EmailRoutingPlan' {
         @($plan.Actions | Where-Object { $_.type -eq 'enable-routing' }).Count | Should -Be 0
     }
 
-    It 'does not block on foreign MX once routing is already enabled' {
-        $mx = @(@{ type = 'MX'; name = 'example.org'; content = 'mail.example.org' })
-        $plan = New-EmailRoutingPlan -State (New-TestState -Enabled $true -ForeignMx $mx) -Domain $Domain -DestinationEmail $Dest
+    It 'BLOCKS adding rules while routing is on but MX still points at another provider' {
+        # Routing "on" with M365's MX beside it: rules would be written and the run
+        # would end green while no mail ever reached Cloudflare.
+        $mx = @(@{ type = 'MX'; name = 'example.org'; content = 'example-org.mail.protection.outlook.com' })
+        $state = New-TestState -Enabled $true -ForeignMx $mx -Destination @{ id = 'a1'; verified = $true }
+        $plan = New-EmailRoutingPlan -State $state -Domain $Domain -DestinationEmail $Dest
+        ($plan.Blockers -join ' ') | Should -Match 'mail.protection.outlook.com'
+    }
+
+    It 'BLOCKS a zone that is not active yet (nameservers not on Cloudflare)' {
+        $state = New-TestState
+        $state.ZoneStatus = 'pending'
+        $plan = New-EmailRoutingPlan -State $state -Domain $Domain -DestinationEmail $Dest
+        ($plan.Blockers -join ' ') | Should -Match 'pending'
+    }
+
+    It 'does not block an active zone' {
+        $state = New-TestState
+        $state.ZoneStatus = 'active'
+        $plan = New-EmailRoutingPlan -State $state -Domain $Domain -DestinationEmail $Dest
         @($plan.Blockers).Count | Should -Be 0
+    }
+
+    It 'notes a routing status other than ready' {
+        $state = New-TestState -Enabled $true -Destination @{ id = 'a1'; verified = $true } `
+            -CatchAll @{ enabled = $true; actions = (New-ForwardAction $Dest) }
+        $state.RoutingStatus = 'misconfigured'
+        $plan = New-EmailRoutingPlan -State $state -Domain $Domain -DestinationEmail $Dest
+        ($plan.Notes -join ' ') | Should -Match 'misconfigured'
+    }
+
+    It 'notes an existing non-Cloudflare SPF record before enabling' {
+        $state = New-TestState
+        $state.SpfRecords = @('v=spf1 include:spf.protection.outlook.com -all')
+        $plan = New-EmailRoutingPlan -State $state -Domain $Domain -DestinationEmail $Dest
+        ($plan.Notes -join ' ') | Should -Match 'two SPF records'
     }
 
     It 'BLOCKS re-pointing a catch-all that forwards elsewhere' {
@@ -116,6 +148,46 @@ Describe 'New-EmailRoutingPlan' {
         $plan = New-EmailRoutingPlan -State $state -Domain $Domain -DestinationEmail $Dest
         @($plan.Blockers).Count | Should -Be 0
         @($plan.Actions | ForEach-Object { $_.type }) | Should -Be @('set-catch-all')
+    }
+
+    It 'BLOCKS replacing a DISABLED catch-all that forwards elsewhere' {
+        $state = New-TestState -Enabled $true -Destination @{ id = 'a1'; verified = $true } `
+            -CatchAll @{ enabled = $false; actions = (New-ForwardAction 'treasurer@other.org') }
+        $plan = New-EmailRoutingPlan -State $state -Domain $Domain -DestinationEmail $Dest
+        ($plan.Blockers -join ' ') | Should -Match 'currently disabled'
+        @($plan.Actions | Where-Object { $_.type -eq 'set-catch-all' }).Count | Should -Be 0
+    }
+
+    It 'BLOCKS replacing a catch-all that hands mail to a Worker' {
+        $state = New-TestState -Enabled $true -Destination @{ id = 'a1'; verified = $true } `
+            -CatchAll @{ enabled = $true; actions = @(@{ type = 'worker'; value = @('mail-worker') }) }
+        $plan = New-EmailRoutingPlan -State $state -Domain $Domain -DestinationEmail $Dest
+        @($plan.Blockers).Count | Should -Be 1
+    }
+
+    It 'BLOCKS a catch-all that forwards to the destination AND someone else' {
+        $state = New-TestState -Enabled $true -Destination @{ id = 'a1'; verified = $true } `
+            -CatchAll @{ enabled = $true; actions = @(@{ type = 'forward'; value = @($Dest, 'other@else.org') }) }
+        $plan = New-EmailRoutingPlan -State $state -Domain $Domain -DestinationEmail $Dest
+        @($plan.Blockers).Count | Should -Be 1
+    }
+
+    It 'BLOCKS an alias whose existing rule drops mail' {
+        $rule = @{ id = 'r1'; enabled = $true; matchers = @(@{ type = 'literal'; field = 'to'; value = 'info@example.org' }); actions = @(@{ type = 'drop' }) }
+        $plan = New-EmailRoutingPlan -State (New-TestState -Enabled $true -Destination @{ id = 'a1'; verified = $true } -Rules @($rule)) `
+            -Domain $Domain -DestinationEmail $Dest -Aliases @('info') -CatchAll $false
+        @($plan.Blockers).Count | Should -Be 1
+    }
+
+    It 'BLOCKS an alias with more than one rule' {
+        $m = @(@{ type = 'literal'; field = 'to'; value = 'info@example.org' })
+        $rules = @(
+            @{ id = 'r1'; enabled = $true; matchers = $m; actions = (New-ForwardAction $Dest) },
+            @{ id = 'r2'; enabled = $true; matchers = $m; actions = (New-ForwardAction 'old@else.org') }
+        )
+        $plan = New-EmailRoutingPlan -State (New-TestState -Enabled $true -Destination @{ id = 'a1'; verified = $true } -Rules $rules) `
+            -Domain $Domain -DestinationEmail $Dest -Aliases @('info') -CatchAll $false -ReplaceExisting $true
+        ($plan.Blockers -join ' ') | Should -Match '2 routing rules'
     }
 
     It 'BLOCKS re-pointing an alias rule that forwards elsewhere' {
@@ -277,5 +349,95 @@ Describe 'Request bodies' {
         $json = New-CatchAllBody -Email 'club@gmail.com' | ConvertTo-Json -Depth 10 -Compress
         $json | Should -Match '"matchers":\[\{"type":"all"\}\]'
         $json | Should -Match '"value":\["club@gmail.com"\]'
+    }
+}
+
+Describe 'script run against a mocked Cloudflare API' {
+    # The repository and its Actions logs (and step summaries, which GitHub masks
+    # do not cover) are public, so the script's own redaction is what keeps a
+    # charity's inbox out of them. Run the REAL script with Invoke-RestMethod
+    # replaced, and check stdout + stderr for the address on both the success and
+    # the error path.
+    BeforeEach {
+        $global:ErMock = @{
+            enabled     = $false
+            addresses   = @()
+            rules       = @()
+            writes      = @()
+            failAddress = $false
+            catch       = @{ enabled = $false; matchers = @(@{ type = 'all' }); actions = @(@{ type = 'drop' }) }
+        }
+        function global:Invoke-RestMethod {
+            param($Method, $Uri, $Headers, $TimeoutSec, $ErrorAction, $Body)
+            $path = $Uri -replace '^https://api\.cloudflare\.com/client/v4', ''
+            $b = $null
+            if ($Body) { $b = $Body | ConvertFrom-Json }
+            $ok = { param($r) [pscustomobject]@{ success = $true; result = $r; result_info = @{ total_pages = 1 } } }
+            if ($Method -ne 'GET') { $global:ErMock.writes += "$Method $path" }
+            if ($path -like '/zones?name=*') { return & $ok @(@{ id = 'Z1'; name = 'example.org' }) }
+            if ($path -eq '/zones/Z1') { return & $ok @{ id = 'Z1'; status = 'active'; account = @{ id = 'A1' } } }
+            if ($path -eq '/zones/Z1/email/routing') { return & $ok @{ enabled = $global:ErMock.enabled; status = $(if ($global:ErMock.enabled) { 'ready' } else { 'unconfigured' }) } }
+            if ($path -like '/zones/Z1/dns_records*') { return & $ok @() }
+            if ($path -like '/accounts/A1/email/routing/addresses*' -and $Method -eq 'GET') { return & $ok $global:ErMock.addresses }
+            if ($path -eq '/zones/Z1/email/routing/rules/catch_all' -and $Method -eq 'GET') { return & $ok $global:ErMock.catch }
+            if ($path -like '/zones/Z1/email/routing/rules*' -and $Method -eq 'GET') { return & $ok $global:ErMock.rules }
+            if ($path -eq '/zones/Z1/email/routing/dns') { $global:ErMock.enabled = $true; return & $ok @() }
+            if ($path -eq '/accounts/A1/email/routing/addresses') {
+                if ($global:ErMock.failAddress) { throw "Cloudflare API error (POST $path): [{`"code`":1000,`"message`":`"bad address $($b.email.ToUpperInvariant())`"}]" }
+                $global:ErMock.addresses += [pscustomobject]@{ id = 'D1'; email = $b.email; verified = $null }
+                return & $ok @{}
+            }
+            if ($path -eq '/zones/Z1/email/routing/rules') { $global:ErMock.rules += $b; return & $ok @{} }
+            if ($path -eq '/zones/Z1/email/routing/rules/catch_all') { $global:ErMock.catch = $b; return & $ok @{} }
+            throw "unmocked $Method $path"
+        }
+        $env:CLOUDFLARE_API_TOKEN_FFC = 'test-token'
+        $env:CLOUDFLARE_API_TOKEN_CM = ''
+
+        # The script writes its human log with [Console]::Error.WriteLine, which
+        # bypasses PowerShell's streams, so `2>&1` would not see it. Swap the
+        # console's error writer to capture both stdout (the verdict) and the log.
+        function Invoke-Captured {
+            param([hashtable]$ScriptArgs)
+            $sw = [System.IO.StringWriter]::new()
+            $old = [Console]::Error
+            [Console]::SetError($sw)
+            try { $stdout = & $ScriptPath @ScriptArgs | Out-String }
+            finally { [Console]::SetError($old) }
+            return @{ Exit = $LASTEXITCODE; Text = $stdout + $sw.ToString() }
+        }
+    }
+
+    AfterEach {
+        Remove-Item function:global:Invoke-RestMethod -ErrorAction SilentlyContinue
+        Remove-Item Env:CLOUDFLARE_API_TOKEN_FFC -ErrorAction SilentlyContinue
+    }
+
+    It 'applies the full setup and never prints the address' {
+        $r = Invoke-Captured @{ Domain = 'example.org'; DestinationEmail = 'Club@Gmail.com'; Aliases = 'info' }
+        $out = $r.Text
+        $r.Exit | Should -Be 0
+        $global:ErMock.writes | Should -Be @(
+            'POST /zones/Z1/email/routing/dns',
+            'POST /accounts/A1/email/routing/addresses',
+            'POST /zones/Z1/email/routing/rules',
+            'PUT /zones/Z1/email/routing/rules/catch_all')
+        $out | Should -Not -Match '(?i)club@gmail\.com'
+        $out | Should -Match ([regex]::Escape('c***@gmail.com'))
+    }
+
+    It 'a dry run writes nothing' {
+        $r = Invoke-Captured @{ Domain = 'example.org'; DestinationEmail = 'club@gmail.com'; DryRun = $true }
+        $r.Exit | Should -Be 0
+        @($global:ErMock.writes).Count | Should -Be 0
+    }
+
+    It 'redacts the address when a Cloudflare error echoes it back' {
+        $global:ErMock.failAddress = $true
+        $r = Invoke-Captured @{ Domain = 'example.org'; DestinationEmail = 'club@gmail.com' }
+        $out = $r.Text
+        $r.Exit | Should -Be 1
+        $out | Should -Match 'bad address'
+        $out | Should -Not -Match '(?i)club@gmail\.com'
     }
 }

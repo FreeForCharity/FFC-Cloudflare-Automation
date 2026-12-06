@@ -227,20 +227,23 @@ function Test-ForwardsTo {
 }
 
 function Find-AliasRule {
-    # The existing rule whose literal "to" matcher is $Address, or $null.
+    # Every existing rule with a literal "to" matcher for $Address. Collect
+    # with @(): there should be at most one, and more than one is a blocker.
     param(
         [Parameter()][AllowEmptyCollection()][object[]]$Rules,
         [Parameter(Mandatory = $true)][string]$Address
     )
+    $found = @()
     foreach ($r in @($Rules)) {
         if (-not $r) { continue }
         foreach ($m in @($r.matchers)) {
             if ($m -and $m.type -eq 'literal' -and $m.field -eq 'to' -and ([string]$m.value).ToLowerInvariant() -eq $Address) {
-                return $r
+                $found += $r
+                break
             }
         }
     }
-    return $null
+    return $found
 }
 
 function New-EmailRoutingPlan {
@@ -250,8 +253,11 @@ function New-EmailRoutingPlan {
         every branch is covered by tests/cloudflare-email-routing.Tests.ps1.
 
         $State fields:
+          ZoneStatus      [string]    'active' once the nameservers point at Cloudflare
           RoutingEnabled  [bool]
+          RoutingStatus   [string]    Cloudflare's ready / unconfigured / misconfigured
           ForeignMx       [object[]]  apex MX records not on Cloudflare
+          SpfRecords      [string[]]  apex TXT values starting v=spf1
           Destination     $null, or @{ id; verified }   (account address)
           Rules           [object[]]  zone routing rules (non catch-all)
           CatchAll        $null, or @{ enabled; actions }
@@ -280,14 +286,37 @@ function New-EmailRoutingPlan {
         $blockers += "The destination $destShown is on $Domain itself. Forwarding a domain's mail to an address on the same domain loops; use the charity's external inbox (e.g. Gmail)."
     }
 
-    if (-not $State.RoutingEnabled) {
-        $foreign = @(@($State.ForeignMx) | Where-Object { $_ })
+    # A zone whose nameservers are not on Cloudflare yet is served by the old DNS
+    # host: its MX records here say nothing about where mail goes today, and
+    # enabling would silently move mail on the day the nameservers switch.
+    if ($State.ZoneStatus -and $State.ZoneStatus -ne 'active') {
+        $blockers += "The $Domain zone is '$($State.ZoneStatus)', not 'active': its nameservers are not on Cloudflare yet, so these DNS records are not the ones the internet sees. Finish the nameserver move first, then re-run."
+    }
+
+    $foreign = @(@($State.ForeignMx) | Where-Object { $_ })
+    $hosts = ($foreign | ForEach-Object { [string]$_.content } | Sort-Object -Unique) -join ', '
+    if ($State.RoutingEnabled) {
+        # Routing is on but mail cannot reach it: another provider's MX sits beside
+        # (or instead of) Cloudflare's, or Cloudflare reports the setup broken.
+        # Adding rules would end green while no mail is ever forwarded.
+        if ($foreign.Count -gt 0) {
+            $blockers += "Email Routing is on, but $Domain also has MX records for another mail provider ($hosts), so mail may never reach Cloudflare. Remove those MX records first (workflow 105) once that mailbox is no longer needed, then re-run."
+        }
+        elseif ($State.RoutingStatus -and $State.RoutingStatus -ne 'ready') {
+            $notes += "Cloudflare reports Email Routing status '$($State.RoutingStatus)' (not 'ready'). Check its DNS records in the dashboard; forwarding may not work until it is 'ready'."
+        }
+    }
+    else {
         if ($foreign.Count -gt 0) {
             $hosts = ($foreign | ForEach-Object { [string]$_.content } | Sort-Object -Unique) -join ', '
             $blockers += "Email Routing is off and $Domain already has MX records for another mail provider ($hosts). Enabling routing would take mail away from that provider. Remove those MX records first (workflow 105) once that mailbox is no longer needed, then re-run."
         }
         else {
             $actions += @{ type = 'enable-routing'; detail = "Enable Email Routing on $Domain (Cloudflare adds its MX, SPF and DKIM records)" }
+        }
+        $otherSpf = @(@($State.SpfRecords) | Where-Object { $_ -and $_ -notmatch '_spf\.mx\.cloudflare\.net' })
+        if ($otherSpf.Count -gt 0) {
+            $notes += "$Domain already has an SPF record that does not include Cloudflare ($($otherSpf -join ' | ')). Cloudflare adds its own when routing is enabled, and two SPF records break SPF. Remove or merge the old one (workflow 105) if it belongs to a retired mail host."
         }
     }
 
@@ -300,7 +329,13 @@ function New-EmailRoutingPlan {
 
     foreach ($alias in @($Aliases)) {
         $address = "$alias@$Domain"
-        $existing = Find-AliasRule -Rules @($State.Rules) -Address $address
+        $matching = @(Find-AliasRule -Rules @($State.Rules) -Address $address)
+        if ($matching.Count -gt 1) {
+            $blockers += "$address has $($matching.Count) routing rules; only one of them takes effect. Remove the extras in the Cloudflare dashboard, then re-run."
+            continue
+        }
+        $existing = $null
+        if ($matching.Count -eq 1) { $existing = $matching[0] }
         if (-not $existing) {
             $actions += @{ type = 'create-rule'; address = $address; detail = "Forward $address to $destShown" }
             continue
@@ -322,12 +357,15 @@ function New-EmailRoutingPlan {
         $caForwards = $ca -and (Test-ForwardsTo -Actions $ca.actions -Email $dest)
         $caNonDrop = @()
         if ($ca) { $caNonDrop = @($ca.actions | Where-Object { $_ -and $_.type -ne 'drop' }) }
-        $caActiveElsewhere = $ca -and $ca.enabled -and -not $caForwards -and ($caNonDrop.Count -gt 0)
+        # Disabled or not, a catch-all set up to forward (or hand to a Worker)
+        # somewhere else is someone's deliberate configuration: never replace it
+        # silently. Only Cloudflare's default (drop) is free to overwrite.
+        $caElsewhere = $ca -and -not $caForwards -and ($caNonDrop.Count -gt 0)
         if ($caForwards -and $ca.enabled) {
             $notes += "The catch-all already forwards to $destShown."
         }
-        elseif ($caActiveElsewhere -and -not $ReplaceExisting) {
-            $blockers += "The catch-all is already active and sends mail somewhere other than $destShown. Re-run with replace_existing=true to re-point it."
+        elseif ($caElsewhere -and -not $ReplaceExisting) {
+            $blockers += "The catch-all is already set to send mail somewhere other than $destShown$(if (-not $ca.enabled) { ' (currently disabled)' }). Re-run with replace_existing=true to re-point it."
         }
         else {
             $actions += @{ type = 'set-catch-all'; detail = "Catch-all: forward every other address on $Domain to $destShown" }
@@ -401,13 +439,18 @@ function Get-EmailRoutingState {
         [Parameter(Mandatory = $true)][string]$AccountId,
         [Parameter(Mandatory = $true)][string]$Token,
         [Parameter(Mandatory = $true)][string]$Domain,
-        [Parameter(Mandatory = $true)][string]$Email
+        [Parameter(Mandatory = $true)][string]$Email,
+        [Parameter()][string]$ZoneStatus
     )
 
     $settings = (Invoke-ErRead -Path "/zones/$ZoneId/email/routing" -Token $Token).result
     $mx = @()
     try { $mx = @(Get-CfDnsRecords -ZoneId $ZoneId -Token $Token -Type 'MX') }
     catch { throw "Could not list MX records. The API token needs: $(Get-PermissionHint -Path '/dns_records'). $_" }
+    $txt = @()
+    try { $txt = @(Get-CfDnsRecords -ZoneId $ZoneId -Token $Token -Type 'TXT' -Name $Domain) }
+    catch { throw "Could not list TXT records. The API token needs: $(Get-PermissionHint -Path '/dns_records'). $_" }
+    $spf = @($txt | ForEach-Object { ([string]$_.content).Trim('"') } | Where-Object { $_ -match '^v=spf1\b' })
 
     $addresses = @()
     $page = 1
@@ -441,9 +484,11 @@ function Get-EmailRoutingState {
     $enabled = $false
     if ($settings) { $enabled = [bool]$settings.enabled }
     return @{
+        ZoneStatus     = $ZoneStatus
         RoutingEnabled = $enabled
         RoutingStatus  = if ($settings) { [string]$settings.status } else { $null }
         ForeignMx      = @(Get-ForeignMxRecord -Records $mx -Domain $Domain)
+        SpfRecords     = $spf
         Destination    = $destination
         Rules          = @($rules | Where-Object { $_ -and -not (@($_.matchers) | Where-Object { $_.type -eq 'all' }) })
         CatchAll       = $catchAll
@@ -479,14 +524,17 @@ function ConvertTo-StateSummary {
 }
 
 try {
-    $Domain = $Domain.Trim().ToLowerInvariant().TrimEnd('.')
-    $DestinationEmail = $DestinationEmail.Trim().ToLowerInvariant()
+    # Strip control characters first: every later message goes to stderr, which
+    # the runner scans for ::workflow-commands::, so a newline in an input must
+    # never reach one.
+    $Domain = ($Domain -replace '[\x00-\x1f\x7f]', '').Trim().ToLowerInvariant().TrimEnd('.')
+    $DestinationEmail = ($DestinationEmail -replace '[\x00-\x1f\x7f]', '').Trim().ToLowerInvariant()
     $verdict.domain = $Domain
     $verdict.destination = Format-RedactedEmail -Value $DestinationEmail
 
     if (-not (Test-DomainName -Value $Domain)) { throw "Domain '$Domain' is not a valid domain name." }
     if (-not (Test-EmailAddress -Value $DestinationEmail)) { throw "DestinationEmail is not a valid email address ($($verdict.destination))." }
-    $aliasList = @(Resolve-AliasList -Value $Aliases -Domain $Domain)
+    $aliasList = @(Resolve-AliasList -Value ($Aliases -replace '[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', '') -Domain $Domain)
 
     Write-Diag "Email Routing for $Domain -> $($verdict.destination)$(if ($DryRun) { ' (DRY RUN)' })"
     Write-Diag "  aliases:   $(if ($aliasList.Count) { $aliasList -join ', ' } else { '(none)' })"
@@ -501,7 +549,7 @@ try {
     $accountId = [string]$zoneDetail.account.id
     if (-not $accountId) { throw "Zone '$Domain' did not report its account id." }
 
-    $state = Get-EmailRoutingState -ZoneId $zone.ZoneId -AccountId $accountId -Token $zone.Token -Domain $Domain -Email $DestinationEmail
+    $state = Get-EmailRoutingState -ZoneId $zone.ZoneId -AccountId $accountId -Token $zone.Token -Domain $Domain -Email $DestinationEmail -ZoneStatus ([string]$zoneDetail.status)
     $verdict.state = ConvertTo-StateSummary -State $state
 
     $planArgs = @{
@@ -557,7 +605,7 @@ try {
         }
 
         # Read back: the only evidence the writes took effect.
-        $after = Get-EmailRoutingState -ZoneId $zone.ZoneId -AccountId $accountId -Token $zone.Token -Domain $Domain -Email $DestinationEmail
+        $after = Get-EmailRoutingState -ZoneId $zone.ZoneId -AccountId $accountId -Token $zone.Token -Domain $Domain -Email $DestinationEmail -ZoneStatus ([string]$zoneDetail.status)
         $verdict.final = ConvertTo-StateSummary -State $after
         $recheck = New-EmailRoutingPlan -State $after -ReplaceExisting $false @planArgs
         if (@($recheck.Actions).Count -gt 0) {
@@ -565,6 +613,10 @@ try {
         }
         Write-Diag ''
         Write-Diag "Done. Routing $(if ($after.RoutingEnabled) { 'ON' } else { 'OFF' }) (status: $($after.RoutingStatus))."
+        if ($after.RoutingStatus -and $after.RoutingStatus -ne 'ready') {
+            Write-Diag "::warning::Cloudflare reports Email Routing status '$($after.RoutingStatus)' for $Domain (not 'ready'). It can take a few minutes after enabling; if it stays that way, check the Email Routing DNS records in the dashboard."
+            $verdict.notes += "Routing status is '$($after.RoutingStatus)', not 'ready'."
+        }
         if ($after.Destination -and -not $after.Destination.verified) {
             Write-Diag "::warning::$($verdict.destination) has not verified yet. Ask the charity to open Cloudflare's 'Verify email address' message (check spam) and click the link. Forwarding starts as soon as they do; no re-run is needed."
             $verdict.notes += "Destination not verified yet: forwarding starts when the recipient clicks Cloudflare's verification link."

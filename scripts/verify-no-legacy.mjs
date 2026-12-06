@@ -339,6 +339,11 @@ export async function explainMissingAsset(
     onDisk: existsSync(abs),
     siblings: [],
     mentionedIn: [],
+    // The text around the FIRST mention, verbatim. Naming the file was not
+    // enough on cortesdesignworks.com (702 run 47624593482): the live page
+    // showed a plain url(https://…) the rewrite handles, so only the bytes the
+    // clone actually holds can say which spelling escaped localization.
+    context: null,
     capped: false,
   };
   if (stemless) return out;
@@ -391,7 +396,15 @@ export async function explainMissingAsset(
         continue;
       }
       budget -= size;
-      if (text.includes(basename)) out.mentionedIn.push(relative(dir, p).split(sep).join('/'));
+      const at = text.indexOf(basename);
+      if (at !== -1) {
+        out.mentionedIn.push(relative(dir, p).split(sep).join('/'));
+        if (!out.context) {
+          out.context = text
+            .slice(Math.max(0, at - 120), at + basename.length + 40)
+            .replace(/\s+/g, ' ');
+        }
+      }
     }
   };
   await walk(dir);
@@ -918,6 +931,11 @@ if (process.argv.includes('--self-test')) {
       'explainMissingAsset does not claim a BINARY neighbour mentions it',
       explained.mentionedIn.includes('decoy.jpg'),
       false,
+    ],
+    [
+      'explainMissingAsset quotes the first mention verbatim, so its spelling is visible',
+      [`<img src="/a/b/${wanted}">`, `.x{background:url(${wanted})}`].includes(explained.context),
+      true,
     ],
     ['explainMissingAsset reports a file that IS on disk', present.onDisk, true],
     ['explainMissingAsset refuses a path that escapes the served dir', escaped === null, true],
@@ -1468,6 +1486,8 @@ async function main() {
             : 'NO file in the export — the reference is assembled at runtime, not written down'
         }${e.capped ? ' (search stopped at the byte budget)' : ''}`,
       );
+      // JSON-quoted so escapes (\\/, &#58;, %3A) print as written, not as rendered.
+      if (e.context) console.log(`      first mention: ${JSON.stringify(e.context)}`);
     }
   }
 

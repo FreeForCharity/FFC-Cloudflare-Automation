@@ -23,7 +23,8 @@ export function isNonFatalMiss(entry, domain = '') {
   if (path.startsWith('/cdn-cgi/')) return true;
   // WordPress's dynamic endpoints are never files to mirror. Whether the copy
   // still CALLS them is verify-no-legacy's verdict, not this script's.
-  if (/^\/(wp-admin\/admin-ajax\.php|wp-json\/|xmlrpc\.php|wp-cron\.php)/.test(path)) return true;
+  if (/^\/(wp-admin\/admin-ajax\.php|wp-json\/|wp\/v2\/|xmlrpc\.php|wp-cron\.php)/.test(path))
+    return true;
   const first = path.split('/')[1] || '';
   const own = String(domain)
     .toLowerCase()

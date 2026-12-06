@@ -225,6 +225,41 @@ def test_httrack_renamed_google_fonts_css_is_traced_to_its_real_url():
     ), url
 
 
+def test_a_v1_stylesheet_whose_hash_starts_with_2_is_not_sent_to_css2():
+    # southamptonfriends.org run 47658592493: httrack named `css?family=...` as
+    # css2df1.css (css + hash 2df1). Read as css2, Google answered 400 to the v1
+    # query, the stylesheet was never self-hosted, and every page 404ed it.
+    q = (
+        "family=Aleo%3A400%2C400i%2C700%2C700i%7CMontserrat%3A400%2C400i%2C700%2C700i"
+        "&display=swap&ver=1.1.1"
+    )
+    f = "fonts.googleapis.com/css2df1.css"
+    assert lib_call("m.googleFontApi(a[0], a[1])", f, q) == "css"
+    assert lib_call("m.googleFontSourceUrl(a[0], a[1])", f, q) == (
+        "https://fonts.googleapis.com/css?" + q
+    )
+    # The other API stays as a fallback for a guess the query cannot settle.
+    urls = lib_call("m.googleFontSourceUrls(a[0], a[1])", f, q)
+    assert urls == [
+        "https://fonts.googleapis.com/css?" + q,
+        "https://fonts.googleapis.com/css2?" + q,
+    ], urls
+
+
+def test_a_css2_stylesheet_is_still_sent_to_css2():
+    css2 = "fonts.googleapis.com/css2a1b2.css"
+    assert lib_call("m.googleFontApi(a[0], a[1])", css2, "family=Inter:wght@400;700") == "css2"
+    # No family syntax to read: the stem decides (css2 + 4-hex hash vs css + 4-hex).
+    assert lib_call("m.googleFontApi(a[0], a[1])", css2, "display=swap") == "css2"
+    assert lib_call("m.googleFontApi(a[0], a[1])", "fonts.googleapis.com/css2df1.css", "display=swap") == "css"
+
+
+def test_the_font_fetch_falls_back_to_the_other_api_on_a_400():
+    src = (REPO / "scripts" / "sync-runtime-assets.mjs").read_text(encoding="utf-8")
+    assert "googleFontSourceUrls(file, query)" in src, "the fetch no longer tries both APIs"
+    assert "res.status !== 400" in src, "a 400 from one API no longer moves on to the other"
+
+
 def test_gstatic_font_urls_are_rewritten_to_self_hosted_paths():
     css = "@font-face{src:url(https://fonts.gstatic.com/s/opensans/v40/a.woff2) format('woff2')}"
     got = lib_call("m.localizeGstatic(a[0])", css)

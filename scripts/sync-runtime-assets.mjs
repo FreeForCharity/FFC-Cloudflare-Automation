@@ -41,7 +41,7 @@ import {
   revealDiviAnimations,
   stripHostAnalytics,
   googleFontRefs,
-  googleFontSourceUrl,
+  googleFontSourceUrls,
   localizeGstatic,
 } from './runtime-assets-lib.mjs';
 
@@ -374,9 +374,16 @@ async function main() {
   for (const [file, query] of fontRefs) {
     const dest = resolveWithin(dir, file);
     if (!dest || (await exists(dest))) continue;
-    const src = googleFontSourceUrl(file, query);
+    let src = '';
     try {
-      const res = await fetch(src, { headers: { 'User-Agent': BROWSER_UA } });
+      // The API guessed from the renamed file first; on a 400 the other one,
+      // since each rejects the other's query syntax.
+      let res = null;
+      for (const u of googleFontSourceUrls(file, query)) {
+        src = u;
+        res = await fetch(u, { headers: { 'User-Agent': BROWSER_UA } });
+        if (res.status !== 400) break;
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const { css, urls } = localizeGstatic(await res.text());
       for (const u of urls) {

@@ -13,9 +13,8 @@ Three kinds of anchor:
 * **Self-test anchors** assert that a script's own `--self-test` still runs a
   named case and still passes, for fixes whose function is not exported. A
   case that is deleted or renamed fails here.
-* **Pending anchors** cover fixes in PR #1916, which had not merged when this
-  was written. Each prints `SKIP` (and says why) while the fix is absent from
-  the scripts, and runs for real the moment it lands, with no edit here.
+* **Former pending anchors** cover fixes from PR #1916. They printed `SKIP`
+  until #1916 merged (2026-12-06 08:06Z); now a missing fix is a FAIL.
 
 The causes with no code fix yet (Gutenverse lazy CSS, the timeout input, the
 GraphQL fallback, plain-HTML targets) are covered by the preflight script's
@@ -40,8 +39,9 @@ SCRIPTS = REPO / "scripts"
 NODE = shutil.which("node") or "node"
 
 
-class Pending(Exception):
-    """The fix this anchor covers has not landed yet (reported as SKIP)."""
+class Pending(AssertionError):
+    """The #1916 fix this anchor covers is missing. Since #1916 merged this is a
+    failure (an AssertionError), not a SKIP: a revert must turn the suite red."""
 
 
 def node_eval(module: str, expr: str, *args) -> object:
@@ -70,7 +70,7 @@ def exports(module: str) -> list[str]:
 
 def require_export(module: str, name: str) -> None:
     if name not in exports(module):
-        raise Pending(f"{module} does not export {name} yet (PR #1916)")
+        raise Pending(f"{module} does not export {name} (it landed in PR #1916; was it reverted?)")
 
 
 _SELF_TEST_CACHE: dict[str, subprocess.CompletedProcess] = {}
@@ -211,7 +211,7 @@ def test_a_host_bot_challenge_page_is_not_accepted_as_the_site():
     label = "a host challenge page is recognised; a normal page is not"
     proc = self_test("clone-site-static.mjs")
     if label not in proc.stdout + proc.stderr:
-        raise Pending("clone-site-static.mjs has no challenge-page check yet (PR #1916)")
+        raise Pending("clone-site-static.mjs has no challenge-page check (it landed in PR #1916; was it reverted?)")
     assert_self_test_case("clone-site-static.mjs", label)
 
 
@@ -240,7 +240,7 @@ def test_an_aborted_request_for_a_present_video_is_not_missing():
     # request for lllt1.mp4, which IS in the export.
     proc = self_test("verify-no-legacy.mjs")
     if "an aborted request for a present video is excused" not in proc.stdout + proc.stderr:
-        raise Pending("verify-no-legacy.mjs has no video-abort case yet (PR #1916)")
+        raise Pending("verify-no-legacy.mjs has no video-abort case (it landed in PR #1916; was it reverted?)")
     assert_self_test_case("verify-no-legacy.mjs", "an aborted request for a present video is excused")
 
 
@@ -248,7 +248,7 @@ def test_every_cloned_page_gets_the_ffc_footer_and_cookie_notice():
     # Footer/cookie step was added late on 2026-12-06, so earlier copies lack it.
     lib = SCRIPTS / "ffc-footer-lib.mjs"
     if not lib.exists():
-        raise Pending("scripts/ffc-footer-lib.mjs does not exist yet (PR #1916)")
+        raise Pending("scripts/ffc-footer-lib.mjs does not exist (it landed in PR #1916; was it reverted?)")
     names = exports("ffc-footer-lib.mjs")
     assert "injectFfcFooter" in names and "FFC_FOOTER_MARKER" in names, names
     marker = node_eval("ffc-footer-lib.mjs", "m.FFC_FOOTER_MARKER")
@@ -260,6 +260,12 @@ def test_every_cloned_page_gets_the_ffc_footer_and_cookie_notice():
     assert (twice if isinstance(twice, str) else json.dumps(twice)).count(marker) == text.count(marker), "footer injected twice"
 
 
+def test_template_e2e_specs_that_open_the_home_page_are_parked():
+    # emc-professional #16, harmony #18, exceptionalriders #18: all four E2E
+    # shards red because template specs open '/' and expect the React home page.
+    assert_self_test_case("integrate-clone-into-nextjs.mjs", "a spec that opens '/' is parked; one that opens only a policy page stays")
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
@@ -269,8 +275,6 @@ if __name__ == "__main__":
         try:
             t()
             print(f"  PASS {t.__name__}")
-        except Pending as e:
-            print(f"  SKIP {t.__name__}: {e}")
         except AssertionError as e:
             failures += 1
             print(f"  FAIL {t.__name__}: {str(e)[:600]}")

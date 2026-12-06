@@ -56,12 +56,29 @@ on:
         default: true
       force:
         description:
-          'Re-clone even though the target already serves a live site (the PR this opens would
-          supersede the existing migration). Leave false unless you are deliberately regenerating.
-          Does NOT skip the sibling-domain scan — that is force_sibling.'
+          'Re-clone even though the domain is live on GitHub Pages, the repo already holds an
+          earlier 702 clone, or someone other than clarkemoyer worked on the repo in the last 180
+          days. A scaffold that only answers on the default github.io address needs no force. Does
+          NOT skip the sibling-domain scan — that is force_sibling.'
         required: false
         type: boolean
         default: false
+      clone_timeout_minutes:
+        description: >-
+          Minutes httrack may spend mirroring before it stops (forwarded as --timeout). A clone that
+          runs out of time before capturing every sitemap page fails rather than shipping a partial
+          copy. Default 20.
+        required: false
+        type: string
+        default: '20'
+      job_timeout_minutes:
+        description: >-
+          Minutes the whole gated clone + deploy job may run (10-180). Big sites
+          (letsdanceactivities, canadatokeywestcoastalrun on 2026-12-06) hit the old fixed 30.
+          Default 60.
+        required: false
+        type: string
+        default: '60'
       force_sibling:
         description:
           'Clone even though the org hosts another repo matching this domain. Separate from force so
@@ -91,10 +108,144 @@ jobs:
   preflight:
     name: Preflight (read-only, ungated) - verify target, print what approval will run
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    # Ungated read lane (the pattern 754 uses): releases only the READ PAT, so the
+    # checks below can see the target's collaborators and the shared API budget
+    # before anyone is asked to approve github-prod.
+    environment: github-prod-read
     outputs:
       repo_name: ${{ steps.verify.outputs.repo_name }}
+      build_mode: ${{ steps.repo_checks.outputs.build_mode }}
     steps:
+      - name: Validate the timeout inputs
+        shell: bash
+        env:
+          IN_CLONE_TIMEOUT: ${{ inputs.clone_timeout_minutes }}
+          IN_JOB_TIMEOUT: ${{ inputs.job_timeout_minutes }}
+        run: |
+          set -euo pipefail
+          # The gated job reads job_timeout_minutes through fromJSON(); a value that is
+          # not a plain number would fail the run at the gate's far side, so refuse it
+          # here, before anyone is asked to approve.
+          for pair in "clone_timeout_minutes=${IN_CLONE_TIMEOUT:-20}:1:170" "job_timeout_minutes=${IN_JOB_TIMEOUT:-60}:10:180"; do
+            name="${pair%%=*}"; rest="${pair#*=}"; val="${rest%%:*}"; bounds="${rest#*:}"
+            lo="${bounds%%:*}"; hi="${bounds#*:}"
+            if ! printf '%s' "$val" | grep -qE '^[0-9]{1,3}$' || [ "$val" -lt "$lo" ] || [ "$val" -gt "$hi" ]; then
+              echo "::error::$name must be a whole number of minutes from $lo to $hi (got '$val')."
+              exit 1
+            fi
+          done
+          if [ "${IN_CLONE_TIMEOUT:-20}" -ge "${IN_JOB_TIMEOUT:-60}" ]; then
+            echo "::error::clone_timeout_minutes (${IN_CLONE_TIMEOUT:-20}) must be less than job_timeout_minutes (${IN_JOB_TIMEOUT:-60}); the build and the self-contained gate still need time after httrack stops."
+            exit 1
+          fi
+
+      - name: Check out automation repo (preflight scripts)
+        uses: actions/checkout@v7.0.1
+        with:
+          path: automation
+
+      - name: Azure login (OIDC, read lane)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ vars.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          tenant-id: ${{ vars.READ_ALL_FFC_AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      # The READ PAT (the one 726/745/754 use). It can list a target's collaborators,
+      # which github.token cannot do on another repo, and it belongs to the same
+      # GitHub user as the gated job's write PAT, so its rate_limit reading is the
+      # budget that job will draw from. The verify step keeps github.token.
+      - name: Load the read-only GitHub PAT from Key Vault
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="$(az keyvault secret show \
+            --vault-name kv-ffc-admin-prod-cbm \
+            --name read-all-cbm-ffc-copilot-mcp-github-pat \
+            --query value -o tsv)"
+          if [ -z "$token" ]; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat came back empty from Key Vault - check the reader identity's role on kv-ffc-admin-prod-cbm."
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          # Liveness, not just presence (#1102): a revoked-but-present PAT clears
+          # the emptiness check and fails later inside a script naming the wrong
+          # subsystem. Probe by status code only; the token never reaches output.
+          # A 200 proves the token AUTHENTICATES. It proves nothing about SCOPE --
+          # this read PAT answers 200 here whatever it may read, so a green probe
+          # is not a licence to assume every later read will work.
+          hdrs="$(mktemp)"
+          code="$(curl -sS -o /dev/null -D "$hdrs" -w '%{http_code}' \
+            -H "Authorization: Bearer $token" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/user || true)"
+          remaining="$(awk 'tolower($1) == "x-ratelimit-remaining:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          retry_after="$(awk 'tolower($1) == "retry-after:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          rm -f "$hdrs"
+          if [ "$code" = "403" ] && { [ "$remaining" = "0" ] || [ -n "$retry_after" ]; }; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat returned 403 from GET /user with x-ratelimit-remaining='$remaining' retry-after='$retry_after' -- that is a rate limit, not a credential fault. The token is live: do not remint it, re-run once the window resets."
+            exit 1
+          fi
+          if [ "$code" = "401" ] || [ "$code" = "403" ]; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat returned $code from GET /user: the token is revoked, expired, or its access was removed -- it is not missing, and it is not throttled (the rate-limit headers were checked first). Key Vault returned a value. Remedy is a new version of the secret in kv-ffc-admin-prod-cbm, not a role change."
+            exit 1
+          fi
+          if [ "$code" != "200" ]; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat could not be verified: GET /user answered $code (000 means the request never completed). Refusing to continue with an unverified credential rather than failing later inside a script."
+            exit 1
+          fi
+          # Under its own name, not GH_TOKEN: the verify step below sets GH_TOKEN to
+          # github.token at step level, and only the two steps that need this PAT name it.
+          d="READPAT_EOF_${RANDOM}${RANDOM}"
+          {
+            echo "READ_GH_TOKEN<<${d}"
+            echo "$token"
+            echo "${d}"
+          } >> "$GITHUB_ENV"
+
+      - name: API budget - refuse before the gate if the shared allowance is spent
+        shell: bash
+        env:
+          GH_TOKEN: ${{ env.READ_GH_TOKEN }}
+        run: |
+          set -euo pipefail
+          # 2026-12-06 06:56Z: the write PAT sat at x-ratelimit-remaining=0 while agent
+          # sessions used the same user's allowance, and every run approved then died at
+          # "Load the GitHub PAT" after its gate tap. Waits up to 4 minutes for a reset
+          # that close; otherwise refuses here, where refusing costs nobody a tap.
+          python3 automation/scripts/clone-702-preflight.py budget \
+            --min 300 --wait-max-seconds 240 --expect-login clarkemoyer \
+            --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Repo checks - other people, earlier clones, build mode, PR mix
+        id: repo_checks
+        shell: bash
+        env:
+          GH_TOKEN: ${{ env.READ_GH_TOKEN }}
+          IN_DOMAIN: ${{ inputs.domain }}
+          IN_REPO: ${{ inputs.ffc_ex_repo }}
+          IN_FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          if [ -z "${IN_DOMAIN:-}" ]; then
+            echo "::error::IN_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain."
+            exit 1
+          fi
+          name="${IN_REPO:-}"
+          if [ -z "$name" ]; then name="FFC-EX-${IN_DOMAIN}"; fi
+          name="${name##*/}"
+          force=()
+          if [ "${IN_FORCE:-false}" = "true" ]; then force=(--force); fi
+          # Force is needed only for: someone other than clarkemoyer/bots active in
+          # the last 180 days (named; an unreadable lookup refuses), or an earlier 702
+          # clone already landed. A plain-HTML mirror is reported as build_mode=seed
+          # and handled by the gated job; it is never a refusal.
+          python3 automation/scripts/clone-702-preflight.py repo-checks \
+            --repo "FreeForCharity/$name" "${force[@]}" \
+            --summary "$GITHUB_STEP_SUMMARY" --output "$GITHUB_OUTPUT"
+
       - name: Verify target state (exists, not already live)
         id: verify
         env:
@@ -111,6 +262,9 @@ jobs:
           IN_BUILD_CHECK: ${{ inputs.build_check }}
           IN_DEPTH: ${{ inputs.depth }}
           IN_EXCLUDE: ${{ inputs.exclude }}
+          IN_BUILD_MODE: ${{ steps.repo_checks.outputs.build_mode }}
+          IN_CLONE_TIMEOUT: ${{ inputs.clone_timeout_minutes }}
+          IN_JOB_TIMEOUT: ${{ inputs.job_timeout_minutes }}
         shell: bash
         run: |
           set -euo pipefail
@@ -235,8 +389,19 @@ jobs:
             exit 1
           fi
 
+          # Live on its real domain = the apex is answered BY GitHub Pages. A
+          # Cloudflare-proxied apex reports `Server: cloudflare`, so the Server header
+          # alone missed every proxied cutover; Pages also sends `x-github-request-id`,
+          # which the proxy passes through. Redesigned 2026-12-06 on Clarke's ask for
+          # "some different concept of this gate check or force": force is needed only
+          # for a site live on its domain or a repo already holding a 702 clone, not for
+          # a scaffold that answers on the default github.io address alone.
           cutover=false
-          if [ "${apex_code:-}" = "200" ] && printf '%s' "$apex_server" | grep -qi 'github'; then
+          apex_github_id=false
+          if printf '%s\n' "$apex_headers" | grep -qi '^x-github-request-id:'; then
+            apex_github_id=true
+          fi
+          if [ "${apex_code:-}" = "200" ] && { printf '%s' "$apex_server" | grep -qi 'github' || [ "$apex_github_id" = "true" ]; }; then
             cutover=true
           fi
 
@@ -280,23 +445,38 @@ jobs:
               served_is_seed=true
             fi
           fi
-          pages_live=false
-          if [ "$pages_code" = "200" ] && [ "$served_is_seed" != "true" ]; then pages_live=true; fi
+          # What still refuses on the default URL: evidence of an earlier 702 faithful
+          # clone (marker present), or a marker read that failed (unknown) -- failing
+          # safe. A customised scaffold with no marker is NOT a completed migration:
+          # it answers only on github.io, and this run writes a new branch + draft PR.
+          prior_clone=false
+          if [ "$pages_code" = "200" ] && [ "$marker_state" != "absent" ]; then prior_clone=true; fi
+          scaffold_only=false
+          if [ "$pages_code" = "200" ] && [ "$marker_state" = "absent" ] && [ "$served_is_seed" != "true" ]; then
+            scaffold_only=true
+          fi
 
 
           {
             echo "## Clone preflight — ${IN_DOMAIN}"
             echo "- Target repo: \`$canonical\` (exists)"
             echo "- Default Pages URL: HTTP $pages_code"
-            echo "- Apex: HTTP ${apex_code:-000}, Server: ${apex_server:-<none>}$([ "$cutover" = "true" ] && echo ' — **cut over to GitHub Pages**')"
+            echo "- Apex: HTTP ${apex_code:-000}, Server: ${apex_server:-<none>}, x-github-request-id: ${apex_github_id}$([ "$cutover" = "true" ] && echo ' — **live on its domain via GitHub Pages**')"
             echo "- Custom domain bound on Pages: ${pages_cname:-<none>}$([ "$apex_expected_unbound" = "true" ] && echo ' — apex is expected to be silent pre-cutover')"
             if [ "$pages_code" = "200" ]; then
-              echo "- Default URL serves: $([ "$served_is_seed" = "true" ] && echo "720's template seed (\`_disabled_template_routes/\` $marker_state, title \`${served_title:-<unread>}\`) — **not** a completed migration" || echo "a site that is NOT established as 720's seed (\`_disabled_template_routes/\` $marker_state, title \`${served_title:-<unread>}\`)")"
+              if [ "$served_is_seed" = "true" ]; then
+                echo "- Default URL serves: 720's template seed (\`_disabled_template_routes/\` $marker_state, title \`${served_title:-<unread>}\`) — **not** a completed migration"
+              elif [ "$scaffold_only" = "true" ]; then
+                echo "- Default URL serves: a customised scaffold (title \`${served_title:-<unread>}\`, no earlier 702 clone) that is not live on its domain — the clone PR replaces it on a branch"
+              else
+                echo "- Default URL serves: a site with \`_disabled_template_routes/\` $marker_state (title \`${served_title:-<unread>}\`) — an earlier faithful clone, or unverifiable"
+              fi
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-          if { [ "$cutover" = "true" ] || [ "$pages_live" = "true" ]; } && [ "${IN_FORCE:-false}" != "true" ]; then
-            echo "::error::$canonical already serves a live site (default URL HTTP $pages_code; apex ${apex_code:-000}/${apex_server:-none}; \`_disabled_template_routes/\` $marker_state; served title '${served_title:-<unread>}'). Re-cloning would supersede a completed migration. If that is deliberate, re-dispatch with force=true."
+          if { [ "$cutover" = "true" ] || [ "$prior_clone" = "true" ]; } && [ "${IN_FORCE:-false}" != "true" ]; then
+            why="$([ "$cutover" = "true" ] && echo "its domain is live on GitHub Pages" || echo "the repo already holds an earlier 702 clone or could not be checked")"
+            echo "::error::$canonical already serves a live site: $why (default URL HTTP $pages_code; apex ${apex_code:-000}/${apex_server:-none}, x-github-request-id ${apex_github_id}; \`_disabled_template_routes/\` $marker_state; served title '${served_title:-<unread>}'). Re-cloning would supersede a completed migration. If that is deliberate, re-dispatch with force=true."
             echo "" >> "$GITHUB_STEP_SUMMARY"
             echo "⛔ Refused: target already live. Re-dispatch with \`force=true\` only if regenerating deliberately." >> "$GITHUB_STEP_SUMMARY"
             exit 1
@@ -393,7 +573,9 @@ jobs:
             echo "| Credential the gate releases | the cross-repo GitHub PAT (CBM_TOKEN), loaded from Key Vault \`kv-ffc-admin-prod-cbm\` by the gated job and used only to check out, push a branch to, and open a PR on the target repo |"
             echo "| dry_run | \`$IN_DRY_RUN\` |"
             echo "| build_check | \`${IN_BUILD_CHECK:-true}\` |"
+            echo "| Target build mode | \`${IN_BUILD_MODE:-unknown}\`$([ "${IN_BUILD_MODE:-}" = "seed" ] && echo ' — no package.json: the gated job lays the Footer-only template down on the PR branch first') |"
             echo "| httrack depth / exclude | \`$depth_display\` / \`$exclude_display\` |"
+            echo "| Timeouts | httrack \`${IN_CLONE_TIMEOUT:-20}\` min, whole job \`${IN_JOB_TIMEOUT:-60}\` min |"
             echo "| force | \`${IN_FORCE:-false}\`$force_note |"
             echo "| force_sibling | \`${IN_FORCE_SIBLING:-false}\`$force_sibling_note |"
             echo ""
@@ -415,7 +597,8 @@ jobs:
   clone-deploy:
     name: Clone + deploy (github-prod gate - the preflight summary says exactly what it writes)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Validated (10-180, whole minutes) by the preflight before the gate.
+    timeout-minutes: ${{ fromJSON(inputs.job_timeout_minutes || '60') }}
     needs: preflight
     # CBM_TOKEN (cross-repo PAT) lives in the github-prod environment.
     environment: github-prod
@@ -460,11 +643,28 @@ jobs:
           # read-scoped PAT answers 200 here and 403 on a write -- so a green probe is
           # not a licence to assume the later write will work.
           hdrs="$(mktemp)"
-          code="$(curl -sS -o /dev/null -D "$hdrs" -w '%{http_code}' \
-            -H "Authorization: Bearer $token" \
-            -H "Accept: application/vnd.github+json" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            https://api.github.com/user || true)"
+          probe() {
+            code="$(curl -sS -o /dev/null -D "$hdrs" -w '%{http_code}' \
+              -H "Authorization: Bearer $token" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              https://api.github.com/user || true)"
+          }
+          probe
+          # The approval has already been spent by the time this runs, so a rate
+          # limit whose window resets soon is waited out (up to 20 minutes) rather
+          # than thrown away. The preflight refuses a spent budget before the gate;
+          # this covers the budget draining while the run waited for approval.
+          reset_at="$(awk 'tolower($1) == "x-ratelimit-reset:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          left="$(awk 'tolower($1) == "x-ratelimit-remaining:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          if [ "$code" = "403" ] && [ "$left" = "0" ] && printf '%s' "$reset_at" | grep -qE '^[0-9]+$'; then
+            wait_s=$(( reset_at - $(date +%s) + 5 ))
+            if [ "$wait_s" -gt 0 ] && [ "$wait_s" -le 1200 ]; then
+              echo "::notice::The GitHub API budget is spent until $(date -u -d "@$reset_at" +%H:%M) UTC; waiting ${wait_s}s instead of wasting the approval."
+              sleep "$wait_s"
+              probe
+            fi
+          fi
           # GitHub answers a PRIMARY rate limit with 403 + `x-ratelimit-remaining: 0`
           # and a SECONDARY one with 403 + `retry-after`. Either way the credential is
           # LIVE, so it must not be handed the revoked wording below: prescribing a
@@ -556,6 +756,8 @@ jobs:
           IN_DOMAIN: ${{ inputs.domain }}
           IN_DEPTH: ${{ inputs.depth }}
           IN_EXCLUDE: ${{ inputs.exclude }}
+          # Validated by the preflight (1-170 whole minutes).
+          IN_CLONE_TIMEOUT: ${{ inputs.clone_timeout_minutes }}
         run: |
           set -euo pipefail
           # Fail closed on an empty or unset mapping (#1150). `domain` is
@@ -565,7 +767,7 @@ jobs:
             echo "::error::IN_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain. Refusing to clone an unresolved host."
             exit 1
           fi
-          args=(--domain "$IN_DOMAIN" --out "$RUNNER_TEMP/clone")
+          args=(--domain "$IN_DOMAIN" --out "$RUNNER_TEMP/clone" --timeout "$(( ${IN_CLONE_TIMEOUT:-20} * 60 ))")
           # `depth` and `exclude` are optional, so they are omitted when blank
           # rather than forwarded empty, and read with `:-` so a removed or
           # misnamed mapping degrades to the callee's documented default instead
@@ -613,6 +815,45 @@ jobs:
           path: ffc-ex
           fetch-depth: 0
 
+      - name: Seed the Footer-only template into a plain static repo
+        id: seed
+        shell: bash
+        # Older FFC-EX repos are plain static mirrors (index.html and wp-content/ at
+        # the root, no package.json), so there is no Next app to integrate into and
+        # the build step died at `npm ci` with EUSAGE: 9 of the 29 failed runs on
+        # 2026-12-06 (cvrs-us.org, emc-professional.com, nochaos.org, ...). Lay the
+        # public Footer-only template down on THIS run's PR branch only: main and the
+        # live site are untouched until a person merges, and the old mirror stays in
+        # main's history. Needs no credential.
+        run: |
+          set -euo pipefail
+          if [ -f ffc-ex/package.json ]; then
+            echo "seeded=false" >> "$GITHUB_OUTPUT"
+            echo "ffc-ex has package.json; no seeding needed."
+            exit 0
+          fi
+          cname=""
+          for f in ffc-ex/CNAME ffc-ex/public/CNAME; do
+            if [ -f "$f" ]; then cname="$(tr -d '[:space:]' < "$f")"; break; fi
+          done
+          tpl="$RUNNER_TEMP/footer-only-template"
+          git clone --depth 1 https://github.com/FreeForCharity/FFC-IN-Footer_Only_Template.git "$tpl"
+          if [ ! -f "$tpl/package.json" ]; then
+            echo "::error::The Footer-only template clone has no package.json; refusing to seed from it."
+            exit 1
+          fi
+          find ffc-ex -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          (cd "$tpl" && tar --exclude=./.git -cf - .) | (cd ffc-ex && tar -xf -)
+          # The template's CNAME names the template; keep the repo's own, else the
+          # integration writes the dispatched domain.
+          rm -f ffc-ex/public/CNAME ffc-ex/CNAME
+          if [ -n "$cname" ]; then printf '%s\n' "$cname" > ffc-ex/public/CNAME; fi
+          echo "seeded=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Seeded from FFC-IN-Footer_Only_Template"
+            echo "The repo had no package.json (a plain static mirror). This PR replaces it with the template plus the fresh clone; the old mirror remains in main's history."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Integrate clone into the Next.js app
         shell: bash
         # First step AFTER the target repo is checked out with the Key Vault PAT,
@@ -631,6 +872,24 @@ jobs:
             --repo ffc-ex \
             --domain "$IN_DOMAIN"
 
+      - name: Flag FFC identity left in a seeded site.config
+        if: ${{ steps.seed.outputs.seeded == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # A seeded template carries FFC's own site.config (FFC's EIN and working
+          # URL). The clone's pages are the charity's, but the policy pages and the
+          # sitemap read site.config, so the PR must not merge with FFC's identity in
+          # it. Warn loudly rather than fail: the PR is a draft for review, and the
+          # charity's values come from its application, which this job cannot read.
+          hits="$(grep -rlE '46-2471893|ffcworkingsite1\.org' ffc-ex/src/lib/ 2>/dev/null || true)"
+          if [ -n "$hits" ]; then
+            echo "::warning::Seeded site.config still names Free For Charity (EIN 46-2471893 / ffcworkingsite1.org) in: $(printf '%s' "$hits" | tr '\n' ' '). Set the charity's own name, EIN and URL on the PR branch before merging."
+            {
+              echo "- ⚠️ **Seeded site.config still names Free For Charity** in \`$(printf '%s' "$hits" | tr '\n' ' ')\`. Fix it on the PR branch before merging."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Verify Next.js static export builds
         if: ${{ inputs.build_check }}
         working-directory: ffc-ex
@@ -643,8 +902,14 @@ jobs:
             corepack enable
             COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile
             COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm run build
-          else
+          elif [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
             npm ci
+            npm run build
+          else
+            # `npm ci` refuses outright without a lockfile (EUSAGE). The preflight
+            # reported this as build_mode=install.
+            echo "::warning::No lockfile in the target repo; building with npm install (not reproducible)."
+            npm install --no-audit --no-fund
             npm run build
           fi
           if [ -f out/index.html ]; then
@@ -763,10 +1028,28 @@ jobs:
             -m "Replace template scaffold with faithful static clone of live $IN_DOMAIN" \
             -m "Generated by automation workflow 27 (clone-site-static.mjs + integrate-clone-into-nextjs.mjs). The Next.js output:'export' build now serves the exact live WordPress visuals; template page routes moved to _disabled_template_routes/."
           git push -u origin "$branch"
+          pr_title="Static clone of live $IN_DOMAIN (replaces template scaffold)"
+          pr_body="Automated faithful static clone of the live WordPress site, served via the existing Next.js \`output: 'export'\` build. See the automation repo's docs/ffc-ex-static-clone-runbook.md. Review the visual fidelity against the live site before merging/cutover."
+          # `gh pr create` is GraphQL, and the branch is already pushed by now: on
+          # 2026-12-06 run 47616159698 pushed its branch and then died on
+          # "GraphQL: API rate limit already exceeded". The REST endpoint draws on the
+          # separate core budget, so it is the fallback rather than a retry.
+          set +e
           pr_url=$(gh pr create --repo "FreeForCharity/$TARGET_REPO" \
             --base main --head "$branch" --draft \
-            --title "Static clone of live $IN_DOMAIN (replaces template scaffold)" \
-            --body "Automated faithful static clone of the live WordPress site, served via the existing Next.js \`output: 'export'\` build. See the automation repo's docs/ffc-ex-static-clone-runbook.md. Review the visual fidelity against the live site before merging/cutover.")
+            --title "$pr_title" --body "$pr_body" 2>"$RUNNER_TEMP/pr-create.err")
+          pr_rc=$?
+          set -e
+          if [ $pr_rc -ne 0 ]; then
+            echo "::warning::gh pr create failed ($(head -c 300 "$RUNNER_TEMP/pr-create.err" | tr '\n' ' ')); retrying through REST POST /pulls."
+            pr_url=$(jq -n --arg t "$pr_title" --arg h "$branch" --arg b "$pr_body" \
+                '{title: $t, head: $h, base: "main", body: $b, draft: true}' \
+              | gh api "repos/FreeForCharity/$TARGET_REPO/pulls" --method POST --input - --jq '.html_url')
+          fi
+          if [ -z "$pr_url" ]; then
+            echo "::error::The branch $branch was pushed, but no PR could be opened. Open it by hand from that branch."
+            exit 1
+          fi
           # Close the loop the preflight plan opened: the approver was told a
           # branch and a draft PR would be written, so the summary records
           # exactly which ones were, not just the log.

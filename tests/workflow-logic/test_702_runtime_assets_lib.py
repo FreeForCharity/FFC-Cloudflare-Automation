@@ -484,6 +484,8 @@ def test_a_route_html_export_is_wrapped_without_lifting():
         out = (root / "privacy-policy.html").read_text(encoding="utf-8")
         assert done == ["privacy-policy"], done
         assert 'id="ffc-policy-content"' in out and 'href="wp-content/a.css"' in out, out
+        # served at /privacy-policy (no folder), so the canonical has no trailing slash
+        assert '<link rel="canonical" href="/privacy-policy">' in out, out
 
 
 def test_css_urls_with_query_ampersands_are_still_lifted():

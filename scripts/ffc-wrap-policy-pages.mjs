@@ -205,7 +205,10 @@ export function wrapPolicyPage(shellHtml, policyHtml, route, depthOverride) {
     /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script\b[^>]*>/gi,
   );
   if (route) {
-    out = out.replace(/<\/title>/i, `</title><link rel="canonical" href="/${route}/">`);
+    out = out.replace(
+      /<\/title>/i,
+      () => `</title><link rel="canonical" href="/${route}${depthOverride === 0 ? '' : '/'}">`,
+    );
   }
   return out;
 }

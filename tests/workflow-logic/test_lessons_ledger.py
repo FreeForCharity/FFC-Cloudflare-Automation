@@ -1451,6 +1451,10 @@ def test_the_1441_regression_a_shifted_bare_citation_is_reported():
     destructive to a coordinate as #1447's +39. The `:544` → `:545` edit below
     is that drift, which is why this fixture is derived from the live row.
 
+    #1879 did it a FIFTH time, again by +1 and again from one line added to
+    `WATCHED_WORKFLOWS` (243, the WHMCS email monitor): `:664` → `:665` and
+    `:545` → `:546`. CI named the anchored one for the same blank-line reason.
+
     #1533 shifted the same file a third time, by +26, and this is the first
     shift the BARE citation did not survive: the anchored `:598` landed on
     `const recorded = existing ? recordedRun(…)` and the bare `:518` on a `//`
@@ -1460,7 +1464,7 @@ def test_the_1441_regression_a_shifted_bare_citation_is_reported():
     (`const failed`); a bare coordinate is bare of a PATH, not of an anchor,
     and once it carries one it is caught like any other. That is the rule
     earning its keep rather than a change in the failure shape. The live bare
-    citation is now `:545`; this fixture tracks it, which is the point of
+    citation is now `:546`; this fixture tracks it, which is the point of
     deriving it from the shipped row rather than freezing a copy.
     """
     row = next(
@@ -1468,11 +1472,11 @@ def test_the_1441_regression_a_shifted_bare_citation_is_reported():
         for line in LEDGER.read_text(encoding="utf-8").splitlines()
         if line.strip().startswith("| L222 ")
     )
-    assert "`:545`" in row, (
+    assert "`:546`" in row, (
         "L222 no longer carries the bare citation this regression is about — "
         "re-derive the fixture from whichever row does, or drop this test"
     )
-    shifted = _FIXTURE_HEADER + row.replace("`:545`", "`:507`") + "\n"
+    shifted = _FIXTURE_HEADER + row.replace("`:546`", "`:507`") + "\n"
     problems = citation_problems(shifted, label="planted.md")
     assert problems, (
         "the pre-#1441 coordinate must be reported; it is real code, so only "

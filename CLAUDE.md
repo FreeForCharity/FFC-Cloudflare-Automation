@@ -947,7 +947,7 @@ gh api 'repos/OWNER/REPO/actions/workflows?per_page=100' \
   --jq '.workflows[] | "\(.id) | \(.path) | \(.name)"'
 ```
 
-`740-scheduled-workflow-failure-alert.yml:185` already carries this rule for the alert marker, with
+`740-scheduled-workflow-failure-alert.yml:186` already carries this rule for the alert marker, with
 the reason spelled out — the gap was never in the automation, only in what an operator reading a
 failure list by hand had in front of them.
 

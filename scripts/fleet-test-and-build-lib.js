@@ -521,12 +521,16 @@ const HYGIENE_SCRIPT = [
   '      - name: Repository hygiene',
   '        shell: bash',
   '        run: |',
-  "          python3 - <<'PY'",
+  "          # The runner image's own python3 ships PyYAML; actions/setup-python puts",
+  '          # one without it first on PATH, so prefer /usr/bin/python3.',
+  '          PYBIN=/usr/bin/python3; [ -x "$PYBIN" ] || PYBIN=python3',
+  '          "$PYBIN" - <<\'PY\'',
   '          import json, os, subprocess, sys',
   '          try:',
   '              import yaml',
   '          except ImportError:',
   '              yaml = None',
+  "              print('::notice::PyYAML not available; skipping the YAML parse check')",
   "          files = [f for f in subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\\0') if f]",
   "          jsonc = ('tsconfig', 'jsconfig', '.eslintrc', 'devcontainer', '.vscode/')",
   "          text = ('.html', '.htm', '.css', '.js', '.mjs', '.ts', '.tsx', '.jsx', '.json', '.yml', '.yaml', '.py', '.md')",
@@ -572,10 +576,17 @@ function renderWorkflow({ profile, packageJson, files, defaultBranch }) {
   const branch = defaultBranch || 'main';
   const profileSteps = [];
   let what;
-  if (profile.kind === 'node') {
+  // A node repo with no lint/test/build script gets no install step: nothing
+  // would use the dependencies, and an unlocked install runs their scripts.
+  const nodeHasScripts =
+    profile.kind === 'node' &&
+    ['lint', 'test', 'build'].some((s) => usableScript((packageJson || {}).scripts, s));
+  if (nodeHasScripts) {
     what =
       'installs dependencies and runs the lint, test and build scripts that package.json defines';
     profileSteps.push(...nodeSteps(profile, packageJson, files));
+  } else if (profile.kind === 'node') {
+    what = null;
   } else if (profile.kind === 'static') {
     what = 'checks the static site still has its home page';
     profileSteps.push(
@@ -589,15 +600,12 @@ function renderWorkflow({ profile, packageJson, files, defaultBranch }) {
   } else if (profile.kind === 'python') {
     what = 'byte-compiles every Python file';
   } else {
-    what = 'checks repository hygiene';
+    what = null;
   }
   // Syntax checks for whatever source the repo carries, so a stub repo still
   // gets a real (if shallow) test. Skipped for static sites, whose JS is
   // usually captured third-party browser code, and for node repos that already
   // run their own lint/test/build.
-  const nodeHasScripts =
-    profile.kind === 'node' &&
-    ['lint', 'test', 'build'].some((s) => usableScript((packageJson || {}).scripts, s));
   const src = (re) =>
     files.filter((f) => re.test(f) && !/(^|\/)(node_modules|vendor|\.venv|venv)\//.test(f));
   if (profile.kind !== 'static') {
@@ -612,7 +620,7 @@ function renderWorkflow({ profile, packageJson, files, defaultBranch }) {
       );
     }
     if (!nodeHasScripts && src(/\.(c|m)?js$/).length) {
-      if (profile.kind !== 'node') {
+      {
         profileSteps.push(
           '      - name: Setup Node.js',
           '        uses: actions/setup-node@v7',
@@ -648,9 +656,11 @@ function renderWorkflow({ profile, packageJson, files, defaultBranch }) {
     '',
     '# Produces the "Test and Build" status check that the FreeForCharity org-wide',
     '# ruleset requires. This repo had no job by that name, so FFC-Cloudflare-',
-    `# Automation workflow 756 added one that ${what},`,
-    '# then checks repository hygiene (valid JSON, no merge conflict markers, no',
-    '# oversized files). Extend it with real tests as the repo grows; keep the job',
+    ...(what
+      ? [`# Automation workflow 756 added one that ${what},`, '# then checks repository hygiene']
+      : ['# Automation workflow 756 added one that checks syntax and repository hygiene']),
+    '# (valid JSON, no merge conflict markers, no oversized files). Extend it',
+    '# with real tests as the repo grows; keep the job',
     `# name "${CHECK_NAME}" so the required check keeps reporting.`,
     '',
     'on:',

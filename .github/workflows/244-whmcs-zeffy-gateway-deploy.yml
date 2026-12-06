@@ -1,0 +1,229 @@
+name: '244. cPanel - Deploy WHMCS Zeffy gateway (FTPS/lftp) [cPanel]'
+run-name: 'cPanel Deploy WHMCS Zeffy gateway (${{ inputs.mode }} @ ${{ inputs.module_ref }})'
+
+# Deploys the open-source Zeffy payment gateway for WHMCS
+# (github.com/FreeForCharity/FFC-IN-WHMCS-Zeffy-Gateway) to FFC's production WHMCS.
+# The module is treated like any third-party module. FFC's Zeffy API key is NOT handled
+# here: it lives only in the gateway's encrypted WHMCS setting (like the Microsoft mail secret).
+# Same transport as 227/242: GH OIDC -> Azure -> Key Vault (kv-ffc-admin-prod-cbm)
+# -> MAIN cPanel FTP creds -> lftp over FTPS.
+#
+#   mode=verify (default) READ-ONLY. Downloads the deployed module and reports whether
+#                         every file matches the chosen module_ref.
+#   mode=deploy           (module_ref must be merged to the module's main branch)
+#                         uploads modules/gateways/zeffy.php, modules/gateways/zeffy/ and
+#                         includes/hooks/zeffy.php into public_html/hub/, then byte-compares.
+#
+# Activating the gateway (WHMCS admin > System Settings > Payment Gateways) is separate.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'verify = read-only compare; deploy = upload the module'
+        required: false
+        type: choice
+        options:
+          - verify
+          - deploy
+        default: verify
+      module_ref:
+        description:
+          'Branch, tag or commit of FreeForCharity/FFC-IN-WHMCS-Zeffy-Gateway to deploy or compare'
+        required: false
+        type: string
+        default: main
+
+concurrency:
+  # Shares 227's group so deploys to the cPanel host never hold two FTPS sessions.
+  group: '227. cPanel - Deploy WHMCS Hooks (FTPS/lftp) [cPanel]'
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  # Ungated, so a wrong-branch dispatch fails before anyone is asked to approve the gate.
+  # A branch can edit its own copy of this check, so the real enforcement is whmcs-prod's
+  # deployment-branch policy (main only); this check just stops accidents early.
+  ref_check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse deploy from a branch other than main
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+          MODULE_REF: ${{ inputs.module_ref }}
+        run: |
+          if [ "$MODE" != "verify" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::mode=${MODE} is meant to run from main only (dispatched from ${GITHUB_REF})"
+            exit 1
+          fi
+          if ! printf '%s' "$MODULE_REF" | grep -Eq '^[A-Za-z0-9._/-]{1,100}$'; then
+            echo "::error::module_ref has unexpected characters"
+            exit 1
+          fi
+          echo "ref ok: ${GITHUB_REF} (mode=${MODE}, module_ref=${MODULE_REF})"
+
+  # The module is treated like any third-party module: its code is linted and tested HERE,
+  # in an unprivileged job (no environment, no id-token), and the privileged job below only
+  # uploads files from the exact commit tested here, never executing any of it.
+  test_module:
+    needs: ref_check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+    steps:
+      - name: Check out the Zeffy gateway module
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: FreeForCharity/FFC-IN-WHMCS-Zeffy-Gateway
+          ref: ${{ inputs.module_ref }}
+          path: zeffy
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve the commit; deploy only code merged to the module's main
+        id: resolve
+        shell: bash
+        working-directory: zeffy
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          echo "module commit: $sha"
+          if [ "$MODE" = "deploy" ]; then
+            if git merge-base --is-ancestor "$sha" origin/main; then
+              echo "commit is on the module's main branch"
+            else
+              echo "::error::mode=deploy only installs module code that is merged to the module's main branch (got $sha)"
+              exit 1
+            fi
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Lint and test the module
+        shell: bash
+        working-directory: zeffy
+        run: |
+          set -euo pipefail
+          php -v | head -1
+          find modules includes -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tests/php/run.php
+
+  deploy_module:
+    needs: test_module
+    runs-on: ubuntu-latest
+    environment: whmcs-prod
+    steps:
+      - name: Check out the exact module commit that was tested
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: FreeForCharity/FFC-IN-WHMCS-Zeffy-Gateway
+          ref: ${{ needs.test_module.outputs.sha }}
+          path: zeffy
+          persist-credentials: false
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ vars.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          tenant-id: ${{ vars.WR_ALL_FFC_AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Load cPanel FTP credentials from Key Vault
+        shell: bash
+        run: |
+          set -euo pipefail
+          get() {
+            local v
+            v="$(az keyvault secret show --vault-name kv-ffc-admin-prod-cbm --name "$1" --query value -o tsv)"
+            if [ -z "$v" ]; then
+              echo "::error::Key Vault secret '$1' is empty or unreadable"
+              exit 1
+            fi
+            printf '%s' "$v"
+          }
+          put_env() {
+            local d
+            d="ghadelim_$(openssl rand -hex 16)"
+            { echo "$1<<$d"; echo "$2"; echo "$d"; } >> "$GITHUB_ENV"
+          }
+          host="$(get wr-all-cbm-cpanel-ffc-interserver-ftp-host)"
+          port="$(get wr-all-cbm-cpanel-ffc-interserver-ftp-port)"
+          user="$(get wr-all-cbm-cpanel-ffc-interserver-ftp-user)"
+          pw="$(get wr-all-cbm-cpanel-ffc-interserver-ftp-password)"
+          echo "::add-mask::$host"
+          echo "::add-mask::$user"
+          echo "::add-mask::$pw"
+          put_env CPANEL_FTP_HOST "$host"
+          put_env CPANEL_FTP_PORT "$port"
+          put_env CPANEL_FTP_USER "$user"
+          put_env CPANEL_FTP_PASSWORD "$pw"
+          echo "Loaded MAIN cPanel FTP creds from Key Vault (masked)."
+
+      - name: Deploy / verify via FTPS (lftp)
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          HUB=public_html/hub
+          case "$MODE" in
+            deploy)
+              # mirror -R uploads new/changed files; it never deletes on the server.
+              ACTION="put -O \"$HUB/modules/gateways\" zeffy/modules/gateways/zeffy.php
+          mirror -R --no-perms --verbose zeffy/modules/gateways/zeffy \"$HUB/modules/gateways/zeffy\"
+          put -O \"$HUB/includes/hooks\" zeffy/includes/hooks/zeffy.php" ;;
+            *)
+              ACTION="" ;;
+          esac
+          mkdir -p remote/modules/gateways remote/includes/hooks
+          set +e
+          lftp 2>lftp.log <<LFTP
+          set ftp:ssl-allow yes
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate no
+          set net:max-retries 3
+          set net:reconnect-interval-base 5
+          set net:timeout 60
+          set cmd:fail-exit true
+          open -p "$CPANEL_FTP_PORT" -u "$CPANEL_FTP_USER","$CPANEL_FTP_PASSWORD" "ftp://$CPANEL_FTP_HOST"
+          ${ACTION}
+          set cmd:fail-exit false
+          get -O remote/modules/gateways "$HUB/modules/gateways/zeffy.php"
+          mirror "$HUB/modules/gateways/zeffy" remote/modules/gateways/zeffy
+          get -O remote/includes/hooks "$HUB/includes/hooks/zeffy.php"
+          bye
+          LFTP
+          LRC=$?
+          set -e
+          sed -E "s#${CPANEL_FTP_USER}#***#g; s#${CPANEL_FTP_HOST}#***#g" lftp.log | tail -60 || true
+          if [ "$LRC" -ne 0 ]; then
+            echo "::error::lftp session failed (exit $LRC). See the sanitized log above."
+            exit 1
+          fi
+          fail=0
+          while IFS= read -r -d '' f; do
+            rel="${f#zeffy/}"
+            if [ ! -f "remote/$rel" ]; then
+              echo "::warning::$rel is not on the server"
+              fail=1
+            elif [ "$(sed 's/\r$//' "$f")" != "$(sed 's/\r$//' "remote/$rel")" ]; then
+              echo "::warning::$rel DIFFERS between server and module_ref"
+              fail=1
+            else
+              echo "OK  $rel"
+            fi
+          done < <(find zeffy/modules/gateways/zeffy.php zeffy/modules/gateways/zeffy zeffy/includes/hooks/zeffy.php -type f -print0 | sort -z)
+          if [ "$fail" -ne 0 ]; then
+            echo "::error::the server copy of the Zeffy module does not match module_ref ($MODE mode); run mode=deploy"
+            exit 1
+          fi
+          echo "Done ($MODE mode)."

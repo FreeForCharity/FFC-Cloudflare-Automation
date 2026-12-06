@@ -79,7 +79,8 @@ and by Clarke's private tracking page, which adds costs and renewal dates.
   `tests/workflow-logic/test_host_shutdown_data.py` checks the vocabulary and refuses `$` amounts
   and email addresses.
 
-The host-shutdown skill (`.claude/skills/host-shutdown/SKILL.md`) describes the work itself.
+The host-shutdown skill (`.claude/skills/host-shutdown/SKILL.md`, added by PR #1896) describes the
+work itself.
 
 ## Consuming from other repos
 

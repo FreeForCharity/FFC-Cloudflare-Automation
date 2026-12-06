@@ -262,7 +262,7 @@
           "plan": "pages",
           "stage": "cutover",
           "repo": "FFC-EX-bucktownbullsbaseball.org",
-          "note": "Static copy (PR 92) is live on Pages at the apex since 2026-12-06 08:06Z (HTTPS 200, checked 08:26Z). www still returns Cloudflare 526 (proxied www record) and Enforce HTTPS is not on yet.",
+          "note": "Static copy (PR 92) live on Pages at the apex since 2026-12-06 08:06Z. www record set to DNS-only GitHub Pages at 14:45Z (was a proxied leftover giving 526); Enforce HTTPS waits for the www certificate. WordPress copy on HostPapa kept until removal is approved.",
           "links": [
             {
               "label": "PR 92 (merged)",

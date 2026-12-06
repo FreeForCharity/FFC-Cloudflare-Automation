@@ -1,0 +1,921 @@
+{
+  "$comment": "Host shutdown tracker (epic #1852). Hand-maintained by the per-host threads: change a site's stage or a host's status in a PR. Rendered on ffcadmin.org/sites-list/host-shutdown and in Clarke's private tracking page. Public file: no prices, passwords, mailbox content or personal email addresses. See sites-list/README.md.",
+  "schema": 1,
+  "updated_at": "2026-12-06",
+  "epic": 1852,
+  "stages": [
+    {
+      "id": "todo",
+      "label": "Not started",
+      "description": "Still on the old host; nothing done yet."
+    },
+    {
+      "id": "backup",
+      "label": "Backed up",
+      "description": "Final full backup is in OneDrive 1-Backups and size-checked."
+    },
+    {
+      "id": "copy",
+      "label": "Faithful copy",
+      "description": "Workflow 702 is cloning the live site into its FFC-EX repo (draft PR)."
+    },
+    {
+      "id": "parity",
+      "label": "Parity review",
+      "description": "The copy is built; it is being compared page by page with the old site, then shown to Clarke."
+    },
+    {
+      "id": "cutover",
+      "label": "Cutover",
+      "description": "Clarke approved; 121 preflight and 120 cutover (gated) in progress."
+    },
+    {
+      "id": "done",
+      "label": "Off the host",
+      "description": "No longer depends on this host (live on Pages, redirected, or retired)."
+    }
+  ],
+  "plans": [
+    {
+      "id": "pages",
+      "label": "Move to GitHub Pages"
+    },
+    {
+      "id": "redirect",
+      "label": "Edge redirect"
+    },
+    {
+      "id": "retire",
+      "label": "Back up and retire"
+    },
+    {
+      "id": "confirm",
+      "label": "Confirm with owner"
+    },
+    {
+      "id": "keep",
+      "label": "Stays"
+    }
+  ],
+  "hosts": [
+    {
+      "id": "interserver-rs1",
+      "name": "InterServer RS1 (reseller)",
+      "issue": 1842,
+      "status": "in_progress",
+      "backup": "todo",
+      "summary": "Only a redirect stub is left. It becomes a Cloudflare edge redirect, then the plan can be cancelled.",
+      "next_step": "Replace the legion-in-the-woods.org stub with workflow 111, back up the account, then ask Clarke to cancel.",
+      "sites": [
+        {
+          "domain": "technologymonastery.org",
+          "plan": "pages",
+          "stage": "done",
+          "repo": "TechnologyMonastery.org",
+          "note": "Already served from GitHub Pages."
+        },
+        {
+          "domain": "legion-in-the-woods.org",
+          "plan": "redirect",
+          "stage": "todo",
+          "note": "Stub 301 to legioninthewoods.org (already on Pages); move it to a Cloudflare edge redirect."
+        }
+      ]
+    },
+    {
+      "id": "azure-ffc-whm-01",
+      "name": "Azure FFC-WHM-01 (52.184.222.116)",
+      "issue": 1844,
+      "status": "in_progress",
+      "backup": "n/a",
+      "summary": "The server was retired years ago. Five zones still point at its old IP and serve nothing. Confirm no Azure resource still bills, then fix the records.",
+      "next_step": "Check Azure for a resource holding 52.184.222.116; point each active charity at its Pages site or remove the dead record.",
+      "sites": [
+        {
+          "domain": "bboc4vets.org",
+          "plan": "retire",
+          "stage": "todo",
+          "note": "Domain expired; remove the dead record or zone."
+        },
+        {
+          "domain": "cochiserobotics.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-cochiserobotics.org",
+          "note": "Nothing served today; needs real content before its apex moves."
+        },
+        {
+          "domain": "pantryforadaircounty.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-pantryforadaircounty.org",
+          "note": "Nothing served today; needs real content before its apex moves."
+        },
+        {
+          "domain": "roottostem.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-roottostem.org",
+          "note": "Nothing served today; needs real content before its apex moves."
+        },
+        {
+          "domain": "soulfoodwhangarei.org",
+          "plan": "retire",
+          "stage": "todo",
+          "repo": "FFC-EX-soulfoodwhangarei.org",
+          "note": "Non-US wind-down (#473)."
+        }
+      ]
+    },
+    {
+      "id": "hostpapa",
+      "name": "HostPapa shared (reseller cPanel)",
+      "issue": 1845,
+      "status": "in_progress",
+      "backup": "in_progress",
+      "backup_note": "Full cPanel backups of all 22 accounts: 21 downloaded and size-checked, copying into OneDrive 1-Backups\\HostPapa.",
+      "summary": "The first host worked end to end. Four sites were cut over on scaffold repos and reverted the same night; every site now gets a 702 faithful copy and a side-by-side review before any cutover.",
+      "next_step": "Finish the 702 copies, show each one side by side with the old site, then cut over with Clarke's yes.",
+      "sites": [
+        {
+          "domain": "falloutshelterecovillage.org",
+          "plan": "pages",
+          "stage": "parity",
+          "repo": "FFC-EX-falloutshelterecovillage.org",
+          "note": "Faithful copy built; being compared with the old site.",
+          "links": [
+            {
+              "label": "Draft PR 85",
+              "url": "https://github.com/FreeForCharity/FFC-EX-falloutshelterecovillage.org/pull/85"
+            }
+          ]
+        },
+        {
+          "domain": "makeacalendarinvite.org",
+          "plan": "pages",
+          "stage": "copy",
+          "repo": "FFC-EX-makeacalendarinvite.org",
+          "note": "702 faithful copy running. Reverted from a scaffold cutover on 2026-12-06.",
+          "links": [
+            {
+              "label": "702 runs",
+              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/702-ffc-ex-clone-deploy.yml"
+            }
+          ]
+        },
+        {
+          "domain": "armstrongacesbaseball.org",
+          "plan": "pages",
+          "stage": "copy",
+          "repo": "FFC-EX-armstrongacesbaseball.org",
+          "note": "702 faithful copy running. Email catch-all forward waiting on the club's Gmail verification.",
+          "links": [
+            {
+              "label": "702 runs",
+              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/702-ffc-ex-clone-deploy.yml"
+            }
+          ]
+        },
+        {
+          "domain": "browncanyonranch.org",
+          "plan": "pages",
+          "stage": "copy",
+          "repo": "FFC-EX-browncanyonranch.org",
+          "note": "702 restarted after the old-theme font fix. Reverted from a scaffold cutover on 2026-12-06.",
+          "links": [
+            {
+              "label": "702 runs",
+              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/702-ffc-ex-clone-deploy.yml"
+            }
+          ]
+        },
+        {
+          "domain": "coronadonationalforestheritagesociety.org",
+          "plan": "pages",
+          "stage": "copy",
+          "repo": "FFC-EX-coronadonationalforestheritagesociety.org",
+          "note": "702 restarted after the old-theme font fix. Reverted from a scaffold cutover on 2026-12-06.",
+          "links": [
+            {
+              "label": "702 runs",
+              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/702-ffc-ex-clone-deploy.yml"
+            }
+          ]
+        },
+        {
+          "domain": "bucktownbullsbaseball.org",
+          "plan": "pages",
+          "stage": "backup",
+          "repo": "FFC-EX-bucktownbullsbaseball.org",
+          "note": "Backed up; faithful copy queued after the current batch."
+        },
+        {
+          "domain": "instituteofforgiveness.org",
+          "plan": "pages",
+          "stage": "backup",
+          "repo": "FFC-EX-instituteofforgiveness.org",
+          "note": "Backed up; faithful copy queued after the current batch."
+        },
+        {
+          "domain": "aprilunlimited.com",
+          "plan": "pages",
+          "stage": "backup",
+          "note": "Repo created; Pages custom domain step failed. Faithful copy queued."
+        },
+        {
+          "domain": "focus-on-free.com",
+          "plan": "pages",
+          "stage": "backup",
+          "note": "Repo created; Pages custom domain step failed. Faithful copy queued."
+        },
+        {
+          "domain": "savewatersaveplanet.org",
+          "plan": "pages",
+          "stage": "done",
+          "repo": "FFC-EX-savewatersaveplanet.org",
+          "note": "Live on Pages with the restored design. The WordPress copy stays up until Clarke says it can go."
+        },
+        {
+          "domain": "trendylittlegeek.com",
+          "plan": "redirect",
+          "stage": "done",
+          "note": "Cloudflare 301 to aprilhansen.com live 2026-12-06."
+        },
+        {
+          "domain": "thetrendylittlegeek.com",
+          "plan": "redirect",
+          "stage": "done",
+          "note": "Edge 301 already in place."
+        },
+        {
+          "domain": "aprilhansen.com",
+          "plan": "pages",
+          "stage": "done",
+          "repo": "FFC-EX-aprilhansen.com",
+          "note": "Already on GitHub Pages."
+        },
+        {
+          "domain": "alltypetowing.com",
+          "plan": "pages",
+          "stage": "done",
+          "repo": "FFC-EX-AllTypeTowing.com",
+          "note": "Already on GitHub Pages."
+        },
+        {
+          "domain": "bulldogztowing.com",
+          "plan": "pages",
+          "stage": "done",
+          "repo": "FFC-EX-bulldogztowing.com",
+          "note": "Already on GitHub Pages."
+        },
+        {
+          "domain": "foxtrotenterprises.com",
+          "plan": "confirm",
+          "stage": "done",
+          "repo": "FFC-EX-foxtrotenterprises.com",
+          "note": "No longer points at the HostPapa server."
+        },
+        {
+          "domain": "hardpointconsulting.com",
+          "plan": "confirm",
+          "stage": "done",
+          "note": "No longer points at the HostPapa server; client-managed Cloudflare."
+        },
+        {
+          "domain": "iawea.net",
+          "plan": "confirm",
+          "stage": "done",
+          "note": "No longer points at the HostPapa server."
+        },
+        {
+          "domain": "rhwcustoms.org",
+          "plan": "retire",
+          "stage": "done",
+          "note": "Expired; no longer points at the HostPapa server."
+        },
+        {
+          "domain": "shelteraid.us",
+          "plan": "confirm",
+          "stage": "done",
+          "note": "No longer points at the HostPapa server (#359)."
+        }
+      ]
+    },
+    {
+      "id": "interserver-directadmin",
+      "name": "InterServer DirectAdmin",
+      "issue": 1846,
+      "status": "in_progress",
+      "backup": "todo",
+      "summary": "Seven live charity sites, all with repos and most with FFC Cloudflare zones. Repos from the 2026-05 wave are scaffolds, so each needs a 702 faithful copy first. Check WHMCS is not still provisioning here.",
+      "next_step": "Inventory accounts and mail in DirectAdmin, back up each account to OneDrive, then start 702 copies.",
+      "sites": [
+        {
+          "domain": "nittanypost245.org",
+          "plan": "pages",
+          "stage": "done",
+          "repo": "FFC-EX-nittanypost245.org",
+          "note": "Already on GitHub Pages."
+        },
+        {
+          "domain": "southamptonfriends.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-southamptonfriends.org"
+        },
+        {
+          "domain": "cvrs-us.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-cvrs-us.org"
+        },
+        {
+          "domain": "emc-professional.com",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-emc-professional.com"
+        },
+        {
+          "domain": "exceptionalridersprogram.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-exceptionalridersprogram.org"
+        },
+        {
+          "domain": "harmonycenterfoundation.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-harmonycenterfoundation.org"
+        },
+        {
+          "domain": "dropletsoflove.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-dropletsoflove.org",
+          "note": "Site returns an error today."
+        },
+        {
+          "domain": "cortesdesignworks.com",
+          "plan": "pages",
+          "stage": "todo",
+          "note": "DNS not in FFC Cloudflare; conversion issue #1523."
+        },
+        {
+          "domain": "causevay.com",
+          "plan": "confirm",
+          "stage": "todo",
+          "note": "Unreachable."
+        },
+        {
+          "domain": "communitytechsupply.com",
+          "plan": "retire",
+          "stage": "todo",
+          "note": "Expired."
+        },
+        {
+          "domain": "redlionchimneysweep.com",
+          "plan": "retire",
+          "stage": "todo",
+          "note": "Client left FFC."
+        }
+      ]
+    },
+    {
+      "id": "krystal",
+      "name": "Krystal.io",
+      "issue": 1847,
+      "status": "in_progress",
+      "backup": "todo",
+      "summary": "About 15 sites, most with repos, but most DNS is outside the FFC Cloudflare account. First confirm whether FFC or the charities pay.",
+      "next_step": "Confirm the account owner and billing, list every site in the panel, and get zones into FFC Cloudflare.",
+      "sites": [
+        {
+          "domain": "hclwellness.org",
+          "plan": "pages",
+          "stage": "done",
+          "repo": "FFC-EX-hclwellness.org",
+          "note": "Already on GitHub Pages."
+        },
+        {
+          "domain": "e2inc.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-e2inc.org",
+          "note": "DNS not in FFC Cloudflare."
+        },
+        {
+          "domain": "movewithcompassion.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-movewithcompassion.org",
+          "note": "DNS not in FFC Cloudflare."
+        },
+        {
+          "domain": "nu4children.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-nu4children.org",
+          "note": "DNS not in FFC Cloudflare."
+        },
+        {
+          "domain": "scwcinc.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-scwcinc.org",
+          "note": "DNS not in FFC Cloudflare."
+        },
+        {
+          "domain": "thedeviators.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-thedeviators.org",
+          "note": "DNS not in FFC Cloudflare."
+        },
+        {
+          "domain": "exceptionalridersprogram.com",
+          "plan": "pages",
+          "stage": "todo",
+          "note": "Conversion issue #1525."
+        },
+        {
+          "domain": "muckfichigan.com",
+          "plan": "pages",
+          "stage": "todo",
+          "note": "No repo yet; conversion issue #1524."
+        },
+        {
+          "domain": "viewpointministriesinternational.org",
+          "plan": "redirect",
+          "stage": "todo",
+          "note": "Redirects to vpmin.org; confirm Krystal vs HostPapa (#1225)."
+        },
+        {
+          "domain": "letspiritlead.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "repo": "FFC-EX-letspiritlead.org",
+          "note": "Points at 74.50.79.163; GoDaddy registrar (#1442)."
+        },
+        {
+          "domain": "npbandparents.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-npbandparents.org",
+          "note": "Site returns an error today."
+        },
+        {
+          "domain": "teamwrangler.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "repo": "FFC-EX-teamwrangler.org",
+          "note": "Unreachable."
+        },
+        {
+          "domain": "tribute-aviation.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "repo": "FFC-EX-tribute-aviation.org",
+          "note": "Unreachable."
+        },
+        {
+          "domain": "viewpointnorth.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "repo": "FFC-EX-viewpointnorth.org",
+          "note": "Unreachable."
+        },
+        {
+          "domain": "vtyouthchat.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "repo": "FFC-EX-vtyouthchat.org",
+          "note": "Unreachable."
+        }
+      ]
+    },
+    {
+      "id": "hostinger",
+      "name": "Hostinger",
+      "issue": 1848,
+      "status": "in_progress",
+      "backup": "todo",
+      "summary": "The largest legacy host: about 18 live sites, most connected to WPMU DEV and with repos (scaffolds), and half with DNS outside FFC Cloudflare.",
+      "next_step": "Confirm which Hostinger accounts FFC pays for, export the site and mailbox list, back up each site to OneDrive.",
+      "sites": [
+        {
+          "domain": "canadatokeywestcoastalrun.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-canadatokeywestcoastalrun.org"
+        },
+        {
+          "domain": "educationandempowerment.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-educationandempowerment.org"
+        },
+        {
+          "domain": "facinggiantsnc.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-facinggiantsnc.org"
+        },
+        {
+          "domain": "letsdanceactivities.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-letsdanceactivities.org"
+        },
+        {
+          "domain": "lifelessonslearned.us.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-lifelessonslearned.us.org"
+        },
+        {
+          "domain": "my-missions.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-my-missions.org"
+        },
+        {
+          "domain": "nochaos.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-nochaos.org"
+        },
+        {
+          "domain": "theeverythingproject.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-theeverythingproject.org",
+          "note": "theeverythingproject.org: confirm who controls the Hostinger account (#75)."
+        },
+        {
+          "domain": "ambofoundation.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-ambofoundation.org",
+          "note": "DNS not in FFC Cloudflare."
+        },
+        {
+          "domain": "ctvip.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-ctvip.org",
+          "note": "DNS not in FFC Cloudflare."
+        },
+        {
+          "domain": "homesforchange.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-homesforchange.org",
+          "note": "DNS not in FFC Cloudflare."
+        },
+        {
+          "domain": "ksgf.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-ksgf.org",
+          "note": "DNS not in FFC Cloudflare."
+        },
+        {
+          "domain": "myservicehours.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-myservicehours.org",
+          "note": "DNS not in FFC Cloudflare."
+        },
+        {
+          "domain": "thebirf.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-thebirf.org",
+          "note": "DNS not in FFC Cloudflare."
+        },
+        {
+          "domain": "transferca.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-transferca.org",
+          "note": "DNS not in FFC Cloudflare."
+        },
+        {
+          "domain": "turksotx.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-turksotx.org",
+          "note": "DNS not in FFC Cloudflare."
+        },
+        {
+          "domain": "kainkaryasri.org",
+          "plan": "retire",
+          "stage": "backup",
+          "repo": "FFC-EX-kainkaryasri.org",
+          "note": "International site; final export saved to OneDrive 2026-12-06 and disconnected from WPMU DEV."
+        },
+        {
+          "domain": "postpartumcarefoundation.org",
+          "plan": "retire",
+          "stage": "todo",
+          "note": "Charity closed (#1442): back up and drop."
+        },
+        {
+          "domain": "postpartumcarefoundation.com",
+          "plan": "retire",
+          "stage": "todo",
+          "note": "Charity closed (#1442)."
+        },
+        {
+          "domain": "ptuganda.org",
+          "plan": "retire",
+          "stage": "todo",
+          "repo": "FFC-EX-ptuganda.org",
+          "note": "Non-US wind-down (#473, #477)."
+        },
+        {
+          "domain": "brianmustofoundation.org",
+          "plan": "retire",
+          "stage": "todo",
+          "repo": "FFC-EX-brianmustofoundation.org",
+          "note": "Cancelled."
+        },
+        {
+          "domain": "jeansnsneaks.org",
+          "plan": "retire",
+          "stage": "todo",
+          "repo": "FFC-EX-jeansnsneaks.org",
+          "note": "Cancelled."
+        },
+        {
+          "domain": "letsdanceactivities.com",
+          "plan": "redirect",
+          "stage": "todo",
+          "note": "Alias of letsdanceactivities.org."
+        },
+        {
+          "domain": "srrn.net",
+          "plan": "confirm",
+          "stage": "todo",
+          "repo": "FFC-EX-SRRN.net",
+          "note": "Redirects today; Squarespace registrar."
+        },
+        {
+          "domain": "apollonianfp.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "repo": "FFC-EX-apollonianfp.org",
+          "note": "Site returns an error today."
+        },
+        {
+          "domain": "ftnfcog.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "repo": "FFC-EX-ftnfcog.org",
+          "note": "Site returns an error today."
+        },
+        {
+          "domain": "ihadrousa.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "repo": "FFC-EX-ihadrousa.org",
+          "note": "Site returns an error today."
+        },
+        {
+          "domain": "ihadrousa.com",
+          "plan": "confirm",
+          "stage": "todo",
+          "note": "Site returns an error today."
+        },
+        {
+          "domain": "onlineimpacts.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "repo": "FFC-EX-onlineimpacts.org",
+          "note": "Site returns an error today."
+        },
+        {
+          "domain": "paaboosterclub.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "repo": "FFC-EX-paaboosterclub.org",
+          "note": "Site returns an error today."
+        },
+        {
+          "domain": "acharyaapp.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "repo": "FFC-EX-acharyaapp.org",
+          "note": "Unreachable."
+        },
+        {
+          "domain": "az.acharyaapp.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "note": "Unreachable."
+        },
+        {
+          "domain": "busineighbor.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "repo": "FFC-EX-busineighbor.org",
+          "note": "Unreachable."
+        },
+        {
+          "domain": "naturaldividends.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "repo": "FFC-EX-naturaldividends.org",
+          "note": "Unreachable."
+        },
+        {
+          "domain": "nestiva.org",
+          "plan": "confirm",
+          "stage": "todo",
+          "repo": "FFC-EX-nestiva.org",
+          "note": "Unreachable."
+        },
+        {
+          "domain": "ffchtml.onlineimpacts.org",
+          "plan": "retire",
+          "stage": "todo",
+          "note": "Old staging copy."
+        },
+        {
+          "domain": "stg.graftonareahistory.org",
+          "plan": "retire",
+          "stage": "todo",
+          "note": "Old staging copy."
+        }
+      ]
+    },
+    {
+      "id": "wpmu-dev",
+      "name": "WPMU DEV (membership, backups, 1 hosted site)",
+      "issue": 1849,
+      "status": "in_progress",
+      "backup": "in_progress",
+      "backup_note": "Final exports of the departing sites are in OneDrive; Snapshot backups cover the rest until their hosts are retired.",
+      "summary": "Not a host for most sites but the backup and security layer for every remaining WordPress site (74 Hub sites, each now tracked by a WHMCS service). Backup storage was cut from 1 TB to 300 GB. Goes last, after the hosts.",
+      "next_step": "Keep until the last WordPress host is retired; decide on the membership before its yearly renewal.",
+      "sites": [
+        {
+          "domain": "hunnewellscottages.com",
+          "plan": "retire",
+          "stage": "done",
+          "repo": "FFC-EX-hunnewellscottages.com",
+          "note": "Left FFC; final export in OneDrive and WPMU DEV hosting deleted 2026-12-06."
+        },
+        {
+          "domain": "stylesbysheba.com",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-stylesbysheba.com",
+          "note": "Hosted on WPMU DEV; the charity pays FFC for it."
+        },
+        {
+          "domain": "jsbt.org.au",
+          "plan": "retire",
+          "stage": "backup",
+          "note": "Final export in OneDrive; disconnected from the Hub."
+        },
+        {
+          "domain": "padmajaramanujadasi.com",
+          "plan": "retire",
+          "stage": "backup",
+          "note": "Final export in OneDrive; disconnected from the Hub."
+        }
+      ]
+    },
+    {
+      "id": "interserver-cpanel",
+      "name": "InterServer cPanel (WHMCS + freeforcharity.org)",
+      "issue": 1851,
+      "status": "keep",
+      "backup": "n/a",
+      "summary": "Kept. It runs FFC's own WHMCS and the freeforcharity.org apex. Recorded so nothing new lands here and an exit can be planned later.",
+      "next_step": "Nothing to move now.",
+      "sites": [
+        {
+          "domain": "freeforcharity.org",
+          "plan": "keep",
+          "stage": "todo",
+          "repo": "FFC-IN-freeforcharity.org",
+          "note": "FFC's own site and WHMCS (/hub)."
+        }
+      ]
+    }
+  ],
+  "tooling": [
+    {
+      "name": "host-shutdown skill",
+      "kind": "skill",
+      "ref": ".claude/skills/host-shutdown/SKILL.md",
+      "status": "In review (PR 1896)",
+      "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/pull/1896",
+      "use": "Order of work for retiring a host: inventory from live DNS, OneDrive backups, the right pipeline per site, parity review, cutover, cancel."
+    },
+    {
+      "name": "Which workflow for which site (migration skill, section 0)",
+      "kind": "skill",
+      "ref": ".claude/skills/wordpress-to-pages-migration/SKILL.md",
+      "status": "In review (PR 1896)",
+      "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/pull/1896",
+      "use": "Decision table: 702 for a live WordPress or Divi site, 705 for its page inventory, 706 only as a fallback, 111 for redirect-only domains."
+    },
+    {
+      "name": "702 Faithful static clone",
+      "kind": "workflow",
+      "ref": ".github/workflows/702-ffc-ex-clone-deploy.yml",
+      "status": "In use",
+      "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/702-ffc-ex-clone-deploy.yml",
+      "use": "Clones the live site with httrack into the FFC-EX repo and opens a draft PR. Never touches the default branch. github-prod gate."
+    },
+    {
+      "name": "705 WordPress capture (page inventory)",
+      "kind": "workflow",
+      "ref": ".github/workflows/705-website-wordpress-capture.yml",
+      "status": "In use",
+      "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/705-website-wordpress-capture.yml",
+      "use": "Lists every WordPress page and post so the copy can be checked for missing pages."
+    },
+    {
+      "name": "706 WordPress to Pages conversion",
+      "kind": "workflow",
+      "ref": ".github/workflows/706-website-wordpress-to-pages.yml",
+      "status": "Fallback only",
+      "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/706-website-wordpress-to-pages.yml",
+      "use": "Rebuilds a site from the WordPress REST API. Only when a 702 clone cannot render."
+    },
+    {
+      "name": "verify-no-legacy check",
+      "kind": "script",
+      "ref": "scripts/verify-no-legacy.mjs",
+      "status": "In use",
+      "use": "Fails a build that still loads anything from the old WordPress host."
+    },
+    {
+      "name": "121 Fleet cutover preflight",
+      "kind": "workflow",
+      "ref": ".github/workflows/121-fleet-cutover-preflight.yml",
+      "status": "In use (plumbing only)",
+      "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/121-fleet-cutover-preflight.yml",
+      "use": "Checks repo, Pages and DNS wiring. READY does not mean the site matches the old one."
+    },
+    {
+      "name": "120 Bulk cutover to GitHub Pages",
+      "kind": "workflow",
+      "ref": ".github/workflows/120-bulk-cutover-to-github-pages.yml",
+      "status": "In use, after parity",
+      "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/120-bulk-cutover-to-github-pages.yml",
+      "use": "Moves the apex DNS to Pages. Gated; only after Clarke has seen the side-by-side."
+    },
+    {
+      "name": "111 Edge redirect rule",
+      "kind": "workflow",
+      "ref": ".github/workflows/111-dns-create-redirect-rule.yml",
+      "status": "In use",
+      "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/111-dns-create-redirect-rule.yml",
+      "use": "Replaces a redirect-only hosting stub with a Cloudflare 301, so no server is needed."
+    },
+    {
+      "name": "127 Cloudflare Email Routing",
+      "kind": "workflow",
+      "ref": ".github/workflows/127-cloudflare-email-routing.yml",
+      "status": "New (PR 1891)",
+      "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/127-cloudflare-email-routing.yml",
+      "use": "Sets up free email forwarding for a charity domain whose mail lived on the old host."
+    },
+    {
+      "name": "720 Create repo",
+      "kind": "workflow",
+      "ref": ".github/workflows/720-create-repo.yml",
+      "status": "In use",
+      "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/720-create-repo.yml",
+      "use": "Creates an FFC-EX repo for a site that has none yet."
+    },
+    {
+      "name": "Parity enforcement in the readiness check",
+      "kind": "issue",
+      "ref": "#1892",
+      "status": "Open",
+      "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/issues/1892",
+      "use": "Makes 121 refuse a site whose repo is not a faithful copy, so a scaffold can never be cut over again."
+    },
+    {
+      "name": "Clone fidelity audit",
+      "kind": "doc",
+      "ref": "docs/ffc-ex-clone-fidelity-audit.md",
+      "status": "Reference",
+      "use": "Lists which FFC-EX repos are scaffolds rather than copies. Do not trust an existing repo without checking it here."
+    },
+    {
+      "name": "Sites list (703)",
+      "kind": "workflow",
+      "ref": ".github/workflows/703-sites-list-generate.yml",
+      "status": "Weekly",
+      "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/workflows/703-sites-list-generate.yml",
+      "use": "Weekly inventory of every domain. Its Server In Use column lags, so re-check live DNS before acting."
+    }
+  ]
+}

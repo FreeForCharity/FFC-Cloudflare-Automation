@@ -94,6 +94,9 @@ export function decodeCloneEmails(html) {
 // Spaces and apostrophes are left out on purpose: a non-WordPress source can
 // legitimately publish "annual report.html".
 const JS_STRING_NAME = /[$`",]|&apos;|&quot;|^p,window\.location/;
+// Bare JS variable names httrack has been seen to follow, at any depth.
+// ajaxWpUrl: a coming-soon plugin on lifelessonslearned.us.org (17 copies).
+const JS_VARIABLE_FILES = new Set(['ajaxWpUrl.html']);
 
 /**
  * Should this mirrored HTML file be dropped from public/?
@@ -103,7 +106,8 @@ const JS_STRING_NAME = /[$`",]|&apos;|&quot;|^p,window\.location/;
 export function cloneArtifactReason(rel, html) {
   const parts = rel.split('/');
   if (parts[0] === 'wp-content' || parts[0] === 'wp-includes') return null;
-  if (parts.some((p) => JS_STRING_NAME.test(p))) return 'name came from inline JS';
+  if (parts.some((p) => JS_STRING_NAME.test(p)) || JS_VARIABLE_FILES.has(parts[parts.length - 1]))
+    return 'name came from inline JS';
   if (/^wp-login[^/]*\.html?$/i.test(parts[parts.length - 1]) || parts[0] === 'wp-login.php')
     return 'WordPress login page';
   if (parts[0] === 'wp-admin') return 'WordPress admin page';
@@ -155,4 +159,56 @@ export function applyCloneCleanup(publicDir) {
   };
   walk(publicDir);
   return { removed, emailsDecoded, pagesWithEmails };
+}
+
+/** The text a visitor reads on a page: no scripts, styles or tags. */
+export function visibleText(html) {
+  return html
+    .replace(/<(script|style|noscript)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]{0,4000}>/g, ' ')
+    .replace(/&nbsp;|&#160;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Detect a site whose pages all show the same thing to visitors: a
+ * "coming soon" / maintenance plugin, or a host challenge on every URL.
+ *
+ * lifelessonslearned.us.org (2026-12-06) passed every 702 gate with all 18
+ * sitemap pages being one "SOMETHING NEW IS COMING SOON!" screen; nothing
+ * compared pages with each other. Returns null when fine, otherwise
+ * { pages, identical, sample } for the most common visible text.
+ * `pages` is a list of { path, html }.
+ */
+export function uniformPagesFinding(pages, { minPages = 5, share = 0.8 } = {}) {
+  if (pages.length < minPages) return null;
+  const counts = new Map();
+  for (const { html } of pages) {
+    const t = visibleText(html);
+    counts.set(t, (counts.get(t) || 0) + 1);
+  }
+  let top = '';
+  let n = 0;
+  for (const [t, c] of counts) if (c > n) [top, n] = [t, c];
+  if (n / pages.length < share) return null;
+  return { pages: pages.length, identical: n, sample: top.slice(0, 160) };
+}
+
+/** Read every routable page (`index.html` at any depth) under public/. */
+export function readRoutablePages(publicDir) {
+  const out = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      const rel = relative(publicDir, p).split(sep).join('/');
+      if (e.isDirectory()) {
+        if (rel !== 'wp-content' && rel !== 'wp-includes') walk(p);
+      } else if (e.name === 'index.html') {
+        out.push({ path: rel, html: readFileSync(p, 'utf8') });
+      }
+    }
+  };
+  walk(publicDir);
+  return out;
 }

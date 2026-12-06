@@ -24,7 +24,7 @@
  *   node scripts/integrate-clone-into-nextjs.mjs --self-test
  */
 import { injectFfcFooter } from './ffc-footer-lib.mjs';
-import { applyCloneCleanup } from './clone-cleanup-lib.mjs';
+import { applyCloneCleanup, readRoutablePages, uniformPagesFinding } from './clone-cleanup-lib.mjs';
 import {
   cpSync,
   rmSync,
@@ -726,6 +726,15 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   // Before the footer and the sitemap, so neither sees an artifact page and
   // every cloned address is a real mailto (2026-12-06 overnight QA).
   const cleanup = applyCloneCleanup(publicDir);
+  // Before the footer, which adds the same text to every page.
+  const uniform = uniformPagesFinding(readRoutablePages(publicDir));
+  if (uniform) {
+    console.error(
+      `::warning title=Copy pages all look the same::${uniform.identical} of ${uniform.pages} pages show the same text to visitors ` +
+        `("${uniform.sample.replace(/[\r\n%]/g, ' ')}"). The live site may be in coming-soon/maintenance mode or behind a challenge; ` +
+        'the copy then has none of the real content. Capture it with 705 (WP REST) before the host closes.',
+    );
+  }
 
   const appDir = join(repo, 'src', 'app');
   const backupDir = join(repo, '_disabled_template_routes');
@@ -758,6 +767,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
     ffcFooterPages: footerPages,
     removedArtifactPages: cleanup.removed,
     decodedCloudflareEmails: cleanup.emailsDecoded,
+    uniformPages: uniform,
     cloneSourceFilesWritten: sitemapFiles,
     parkedTemplateTests: parkedTests,
     parkedHomePageE2eSpecs: parkedE2e,

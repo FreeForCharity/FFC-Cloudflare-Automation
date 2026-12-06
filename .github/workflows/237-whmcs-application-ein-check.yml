@@ -105,4 +105,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: application-ein-check
+          retention-days: 7
           path: artifacts/whmcs/application-ein-check.*

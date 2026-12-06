@@ -982,8 +982,70 @@ if (process.argv.includes('--self-test')) {
       null,
     ],
     [
+      'PayPal and its subdomains count as donation hosts',
+      isDonationHost('https://www.paypal.com/donate/?hosted_button_id=X') &&
+        isDonationHost('https://zeffy.com/en-US/donation-form/x'),
+      true,
+    ],
+    [
+      'a lookalike or unrelated host is not a donation host',
+      isDonationHost('https://notpaypal.com/x') ||
+        isDonationHost('https://paypal.com.evil.example/x') ||
+        isDonationHost('not a url'),
+      false,
+    ],
+    [
       'a home page that redirects itself still fails',
       selfRedirectTarget('https://givebutter.com/x', 'http://127.0.0.1:1', '/', 'a.org'),
+      null,
+    ],
+    [
+      'a hop to a different local page is a local hop',
+      localHopPath(
+        'http://127.0.0.1:1/our-stories/',
+        'http://127.0.0.1:1',
+        '/index.php/our-stories/',
+      ),
+      '/our-stories/',
+    ],
+    [
+      'a reload of the same page (slash or query aside) is not a local hop',
+      localHopPath('http://127.0.0.1:1/our-stories?x=1', 'http://127.0.0.1:1', '/our-stories/'),
+      null,
+    ],
+    [
+      'a reload spelled as index.html is not a local hop',
+      localHopPath('http://127.0.0.1:1/x/index.html', 'http://127.0.0.1:1', '/x/'),
+      null,
+    ],
+    [
+      'a sub-page that bounces to the home page still fails',
+      localHopPath('http://127.0.0.1:1/', 'http://127.0.0.1:1', '/private/'),
+      null,
+    ],
+    [
+      'a hop to a non-page file is not a local hop',
+      localHopPath('http://127.0.0.1:1/a.pdf', 'http://127.0.0.1:1', '/y/'),
+      null,
+    ],
+    [
+      'an off-site hop is not a local hop',
+      localHopPath('https://a.org/our-stories/', 'http://127.0.0.1:1', '/index.php/our-stories/'),
+      null,
+    ],
+    [
+      'a home page that hops locally still fails',
+      localHopPath('http://127.0.0.1:1/home/', 'http://127.0.0.1:1', '/'),
+      null,
+    ],
+    [
+      'a local hop to a page the copy does not hold is not excused',
+      localHopTarget(
+        '/nonexistent-root-for-self-test',
+        'http://127.0.0.1:1/x/',
+        'http://127.0.0.1:1',
+        '/y/',
+      ),
       null,
     ],
   ];
@@ -1073,6 +1135,88 @@ function selfRedirectTarget(destUrl, origin, pagePath, siteDomain) {
   if (u.origin === new URL(origin).origin) return null;
   if (isLegacyFor(destUrl, siteDomain)) return null;
   return destUrl;
+}
+
+/**
+ * Donation and payment processors a charity page commonly forwards visitors
+ * to. Their bot walls refuse headless browsers, so a hop to one counts as
+ * reaching a live service even when the challenge page answers 4xx.
+ */
+function isDonationHost(url) {
+  // Inside the function: the self-test runs at load, before a top-level const exists.
+  const DONATION_HOSTS = [
+    'paypal.com',
+    'paypal.me',
+    'zeffy.com',
+    'givebutter.com',
+    'donorbox.org',
+    'givelively.org',
+    'gofundme.com',
+    'classy.org',
+    'networkforgood.com',
+    'networkforgood.org',
+    'stripe.com',
+    'square.link',
+    'squareup.com',
+    'venmo.com',
+  ];
+  let host;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return DONATION_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+}
+
+/**
+ * A page (never the home page) that hops on load to ANOTHER page of the copy
+ * itself, e.g. WordPress sending /index.php/our-stories/ on to /our-stories/
+ * (e2inc.org, 702 run 47639902794). Returns the destination path when the hop
+ * is same-origin, lands on a different page (not the home page, which is the
+ * usual shape of a WordPress soft 404 or private-page bounce), and that page
+ * exists in the copy as an HTML page; else null so the navigation error stays
+ * fatal. Like redirectStubTarget this only proves the destination exists; its
+ * load-time requests are still recorded on this page's tab.
+ */
+function localHopPath(destUrl, origin, pagePath) {
+  if (pagePath === '/' || !destUrl || destUrl === 'about:blank') return null;
+  let u;
+  try {
+    u = new URL(destUrl);
+  } catch {
+    return null;
+  }
+  if (u.origin !== new URL(origin).origin) return null;
+  // /x, /x/ and /x/index.html are one page.
+  const norm = (p) => {
+    const q = p.replace(/\/index\.html?$/i, '/');
+    return q.endsWith('/') ? q : `${q}/`;
+  };
+  const dest = norm(u.pathname);
+  if (dest === '/' || dest === norm(pagePath)) return null;
+  // Only a page (a folder or an .html file), never a PDF or other asset.
+  if (
+    !u.pathname.endsWith('/') &&
+    !/\.html?$/i.test(u.pathname) &&
+    /\.[a-z0-9]+$/i.test(u.pathname)
+  ) {
+    return null;
+  }
+  return u.pathname;
+}
+
+/** localHopPath, plus: the destination exists as a page in the copy at root. */
+function localHopTarget(root, destUrl, origin, pagePath) {
+  const p = localHopPath(destUrl, origin, pagePath);
+  if (!p || !root) return null;
+  const candidates = p.endsWith('/') ? [`${p}index.html`] : [p, `${p}/index.html`];
+  return candidates.some((c) => {
+    const f = resolveWithin(root, c);
+    return f && existsSync(f) && statSync(f).isFile();
+  })
+    ? p
+    : null;
 }
 
 /**
@@ -1357,7 +1501,14 @@ async function main() {
     let lastNavStatus = 0;
     tab.on('response', (r) => {
       const q = r.request();
-      if (q.isNavigationRequest() && q.frame() === tab.mainFrame()) lastNavStatus = r.status();
+      if (!q.isNavigationRequest() || q.frame() !== tab.mainFrame()) return;
+      // Only an off-site response is a hop: the page's own 200 must not stand in
+      // for a destination that never answered.
+      let off = false;
+      try {
+        off = new URL(r.url()).origin !== new URL(origin).origin;
+      } catch {}
+      if (off) lastNavStatus = r.status();
     });
 
     const problems = [];
@@ -1403,20 +1554,32 @@ async function main() {
       const stub = dir && path !== '/' ? await redirectStubTarget(dir, path) : null;
       const destroyed = /Execution context was destroyed/i.test(err.message);
       let hop = null;
+      let localHop = null;
       if (!stub && destroyed) {
         // The hop may not have committed yet: wait for the URL to change first.
         await tab.waitForURL((u) => u.href !== origin + path, { timeout: 15000 }).catch(() => {});
         await tab.waitForLoadState('load', { timeout: 15000 }).catch(() => {});
         const dest = tab.url();
-        hop =
-          lastNavStatus > 0 && lastNavStatus < 400
-            ? selfRedirectTarget(dest, origin, path, domain)
-            : null;
+        // A donation processor's bot protection answers a headless browser with
+        // a challenge page (PayPal's DataDome did on southamptonfriends.org), so
+        // for those hosts a 401/403/429 still proves the hop reached a live
+        // service. A 404 or 5xx (a deleted button or form) stays fatal.
+        const challenge = [401, 403, 429].includes(lastNavStatus) && isDonationHost(dest);
+        const loaded = (lastNavStatus > 0 && lastNavStatus < 400) || challenge;
+        hop = loaded ? selfRedirectTarget(dest, origin, path, domain) : null;
+        if (!hop) localHop = localHopTarget(dir, dest, origin, path);
+        if (!hop && !localHop) {
+          console.log(`        redirect went to ${dest} (HTTP ${lastNavStatus || 'none'})`);
+        }
       }
       if (stub && destroyed) {
         console.log(`        redirect stub (not a defect): ${path} -> ${stub}`);
       } else if (hop) {
         console.log(`        page redirects itself on load (not a defect): ${path} -> ${hop}`);
+      } else if (localHop) {
+        console.log(
+          `        page hops to another page of the copy (not a defect): ${path} -> ${localHop}`,
+        );
       } else {
         problems.push(`navigation error: ${err.message}`);
       }

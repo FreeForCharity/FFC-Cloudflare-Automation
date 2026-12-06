@@ -315,6 +315,66 @@ def test_a_file_named_from_a_script_built_url_does_not_fail_the_lockout_check():
     assert_self_test_case("clone-blocked-pages.mjs", "a file httrack named from a script-built URL is not judged")
 
 
+def test_a_page_that_hops_to_another_page_of_the_copy_is_not_a_verify_failure():
+    # e2inc.org 47639902794: /index.php/our-stories/ forwards itself to
+    # /our-stories/ on load, so Playwright reported "Execution context was
+    # destroyed" and the self-contained gate failed 37/38. The destination is
+    # its own checked page, so a same-origin hop to a page the copy holds passes.
+    assert_self_test_case("verify-no-legacy.mjs", "a hop to a different local page is a local hop")
+    # ...and the excuse stays narrow: a reload, an off-site hop, the home page
+    # and a hop to a page the copy lacks all keep failing.
+    assert_self_test_case(
+        "verify-no-legacy.mjs", "a reload of the same page (slash or query aside) is not a local hop"
+    )
+    assert_self_test_case("verify-no-legacy.mjs", "an off-site hop is not a local hop")
+    assert_self_test_case(
+        "verify-no-legacy.mjs", "a reload spelled as index.html is not a local hop"
+    )
+    assert_self_test_case(
+        "verify-no-legacy.mjs", "a sub-page that bounces to the home page still fails"
+    )
+    assert_self_test_case("verify-no-legacy.mjs", "a hop to a non-page file is not a local hop")
+    assert_self_test_case("verify-no-legacy.mjs", "a home page that hops locally still fails")
+    assert_self_test_case(
+        "verify-no-legacy.mjs", "a local hop to a page the copy does not hold is not excused"
+    )
+
+
+def test_a_page_that_only_forwards_gets_its_target_fetched():
+    # e2inc.org 47654213294: WordPress on PATHINFO permalinks served
+    # /index.php/our-stories/ and /index.php/contact-us/ as on-load forwards to
+    # /our-stories/ and /contact-us/; httrack captured only the forwarding pages
+    # and the self-contained gate refused the copy 35/37. The clone step now
+    # reads each page's same-site forward target and fetches the missing ones.
+    assert_self_test_case(
+        "clone-site-static.mjs",
+        "forward targets: meta refresh and a JS location hop to the same site are found",
+    )
+    assert_self_test_case(
+        "clone-site-static.mjs",
+        "forward targets: another host and a hop back to the same page are ignored",
+    )
+    assert_self_test_case(
+        "clone-site-static.mjs", "a captured file maps back to the page path it was served at"
+    )
+    # ...and it stays narrow: only real navigation counts, nothing is decoded
+    # twice, and admin/feed paths, dot segments and --exclude prefixes are refused.
+    assert_self_test_case(
+        "clone-site-static.mjs",
+        "forward targets: data attributes, property writes and var declarations are not navigation",
+    )
+    assert_self_test_case(
+        "clone-site-static.mjs", "forward targets: a meta refresh target is not decoded twice"
+    )
+    assert_self_test_case(
+        "clone-site-static.mjs", "forward targets: a page path with a literal % does not throw"
+    )
+    assert_self_test_case(
+        "clone-site-static.mjs",
+        "forward targets: whitespace, dot segments, admin/feed paths and excluded prefixes are refused",
+    )
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

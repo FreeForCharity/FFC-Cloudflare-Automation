@@ -48,6 +48,18 @@ def test_the_two_misses_from_the_failed_runs_are_not_fatal():
     assert got == [True, True], got
 
 
+def test_an_asset_the_origin_itself_breaks_is_not_fatal():
+    # canadatokeywestcoastalrun.org: smush-webp images the live site cannot serve
+    got = classify(
+        [
+            "/wp-content/smush-webp/2015/10/a-300x169.jpg.webp (redirect loop on the origin)",
+            "/wp-content/uploads/2015/11/b.jpg (HTTP 410)",
+        ],
+        "canadatokeywestcoastalrun.org",
+    )
+    assert got == [True, True], got
+
+
 def test_a_first_party_miss_still_fails_the_clone():
     got = classify(
         [
@@ -492,6 +504,20 @@ def test_css_urls_with_query_ampersands_are_still_lifted():
     out = wrap_call("m.liftRelativeUrls(a[0], 1)",
                     '<div style="background:url(wp-content/a.png?a=1&amp;b=2)"></div>')
     assert 'url(../wp-content/a.png?a=1&amp;b=2)' in out, out
+
+
+def test_an_elementor_shell_without_main_uses_the_wp_page_block():
+    shell = ('<html><head></head><body><header id="masthead">H</header>'
+             '<div data-elementor-type="wp-page" data-elementor-id="2" class="elementor">HOME</div>'
+             '<footer>F</footer></body></html>')
+    region = wrap_call("m.contentRegion(a[0])", shell)
+    assert shell[region[0]:region[1]] == "HOME", region
+
+
+def test_a_policy_page_with_article_and_no_main_still_yields_its_body():
+    page = '<html><body><div><article class="x"><h1 class="big">Privacy</h1><p>Text</p></article></div></body></html>'
+    out = wrap_call("m.policyBody(a[0])", page)
+    assert out == "<h1>Privacy</h1><p>Text</p>", out
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]

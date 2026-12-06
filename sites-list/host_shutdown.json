@@ -63,9 +63,9 @@
       "name": "InterServer RS1 (DirectAdmin account)",
       "issue": 1842,
       "status": "in_progress",
-      "backup": "todo",
-      "summary": "Only a redirect stub is left. It becomes a Cloudflare edge redirect, then the plan can be cancelled.",
-      "next_step": "Remove the leftover apex A record, back up the account, then ask Clarke to cancel before the next invoice.",
+      "backup": "done",
+      "summary": "One DirectAdmin account. No site visitors see is served from it and it holds no mail. The final full backup is in OneDrive and verified.",
+      "next_step": "Point legion-in-the-woods.org's leftover apex A record at the edge placeholder (workflow 112), then ask Clarke about cancelling before the next invoice.",
       "sites": [
         {
           "domain": "technologymonastery.org",
@@ -77,8 +77,8 @@
         {
           "domain": "legion-in-the-woods.org",
           "plan": "redirect",
-          "stage": "todo",
-          "note": "A Cloudflare redirect rule already 301s it to legioninthewoods.org (on Pages); mail is on M365. Only the apex A record still points at RS1."
+          "stage": "backup",
+          "note": "Not hosted on the account; a Cloudflare redirect rule already 301s it to legioninthewoods.org (on Pages) and mail is on M365. Only the apex A record still points at the RS1 IP."
         }
       ]
     },

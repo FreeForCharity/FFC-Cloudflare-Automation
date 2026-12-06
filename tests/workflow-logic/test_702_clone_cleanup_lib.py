@@ -146,6 +146,33 @@ def test_apply_walks_public_and_reports():
         assert "mailto:hi@example.org" in (pub / "contact" / "index.html").read_text(encoding="utf-8")
 
 
+def uniform(pages):
+    return _node(
+        "import(process.argv[1]).then(m => console.log(JSON.stringify(m.uniformPagesFinding(JSON.parse(process.argv[2])))))",
+        json.dumps(pages),
+    )
+
+
+def test_a_coming_soon_site_is_flagged():
+    # lifelessonslearned.us.org, 2026-12-06: 18 sitemap URLs, one screen.
+    page = "<html><head><style>h1{color:red}</style><script>var x=1</script></head><body><h1>SOMETHING NEW IS COMING SOON!</h1></body></html>"
+    got = uniform([{"path": f"p{i}/index.html", "html": page} for i in range(18)])
+    assert got and got["identical"] == 18 and "COMING SOON" in got["sample"], got
+
+
+def test_a_normal_site_and_a_tiny_site_are_not_flagged():
+    shared = "<nav>Home About Donate</nav><footer>(c) charity</footer>"
+    pages = [{"path": f"p{i}/index.html", "html": f"<body>{shared}<main>page {i} text</main></body>"} for i in range(10)]
+    assert uniform(pages) is None
+    same = [{"path": f"p{i}/index.html", "html": "<body>same</body>"} for i in range(4)]
+    assert uniform(same) is None, "under five pages is too few to judge"
+
+
+def test_the_coming_soon_plugin_variable_page_is_an_artifact():
+    assert reason("ajaxWpUrl.html") == "name came from inline JS"
+    assert reason("portfolio/mentoring/ajaxWpUrl.html") == "name came from inline JS"
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

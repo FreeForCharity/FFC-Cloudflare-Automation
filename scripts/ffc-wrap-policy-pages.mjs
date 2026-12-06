@@ -92,11 +92,27 @@ export function policyBody(policyHtml) {
   if (end === -1) return null;
   let inner = s.slice(r.index + r[0].length, s.lastIndexOf('</', end - 1));
   // Next's RSC payload and any template scripts stay behind.
-  inner = inner.replace(/<script\b[\s\S]*?<\/script>/gi, '');
+  inner = stripUntilStable(inner, /<script\b[\s\S]*?<\/script\s*>/gi);
   // Template colours, sizes and fonts live in class/style; the site's own CSS
   // styles bare h1/h2/p/ul/a, which is the point.
   inner = inner.replace(/\s(class|style)=("[^"]*"|'[^']*')/gi, '');
   return inner.trim();
+}
+
+/**
+ * Remove every match, again until nothing changes, so a removal cannot splice
+ * a new match together (`<scr<script></script>ipt>`). The input is this
+ * site's own build output, not user content, but the copy should not depend
+ * on that.
+ */
+function stripUntilStable(html, re) {
+  let prev;
+  let cur = html;
+  do {
+    prev = cur;
+    cur = cur.replace(re, '');
+  } while (cur !== prev);
+  return cur;
 }
 
 const URL_ATTRS =
@@ -184,9 +200,9 @@ export function wrapPolicyPage(shellHtml, policyHtml, route) {
     /<meta\b[^>]*(?:property|name)=["'](?:og|twitter):(?:url|title|description)["'][^>]*>/gi,
     '',
   );
-  out = out.replace(
-    /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi,
-    '',
+  out = stripUntilStable(
+    out,
+    /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script\s*>/gi,
   );
   if (route) {
     out = out.replace(/<\/title>/i, `</title><link rel="canonical" href="/${route}/">`);

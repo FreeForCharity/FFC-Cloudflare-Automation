@@ -1097,6 +1097,7 @@ function isDonationHost(url) {
   // Inside the function: the self-test runs at load, before a top-level const exists.
   const DONATION_HOSTS = [
     'paypal.com',
+    'paypal.me',
     'zeffy.com',
     'givebutter.com',
     'donorbox.org',
@@ -1401,7 +1402,14 @@ async function main() {
     let lastNavStatus = 0;
     tab.on('response', (r) => {
       const q = r.request();
-      if (q.isNavigationRequest() && q.frame() === tab.mainFrame()) lastNavStatus = r.status();
+      if (!q.isNavigationRequest() || q.frame() !== tab.mainFrame()) return;
+      // Only an off-site response is a hop: the page's own 200 must not stand in
+      // for a destination that never answered.
+      let off = false;
+      try {
+        off = new URL(r.url()).origin !== new URL(origin).origin;
+      } catch {}
+      if (off) lastNavStatus = r.status();
     });
 
     const problems = [];
@@ -1453,11 +1461,13 @@ async function main() {
         await tab.waitForLoadState('load', { timeout: 15000 }).catch(() => {});
         const dest = tab.url();
         // A donation processor's bot protection answers a headless browser with
-        // a 403 challenge page (PayPal's DataDome did on southamptonfriends.org),
-        // so for those hosts any response proves the hop reached a live service.
-        const loaded = lastNavStatus > 0 && (lastNavStatus < 400 || isDonationHost(dest));
+        // a challenge page (PayPal's DataDome did on southamptonfriends.org), so
+        // for those hosts a 401/403/429 still proves the hop reached a live
+        // service. A 404 or 5xx (a deleted button or form) stays fatal.
+        const challenge = [401, 403, 429].includes(lastNavStatus) && isDonationHost(dest);
+        const loaded = (lastNavStatus > 0 && lastNavStatus < 400) || challenge;
         hop = loaded ? selfRedirectTarget(dest, origin, path, domain) : null;
-        if (!hop && !stub) {
+        if (!hop) {
           console.log(`        redirect went to ${dest} (HTTP ${lastNavStatus || 'none'})`);
         }
       }

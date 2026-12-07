@@ -337,6 +337,7 @@ export async function explainMissingAsset(
     basename,
     stemless,
     onDisk: existsSync(abs),
+    isDirectory: existsSync(abs) && statSync(abs).isDirectory(),
     siblings: [],
     mentionedIn: [],
     // The text around the FIRST mention, verbatim. Naming the file was not
@@ -443,6 +444,8 @@ if (process.argv.includes('--self-test')) {
   const explained = await explainMissingAsset(explainRoot, `/a/b/${wanted}`);
   const present = await explainMissingAsset(explainRoot, '/a/b/hero__w-100.jpg');
   const escaped = await explainMissingAsset(explainRoot, '/../etc/passwd');
+  mkdirSync(join(explainRoot, 'a', 'b', 'debris-169x300.jpg.webp'), { recursive: true });
+  const debris = await explainMissingAsset(explainRoot, '/a/b/debris-169x300.jpg.webp');
 
   // A file larger than the whole budget. The guarantee is that it is never
   // READ, not that the arithmetic notices afterwards -- so the assertion is on
@@ -938,6 +941,12 @@ if (process.argv.includes('--self-test')) {
       true,
     ],
     ['explainMissingAsset reports a file that IS on disk', present.onDisk, true],
+    ['explainMissingAsset says a file is not a directory', present.isDirectory, false],
+    [
+      'explainMissingAsset names a DIRECTORY standing at the asset path (httrack debris)',
+      debris.isDirectory,
+      true,
+    ],
     ['explainMissingAsset refuses a path that escapes the served dir', escaped === null, true],
     [
       'explainMissingAsset does not read a file bigger than the whole byte budget',
@@ -1801,7 +1810,7 @@ async function main() {
         continue;
       }
       console.log(
-        `      on disk under ${dir}: ${e.onDisk ? 'YES — the export HAS it and the server still 404ed' : 'NO'}`,
+        `      on disk under ${dir}: ${e.isDirectory ? 'a DIRECTORY with that name, not a file (httrack srcset debris)' : e.onDisk ? 'YES — the export HAS it and the server still 404ed' : 'NO'}`,
       );
       if (e.stemless) {
         console.log(

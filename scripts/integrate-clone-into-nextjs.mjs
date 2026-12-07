@@ -401,6 +401,7 @@ export function cloneSiteName(html, domain) {
     // or "Home - Site". Never name a charity "Home" or "Who We Are".
     const parts = decodeEntities(title[1])
       .split(/\s+[-|:\u00b7\u00bb\u2022]\s+/)
+      .map((x) => x.replace(/^welcome to (the )?/i, (m, the) => (the ? 'The ' : '')).trim())
       .filter((x) => x && !GENERIC_PAGE_NAME.test(x));
     // The part the domain spells out wins (Education and Empowerment for
     // educationandempowerment.org), whichever side of the separator it sits.
@@ -409,10 +410,22 @@ export function cloneSiteName(html, domain) {
         .replace(/^www\./i, '')
         .replace(/\.[^.]+$/, ''),
     );
-    const spelled = parts.find((x) => {
+    // Of the parts that match, the full name wins over a slogan or a fragment:
+    // exactly the domain, then a part that starts with it ("Kids First
+    // Foundation"), then the longest part the domain contains, then any other.
+    const rank = (x) => {
       const c = compact(x);
-      return c.length >= 4 && stem.length >= 4 && (stem.includes(c) || c.includes(stem));
-    });
+      if (c.length < 4 || stem.length < 4) return null;
+      if (c === stem) return [0, 0];
+      if (c.startsWith(stem)) return [1, c.length];
+      if (stem.includes(c)) return [2, -c.length];
+      if (c.includes(stem)) return [3, c.length];
+      return null;
+    };
+    const spelled = parts
+      .map((x) => ({ x, r: rank(x) }))
+      .filter((p) => p.r)
+      .sort((a, b) => a.r[0] - b.r[0] || a.r[1] - b.r[1])[0]?.x;
     if (spelled) return spelled;
     if (parts.length) return parts[0];
   }
@@ -1881,6 +1894,16 @@ function selfTest() {
       ) === 'Education and Empowerment' &&
         cloneSiteName('<title>Teach Kids | Bright Futures Fund</title>', 'brightfutures.org') ===
           'Bright Futures Fund' &&
+        cloneSiteName(
+          '<title>Welcome to Bright Futures | Bright Futures Fund</title>',
+          'brightfutures.org',
+        ) === 'Bright Futures' &&
+        cloneSiteName('<title>Arts &#8211; The Arts Fund</title>', 'theartsfund.org') ===
+          'The Arts Fund' &&
+        cloneSiteName(
+          '<title>Putting Kids First &#8211; Kids First Foundation</title>',
+          'kidsfirst.org',
+        ) !== 'Putting Kids First' &&
         cloneSiteName(
           '<meta property="og:site_name" content="About Us"><title>About Us</title>',
           'x.org',

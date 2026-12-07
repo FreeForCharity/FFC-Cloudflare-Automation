@@ -47,6 +47,7 @@ import {
   readFileSync,
   mkdirSync,
   unlinkSync,
+  rmdirSync,
   copyFileSync,
 } from 'node:fs';
 import { join, extname, relative, sep, dirname } from 'node:path';
@@ -1428,6 +1429,17 @@ for (const f of artifactFiles) {
     artifactsRemoved++;
   } catch {
     /* best effort */
+  }
+  // ...and the directories httrack made for them, which can carry a real
+  // image's exact name (`x-169x300.jpg.webp/`) and pass for that image later
+  // (canadatokeywestcoastalrun.org, 2026-12-06). rmdirSync refuses a non-empty
+  // directory, so only debris that held nothing else goes.
+  for (let d = dirname(f); d.startsWith(siteRoot + sep) && d !== siteRoot; d = dirname(d)) {
+    try {
+      rmdirSync(d);
+    } catch {
+      break;
+    }
   }
 }
 

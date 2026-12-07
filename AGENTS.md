@@ -184,7 +184,9 @@ decision card per real question; his own typed words for a step his PC's safety 
 ask him to paste, retype or click merge), checking live state before reporting it, and the
 **existing-automation-first** table: workflow **720** creates org repos (dispatch it yourself, he
 only taps the gate), **227/242/244** move files to the WHMCS cPanel over FTPS, **702** makes
-faithful site copies from `main`.
+faithful site copies from `main`. On Clarke's PC, one-off checkouts are git worktrees under the
+repo's own `.claude\worktrees\` (main clones at `C:\vscode\<repo>`, never `C:\tmp`), removed after
+the PR merges; see section 6 of that runbook.
 
 ## Picking a workflow
 

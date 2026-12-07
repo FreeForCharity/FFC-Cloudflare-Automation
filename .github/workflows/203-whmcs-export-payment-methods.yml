@@ -247,5 +247,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: whmcs_payment_methods
+          retention-days: 7
           path: ${{ inputs.output_file }}
           if-no-files-found: error

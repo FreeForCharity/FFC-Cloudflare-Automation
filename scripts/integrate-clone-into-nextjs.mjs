@@ -24,7 +24,7 @@
  *   node scripts/integrate-clone-into-nextjs.mjs --self-test
  */
 import { injectFfcFooter } from './ffc-footer-lib.mjs';
-import { applyCloneCleanup } from './clone-cleanup-lib.mjs';
+import { applyCloneCleanup, readRoutablePages, uniformPagesFinding } from './clone-cleanup-lib.mjs';
 import {
   cpSync,
   rmSync,
@@ -92,8 +92,8 @@ export const UNCARRIED_PUBLIC_ROOT_FILES = [
   // neither converted nor removed, and it fails the conversion of a site it
   // has nothing to do with, after the crawl has already been paid for.
   /\.x?html?$/i,
-  // CNAME is carried by its own step, which then writes `keptCname || domain`
-  // unconditionally — so carrying it here would make the "clone wins on a
+  // CNAME is governed by its own step, which keeps the repo's own CNAME and
+  // otherwise writes none until the 120 cutover — so carrying it here would make the "clone wins on a
   // collision" rule below false for exactly one entry. That is the right
   // behaviour for CNAME (the published domain is an FFC deployment decision,
   // not content captured from the source site), and the wrong thing to express
@@ -334,6 +334,454 @@ function ensureSiteConfig(repo, domain) {
   return 'src/lib/site.config.ts';
 }
 
+/**
+ * A repo made by 720 from the template still carries the template's identity in
+ * src/lib/site.config.ts: FFC's name, EIN, phone, addresses and email. A copy
+ * PR then shows Free For Charity as the charity on every policy page, and the
+ * drift check fails because public/CNAME names the domain while siteConfig.url
+ * names the template's (emc, exceptionalriders, harmony, five Krystal copies,
+ * cvrs-us; 2026-12-06). When the config still holds that identity, name the
+ * cloned site, point url at the domain, and blank what only FFC can claim. The
+ * permanent supportedBy credit is kept. A config the charity has edited (no
+ * FFC EIN and not named Free For Charity) is never touched.
+ */
+const FFC_TEMPLATE_IDENTITY = /46-?2471893|name:\s*['"]Free For Charity['"]/;
+
+function codePoint(raw, n) {
+  return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : raw;
+}
+
+function decodeEntities(t) {
+  return (
+    String(t)
+      // Scraped HTML: an out-of-range or NUL code point stays as written.
+      .replace(/&#x([0-9a-f]+);/gi, (m, h) => codePoint(m, parseInt(h, 16)))
+      .replace(/&#(\d+);/g, (m, d) => codePoint(m, Number(d)))
+      .replace(/&amp;/g, '&')
+      .replace(/&apos;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/&ndash;|&mdash;/g, '-')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/[–—]/g, '-')
+      .replace(/’/g, "'")
+      .replace(/\s+/g, ' ')
+      .trim()
+  );
+}
+
+function metaContent(html, attr, value) {
+  const a = new RegExp(
+    `<meta[^>]+${attr}=["']${value}["'][^>]*content=(?:"([^"]*)"|'([^']*)')`,
+    'i',
+  ).exec(html);
+  const b = new RegExp(
+    `<meta[^>]+content=(?:"([^"]*)"|'([^']*)')[^>]*${attr}=["']${value}["']`,
+    'i',
+  ).exec(html);
+  const m = a || b;
+  return m ? decodeEntities(m[1] ?? m[2]) : '';
+}
+
+// Page names a WordPress front page is often called; never a charity's name
+// ("Who We Are" named educationandempowerment.org's copy, 2026-12-06).
+const GENERIC_PAGE_NAME =
+  /^(home|home ?page|welcome|about|about us|who we are|our mission|mission|our story|contact|contact us|index)$/i;
+
+const compact = (t) =>
+  String(t)
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+
+export function cloneSiteName(html, domain) {
+  const og = metaContent(html, 'property', 'og:site_name');
+  if (og && !GENERIC_PAGE_NAME.test(og)) return og;
+  const title = /<title[^>]*>([^<]+)<\/title>/i.exec(html);
+  if (title) {
+    // WordPress titles read "Page - Site"; the home page's is often "Site - Tagline"
+    // or "Home - Site". Never name a charity "Home" or "Who We Are".
+    const parts = decodeEntities(title[1])
+      .split(/\s+[-|:\u00b7\u00bb\u2022]\s+/)
+      .map((x) => x.replace(/^welcome to (the )?/i, (m, the) => (the ? 'The ' : '')).trim())
+      .filter((x) => x && !GENERIC_PAGE_NAME.test(x));
+    // The part the domain spells out wins (Education and Empowerment for
+    // educationandempowerment.org), whichever side of the separator it sits.
+    const stem = compact(
+      String(domain)
+        .replace(/^www\./i, '')
+        .replace(/\.[^.]+$/, ''),
+    );
+    // Of the parts that match, the full name wins over a slogan or a fragment:
+    // exactly the domain, then a part that starts with it ("Kids First
+    // Foundation"), then the longest part the domain contains, then any other.
+    const rank = (x) => {
+      const c = compact(x);
+      if (c.length < 4 || stem.length < 4) return null;
+      if (c === stem) return [0, 0];
+      if (c.startsWith(stem)) return [1, c.length];
+      if (stem.includes(c)) return [2, -c.length];
+      if (c.includes(stem)) return [3, c.length];
+      return null;
+    };
+    const spelled = parts
+      .map((x) => ({ x, r: rank(x) }))
+      .filter((p) => p.r)
+      .sort((a, b) => a.r[0] - b.r[0] || a.r[1] - b.r[1])[0]?.x;
+    if (spelled) return spelled;
+    if (parts.length) return parts[0];
+  }
+  return domain;
+}
+
+/**
+ * A tagline: the site's own short lead, else the name. When siteDescription
+ * padded a short phrase ("<lead>. The website of <name> at <host>."), the lead
+ * is the phrase; otherwise it is the description's first sentence. A lead that
+ * is just the name, under 12 characters (an abbreviation like "St." cut it) or
+ * over 90 falls back to the name, so tagline never repeats the name or reads as
+ * a fragment (emc, 2026-12-06).
+ */
+export function cloneSiteTagline(description, name) {
+  const d = String(description);
+  const pad = d.indexOf(` The website of ${name} at `);
+  const lead = (pad >= 0 ? d.slice(0, pad) : (/^(.+?[.!?])(\s|$)/.exec(d) || [, d])[1])
+    .trim()
+    .replace(/\.$/, '');
+  return lead.length >= 12 && lead.length <= 90 && compact(lead) !== compact(name) ? lead : name;
+}
+
+const TOP_KEY_END = '(?=\\n  [A-Za-z_]+\\??:|\\n\\}|\\n  \\/\\/)';
+function setTopLevelKey(src, key, value) {
+  // A top-level key sits at two-space indent; its value runs to the next one.
+  const re = new RegExp(`\\n  ${key}:[\\s\\S]*?${TOP_KEY_END}`);
+  // A string too long for one 100-column line goes on its own line, as prettier
+  // would put it, so the target repo's format check stays green.
+  const one = `  ${key}: ${value},`;
+  const line = one.length > 100 && /^['"]/.test(value) ? `  ${key}:\n    ${value},` : one;
+  return re.test(src) ? src.replace(re, () => `\n${line}`) : src;
+}
+
+const PENDING_FIELDS = [
+  'email',
+  'phone',
+  'address',
+  'ein',
+  'guidestar',
+  'social',
+  'team',
+  'donationUrl',
+  'volunteerUrl',
+];
+function dropTopLevelKey(src, key) {
+  return src.replace(new RegExp(`\\n  ${key}:[\\s\\S]*?${TOP_KEY_END}`), '');
+}
+
+// The template's FFC identity, as check-drift.mjs names it.
+const FFC_IDENTITY_IN_SOURCE =
+  /Free For Charity|freeforcharity\.org|46-?2471893|520[\s.-]?222[\s.-]?8104/i;
+
+function remainingFfcIdentity(repo) {
+  const hits = [];
+  const walk = (dir) => {
+    if (!existsSync(dir)) return;
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.(t|j)sx?$/.test(e.name) && !/site\.config\./.test(e.name)) {
+        if (FFC_IDENTITY_IN_SOURCE.test(readFileSync(p, 'utf8')))
+          hits.push(relative(repo, p).split(sep).join('/'));
+      }
+    }
+  };
+  for (const d of ['app', 'components', 'data']) walk(join(repo, 'src', d));
+  return hits;
+}
+
+/**
+ * The first body paragraph long enough to describe the site, as plain text cut
+ * at a sentence (or word) end within 200 characters; '' when there is none.
+ */
+function firstParagraphText(html) {
+  const body = String(html)
+    .replace(/<(script|style|noscript|header|nav|footer)(?=[\s>/])[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ');
+  const named = {
+    rsquo: "'",
+    lsquo: "'",
+    ldquo: '"',
+    rdquo: '"',
+    hellip: '...',
+    lt: '<',
+    gt: '>',
+    copy: '©',
+  };
+  for (const m of body.matchAll(/<p(?=[\s>])[^>]*>([\s\S]*?)<\/p>/gi)) {
+    const t = decodeEntities(
+      m[1]
+        .replace(/<[^>]+>/g, ' ')
+        .replace(
+          /&(rsquo|lsquo|ldquo|rdquo|hellip|lt|gt|copy);/gi,
+          (_, n) => named[n.toLowerCase()],
+        ),
+    );
+    if (t.length < 60 || /cookie|©|copyright|all rights reserved/i.test(t)) continue;
+    if (t.length <= 200) return t;
+    const cut = t.slice(0, 200);
+    const end = cut.lastIndexOf('. ');
+    const out = end >= 60 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}...`;
+    if (out.length >= 60) return out;
+  }
+  return '';
+}
+
+/**
+ * Words the site says about itself, for description, mission and tagline. The
+ * template's metadata test wants a description over 50 characters, so a bare
+ * name is not enough (emc-professional.com, 2026-12-06): use the meta or
+ * og:description, else the first real paragraph of the home page, else the
+ * longest of those with the site's address added.
+ */
+function siteDescription(html, name, host) {
+  const candidates = [
+    metaContent(html, 'name', 'description'),
+    metaContent(html, 'property', 'og:description'),
+    firstParagraphText(html),
+  ];
+  const good = candidates.find((c) => c.length > 50);
+  if (good) return good;
+  const best = candidates.reduce((a, c) => (c.length > a.length ? c : a), '');
+  const lead = best.replace(/[.\s]+$/, '') || name;
+  const text = `${lead}. The website of ${name} at ${host}.`;
+  // A short name and domain can still fall under 51 characters.
+  return text.length > 50 ? text : `${text} Official website: https://${host}/.`;
+}
+
+const PAGES_ORIGIN = 'https://freeforcharity.github.io';
+
+/**
+ * Where the site is served until and after cutover, as the template's drift
+ * check reads it: with public/CNAME, at the custom domain's root; without one,
+ * on the shared github.io origin under the repo's project path. The path comes
+ * from the repo's own scripts/check-drift.mjs so the copy agrees with its CI.
+ */
+export function publishedOrigin(repo, host, cname) {
+  if (cname) return { origin: `https://${cname}`, path: '' };
+  let path = `/FFC-EX-${host}`;
+  const drift = join(repo, 'scripts', 'check-drift.mjs');
+  if (existsSync(drift)) {
+    const m = /GITHUB_PAGES_PROJECT_PATH\s*=\s*['"](\/[A-Za-z0-9._-]+)['"]/.exec(
+      readFileSync(drift, 'utf8'),
+    );
+    if (m) path = m[1];
+  }
+  return { origin: PAGES_ORIGIN, path };
+}
+
+/** Rewrite security.txt's Canonical/Policy/Acknowledgments for where the site is served. */
+function rebuildSecurityTxt(repo, base, vdp, dropFfcContact) {
+  for (const rel of ['public/.well-known/security.txt', 'public/security.txt']) {
+    const fp = join(repo, ...rel.split('/'));
+    if (!existsSync(fp)) continue;
+    let t = readFileSync(fp, 'utf8').replace(/^(Canonical|Policy|Acknowledgments):.*\n?/gm, '');
+    if (dropFfcContact) t = t.replace(/^Contact:.*freeforcharity\.org.*\n?/gim, '');
+    t =
+      t.replace(/\n*$/, '\n') +
+      `Canonical: ${base}/.well-known/security.txt\n` +
+      `Canonical: ${base}/security.txt\n` +
+      `Policy: ${base}${vdp}\n` +
+      `Acknowledgments: ${base}/security-acknowledgements\n`;
+    writeFileSync(fp, t);
+  }
+}
+
+/**
+ * The copy's drift check wants .linkinatorrc.json to skip siteConfig.url's own
+ * origin. When url changes (template origin to github.io or the domain), add
+ * the skip for the new origin, in the file's own JSON layout.
+ */
+export function ensureLinkinatorSkip(repo, origin) {
+  const fp = join(repo, '.linkinatorrc.json');
+  if (!existsSync(fp)) return false;
+  let cfg;
+  try {
+    cfg = JSON.parse(readFileSync(fp, 'utf8'));
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(cfg.skip)) return false;
+  const probe = `${origin}/`;
+  const covered = cfg.skip.some((x) => {
+    try {
+      return new RegExp(x).test(probe);
+    } catch {
+      return false;
+    }
+  });
+  if (covered) return false;
+  cfg.skip = [
+    `^${origin.replace(/[.*+?^${}()|[\]\\/]/g, (c) => (c === '/' ? c : `\\${c}`))}/.*`,
+    ...cfg.skip,
+  ];
+  writeFileSync(fp, `${JSON.stringify(cfg, null, 2)}\n`);
+  return true;
+}
+
+function disclosurePath(obj) {
+  return (
+    (/\n  vulnerabilityDisclosurePath:\s*['"]([^'"]+)['"]/.exec(obj) || [])[1] ||
+    '/vulnerability-disclosure-policy'
+  );
+}
+
+/**
+ * A config the charity already filled in (no FFC identity) is otherwise left
+ * alone, but its url must still name where the site is served: a repo that
+ * kept its CNAME while url still names github.io fails the drift check. Only
+ * that mismatch is fixed, and only url plus security.txt's URL lines change.
+ */
+function alignCharityConfig(repo, src, start, end, cname) {
+  if (!cname) return null;
+  const obj = src.slice(start, end);
+  const m = /\n  url:\s*['"]([^'"]*)['"]/.exec(obj);
+  const want = `https://${cname}`;
+  if (!m || m[1].replace(/\/$/, '') === want) return null;
+  const next = setTopLevelKey(obj, 'url', `'${want}'`);
+  writeFileSync(
+    join(repo, 'src', 'lib', 'site.config.ts'),
+    src.slice(0, start) + next + src.slice(end),
+  );
+  rebuildSecurityTxt(repo, want, disclosurePath(next), false);
+  ensureLinkinatorSkip(repo, want);
+  return { file: 'src/lib/site.config.ts', urlAlignedTo: want };
+}
+
+export function retireTemplateIdentity(repo, domain, homeHtml, cname = domain) {
+  const p = join(repo, 'src', 'lib', 'site.config.ts');
+  if (!existsSync(p)) return null;
+  const src = readFileSync(p, 'utf8');
+  const start = src.search(/export const siteConfig\b[^=]*=\s*\{/);
+  if (start < 0) return null;
+  const close = src.indexOf('\n}', start);
+  if (close < 0) return null;
+  const end = close + 2; // through the closing brace, so the last key is found too
+  const host = String(domain).trim().toLowerCase();
+  if (!/^[a-z0-9.-]+$/.test(host)) return null;
+  const cn = cname ? String(cname).trim().toLowerCase() : '';
+  if (cn && !/^[a-z0-9.-]+$/.test(cn)) return null;
+  // Judge only the config object, minus the supportedBy credit that keeps FFC's name.
+  const body = src.slice(start, end).replace(/supportedBy:\s*\{[^}]*\}/g, '');
+  if (!FFC_TEMPLATE_IDENTITY.test(body)) return alignCharityConfig(repo, src, start, end, cn);
+  const served = publishedOrigin(repo, host, cn);
+  const html = homeHtml || '';
+  const name = cloneSiteName(html, host);
+  // Words the site says about itself, over 50 characters for the metadata test.
+  const about = siteDescription(html, name, host);
+  // Quote as prettier (singleQuote) would: double quotes when that needs fewer escapes.
+  const q = (v) => {
+    const t = String(v).replace(/\\/g, '\\\\');
+    const dq = (t.match(/'/g) || []).length > (t.match(/"/g) || []).length;
+    return dq ? `"${t.replace(/"/g, '\\"')}"` : `'${t.replace(/'/g, "\\'")}'`;
+  };
+  let obj = src.slice(start, end);
+  const fields = {
+    name: q(name),
+    tagline: q(cloneSiteTagline(about, name)),
+    mission: q(about),
+    description: q(about),
+    shortDescription: q(about),
+    url: q(served.origin),
+    twitterHandle: "''",
+    contactEmail: "''",
+    keywords: `[${q(name)}]`,
+    social: '[]',
+    ein: "''",
+    phone: "{ display: '', tel: '' }",
+    addresses: '[]',
+    taxStatusLabel: "''",
+    guidestar: "{ sealUrl: '', profileUrl: '', directProfileUrl: '' }",
+    // Single Page template: FFC's own donation form, Idealist, Facebook and form.
+    integrations: [
+      '{',
+      "    zeffyDonationUrl: '',",
+      "    idealistUrl: '',",
+      "    eventsFacebookPageUrl: '',",
+      "    microsoftFormUrl: '',",
+      '  }',
+    ].join('\n'),
+  };
+  for (const [k, v] of Object.entries(fields)) obj = setTopLevelKey(obj, k, v);
+  for (const k of ['foundingDate', 'alternateNames']) obj = dropTopLevelKey(obj, k);
+  // Everything blanked above is awaited from the charity; the template shows a
+  // visible "Awaiting information" note for a pending field instead of a gap.
+  if (/\bPendingField\b/.test(src)) {
+    // Only the fields this template's PendingField union names, or tsc fails
+    // on an older template with a narrower union.
+    const union = /export type PendingField\s*=([^;]*?)(?:\n\n|;|\n\/)/.exec(src);
+    const allowed = union
+      ? new Set([...union[1].matchAll(/'([A-Za-z]+)'/g)].map((m) => m[1]))
+      : null;
+    const fieldsPending = PENDING_FIELDS.filter((f) => !allowed || allowed.has(f));
+    // On one line when it fits in 100 columns, else one entry per line, as prettier does.
+    const flat = `[${fieldsPending.map((f) => `'${f}'`).join(', ')}]`;
+    const pending =
+      `  pending: ${flat},`.length <= 100
+        ? flat
+        : `[\n${fieldsPending.map((f) => `    '${f}',`).join('\n')}\n  ]`;
+    obj = /\n  pending:/.test(obj)
+      ? setTopLevelKey(obj, 'pending', pending)
+      : obj.replace(/\n\}$/, () => `\n  pending: ${pending},\n}`);
+  }
+  writeFileSync(p, src.slice(0, start) + obj + src.slice(end));
+  // security.txt names where it is published: the domain's root once a CNAME
+  // exists, else the github.io project path. Drop FFC's contact either way.
+  rebuildSecurityTxt(repo, served.origin + served.path, disclosurePath(obj), true);
+  ensureLinkinatorSkip(repo, served.origin);
+  const team = retireTemplateTeam(repo);
+  const left = remainingFfcIdentity(repo);
+  if (left.length)
+    console.warn(
+      `::warning::the copy still names Free For Charity in ${left.length} source file(s): ${left.join(', ')}`,
+    );
+  return {
+    file: 'src/lib/site.config.ts',
+    name,
+    ...(team ? { team } : {}),
+    remainingFfcIdentity: left,
+  };
+}
+
+/**
+ * The template's src/data/team.ts lists FFC's board from src/data/team/*.json,
+ * so a copy showed FFC's board as the charity's team (emc, 2026-12-06). Empty
+ * the list and remove the JSON files it imported. Acts only while the list
+ * still imports Clarke Moyer's card, the template's marker.
+ */
+export function retireTemplateTeam(repo) {
+  const p = join(repo, 'src', 'data', 'team.ts');
+  if (!existsSync(p)) return null;
+  const src = readFileSync(p, 'utf8');
+  if (!/from\s+['"]\.\/team\/clarke-moyer\.json['"]/.test(src)) return null;
+  const removed = [];
+  const importRe = /^import\s+\w+\s+from\s+['"]\.\/team\/([a-z0-9-]+\.json)['"];?\n/gm;
+  for (const m of src.matchAll(importRe)) {
+    const fp = join(repo, 'src', 'data', 'team', m[1]);
+    if (existsSync(fp)) {
+      rmSync(fp);
+      removed.push(`src/data/team/${m[1]}`);
+    }
+  }
+  const next = src
+    .replace(importRe, '')
+    .replace(
+      /export const team(\s*:\s*[\w[\]]+)?\s*=\s*\[[\s\S]*?\]/,
+      (_m, t) => `export const team${t || ''} = []`,
+    )
+    // The removed imports leave a run of blank lines prettier would collapse.
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/^\n+/, '');
+  writeFileSync(p, next);
+  return { file: 'src/data/team.ts', removed };
+}
+
 function installCloneSitemap(repo, assetsDir, domain) {
   const target = join(repo, 'src', 'app', 'sitemap.ts');
   if (!existsSync(target)) return [];
@@ -480,16 +928,21 @@ function countRoutablePages(dir) {
  */
 function ensurePublicIgnored(repo) {
   // Prettier still reads .prettierignore, so this half works as written.
+  ensurePrettierIgnores(repo, ['public/']);
+  ensureEslintIgnoresPublic(repo);
+}
+
+function ensurePrettierIgnores(repo, entries) {
   const ignorePath = join(repo, '.prettierignore');
   const existing = existsSync(ignorePath) ? readFileSync(ignorePath, 'utf8') : '';
-  if (!existing.split(/\r?\n/).includes('public/')) {
-    const sep = existing && !existing.endsWith('\n') ? '\n' : '';
-    writeFileSync(
-      ignorePath,
-      existing + sep + '# Static WordPress clone assets (not source)\npublic/\n',
-    );
-  }
-  ensureEslintIgnoresPublic(repo);
+  const lines = existing.split(/\r?\n/);
+  const want = entries.filter((e) => !lines.includes(e));
+  if (!want.length) return;
+  const sep = existing && !existing.endsWith('\n') ? '\n' : '';
+  writeFileSync(
+    ignorePath,
+    existing + sep + '# Static WordPress clone assets (not source)\n' + want.join('\n') + '\n',
+  );
 }
 
 /**
@@ -534,24 +987,32 @@ const ESLINT_FLAT_CONFIGS = [
  * goes where ESLint looks, and a config whose shape we cannot edit is a hard
  * error rather than another silent no-op.
  */
-function ensureEslintIgnoresPublic(repo) {
+function ensureEslintIgnoresPublic(repo, globs = ['public/**']) {
   const found = ESLINT_FLAT_CONFIGS.map((n) => join(repo, n)).filter((p) => existsSync(p));
   if (!found.length) {
     // No flat config: a legacy repo that genuinely still reads .eslintignore.
     const legacy = join(repo, '.eslintignore');
     const existing = existsSync(legacy) ? readFileSync(legacy, 'utf8') : '';
-    if (!existing.split(/\r?\n/).includes('public/')) {
+    const lines = existing.split(/\r?\n/);
+    const want = globs
+      .map((g) => (g === 'public/**' ? 'public/' : g))
+      .filter((g) => !lines.includes(g));
+    if (want.length) {
       const sep = existing && !existing.endsWith('\n') ? '\n' : '';
       writeFileSync(
         legacy,
-        existing + sep + '# Static WordPress clone assets (not source)\npublic/\n',
+        existing + sep + '# Static WordPress clone assets (not source)\n' + want.join('\n') + '\n',
       );
     }
     return;
   }
   const configPath = found[0];
   const src = readFileSync(configPath, 'utf8');
-  if (/["'`]public\/\*\*["'`]/.test(src)) return; // already excluded
+  const missing = globs.filter(
+    (g) => !new RegExp(`["'\`]${g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["'\`]`).test(src),
+  );
+  if (!missing.length) return; // already excluded
+  const quoted = missing.map((g) => `'${g}'`);
 
   // Extend an existing ignores array where there is one.
   const extend = /ignores:\s*\[/;
@@ -560,7 +1021,8 @@ function ensureEslintIgnoresPublic(repo) {
       configPath,
       src.replace(
         extend,
-        "ignores: [\n      // Static WordPress clone assets (not source), added by workflow 706.\n      'public/**',",
+        () =>
+          `ignores: [\n      // Static WordPress clone assets (not source), added by workflow 706.\n      ${quoted.join(',\n      ')},`,
       ),
     );
     return;
@@ -569,14 +1031,7 @@ function ensureEslintIgnoresPublic(repo) {
   // refusing it would break a conversion for a repo that has done nothing
   // wrong. A leading ignores-only element is the documented way to add global
   // ignores, and inserting one after the array's opening bracket needs no
-  // understanding of what follows.
-  //
-  // Both module systems, because this list carries `.cjs` and `.cts` and a
-  // plain `.js` is CommonJS in any package without `"type": "module"` — which
-  // is the default. Matching only `export default [` meant every one of those
-  // fell through to the throw below and failed a conversion for a repo whose
-  // config is perfectly valid. Caught in review on #1235; the filename list
-  // said the shapes were supported and the code only handled one of them.
+  // understanding of what follows. Both module systems (#1235).
   const prepend = /(?:export\s+default|module\.exports\s*=)\s*\[/;
   if (prepend.test(src)) {
     writeFileSync(
@@ -584,7 +1039,7 @@ function ensureEslintIgnoresPublic(repo) {
       src.replace(
         prepend,
         (m) =>
-          `${m}\n  // Static WordPress clone assets (not source), added by workflow 706.\n  { ignores: ['public/**'] },`,
+          `${m}\n  // Static WordPress clone assets (not source), added by workflow 706.\n  { ignores: [${quoted.join(', ')}] },`,
       ),
     );
     return;
@@ -701,6 +1156,187 @@ export function parkHomePageE2eSpecs(repoArg, backupDir) {
   return moved;
 }
 
+/** Where integrate puts the policy re-wrap script inside the FFC-EX repo. */
+export const POLICY_WRAP_SCRIPT = 'scripts/ffc-wrap-policy-pages.mjs';
+const POLICY_WRAP_STEP = `node ${POLICY_WRAP_SCRIPT} out`;
+
+/**
+ * Make the repo's build re-wrap its template policy pages in the clone's own
+ * design (see ffc-wrap-policy-pages.mjs). Copies the script in and appends it
+ * to `scripts.build` once, so 702's build and the repo's own Pages deploy give
+ * the same output. Returns true when package.json was changed or already wired.
+ */
+export function installPolicyWrap(repoArg, sourceScript = POLICY_WRAP_SOURCE) {
+  const repo = resolve(repoArg);
+  const pkgPath = join(repo, 'package.json');
+  if (!existsSync(pkgPath) || !existsSync(sourceScript)) return false;
+  const raw = readFileSync(pkgPath, 'utf8');
+  const pkg = JSON.parse(raw);
+  const build = pkg.scripts && pkg.scripts.build;
+  if (typeof build !== 'string' || !/\bnext build\b/.test(build)) return false;
+  // Edit the one line, not JSON.stringify the file: a re-serialised
+  // package.json fails the repo's own prettier check on arrays it reflows.
+  const lineRe = /("build"\s*:\s*")((?:[^"\\]|\\.)*)(")/;
+  if (!build.includes(POLICY_WRAP_SCRIPT) && !lineRe.test(raw)) return false;
+  mkdirSync(join(repo, 'scripts'), { recursive: true });
+  cpSync(sourceScript, join(repo, POLICY_WRAP_SCRIPT));
+  // The copied script is in this repo's style (semicolons); FFC-EX repos run
+  // prettier (no semicolons) in format:check and in eslint. It is ours, not
+  // theirs, so keep it out of both rather than reformatting it.
+  ensurePrettierIgnores(repo, [POLICY_WRAP_SCRIPT]);
+  ensureEslintIgnoresPublic(repo, ['public/**', POLICY_WRAP_SCRIPT]);
+  if (!build.includes(POLICY_WRAP_SCRIPT)) {
+    writeFileSync(
+      pkgPath,
+      raw.replace(lineRe, (m, a, v, z) => `${a}${v} && ${POLICY_WRAP_STEP}${z}`),
+    );
+  }
+  return true;
+}
+
+/** Repo-relative path of the generated clone smoke spec. */
+export const CLONE_SMOKE_SPEC = 'tests/clone-smoke.spec.ts';
+
+/**
+ * Pick the pages the smoke spec visits: `/` plus up to `max - 1` other cloned
+ * routes (a directory holding index.html), shallowest first, skipping
+ * WordPress plumbing and httrack redirect stubs.
+ */
+export function smokePages(publicDir, max = 8) {
+  const found = [];
+  const walk = (dir, rel, depth) => {
+    if (depth > 2) return;
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (!e.isDirectory() || /^(wp-|_next$|\.|feed$|cdn-cgi$)/.test(e.name)) continue;
+      const r = `${rel}${e.name}/`;
+      const idx = join(dir, e.name, 'index.html');
+      if (existsSync(idx) && !/http-equiv=["']?refresh/i.test(readFileSync(idx, 'utf8'))) {
+        found.push({ path: r, depth });
+      }
+      walk(join(dir, e.name), r, depth + 1);
+    }
+  };
+  walk(publicDir, '/', 1);
+  found.sort((a, b) => a.depth - b.depth || a.path.localeCompare(b.path));
+  return ['/', ...found.slice(0, max - 1).map((f) => f.path)];
+}
+
+/**
+ * With the template's home-page specs parked, Playwright finds no tests and
+ * exits 1 (nj4israel.org, 2026-12-06). Write a generic spec for the clone
+ * instead: each sampled page answers, carries the FFC footer, and asks the old
+ * host for nothing. Only when the repo has a Playwright `tests/` dir; a spec
+ * that already exists is replaced (it is ours). Returns the path or null.
+ */
+/** A single-quoted TS string literal (the FFC-EX prettier style). */
+function tsString(v) {
+  return `'${String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+}
+
+export function writeCloneSmokeSpec(repoArg, publicDir, domain) {
+  const repo = resolve(repoArg);
+  if (
+    !existsSync(join(repo, 'tests')) ||
+    !readdirSync(repo).some((f) => /^playwright\.config\./.test(f))
+  ) {
+    return null;
+  }
+  // Policy routes the build keeps are re-wrapped in the site's design, so
+  // they must carry the FFC footer too.
+  const appDir = join(repo, 'src', 'app');
+  const policies = KEPT_POLICY_ROUTES.filter((r) => {
+    const d = join(appDir, r);
+    return existsSync(d) && readdirSync(d).some((f) => /^page\.(t|j)sx?$/.test(f));
+  }).map((r) => `/${r}/`);
+  const pages = [...smokePages(publicDir), ...policies];
+  const host = String(domain)
+    .toLowerCase()
+    .replace(/^www\./, '');
+  // Prettier's own rule: one line if it fits in printWidth 100, else one per line.
+  const oneLine = `const PAGES: string[] = [${pages.map(tsString).join(', ')}]`;
+  const pagesDecl =
+    oneLine.length <= 100
+      ? oneLine
+      : `const PAGES: string[] = [\n${pages.map((p) => `  ${tsString(p)},`).join('\n')}\n]`;
+  const spec = `// Generated by integrate-clone-into-nextjs.mjs (workflow 702). Re-clones overwrite it.
+import { test, expect } from '@playwright/test'
+
+const OLD_HOST = ${tsString(host)}
+${pagesDecl}
+
+function isOldHost(url: string): boolean {
+  try {
+    const h = new URL(url).hostname.toLowerCase()
+    return h === OLD_HOST || h.endsWith('.' + OLD_HOST)
+  } catch {
+    return false
+  }
+}
+
+for (const path of PAGES) {
+  test(\`clone page \${path} loads with the FFC footer\`, async ({ page, baseURL }) => {
+    const legacy: string[] = []
+    const broken: string[] = []
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(String(e)))
+    page.on('request', (r) => {
+      if (isOldHost(r.url())) legacy.push(r.url())
+    })
+    page.on('response', (r) => {
+      const kind = r.request().resourceType()
+      const sameOrigin = new URL(r.url()).origin === new URL(baseURL || r.url()).origin
+      const asset = ['stylesheet', 'script', 'image', 'font'].includes(kind)
+      if (sameOrigin && asset && r.status() >= 400) {
+        broken.push(\`\${r.status()} \${r.url()}\`)
+      }
+    })
+    const res = await page.goto(path)
+    expect(res?.status() ?? 0).toBeLessThan(400)
+    await expect(page.locator('#ffc-standard-footer')).toHaveCount(1)
+    await expect(page.locator('#ffc-standard-footer')).toContainText('Free For Charity')
+    expect((await page.locator('body').innerText()).trim().length).toBeGreaterThan(20)
+    expect(legacy).toEqual([])
+    expect(broken).toEqual([])
+    // Reported, not asserted: a faithful copy keeps the live site's own JS
+    // errors, and failing on those would block the copy for the original's bugs.
+    for (const e of errors) test.info().annotations.push({ type: 'pageerror', description: e })
+  })
+}
+`;
+  const dest = join(repo, CLONE_SMOKE_SPEC);
+  writeFileSync(dest, spec);
+  return CLONE_SMOKE_SPEC;
+}
+
+/** GitHub refuses any file over 100 MiB at the push (GH001). */
+export const GITHUB_FILE_LIMIT = 100 * 1024 * 1024;
+
+/**
+ * Remove clone files GitHub will not accept, so one oversized upload (a 160 MB
+ * .qt video on nu4children.org, 2026-12-06) does not reject the whole push.
+ * Each is named in a workflow warning and in the report; the page that links
+ * to it keeps the link, which the side-by-side review shows.
+ */
+export function dropOversizeFiles(dir, repo = dir, limit = GITHUB_FILE_LIMIT) {
+  const dropped = [];
+  const walk = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.isFile() && statSync(p).size > limit) {
+        const mb = (statSync(p).size / 1048576).toFixed(1);
+        rmSync(p, { force: true });
+        dropped.push(`${relative(repo, p)} (${mb} MiB)`);
+        console.log(
+          `::warning::dropped ${relative(repo, p)} (${mb} MiB): over GitHub's 100 MiB file limit`,
+        );
+      }
+    }
+  };
+  walk(dir);
+  return dropped;
+}
+
 function countFiles(d) {
   let n = 0;
   for (const e of readdirSync(d, { withFileTypes: true }))
@@ -710,6 +1346,11 @@ function countFiles(d) {
 
 /** This checkout's assets/ directory, resolved from the script rather than the cwd. */
 const ASSETS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets');
+/** The policy re-wrap script shipped beside this one. */
+const POLICY_WRAP_SOURCE = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'ffc-wrap-policy-pages.mjs',
+);
 
 function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   cleanCloneCruft(clone);
@@ -723,9 +1364,19 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   mkdirSync(publicDir, { recursive: true });
   cpSync(clone, publicDir, { recursive: true });
   restorePreservedPublicFiles(publicDir, carried);
+  const droppedOversize = dropOversizeFiles(publicDir, repo);
   // Before the footer and the sitemap, so neither sees an artifact page and
   // every cloned address is a real mailto (2026-12-06 overnight QA).
   const cleanup = applyCloneCleanup(publicDir);
+  // Before the footer, which adds the same text to every page.
+  const uniform = uniformPagesFinding(readRoutablePages(publicDir));
+  if (uniform) {
+    console.error(
+      `::warning title=Copy pages all look the same::${uniform.identical} of ${uniform.pages} pages show the same text to visitors ` +
+        `("${uniform.sample.replace(/[\r\n%]/g, ' ')}"). The live site may be in coming-soon/maintenance mode or behind a challenge; ` +
+        'the copy then has none of the real content. Capture it with 705 (WP REST) before the host closes.',
+    );
+  }
 
   const appDir = join(repo, 'src', 'app');
   const backupDir = join(repo, '_disabled_template_routes');
@@ -744,26 +1395,46 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   // After the sitemap: its test is replaced, not parked, when the template has one.
   const parkedTests = parkOrphanedTemplateTests(repo, backupDir);
   const parkedE2e = parkHomePageE2eSpecs(repo, backupDir);
+  // After parking: the generated spec opens '/' too and must not be parked.
+  const smokeSpec = writeCloneSmokeSpec(repo, publicDir, domain);
+  const policyWrap = installPolicyWrap(repo);
 
-  // Ensure CNAME (apex) is present for GitHub Pages.
-  writeFileSync(cnamePath, (keptCname || domain) + '\n');
+  // Keep the CNAME the repo already published; otherwise write none. Workflow
+  // 120 writes it at cutover. A CNAME makes the build drop the
+  // /FFC-EX-<domain> base path, which breaks the github.io preview used for the
+  // parity review and fails the drift check against a github.io url
+  // (nu4children.org PR 48, 2026-12-06).
+  if (keptCname) writeFileSync(cnamePath, keptCname + '\n');
+  else rmSync(cnamePath, { force: true });
+  const homePath = join(publicDir, 'index.html');
+  const identity = retireTemplateIdentity(
+    repo,
+    keptCname || domain,
+    existsSync(homePath) ? readFileSync(homePath, 'utf8') : '',
+    keptCname,
+  );
 
   ensurePublicIgnored(repo);
 
   return {
     domain,
     publicFiles: countFiles(publicDir),
+    droppedOversizeFiles: droppedOversize,
     disabledTemplateRoutes: movedRoutes,
     strippedRedesignChrome: strippedChrome,
     ffcFooterPages: footerPages,
     removedArtifactPages: cleanup.removed,
     decodedCloudflareEmails: cleanup.emailsDecoded,
+    uniformPages: uniform,
     cloneSourceFilesWritten: sitemapFiles,
     parkedTemplateTests: parkedTests,
     parkedHomePageE2eSpecs: parkedE2e,
+    cloneSmokeSpec: smokeSpec,
+    policyPagesRewrapped: policyWrap,
     removedDeadSentinels: removedSentinels.map((p) => relative(repo, p)),
     appRoutesRemaining: countRoutablePages(appDir),
-    cname: keptCname || domain,
+    cname: keptCname || null,
+    templateIdentityRetired: identity,
     note: 'Run `npm ci && npm run build` in the repo; the static export (out/) serves the clone.',
   };
 }
@@ -951,6 +1622,362 @@ function selfTest() {
         !r.cloneSourceFilesWritten.includes('src/lib/site.config.ts'),
     );
   }
+  // A 720-made repo keeps the template's FFC identity; the copy names the site.
+  {
+    const ir = join(root, 'identity-repo');
+    mkdirSync(join(ir, 'src', 'lib'), { recursive: true });
+    mkdirSync(join(ir, 'public', '.well-known'), { recursive: true });
+    const tpl = [
+      "import type { SiteConfig } from './types'",
+      'export const siteConfig: SiteConfig = {',
+      "  name: 'Free For Charity',",
+      "  tagline: 'Free websites for nonprofits',",
+      '  mission:',
+      "    'Free For Charity helps charities.',",
+      "  url: 'https://freeforcharity.github.io',",
+      "  contactEmail: 'help@freeforcharity.org',",
+      "  keywords: ['nonprofit'],",
+      "  social: [{ label: 'X', href: 'https://x.com/ffc' }],",
+      "  ein: '46-2471893',",
+      "  phone: { display: '(520) 222-8104', tel: '5202228104' },",
+      '  addresses: [',
+      "    { label: 'HQ', lines: ['1 Main St'], mapUrl: 'https://maps' },",
+      '  ],',
+      "  themeColor: '#ffffff',",
+      '  supportedBy: {',
+      "    name: 'Free For Charity',",
+      "    url: 'https://freeforcharity.org',",
+      "    hubUrl: 'https://freeforcharity.org/hub/',",
+      '  },',
+      '}',
+      '',
+    ].join('\n');
+    writeFileSync(join(ir, 'src', 'lib', 'site.config.ts'), tpl);
+    writeFileSync(
+      join(ir, 'public', '.well-known', 'security.txt'),
+      'Contact: mailto:help@freeforcharity.org\nCanonical: https://freeforcharity.github.io/.well-known/security.txt\n',
+    );
+    const res = retireTemplateIdentity(
+      ir,
+      'emc.example',
+      '<title>EMC Professional &amp; Co &#8211; Home</title>',
+    );
+    const cfg = readFileSync(join(ir, 'src', 'lib', 'site.config.ts'), 'utf8');
+    const main = cfg.replace(/supportedBy:\s*\{[^}]*\}/, '');
+    check(
+      "a template site.config gets the cloned site's name and domain, and loses FFC's EIN, phone, email and addresses",
+      res?.name === 'EMC Professional & Co' &&
+        cfg.includes("name: 'EMC Professional & Co',") &&
+        cfg.includes("url: 'https://emc.example',") &&
+        !/46-2471893|222-8104|freeforcharity\.org|Free For Charity/.test(main) &&
+        cfg.includes('addresses: [],') &&
+        cfg.includes("themeColor: '#ffffff',") &&
+        cfg.includes("hubUrl: 'https://freeforcharity.org/hub/'") &&
+        readFileSync(join(ir, 'public', '.well-known', 'security.txt'), 'utf8').includes(
+          'Canonical: https://emc.example/.well-known/security.txt',
+        ),
+    );
+    mkdirSync(join(ir, 'src', 'data', 'team'), { recursive: true });
+    for (const n of ['clarke-moyer', 'chris-rae']) {
+      writeFileSync(join(ir, 'src', 'data', 'team', `${n}.json`), '{"name":"x","role":"y"}');
+    }
+    writeFileSync(
+      join(ir, 'src', 'data', 'team.ts'),
+      "import clarkeMoyer from './team/clarke-moyer.json'\n" +
+        "import chrisRae from './team/chris-rae.json'\n\n" +
+        'export type TeamMember = { name: string; role: string }\n\n' +
+        'export const team: TeamMember[] = [\n  clarkeMoyer,\n  chrisRae,\n]\n',
+    );
+    const tr = retireTemplateTeam(ir);
+    const teamSrc = readFileSync(join(ir, 'src', 'data', 'team.ts'), 'utf8');
+    check(
+      "the template's FFC board is removed from the team list",
+      tr?.removed.length === 2 &&
+        !existsSync(join(ir, 'src', 'data', 'team', 'clarke-moyer.json')) &&
+        teamSrc.includes('export const team: TeamMember[] = []') &&
+        teamSrc.includes('export type TeamMember') &&
+        !teamSrc.includes('import ') &&
+        retireTemplateTeam(ir) === null,
+    );
+    check(
+      'a site.config the charity already edited is left alone',
+      retireTemplateIdentity(ir, 'emc.example', '<title>Other</title>') === null,
+    );
+    // A current template: typed pending list, project-path security.txt, a
+    // last key with FFC's donation form (Single Page), a "Home - Site" title.
+    const cur = join(root, 'identity-current');
+    mkdirSync(join(cur, 'src', 'lib'), { recursive: true });
+    mkdirSync(join(cur, 'public', '.well-known'), { recursive: true });
+    writeFileSync(
+      join(cur, 'src', 'lib', 'site.config.ts'),
+      [
+        "export type PendingField = 'email' | 'phone' | 'address' | 'ein' | 'guidestar'",
+        "  | 'social' | 'team' | 'donationUrl' | 'volunteerUrl'",
+        '',
+        'export const siteConfig: SiteConfig = {',
+        "  name: 'Free For Charity',",
+        "  tagline: 'Reduce Costs',",
+        '  mission:',
+        "    'Free For Charity connects students.',",
+        "  vulnerabilityDisclosurePath: '/vulnerability-disclosure-policy',",
+        "  foundingDate: '2014',",
+        "  ein: '46-2471893',",
+        '  supportedBy: {',
+        "    name: 'Free For Charity',",
+        '  },',
+        '  integrations: {',
+        "    zeffyDonationUrl: 'https://www.zeffy.com/embed/donation-form/free-for-charity-endowment-fund',",
+        '  },',
+        '}',
+        '',
+      ].join('\n'),
+    );
+    writeFileSync(
+      join(cur, 'public', '.well-known', 'security.txt'),
+      '# keep\nContact: mailto:help@freeforcharity.org\nExpires: 2027-01-01T00:00:00Z\n' +
+        'Canonical: https://ffcworkingsite1.org/FFC-IN-Footer_Only_Template/.well-known/security.txt\n' +
+        'Policy: https://ffcworkingsite1.org/FFC-IN-Footer_Only_Template/vulnerability-disclosure-policy\n',
+    );
+    const cr = retireTemplateIdentity(
+      cur,
+      'harmony.example',
+      '<title>Home - Harmony Arts</title><meta name="description" content="Music &#038; art for kids">',
+    );
+    const ccfg = readFileSync(join(cur, 'src', 'lib', 'site.config.ts'), 'utf8');
+    const sec = readFileSync(join(cur, 'public', '.well-known', 'security.txt'), 'utf8');
+    check(
+      "a current template config is filled for the clone: never named Home, described in the site's words, fields pending, FFC's donation form gone",
+      cr?.name === 'Harmony Arts' &&
+        ccfg.includes(
+          "mission: 'Music & art for kids. The website of Harmony Arts at harmony.example.',",
+        ) &&
+        ccfg.includes("tagline: 'Music & art for kids',") &&
+        ccfg.includes("  integrations: {\n    zeffyDonationUrl: '',\n") &&
+        !ccfg.includes('foundingDate') &&
+        !ccfg.includes('endowment') &&
+        ccfg.includes("  pending: [\n    'email',\n    'phone',\n") &&
+        ccfg.includes("    'volunteerUrl',\n  ],\n}") &&
+        ccfg.trimEnd().endsWith('}') &&
+        cr.remainingFfcIdentity.length === 0,
+    );
+    check(
+      'a description over 50 characters comes from the first real paragraph, else names the site',
+      siteDescription(
+        '<header><p>Menu menu menu menu menu menu menu menu menu menu menu menu menu</p></header>' +
+          '<p>We help families in Grant County find safe housing and food support every day.</p>',
+        'Hope',
+        'hope.example',
+      ) === 'We help families in Grant County find safe housing and food support every day.' &&
+        siteDescription('<title>EMC</title>', 'EMC Professional', 'emc-professional.com') ===
+          'EMC Professional. The website of EMC Professional at emc-professional.com.' &&
+        siteDescription(
+          `<meta name="description" content="${'A long description of the charity. '.repeat(2)}">`,
+          'X',
+          'x.example',
+        ) === 'A long description of the charity. A long description of the charity.' &&
+        siteDescription('', 'x.org', 'x.org').length > 50 &&
+        siteDescription('<meta name="description" content="...">', 'Hope', 'h.org').startsWith(
+          'Hope. ',
+        ) &&
+        siteDescription(
+          `<p>&copy; 2024 The Hope Center of Grant County, a charity for families in need.</p><p>Visit us ${'x'.repeat(250)}</p><header-bar></header-bar><p>Hope Center gives families in Grant County food, shelter and a path home.</p>`,
+          'Hope',
+          'h.org',
+        ) === 'Hope Center gives families in Grant County food, shelter and a path home.',
+    );
+    check(
+      'security.txt is rebuilt for the domain, without the template path or FFC contact',
+      sec.includes('Canonical: https://harmony.example/.well-known/security.txt\n') &&
+        sec.includes('Canonical: https://harmony.example/security.txt\n') &&
+        sec.includes('Policy: https://harmony.example/vulnerability-disclosure-policy\n') &&
+        sec.includes('Expires: 2027') &&
+        sec.includes('# keep') &&
+        !/FFC-IN-|freeforcharity/.test(sec),
+    );
+    check(
+      'the site name prefers og:site_name, and falls back to the domain',
+      cloneSiteName(
+        '<meta property="og:site_name" content="Team Wrangell"><title>Home - X</title>',
+        'd',
+      ) === 'Team Wrangell' &&
+        cloneSiteName('<html></html>', 'x.org') === 'x.org' &&
+        cloneSiteName(`<meta property="og:site_name" content="St. Mary's Shelter">`, 'd') ===
+          "St. Mary's Shelter" &&
+        cloneSiteName('<title>Tom &#038; Jerry Fund</title>', 'd') === 'Tom & Jerry Fund' &&
+        cloneSiteName('<title>Bad &#99999999999; &#0; Name</title>', 'd') ===
+          'Bad &#99999999999; &#0; Name' &&
+        cloneSiteName(
+          '<meta http-equiv="X-UA-Compatible" content="IE=edge"><meta content="Real Name" property="og:site_name">',
+          'd',
+        ) === 'Real Name',
+    );
+    // No CNAME yet (the usual pre-cutover copy): the site is served on github.io
+    // under the project path the repo's own drift check names.
+    const pre = join(root, 'identity-precutover');
+    mkdirSync(join(pre, 'src', 'lib'), { recursive: true });
+    mkdirSync(join(pre, 'scripts'), { recursive: true });
+    mkdirSync(join(pre, 'public', '.well-known'), { recursive: true });
+    writeFileSync(
+      join(pre, 'src', 'lib', 'site.config.ts'),
+      "export const siteConfig = {\n  name: 'Free For Charity',\n  url: 'https://ffcworkingsite1.org',\n  ein: '46-2471893',\n}\n",
+    );
+    writeFileSync(
+      join(pre, 'scripts', 'check-drift.mjs'),
+      "const GITHUB_PAGES_PROJECT_PATH = '/FFC-EX-Pre.example'\n",
+    );
+    writeFileSync(
+      join(pre, 'public', '.well-known', 'security.txt'),
+      'Contact: mailto:help@freeforcharity.org\nCanonical: https://ffcworkingsite1.org/FFC-IN-Footer_Only_Template/security.txt\n',
+    );
+    writeFileSync(join(pre, '.linkinatorrc.json'), '{ "skip": ["^mailto:.*"] }\n');
+    retireTemplateIdentity(pre, 'pre.example', '<title>Pre</title>', '');
+    const pcfg = readFileSync(join(pre, 'src', 'lib', 'site.config.ts'), 'utf8');
+    const psec = readFileSync(join(pre, 'public', '.well-known', 'security.txt'), 'utf8');
+    check(
+      'without a CNAME the config and security.txt name the github.io project path the drift check reads',
+      pcfg.includes("  url: 'https://freeforcharity.github.io',") &&
+        psec.includes(
+          'Canonical: https://freeforcharity.github.io/FFC-EX-Pre.example/.well-known/security.txt\n',
+        ) &&
+        psec.includes(
+          'Policy: https://freeforcharity.github.io/FFC-EX-Pre.example/vulnerability-disclosure-policy\n',
+        ) &&
+        !/pre\.example\/|FFC-IN-|freeforcharity\.org/.test(psec),
+    );
+    check(
+      "the retired config's new origin is skipped by the copy's link check",
+      readFileSync(join(pre, '.linkinatorrc.json'), 'utf8').includes(
+        '"^https://freeforcharity\\\\.github\\\\.io/.*"',
+      ),
+    );
+    check(
+      'with no drift check to read, the project path is FFC-EX-<domain>',
+      publishedOrigin(join(root, 'no-such-repo'), 'x.org', '').path === '/FFC-EX-x.org' &&
+        publishedOrigin(pre, 'x.org', 'x.org').origin === 'https://x.org' &&
+        publishedOrigin(pre, 'x.org', 'x.org').path === '',
+    );
+    // A config the charity filled in (720 repo, nu4children.org): left alone
+    // without a CNAME, but a kept CNAME the url disagrees with is aligned.
+    const kept = join(root, 'identity-charity-kept-cname');
+    mkdirSync(join(kept, 'src', 'lib'), { recursive: true });
+    mkdirSync(join(kept, 'public', '.well-known'), { recursive: true });
+    const keptCfg =
+      "export const siteConfig = {\n  name: 'Nurses United',\n  url: 'https://freeforcharity.github.io',\n  ein: '',\n}\n";
+    writeFileSync(join(kept, 'src', 'lib', 'site.config.ts'), keptCfg);
+    const keptSec =
+      'Contact: mailto:nurses@example.org\nCanonical: https://freeforcharity.github.io/FFC-EX-nu.example/security.txt\n';
+    writeFileSync(join(kept, 'public', '.well-known', 'security.txt'), keptSec);
+    const untouched = retireTemplateIdentity(kept, 'nu.example', '', '');
+    check(
+      "a charity's own config with no CNAME is not touched",
+      untouched === null &&
+        readFileSync(join(kept, 'src', 'lib', 'site.config.ts'), 'utf8') === keptCfg &&
+        readFileSync(join(kept, 'public', '.well-known', 'security.txt'), 'utf8') === keptSec,
+    );
+    const aligned = retireTemplateIdentity(kept, 'nu.example', '', 'nu.example');
+    const acfg = readFileSync(join(kept, 'src', 'lib', 'site.config.ts'), 'utf8');
+    const asec = readFileSync(join(kept, 'public', '.well-known', 'security.txt'), 'utf8');
+    check(
+      "a charity's own config whose url disagrees with the kept CNAME gets only url and security.txt aligned",
+      aligned?.urlAlignedTo === 'https://nu.example' &&
+        acfg.includes("  url: 'https://nu.example',") &&
+        acfg.includes("  name: 'Nurses United',") &&
+        asec.includes('Contact: mailto:nurses@example.org\n') &&
+        asec.includes('Canonical: https://nu.example/.well-known/security.txt\n') &&
+        !asec.includes('github.io'),
+    );
+    check(
+      'a front page called "Who We Are" never names the charity; the part the domain spells wins',
+      cloneSiteName(
+        '<title>Who We Are &#8211; Education and Empowerment</title>',
+        'educationandempowerment.org',
+      ) === 'Education and Empowerment' &&
+        cloneSiteName('<title>Teach Kids | Bright Futures Fund</title>', 'brightfutures.org') ===
+          'Bright Futures Fund' &&
+        cloneSiteName(
+          '<title>Welcome to Bright Futures | Bright Futures Fund</title>',
+          'brightfutures.org',
+        ) === 'Bright Futures' &&
+        cloneSiteName('<title>Arts &#8211; The Arts Fund</title>', 'theartsfund.org') ===
+          'The Arts Fund' &&
+        cloneSiteName(
+          '<title>Putting Kids First &#8211; Kids First Foundation</title>',
+          'kidsfirst.org',
+        ) !== 'Putting Kids First' &&
+        cloneSiteName(
+          '<meta property="og:site_name" content="About Us"><title>About Us</title>',
+          'x.org',
+        ) === 'x.org',
+    );
+    const shortMeta = siteDescription(
+      '<meta name="description" content="Helping kids">',
+      'Kid Aid',
+      'kidaid.example',
+    );
+    const nothing = siteDescription('<title>Kid Aid</title>', 'Kid Aid', 'kidaid.example');
+    check(
+      "the tagline is the description's short first sentence, else the name",
+      cloneSiteTagline(shortMeta, 'Kid Aid') === 'Helping kids' &&
+        cloneSiteTagline(nothing, 'Kid Aid') === 'Kid Aid' &&
+        cloneSiteTagline('x'.repeat(120), 'Kid Aid') === 'Kid Aid' &&
+        cloneSiteTagline(
+          siteDescription('<title>St. Mary&#39;s</title>', "St. Mary's", 'a.example'),
+          "St. Mary's",
+        ) === "St. Mary's" &&
+        cloneSiteTagline(
+          'We tutor children after school. Every weekday, across the county, for free.',
+          'Kid Aid',
+        ) === 'We tutor children after school',
+    );
+    {
+      const lk = join(root, 'linkinator');
+      mkdirSync(lk, { recursive: true });
+      const rc = join(lk, '.linkinatorrc.json');
+      writeFileSync(
+        rc,
+        '{\n  "skip": ["^https://ffcworkingsite1\\\\.org/.*", "^mailto:.*"],\n  "timeout": 10000\n}\n',
+      );
+      const added = ensureLinkinatorSkip(lk, 'https://freeforcharity.github.io');
+      const again = ensureLinkinatorSkip(lk, 'https://freeforcharity.github.io');
+      const after = JSON.parse(readFileSync(rc, 'utf8'));
+      check(
+        "a new url origin is added to .linkinatorrc.json's skip list once, as a working regex",
+        added === true &&
+          again === false &&
+          after.skip[0] === '^https://freeforcharity\\.github\\.io/.*' &&
+          new RegExp(after.skip[0]).test('https://freeforcharity.github.io/FFC-EX-x/') &&
+          !new RegExp(after.skip[0]).test('https://freeforcharityXgithub.io/') &&
+          after.timeout === 10000 &&
+          after.skip.length === 3,
+      );
+    }
+    const apo = join(root, 'identity-apostrophe');
+    mkdirSync(join(apo, 'src', 'lib'), { recursive: true });
+    writeFileSync(
+      join(apo, 'src', 'lib', 'site.config.ts'),
+      "export const siteConfig = {\n  name: 'Free For Charity',\n  tagline: 'x',\n}\n",
+    );
+    retireTemplateIdentity(apo, 'a.example', `<meta property="og:site_name" content="St. Mary's">`);
+    const narrow = join(root, 'identity-narrow');
+    mkdirSync(join(narrow, 'src', 'lib'), { recursive: true });
+    writeFileSync(
+      join(narrow, 'src', 'lib', 'site.config.ts'),
+      "export type PendingField = 'email' | 'team'\n\nexport const siteConfig = {\n  name: 'Free For Charity',\n}\n",
+    );
+    retireTemplateIdentity(narrow, 'n.example', '');
+    check(
+      "pending lists only the fields the template's PendingField union names",
+      readFileSync(join(narrow, 'src', 'lib', 'site.config.ts'), 'utf8').includes(
+        "  pending: ['email', 'team'],\n}",
+      ),
+    );
+    check(
+      'a name with an apostrophe is double-quoted, as prettier would write it',
+      readFileSync(join(apo, 'src', 'lib', 'site.config.ts'), 'utf8').includes(
+        `  name: "St. Mary's",\n  tagline: "St. Mary's",`,
+      ),
+    );
+  }
   // FFC's policy pages are kept (the one thing a migration adds), template
   // tests that import a moved route are parked so the type check passes, and a
   // policy page the clone itself publishes still yields to the clone.
@@ -1045,10 +2072,15 @@ function selfTest() {
     const bareClone = join(root, 'no-sitemap-clone');
     mkdirSync(bareClone, { recursive: true });
     writeFileSync(join(bareClone, 'index.html'), '<html>home</html>');
+    writeFileSync(join(bareClone, 'CNAME'), 'from-the-clone.example\n');
     const r = integrate({ clone: bareClone, repo: bare, domain: 'x.example' });
     check(
       'a repo with no template sitemap is left alone',
       r.cloneSourceFilesWritten.length === 0 && !existsSync(join(bare, 'src', 'app', 'sitemap.ts')),
+    );
+    check(
+      "a repo with no CNAME gets none before cutover, not --domain and not the clone's",
+      !existsSync(join(bare, 'public', 'CNAME')) && r.cname === null,
     );
   }
   // The templates are delivered verbatim, so a checkout missing one must stop
@@ -1463,6 +2495,92 @@ function selfTest() {
         existsSync(
           join(rr, '_disabled_template_routes', 'e2e', 'tests', 'copyright.spec.ts.disabled'),
         ),
+    );
+  }
+  {
+    // Generated clone smoke spec.
+    const sr = mkdtempSync(join(tmpdir(), 'integrate-smoke-'));
+    const pub = join(sr, 'public');
+    for (const d of ['about', 'about/team', 'wp-json', 'old'])
+      mkdirSync(join(pub, d), { recursive: true });
+    writeFileSync(join(pub, 'index.html'), '<p>h</p>');
+    writeFileSync(join(pub, 'about', 'index.html'), '<p>a</p>');
+    writeFileSync(join(pub, 'about', 'team', 'index.html'), '<p>t</p>');
+    writeFileSync(join(pub, 'wp-json', 'index.html'), '{}');
+    writeFileSync(join(pub, 'old', 'index.html'), '<meta http-equiv="refresh" content="0;url=/">');
+    check(
+      'smokePages takes / and real routes, shallowest first, skipping wp-* and redirect stubs',
+      JSON.stringify(smokePages(pub)) === JSON.stringify(['/', '/about/', '/about/team/']),
+    );
+    check(
+      'no smoke spec without a Playwright tests/ dir',
+      writeCloneSmokeSpec(sr, pub, 'x.org') === null,
+    );
+    mkdirSync(join(sr, 'tests'));
+    writeFileSync(join(sr, 'playwright.config.ts'), 'export default {}');
+    const written = writeCloneSmokeSpec(sr, pub, 'www.Example.org');
+    const body = existsSync(join(sr, CLONE_SMOKE_SPEC))
+      ? readFileSync(join(sr, CLONE_SMOKE_SPEC), 'utf8')
+      : '';
+    check(
+      'the smoke spec lists the pages, targets the bare old host, and checks the FFC footer',
+      written === CLONE_SMOKE_SPEC &&
+        body.includes("'/about/team/'") &&
+        body.includes("const OLD_HOST = 'example.org'") &&
+        body.includes('#ffc-standard-footer'),
+    );
+    check(
+      'the generated spec is not itself parked as a home-page spec on a re-clone',
+      parkHomePageE2eSpecs(sr, join(sr, '_disabled_template_routes')).length === 0,
+    );
+  }
+  {
+    // Policy re-wrap wired into the repo's build, once.
+    const pr = mkdtempSync(join(tmpdir(), 'integrate-wrap-'));
+    writeFileSync(
+      join(pr, 'package.json'),
+      '{\n  "files": ["out"],\n  "scripts": {\n    "build": "next build"\n  }\n}\n',
+    );
+    installPolicyWrap(pr);
+    installPolicyWrap(pr);
+    const pkg = JSON.parse(readFileSync(join(pr, 'package.json'), 'utf8'));
+    check(
+      'the policy re-wrap is copied in and appended to the build script exactly once',
+      pkg.scripts.build === `next build && node ${POLICY_WRAP_SCRIPT} out` &&
+        readFileSync(join(pr, 'package.json'), 'utf8').includes('"files": ["out"],') &&
+        existsSync(join(pr, POLICY_WRAP_SCRIPT)),
+    );
+    const other = mkdtempSync(join(tmpdir(), 'integrate-wrap-'));
+    writeFileSync(join(other, 'package.json'), '{"scripts":{"build":"vite build"}}');
+    check('a non-Next build script is left alone', installPolicyWrap(other) === false);
+    check(
+      'the copied re-wrap script is kept out of the repo prettier and legacy eslint runs, once',
+      readFileSync(join(pr, '.prettierignore'), 'utf8').split(POLICY_WRAP_SCRIPT).length === 2 &&
+        readFileSync(join(pr, '.eslintignore'), 'utf8').split(POLICY_WRAP_SCRIPT).length === 2,
+    );
+    const fr = mkdtempSync(join(tmpdir(), 'integrate-wrap-'));
+    writeFileSync(join(fr, 'package.json'), '{"scripts":{"build":"next build"}}');
+    writeFileSync(join(fr, 'eslint.config.mjs'), 'export default [\n  { rules: {} },\n]\n');
+    installPolicyWrap(fr);
+    installPolicyWrap(fr);
+    const flat = readFileSync(join(fr, 'eslint.config.mjs'), 'utf8');
+    check(
+      'a flat eslint config gains the re-wrap script in its ignores, once',
+      flat.split(`'${POLICY_WRAP_SCRIPT}'`).length === 2 && flat.includes("'public/**'"),
+    );
+  }
+  {
+    const od = mkdtempSync(join(tmpdir(), 'integrate-big-'));
+    mkdirSync(join(od, 'wp-content'), { recursive: true });
+    writeFileSync(join(od, 'wp-content', 'big.qt'), Buffer.alloc(2048));
+    writeFileSync(join(od, 'wp-content', 'small.jpg'), Buffer.alloc(10));
+    const dropped = dropOversizeFiles(od, od, 1024);
+    check(
+      'files over the GitHub limit are dropped and named; smaller ones stay',
+      dropped.length === 1 &&
+        dropped[0].startsWith(join('wp-content', 'big.qt')) &&
+        !existsSync(join(od, 'wp-content', 'big.qt')) &&
+        existsSync(join(od, 'wp-content', 'small.jpg')),
     );
   }
   console.log(failures ? `\n${failures} self-test failure(s)` : '\nall self-tests passed');

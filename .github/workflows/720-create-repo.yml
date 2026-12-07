@@ -76,7 +76,12 @@ jobs:
   # repos that already existed under the same or different casing.
   preflight:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    # Read lane, ungated, for the API budget check below (same lane 754 uses).
+    environment: github-prod-read
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Verify target name is free
         env:
@@ -148,6 +153,83 @@ jobs:
           # check and fails loudly at the create step instead (post-gate). Acceptable:
           # FFC-EX charity sites are public by policy; the summary states the limit.
           echo "✅ $owner/$name is free — proceeding to the gated create. (Check covers repos visible to GITHUB_TOKEN; a private name collision would still fail at the create step.)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check out automation repo (preflight scripts)
+        uses: actions/checkout@v7.0.1
+        with:
+          path: automation
+
+      - name: Azure login (OIDC, read lane)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ vars.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          tenant-id: ${{ vars.READ_ALL_FFC_AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      # The READ PAT (the one 726/745/754 use). It belongs to the same GitHub user
+      # as the gated job's write PAT, so its rate_limit reading is the budget that
+      # job will draw from. The name check above keeps github.token.
+      - name: Load the read-only GitHub PAT from Key Vault
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="$(az keyvault secret show \
+            --vault-name kv-ffc-admin-prod-cbm \
+            --name read-all-cbm-ffc-copilot-mcp-github-pat \
+            --query value -o tsv)"
+          if [ -z "$token" ]; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat came back empty from Key Vault - check the reader identity's role on kv-ffc-admin-prod-cbm."
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          # Liveness, not just presence (#1102): a revoked-but-present PAT clears
+          # the emptiness check and fails later inside a script naming the wrong
+          # subsystem. Probe by status code only; the token never reaches output.
+          # A 200 proves the token AUTHENTICATES. It proves nothing about SCOPE --
+          # this read PAT answers 200 here whatever it may read, so a green probe
+          # is not a licence to assume every later read will work.
+          hdrs="$(mktemp)"
+          code="$(curl -sS -o /dev/null -D "$hdrs" -w '%{http_code}' \
+            -H "Authorization: Bearer $token" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/user || true)"
+          remaining="$(awk 'tolower($1) == "x-ratelimit-remaining:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          retry_after="$(awk 'tolower($1) == "retry-after:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          rm -f "$hdrs"
+          if [ "$code" = "403" ] && { [ "$remaining" = "0" ] || [ -n "$retry_after" ]; }; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat returned 403 from GET /user with x-ratelimit-remaining='$remaining' retry-after='$retry_after' -- that is a rate limit, not a credential fault. The token is live: do not remint it, re-run once the window resets."
+            exit 1
+          fi
+          if [ "$code" = "401" ] || [ "$code" = "403" ]; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat returned $code from GET /user: the token is revoked, expired, or its access was removed -- it is not missing, and it is not throttled (the rate-limit headers were checked first). Key Vault returned a value. Remedy is a new version of the secret in kv-ffc-admin-prod-cbm, not a role change."
+            exit 1
+          fi
+          if [ "$code" != "200" ]; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat could not be verified: GET /user answered $code (000 means the request never completed). Refusing to continue with an unverified credential rather than failing later inside a script."
+            exit 1
+          fi
+          # Under its own name, not GH_TOKEN: only the budget step below names it.
+          d="READPAT_EOF_${RANDOM}${RANDOM}"
+          {
+            echo "READ_GH_TOKEN<<${d}"
+            echo "$token"
+            echo "${d}"
+          } >> "$GITHUB_ENV"
+
+      - name: API budget - refuse before the gate if the shared allowance is spent
+        shell: bash
+        env:
+          GH_TOKEN: ${{ env.READ_GH_TOKEN }}
+        run: |
+          set -euo pipefail
+          # 2026-12-06 06:56Z: the write PATs sat at x-ratelimit-remaining=0 while agent
+          # sessions used the same user's allowance, and approved runs then died at
+          # "Load the GitHub PAT" after their gate tap. Waits up to 4 minutes for a reset
+          # that close; otherwise refuses here, where refusing costs nobody a tap.
+          python3 automation/scripts/clone-702-preflight.py budget \
+            --min 300 --wait-max-seconds 240 --expect-login clarkemoyer \
+            --summary "$GITHUB_STEP_SUMMARY"
 
   create-repo:
     # Job-level block: the ungated preflight job keeps the repo default token.

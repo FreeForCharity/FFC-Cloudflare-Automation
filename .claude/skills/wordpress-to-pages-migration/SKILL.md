@@ -87,6 +87,12 @@ shutdowns; ledger L380 onward, checklist in
 - **When `verify-no-legacy` fails, fix capture, never the gate.**
 - **Forms, logins, password walls and members areas** cannot run on Pages: list each in the parity
   report with a proposed replacement (for example an "Email us" button) and ask Clarke on a card.
+- **Live errors and test-mode forms are not content.** Record the live HTTP status of every page; a
+  page that is 4xx/5xx on the live site, or a donation form in test mode, goes in the parity report
+  as "ask Clarke", never into the copy on faith.
+- **Read one page's words, not only its structure.** A site in maintenance mode copies as N
+  identical coming-soon pages and passes every gate. Check the PR body's building commit first: a
+  copy made before a fidelity fix landed looks the same as one made after it.
 - **A site you cannot crawl** (password wall, WAF, dead origin) can be copied from its verified
   cPanel backup rendered locally (Apache + MariaDB), then cloned with the 702 scripts; Bucktown came
   out within 0.12% visually. Ask Clarke what should be public before it goes live.

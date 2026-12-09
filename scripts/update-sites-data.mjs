@@ -224,7 +224,7 @@ function hostCategory(server, cfIp, wwwCname) {
   if (/192\.64\.86|is\.cc|trouble-free/.test(j)) return 'InterServer';
   if (/153\.92\.213|hostinger|2a02:4780/.test(j)) return 'Hostinger';
   if (/185\.199\.10[89]|185\.199\.11[01]|github\.io/.test(j)) return 'GitHub Pages';
-  if (/204\.44\.192/.test(j)) return 'HostPapa';
+  if (/204\.44\.192|216\.222\.200/.test(j)) return 'HostPapa';
   if (/185\.199\.220|krystal/.test(j)) return 'Krystal.io';
   if (/172\.6[67]\.|104\.21\.|104\.16\./.test(j)) return 'Cloudflare Proxy';
   if (/amazonaws|googleusercontent|^54\.|^34\.|^52\.|^3\.|^35\./.test(j.trim())) return 'External';

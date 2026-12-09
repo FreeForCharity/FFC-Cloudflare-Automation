@@ -337,6 +337,7 @@ export async function explainMissingAsset(
     basename,
     stemless,
     onDisk: existsSync(abs),
+    isDirectory: existsSync(abs) && statSync(abs).isDirectory(),
     siblings: [],
     mentionedIn: [],
     // The text around the FIRST mention, verbatim. Naming the file was not
@@ -443,6 +444,8 @@ if (process.argv.includes('--self-test')) {
   const explained = await explainMissingAsset(explainRoot, `/a/b/${wanted}`);
   const present = await explainMissingAsset(explainRoot, '/a/b/hero__w-100.jpg');
   const escaped = await explainMissingAsset(explainRoot, '/../etc/passwd');
+  mkdirSync(join(explainRoot, 'a', 'b', 'debris-169x300.jpg.webp'), { recursive: true });
+  const debris = await explainMissingAsset(explainRoot, '/a/b/debris-169x300.jpg.webp');
 
   // A file larger than the whole budget. The guarantee is that it is never
   // READ, not that the arithmetic notices afterwards -- so the assertion is on
@@ -938,6 +941,12 @@ if (process.argv.includes('--self-test')) {
       true,
     ],
     ['explainMissingAsset reports a file that IS on disk', present.onDisk, true],
+    ['explainMissingAsset says a file is not a directory', present.isDirectory, false],
+    [
+      'explainMissingAsset names a DIRECTORY standing at the asset path (httrack debris)',
+      debris.isDirectory,
+      true,
+    ],
     ['explainMissingAsset refuses a path that escapes the served dir', escaped === null, true],
     [
       'explainMissingAsset does not read a file bigger than the whole byte budget',
@@ -993,6 +1002,39 @@ if (process.argv.includes('--self-test')) {
         isDonationHost('https://paypal.com.evil.example/x') ||
         isDonationHost('not a url'),
       false,
+    ],
+    [
+      'a forwarding target the copy lacks is excused only when the source 404s it too',
+      (() => {
+        const f = missingHopFinding('http://127.0.0.1:1', '/contact-us/', '/index.php/contact-us/');
+        const dead = splitFindings(
+          { localMissing: [f] },
+          new Map([[f.url, classifyMissing({ url: f.url, status: 404 })]]),
+        );
+        const served = splitFindings(
+          { localMissing: [f] },
+          new Map([
+            [f.url, classifyMissing({ url: f.url, status: 200, contentType: 'text/html' })],
+          ]),
+        );
+        const unchecked = splitFindings({ localMissing: [f] }, new Map());
+        return (
+          f.url === 'http://127.0.0.1:1/contact-us/' &&
+          dead.fatalMissing.length === 0 &&
+          dead.excusedMissing.length === 1 &&
+          served.fatalMissing.length === 1 &&
+          unchecked.fatalMissing.length === 1 &&
+          missingHopFinding('http://127.0.0.1:1', null, '/a/') === null &&
+          missingHopFinding('http://127.0.0.1:1', 'https://evil.example/', '/a/') === null &&
+          missingHopFinding('http://127.0.0.1:1', '//evil.example/x/', '/a/') === null &&
+          // A bounce to the login screen, the home page, an asset or itself is never excused.
+          missingHopFinding('http://127.0.0.1:1', '/wp-login.php', '/a/') === null &&
+          missingHopFinding('http://127.0.0.1:1', '/', '/a/') === null &&
+          missingHopFinding('http://127.0.0.1:1', '/files/x.pdf', '/a/') === null &&
+          missingHopFinding('http://127.0.0.1:1', '/a/', '/a/') === null
+        );
+      })(),
+      true,
     ],
     [
       'a home page that redirects itself still fails',
@@ -1359,8 +1401,8 @@ function isStaticRouteRscPrefetch(root, url, origin) {
   return Boolean(f && existsSync(f) && statSync(f).isFile());
 }
 
-/** Local target of a meta-refresh stub page, or null if it is not one / target missing. */
-async function redirectStubTarget(root, pagePath) {
+/** Target of a meta-refresh stub page, or null if the page is not one. */
+async function redirectStubRawTarget(root, pagePath) {
   const file = resolveWithin(root, pagePath.endsWith('/') ? `${pagePath}index.html` : pagePath);
   if (!file) return null;
   let html;
@@ -1369,7 +1411,30 @@ async function redirectStubTarget(root, pagePath) {
   } catch {
     return null;
   }
-  const target = metaRefreshTarget(html, pagePath, domain);
+  return metaRefreshTarget(html, pagePath, domain);
+}
+
+/**
+ * A page that only forwards (a meta-refresh stub, or a same-origin hop on
+ * load) to a page the copy does not hold. That target is judged like a missing
+ * asset: the source probe decides. When the live site 404s it too, the copy
+ * forwards exactly as the live site does, so it is excused; a target the live
+ * site serves stays fatal (e2inc.org /index.php/contact-us/ ->
+ * /contact-us/, 404 on both, run 47665878374).
+ */
+export function missingHopFinding(origin, targetPath, pagePath) {
+  if (!targetPath || !targetPath.startsWith('/') || targetPath.startsWith('//')) return null;
+  const url = `${origin}${targetPath}`;
+  // Only another real page: never the home page (a soft 404 or private-page
+  // bounce), never an asset or a PHP endpoint such as /wp-login.php, which the
+  // probe would excuse without a request (review of 46ef092).
+  if (!localHopPath(url, origin, pagePath) || isDynamicWordPressEndpoint(url)) return null;
+  return { url, why: 'forwarding target not in the copy' };
+}
+
+/** Local target of a meta-refresh stub page, or null if it is not one / target missing. */
+async function redirectStubTarget(root, pagePath) {
+  const target = await redirectStubRawTarget(root, pagePath);
   if (!target) return null;
   const candidates = target.endsWith('/')
     ? [`${target}index.html`]
@@ -1572,6 +1637,16 @@ async function main() {
           console.log(`        redirect went to ${dest} (HTTP ${lastNavStatus || 'none'})`);
         }
       }
+      // Forwarding to a page the copy lacks: the source probe below decides.
+      const missingHop =
+        !stub && destroyed && !hop && !localHop
+          ? missingHopFinding(
+              origin,
+              (dir && path !== '/' ? await redirectStubRawTarget(dir, path) : null) ||
+                localHopPath(tab.url(), origin, path),
+              path,
+            )
+          : null;
       if (stub && destroyed) {
         console.log(`        redirect stub (not a defect): ${path} -> ${stub}`);
       } else if (hop) {
@@ -1580,6 +1655,11 @@ async function main() {
         console.log(
           `        page hops to another page of the copy (not a defect): ${path} -> ${localHop}`,
         );
+      } else if (missingHop) {
+        console.log(
+          `        forwards to a page the copy lacks; asking the source: ${missingHop.url}`,
+        );
+        localMissing.push(missingHop);
       } else {
         problems.push(`navigation error: ${err.message}`);
       }
@@ -1730,7 +1810,7 @@ async function main() {
         continue;
       }
       console.log(
-        `      on disk under ${dir}: ${e.onDisk ? 'YES — the export HAS it and the server still 404ed' : 'NO'}`,
+        `      on disk under ${dir}: ${e.isDirectory ? 'a DIRECTORY with that name, not a file (httrack srcset debris)' : e.onDisk ? 'YES — the export HAS it and the server still 404ed' : 'NO'}`,
       );
       if (e.stemless) {
         console.log(

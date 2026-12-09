@@ -31,7 +31,7 @@
  */
 
 import { createServer } from 'node:http';
-import { readFile, writeFile, mkdir, readdir, access } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { join, dirname, extname, relative, resolve, isAbsolute, sep } from 'node:path';
 import { existsSync } from 'node:fs';
 import {
@@ -41,7 +41,8 @@ import {
   revealDiviAnimations,
   stripHostAnalytics,
   googleFontRefs,
-  googleFontSourceUrl,
+  relativeAssetPaths,
+  googleFontSourceUrls,
   localizeGstatic,
 } from './runtime-assets-lib.mjs';
 
@@ -87,13 +88,25 @@ const MIME = {
   '.webm': 'video/webm',
 };
 
+// A FILE at p. httrack turns an unparsed srcset into fabricated paths, and one
+// can be a directory named exactly like the real image (`x-169x300.jpg.webp/`,
+// holding the 404 stub). The clone drops the stub but not the directory, so a
+// plain existence check skipped the fetch and the server 404ed the "present"
+// image (canadatokeywestcoastalrun.org, 6 smush-webp images, 2026-12-06).
 async function exists(p) {
   try {
-    await access(p);
-    return true;
+    return (await stat(p)).isFile();
   } catch {
     return false;
   }
+}
+
+/** Write an asset, first removing a fabricated directory standing at its path. */
+async function writeAsset(dest, data) {
+  const st = await stat(dest).catch(() => null);
+  if (st?.isDirectory()) await rm(dest, { recursive: true, force: true });
+  await mkdir(dirname(dest), { recursive: true });
+  await writeFile(dest, data);
 }
 
 /**
@@ -184,14 +197,54 @@ function headersFor(url) {
     : { 'User-Agent': BROWSER_UA };
 }
 
+// The verify gate's own probe identity; some hosts serve it where they loop a browser.
+const HONEST_UA = 'ffc-clone (+https://github.com/FreeForCharity)';
+
+/**
+ * One fetch with the given headers. Returns { body, isText } only for a 200
+ * that is the asset itself: never an HTML page, and for a .webp path only real
+ * WebP bytes (a negotiating server may answer with the JPEG original, which
+ * must not be kept under .webp). Else null.
+ */
+async function plainFetch(url, headers) {
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(20000) });
+  const type = res.headers.get('content-type') || '';
+  if (!res.ok || /^text\/html\b/i.test(type)) {
+    await res.body?.cancel().catch(() => {});
+    return null;
+  }
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (/\.webp(?:$|[?#])/i.test(String(url))) {
+    const isWebp =
+      buf.length >= 12 &&
+      buf.toString('latin1', 0, 4) === 'RIFF' &&
+      buf.toString('latin1', 8, 12) === 'WEBP';
+    return isWebp ? { body: buf, isText: false } : null;
+  }
+  const isText = /javascript|css|json|xml|svg/.test(type);
+  return { body: isText ? buf.toString('utf8') : buf, isText };
+}
+
 async function fetchWithRetry(url, attempts = 4) {
   let lastErr;
   for (let i = 0; i < attempts; i++) {
     try {
       // A browser UA: WordPress security plugins 403 a bot UA on plugin files
       // the live page loads fine (instituteofforgiveness.org, 2026-12-06).
-      const res = await fetch(url, { headers: headersFor(url) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const res = await fetch(url, {
+        headers: headersFor(url),
+        signal: AbortSignal.timeout(60000),
+      });
+      if (!res.ok) {
+        await res.body?.cancel().catch(() => {});
+        const err = new Error(`HTTP ${res.status}`);
+        // A 404 or 410 will not change on a retry; skip the backoff.
+        if (res.status === 404 || res.status === 410) {
+          lastErr = err;
+          break;
+        }
+        throw err;
+      }
       const type = res.headers.get('content-type') || '';
       const isText = /javascript|css|json|xml|svg/.test(type);
       return {
@@ -207,29 +260,19 @@ async function fetchWithRetry(url, attempts = 4) {
   // report names what the origin really does: a 404 behind a redirect, or a
   // redirect loop (canadatokeywestcoastalrun.org smush-webp images, 2026-12-06),
   // is a reference already broken on the live site, not a capture failure.
-  // The webp Accept itself can send a Smush rewrite into a loop, while the same
-  // .webp file is served directly to a plain request, as the verify gate's
-  // source probe saw (canadatokeywestcoastalrun.org, 2026-12-06). Try that once.
-  if (/fetch failed/i.test(String(lastErr?.message)) && headersFor(url).Accept) {
-    try {
-      const res = await fetch(url, {
-        headers: { 'User-Agent': BROWSER_UA },
-        signal: AbortSignal.timeout(20000),
-      });
-      // Only real WebP bytes: a negotiating server may answer a plain request
-      // with the JPEG original, which must not be kept under .webp.
-      if (res.ok && /^image\//i.test(res.headers.get('content-type') || '')) {
-        const buf = Buffer.from(await res.arrayBuffer());
-        const isWebp =
-          buf.length >= 12 &&
-          buf.toString('latin1', 0, 4) === 'RIFF' &&
-          buf.toString('latin1', 8, 12) === 'WEBP';
-        if (isWebp) return { body: buf, isText: false };
-      } else {
-        await res.body?.cancel().catch(() => {});
-      }
-    } catch {
-      /* fall through to the diagnosis */
+  // A loop for our request is not always a loop for everyone. The webp Accept
+  // can send a Smush rewrite into one, and a host's bot challenge can loop a
+  // browser UA that never runs its script, while the same file is served to a
+  // plain request and to an honest bot UA (the verify gate's source probe got
+  // HTTP 200; canadatokeywestcoastalrun.org, 2026-12-06). Try those once each.
+  if (/fetch failed/i.test(String(lastErr?.message))) {
+    const alternates = [
+      ...(headersFor(url).Accept ? [{ 'User-Agent': BROWSER_UA }] : []),
+      { 'User-Agent': HONEST_UA },
+    ];
+    for (const headers of alternates) {
+      const got = await plainFetch(url, headers).catch(() => null);
+      if (got) return got;
     }
   }
   if (/fetch failed/i.test(String(lastErr?.message))) {
@@ -352,7 +395,12 @@ async function main() {
   const textFiles = await listTextFiles(dir);
   const staticPaths = new Set();
   for (const f of textFiles) {
-    for (const p of ownOriginAssetPaths(await readFile(f, 'utf8'), domain)) staticPaths.add(p);
+    const text = await readFile(f, 'utf8');
+    for (const p of ownOriginAssetPaths(text, domain)) staticPaths.add(p);
+    if (/\.html?$/i.test(f)) {
+      const rel = relative(dir, dirname(f)).split(sep).filter(Boolean).join('/');
+      for (const p of relativeAssetPaths(text, rel ? `/${rel}/` : '/')) staticPaths.add(p);
+    }
   }
   for (const pathOnly of staticPaths) {
     let dest;
@@ -372,8 +420,7 @@ async function main() {
     try {
       const { body, isText } = await fetchWithRetry(ORIGIN + pathOnly);
       const payload = isText ? localizeLegacy(body) : body;
-      await mkdir(dirname(dest), { recursive: true });
-      await writeFile(dest, Buffer.isBuffer(payload) ? payload : Buffer.from(payload, 'utf8'));
+      await writeAsset(dest, Buffer.isBuffer(payload) ? payload : Buffer.from(payload, 'utf8'));
       fetched.push(pathOnly);
       // Only a success is "seen": a failed static fetch must not hide the same
       // path from the browser pass, where a confirmed miss stays fatal.
@@ -399,20 +446,25 @@ async function main() {
   for (const [file, query] of fontRefs) {
     const dest = resolveWithin(dir, file);
     if (!dest || (await exists(dest))) continue;
-    const src = googleFontSourceUrl(file, query);
+    let src = '';
     try {
-      const res = await fetch(src, { headers: { 'User-Agent': BROWSER_UA } });
+      // The API guessed from the renamed file first; on a 400 the other one,
+      // since each rejects the other's query syntax.
+      let res = null;
+      for (const u of googleFontSourceUrls(file, query)) {
+        src = u;
+        res = await fetch(u, { headers: { 'User-Agent': BROWSER_UA } });
+        if (res.status !== 400) break;
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const { css, urls } = localizeGstatic(await res.text());
       for (const u of urls) {
         const fontDest = resolveWithin(dir, u.replace('https://', ''));
         if (!fontDest || (await exists(fontDest))) continue;
         const { body } = await fetchWithRetry(u);
-        await mkdir(dirname(fontDest), { recursive: true });
-        await writeFile(fontDest, Buffer.isBuffer(body) ? body : Buffer.from(body));
+        await writeAsset(fontDest, Buffer.isBuffer(body) ? body : Buffer.from(body));
       }
-      await mkdir(dirname(dest), { recursive: true });
-      await writeFile(dest, css);
+      await writeAsset(dest, css);
       fetched.push(`/${file}`);
       console.error(`   + /${file} (Google Fonts, ${urls.length} font file(s) self-hosted)`);
     } catch (err) {
@@ -475,8 +527,7 @@ async function main() {
       try {
         const { body, isText } = await fetchWithRetry(ORIGIN + miss);
         const payload = isText ? localizeLegacy(body) : body;
-        await mkdir(dirname(dest), { recursive: true });
-        await writeFile(dest, Buffer.isBuffer(payload) ? payload : Buffer.from(payload, 'utf8'));
+        await writeAsset(dest, Buffer.isBuffer(payload) ? payload : Buffer.from(payload, 'utf8'));
         fetched.push(pathOnly);
         console.error(`   + ${pathOnly}`);
       } catch (err) {

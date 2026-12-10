@@ -629,11 +629,12 @@ No additional setup is required for these workflows to run. However, to get the 
 | 504 | Google - GTM Container Backups (weekly export) [GOOGLE] | `504-google-gtm-backup.yml` | schedule, workflow_dispatch | Reads | google-prod-read |
 | 505 | Google - GA4 Property Provision (per-charity) [GOOGLE] | `505-google-ga-property-provision.yml` | workflow_dispatch | Writes (dry-run default) | ✅ google-prod-write |
 | 506 | Google - Fleet Telemetry Reachability [GOOGLE] | `506-google-fleet-telemetry-reachability.yml` | schedule, workflow_dispatch | Reads | google-prod-read |
-### 6xx — WPMUDEV
+### 6xx — Hosting (WPMUDEV / Hostinger)
 
 | # | Workflow | File | Triggers | Safety | Approval env |
 | --- | --- | --- | --- | --- | --- |
 | 601 | WPMUDEV - Export Sites/Domains (Read-only) [WPMUDEV] | `601-wpmudev-export-sites.yml` | workflow_dispatch | Reads | ✅ wpmudev-prod |
+| 602 | Hostinger - Websites Export (Read-only) [HOSTINGER] | `602-hostinger-websites-export.yml` | workflow_dispatch | Reads | hostinger-prod-read |
 ### 7xx — GitHub (Website + Repo)
 
 | # | Workflow | File | Triggers | Safety | Approval env |

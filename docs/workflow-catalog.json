@@ -8,7 +8,7 @@
       "3": "Microsoft (M365 / Azure / Graph)",
       "4": "Zeffy",
       "5": "Google",
-      "6": "WPMUDEV",
+      "6": "Hosting (WPMUDEV / Hostinger)",
       "7": "GitHub (Website + Repo)",
       "8": "Candid (GuideStar)",
       "9": "Reserved"
@@ -1853,8 +1853,28 @@
       "safetyLevel": "Reads",
       "approvalEnv": "\u2705 wpmudev-prod",
       "guard": "waits on wpmudev-prod approval",
-      "category": "WPMUDEV",
-      "categoryCode": "WPMUDEV"
+      "category": "Hosting (WPMUDEV / Hostinger)",
+      "categoryCode": "HOSTING"
+    },
+    {
+      "number": 602,
+      "title": "Hostinger - Websites Export (Read-only)",
+      "apis": [
+        "HOSTINGER"
+      ],
+      "file": "602-hostinger-websites-export.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "hostinger-prod-read"
+      ],
+      "description": "Read-only: lists every website the Hostinger API token can see (GET /api/hosting/v1/websites) with the hosting account (u-number) and order each one lives in, and uploads that list as a 1-day CSV artifact. Built for the Hostinger shutdown (#1848): the backups are filed per hosting account, and hPanel's own site list sits behind a bot check that automated browsers cannot pass.  The token is UNSCOPED -- it carries every permission of the hPanel user who made it, deletes and deploys included -- so read-only is enforced by the script, which sends GET to one pinned host and path, refuses redirects, and logs counts only. Dispatch-only, no inputs, so nothing a dispatcher types can reach the body. One-time setup: docs/hostinger-api.md.",
+      "safetyLevel": "Reads",
+      "approvalEnv": "hostinger-prod-read",
+      "guard": "ungated read lane; GET /api/hosting/v1/websites only, pinned host, redirects refused (the token is unscoped, so read-only is enforced by the script); log and summary carry counts only; domain/account/order CSV artifact kept 1 day; `read-all-ffc-hostinger-api-token` on the `READ_ALL_FFC_AZURE_*` identity",
+      "category": "Hosting (WPMUDEV / Hostinger)",
+      "categoryCode": "HOSTING"
     },
     {
       "number": 701,

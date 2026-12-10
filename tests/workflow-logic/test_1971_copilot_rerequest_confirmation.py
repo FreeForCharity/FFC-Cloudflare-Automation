@@ -52,6 +52,9 @@ _spec.loader.exec_module(_mod)
 rerequest_outcome = _mod.rerequest_outcome
 rerequest_is_safe = _mod.rerequest_is_safe
 rerequest_pr = _mod.rerequest_pr
+check_run_identity = _mod.check_run_identity
+poll_budget = _mod.poll_budget
+split_post_result = _mod._split_post_result
 
 ARMED = _mod.ARMED
 UNARMED = _mod.UNARMED
@@ -295,6 +298,207 @@ def test_a_rejected_post_does_not_poll_the_check_runs_at_all():
     # evaluate_pr reads check-runs once for the verdict; the re-request must not
     # add any read of its own after a refusal.
     assert sum(1 for c in calls if "/check-runs" in c) == 1, calls
+
+
+# ---------------------------------------------------------------------------
+# A PRE-EXISTING check run is not an arming either (the same defect, one
+# signal over). `rerequest_is_safe` permits three verdicts, and two of them
+# carry a check run on the head by definition: REFUSED is a `failure` run and
+# NO_REVIEW is a `success` one. Confirming by PRESENCE credits that run on the
+# first poll and reports ARMED having proved nothing about the POST -- and
+# REFUSED is the case re-requesting exists for, so it is the documented remedy
+# that produces the false positive, not misuse.
+# ---------------------------------------------------------------------------
+
+
+def _run(run_id, status, conclusion, started="2026-12-10T00:30:00Z", completed=None):
+    return {
+        "name": "copilot-pull-request-reviewer",
+        "id": run_id,
+        "status": status,
+        "conclusion": conclusion,
+        "started_at": started,
+        "completed_at": completed,
+    }
+
+
+def _api_with_runs(number, run_pages, reviews=()):
+    """A `get` serving one PR whose check-runs reads walk `run_pages`.
+
+    Each element is the whole list of check runs to return for one read, the
+    last repeating. Unlike `_fake_api` this can hold a STALE run CONSTANT
+    across the POST, which is the state these tests are about: the first read
+    is `evaluate_pr`'s, every later one is a poll.
+    """
+    calls = []
+    state = {"i": 0}
+
+    def get(path, token):
+        calls.append(path)
+        if path.endswith(f"/pulls/{number}"):
+            return {"head": {"sha": HEAD}, "base": {"ref": "main"}}
+        if "/check-runs" in path:
+            i = min(state["i"], len(run_pages) - 1)
+            state["i"] += 1
+            return {"check_runs": list(run_pages[i])}
+        if "/commits?" in path:
+            return []
+        if "/reviews?" in path:
+            return list(reviews)
+        raise AssertionError(f"unexpected path {path}")
+
+    return get, calls
+
+
+def _rerequest(run_pages, post=lambda *a: 201, reviews=()):
+    get, calls = _api_with_runs(1973, run_pages, reviews=reviews)
+    slept = []
+    result = rerequest_pr(
+        1973,
+        "tok",
+        get=get,
+        post=post,
+        sleep=slept.append,
+        poll_seconds=45,
+    )
+    return result, slept, calls
+
+
+def test_a_stale_failure_check_run_is_not_credited_as_an_arming():
+    """REFUSED: the head holds a `failure` run from an earlier request. A `201`
+    that arms nothing must still come out UNARMED -- confirming by presence
+    returns ARMED on the first poll, which is #1971 with the check run
+    supplying the false positive instead of the status code."""
+    stale = [_run(111, "completed", "failure", completed="2026-12-10T00:35:00Z")]
+    result, slept, _ = _rerequest([stale])
+    assert result["verdict"] == REFUSED, result["verdict"]
+    assert result["rerequest"] == UNARMED, (
+        f"a pre-existing failure run was credited as an arming: "
+        f"{result['rerequest']} -- {result['rerequest_reason']}"
+    )
+    assert result["waited_seconds"] >= WINDOW, result["waited_seconds"]
+    assert slept, "it must wait out the window rather than credit the stale run"
+
+
+def test_a_stale_success_check_run_is_not_credited_as_an_arming():
+    """NO_REVIEW: a `success` run with no usable review body. Same shape as
+    REFUSED -- the run is already there, so presence proves nothing."""
+    stale = [_run(222, "completed", "success", completed="2026-12-10T00:35:00Z")]
+    result, slept, _ = _rerequest([stale])
+    assert result["verdict"] == NO_REVIEW, result["verdict"]
+    assert result["rerequest"] == UNARMED, (
+        f"a pre-existing success run was credited as an arming: "
+        f"{result['rerequest']} -- {result['rerequest_reason']}"
+    )
+    assert result["waited_seconds"] >= WINDOW, result["waited_seconds"]
+
+
+def test_a_new_run_beside_a_stale_one_IS_an_arming():
+    """The discrimination half: the fix must not simply stop returning ARMED.
+    A run the POST produced, arriving beside the stale one, is an arming."""
+    stale = _run(111, "completed", "failure", completed="2026-12-10T00:35:00Z")
+    fresh = _run(999, "queued", None, started=None)
+    result, slept, _ = _rerequest([[stale], [stale], [stale, fresh]])
+    assert result["rerequest"] == ARMED, result["rerequest_reason"]
+    assert result["waited_seconds"] == 45, result["waited_seconds"]
+    assert len(slept) == 1, slept
+
+
+def test_the_same_run_moving_on_after_the_post_IS_an_arming():
+    """The reviewer can answer by re-queueing the run it already has, so the
+    identity carries the state too -- not only the id. Without that, a poll
+    that catches the new run already completed with the same conclusion reads
+    as 'unchanged' and the real arming is reported as a no-op."""
+    stale = _run(111, "completed", "failure", completed="2026-12-10T00:35:00Z")
+    requeued = _run(111, "queued", None, started=None)
+    result, _, _ = _rerequest([[stale], [requeued]])
+    assert result["rerequest"] == ARMED, result["rerequest_reason"]
+    assert result["waited_seconds"] == 0, result["waited_seconds"]
+
+
+def test_check_run_identity_separates_a_new_run_from_the_one_already_there():
+    """The pure half, so the comparison is checkable without the loop."""
+    stale = _run(111, "completed", "failure", completed="2026-12-10T00:35:00Z")
+    assert check_run_identity([]) is None
+    assert check_run_identity([{"name": "other-check", "status": "completed"}]) is None
+    assert check_run_identity([stale]) == check_run_identity([dict(stale)]), (
+        "the same run read twice must compare equal, or every poll looks like "
+        "an arming"
+    )
+    for changed in (
+        dict(stale, id=112),
+        dict(stale, status="queued"),
+        dict(stale, conclusion="success"),
+        dict(stale, started_at="2026-12-10T09:00:00Z"),
+        dict(stale, completed_at="2026-12-10T09:05:00Z"),
+    ):
+        assert check_run_identity([changed]) != check_run_identity([stale]), changed
+
+
+# ---------------------------------------------------------------------------
+# The wait ends on the WINDOW, not on exhausting the budget
+# ---------------------------------------------------------------------------
+
+
+def test_the_poll_budget_always_reaches_past_the_window():
+    """The loop's cap must be one poll BEYOND the window, so its last iteration
+    is entered with `waited >= window_seconds`. The earlier bound was one
+    short, which meant the window never elapsed inside the loop and the answer
+    always came from the `for ... else` -- a branch commented as unreachable
+    and marked `no cover`, i.e. coverage was suppressed on the only path the
+    default configuration ever took."""
+    for window in (0, 1, 10, 45, 90, 300, 600, 601, 3600):
+        for poll in (1, 5, 45, 60, 700, 0, -5):
+            budget = poll_budget(window, poll)
+            effective = max(1, int(poll))
+            assert budget >= 1, (window, poll, budget)
+            assert (budget - 1) * effective >= window, (
+                f"window={window} poll={poll}: the last of {budget} iterations "
+                f"is entered at waited={(budget - 1) * effective}, still inside "
+                f"the window -- the wait would end by exhaustion instead"
+            )
+
+
+def test_the_old_bound_is_what_made_the_else_branch_load_bearing():
+    """Why the bound changed, stated as a measurement rather than a claim: with
+    the shipped defaults the previous formula's last iteration began at 585s of
+    a 600s window."""
+    assert (WINDOW // 45) * 45 < WINDOW, (
+        "this test is stale: the old bound no longer falls short for "
+        f"window={WINDOW} poll=45"
+    )
+
+
+# ---------------------------------------------------------------------------
+# A >= 400 says WHY, and that is the half worth keeping
+# ---------------------------------------------------------------------------
+
+
+def test_a_refusal_carries_its_body_into_the_reason():
+    """The rule this module states is that a `>= 400` "is evidence -- and it
+    says why". Dropping the body leaves `REJECTED: HTTP 422` and discards the
+    one informative response (ledger L42)."""
+    said = "Reviews may not be requested from the pull request author."
+    _, reason = rerequest_outcome(422, False, False, said)
+    assert said in reason, reason
+
+    result, _, _ = _rerequest(
+        [[_run(111, "completed", "failure", completed="2026-12-10T00:35:00Z")]],
+        post=lambda *a: (422, said),
+    )
+    assert result["rerequest"] == REJECTED, result["rerequest"]
+    assert said in result["rerequest_reason"], result["rerequest_reason"]
+    assert result["post_detail"] == said
+
+
+def test_a_post_returning_a_bare_status_is_still_understood():
+    """`_post` returns `(status, detail)`, but an injected or older `post` may
+    return the status alone. Both shapes have to work, or the back-compatible
+    call sites fail open on `None`."""
+    assert split_post_result(201) == (201, None)
+    assert split_post_result((201, None)) == (201, None)
+    assert split_post_result((422, "boom")) == (422, "boom")
+    assert split_post_result(None) == (None, None)
 
 
 # ---------------------------------------------------------------------------

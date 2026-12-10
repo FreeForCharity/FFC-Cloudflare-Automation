@@ -234,14 +234,25 @@ def rerequest_is_safe(verdict):
     return True, f"verdict {verdict}: the head holds no usable review"
 
 
-def rerequest_outcome(http_status, check_present, window_elapsed):
+def rerequest_outcome(http_status, check_present, window_elapsed, detail=None):
     """Decide whether a re-request took, WITHOUT reading success off the POST.
 
     ``http_status`` is the status the POST returned (or ``None`` when it could
-    not be sent), ``check_present`` says whether a
-    ``copilot-pull-request-reviewer`` check run now exists on the head, and
-    ``window_elapsed`` says whether :data:`REREQUEST_WINDOW_SECONDS` has passed
-    since the POST.
+    not be sent), ``window_elapsed`` says whether
+    :data:`REREQUEST_WINDOW_SECONDS` has passed since the POST, and ``detail``
+    is the response body on a refusal (the one case where the body says why).
+
+    ``check_present`` means **a check run this POST produced** -- a run that was
+    not on the head before it, or the same run in a state it was not in. It
+    does NOT mean "a check run exists". Presence alone is vacuous on two of the
+    three verdicts a re-request is permitted on: ``REFUSED`` is a ``failure``
+    check run and ``NO_REVIEW`` is a ``success`` one, so both already have a run
+    on the head by definition, and crediting it would return ``ARMED`` on the
+    first poll having proved nothing about the POST. ``REFUSED`` is the case
+    re-requesting exists for (an error body arrives with a ``failure`` run), so
+    that false ``ARMED`` is what the documented remedy produced, not an edge
+    case -- the same defect this module exists to fix, one signal over.
+    :func:`check_run_identity` is what the caller compares.
 
     The asymmetry is the whole point and is asserted in the tests:
 
@@ -259,9 +270,10 @@ def rerequest_outcome(http_status, check_present, window_elapsed):
     if http_status is None:
         return REJECTED, "the re-request could not be sent"
     if http_status >= 400:
-        return REJECTED, f"the re-request was refused: HTTP {http_status}"
+        said = f": {detail}" if detail else ""
+        return REJECTED, f"the re-request was refused: HTTP {http_status}{said}"
     if check_present:
-        return ARMED, f"HTTP {http_status} and a check run appeared on the head"
+        return ARMED, f"HTTP {http_status} and a new check run appeared on the head"
     if window_elapsed:
         return (
             UNARMED,
@@ -297,6 +309,51 @@ def select_check_run(runs):
         return max(pending, key=lambda c: c.get("started_at") or "")
     return max(
         mine, key=lambda c: (c.get("completed_at") or "", c.get("started_at") or "")
+    )
+
+
+def poll_budget(window_seconds, poll_seconds):
+    """How many times :func:`rerequest_pr` may read the head's check runs.
+
+    The cap is computed up front so a zero or negative ``poll_seconds`` cannot
+    spin forever against a shared API budget, and it is deliberately **one poll
+    beyond the window**: the last iteration is entered with
+    ``waited >= window_seconds``, so the wait ends on the window rather than on
+    exhaustion. The earlier bound (``window // poll + 1``) was one short -- with
+    the defaults it entered its last iteration at ``waited = 585 < 600``, so no
+    iteration ever saw the window elapse and the loop always fell through to a
+    branch commented as unreachable and marked ``no cover``.
+
+    The invariant ``(poll_budget(w, p) - 1) * p >= w`` is what makes that branch
+    genuinely dead; it is asserted over a grid of inputs in the tests.
+    """
+    poll_seconds = max(1, int(poll_seconds))
+    return max(1, window_seconds // poll_seconds + 2)
+
+
+def check_run_identity(runs):
+    """Identify the reviewer's check run on a head, or ``None`` if there is none.
+
+    This exists so a re-request is confirmed by a **change**, never by a
+    presence (see :func:`rerequest_outcome`). The identity carries the run's
+    ``id`` and its state, so both ways the reviewer can answer a POST count:
+
+    * a brand new run (a different ``id``), and
+    * the same run moved on -- re-queued, started, or completed with a new
+      conclusion.
+
+    Anything that leaves all of those untouched is the run that was already
+    there, which says nothing about this POST.
+    """
+    run = select_check_run(runs)
+    if run is None:
+        return None
+    return (
+        run.get("id"),
+        run.get("status"),
+        run.get("conclusion"),
+        run.get("started_at"),
+        run.get("completed_at"),
     )
 
 
@@ -352,13 +409,16 @@ def _get(path, token):
 
 
 def _post(path, token, payload):
-    """POST ``payload`` and return the HTTP status, never the body.
+    """POST ``payload`` and return ``(status, detail)``.
 
-    The body is deliberately discarded: on this route it is the PR object and
-    says nothing about whether a reviewer was requested (``requested_reviewers``
-    comes back ``[]`` both before arming and after delivery). An ``HTTPError``
-    is a status too -- ``422`` is the informative case -- so it is returned
-    rather than raised.
+    On a 2xx the body is deliberately discarded (``detail`` is ``None``): it is
+    the PR object and says nothing about whether a reviewer was requested
+    (``requested_reviewers`` comes back ``[]`` both before arming and after
+    delivery). On a ``>= 400`` the body is the one informative case -- it says
+    *why* the route refused -- so it is read and returned, which is the rule
+    this module states and ledger L42 (never discard the ``4xx`` that carries
+    the reason). An ``HTTPError`` is a status too, so it is returned rather
+    than raised.
     """
     req = urllib.request.Request(
         API + path, data=json.dumps(payload).encode("utf-8"), method="POST"
@@ -369,19 +429,40 @@ def _post(path, token, payload):
     req.add_header("Content-Type", "application/json")
     try:
         with urllib.request.urlopen(req, timeout=60) as fh:
-            return fh.status
+            return fh.status, None
     except urllib.error.HTTPError as e:
-        return e.code
+        try:
+            detail = e.read().decode("utf-8", "replace").strip()[:500] or None
+        except OSError:  # pragma: no cover - the body was already consumed
+            detail = None
+        return e.code, detail
     except urllib.error.URLError:
-        return None
+        return None, None
 
 
-def head_has_check_run(number, token, head, owner=OWNER, repo=REPO, get=_get):
-    """Is there a ``copilot-pull-request-reviewer`` check run on ``head``?"""
+def _split_post_result(result):
+    """Normalise a ``post`` return into ``(status, detail)``.
+
+    :func:`_post` returns both, but an injected ``post`` -- in a test, or in a
+    caller written against the earlier contract -- may return a bare status.
+    """
+    if isinstance(result, tuple):
+        status, detail = (list(result) + [None, None])[:2]
+        return status, detail
+    return result, None
+
+
+def head_check_run_identity(token, head, owner=OWNER, repo=REPO, get=_get):
+    """The identity of the ``copilot-pull-request-reviewer`` run on ``head``.
+
+    ``None`` when the head carries no such run. Compare two readings of this to
+    tell "the reviewer answered my POST" from "a run was already here" -- the
+    distinction :func:`rerequest_outcome`'s ``check_present`` is about.
+    """
     runs = get(
         f"/repos/{owner}/{repo}/commits/{head}/check-runs?per_page=100", token
     ).get("check_runs", [])
-    return select_check_run(runs) is not None
+    return check_run_identity(runs)
 
 
 def rerequest_pr(
@@ -399,8 +480,13 @@ def rerequest_pr(
 
     Returns the ``evaluate_pr`` dict for the head, plus ``rerequest`` (one of
     :data:`ARMED`, :data:`UNARMED`, :data:`PENDING`, :data:`REJECTED`,
-    :data:`SKIPPED`), ``rerequest_reason``, ``post_status`` and
-    ``waited_seconds``. ``sleep`` is injected so the tests never wait.
+    :data:`SKIPPED`), ``rerequest_reason``, ``post_status``, ``post_detail``
+    (the refusal body, when there was one) and ``waited_seconds``. ``sleep`` is
+    injected so the tests never wait.
+
+    ``ARMED`` requires the head's check run to have **changed** across the
+    POST, never merely to exist: see :func:`rerequest_outcome` and
+    :func:`check_run_identity`.
     """
     if sleep is None:  # pragma: no cover - trivial default
         import time
@@ -418,14 +504,21 @@ def rerequest_pr(
             waited_seconds=0,
         )
 
-    status = post(
-        f"/repos/{owner}/{repo}/pulls/{number}/requested_reviewers",
-        token,
-        {"reviewers": [REVIEWER_LOGIN]},
+    # The run that was on the head BEFORE the POST. `evaluate_pr` already read
+    # the endpoint, so this costs no request -- and a refused POST must add
+    # none, which is why it is taken here rather than by a second read.
+    was = before.get("check_run_identity")
+
+    status, detail = _split_post_result(
+        post(
+            f"/repos/{owner}/{repo}/pulls/{number}/requested_reviewers",
+            token,
+            {"reviewers": [REVIEWER_LOGIN]},
+        )
     )
 
     waited = 0
-    outcome, reason = rerequest_outcome(status, False, False)
+    outcome, reason = rerequest_outcome(status, False, False, detail)
     if outcome == REJECTED:
         # A >= 400 status is the one case the status code answers on its own, so
         # there is nothing to poll for.
@@ -434,30 +527,37 @@ def rerequest_pr(
             rerequest=outcome,
             rerequest_reason=reason,
             post_status=status,
+            post_detail=detail,
             waited_seconds=0,
         )
 
-    # A bounded loop, structurally: the budget is computed up front rather than
-    # left to `waited` crossing `window_seconds`, so a zero or negative
-    # `poll_seconds` cannot spin forever against a shared API budget.
+    # A bounded loop, structurally -- see `poll_budget` for why the cap is one
+    # poll beyond the window and what that buys.
     poll_seconds = max(1, int(poll_seconds))
-    for _ in range(max(1, window_seconds // poll_seconds) + 1):
-        present = head_has_check_run(
-            number, token, before["head"], owner=owner, repo=repo, get=get
+    for _ in range(poll_budget(window_seconds, poll_seconds)):
+        now = head_check_run_identity(
+            token, before["head"], owner=owner, repo=repo, get=get
         )
-        outcome, reason = rerequest_outcome(status, present, waited >= window_seconds)
+        # A CHANGE, not a presence: `REFUSED` and `NO_REVIEW` heads already
+        # carry a run, and crediting it would report an arming the POST never
+        # produced (the #1971 defect, one signal over).
+        armed = now is not None and now != was
+        outcome, reason = rerequest_outcome(
+            status, armed, waited >= window_seconds, detail
+        )
         if outcome != PENDING:
             break
         sleep(poll_seconds)
         waited += poll_seconds
-    else:  # pragma: no cover - the budget above cannot be exhausted first
-        outcome, reason = rerequest_outcome(status, False, True)
+    else:  # pragma: no cover - unreachable: the cap is one poll past the window
+        outcome, reason = rerequest_outcome(status, False, True, detail)
 
     return dict(
         before,
         rerequest=outcome,
         rerequest_reason=reason,
         post_status=status,
+        post_detail=detail,
         waited_seconds=waited,
     )
 
@@ -474,6 +574,9 @@ def evaluate_pr(number, token, owner=OWNER, repo=REPO, get=_get):
     chosen = select_check_run(runs)
     status = chosen["status"] if chosen else None
     conclusion = chosen.get("conclusion") if chosen else None
+    # Kept so `rerequest_pr` has the PRE-POST identity without a second read of
+    # this endpoint -- a re-request is confirmed by a change, not a presence.
+    identity = check_run_identity(runs)
 
     # The PR's own commits, oldest-first, for the "everything since is merges of
     # `main`" clause. 250 is GitHub's cap on this endpoint.
@@ -540,6 +643,7 @@ def evaluate_pr(number, token, owner=OWNER, repo=REPO, get=_get):
         "review_commit_basis": why_commit,
         "check_status": status,
         "check_conclusion": conclusion,
+        "check_run_identity": identity,
         "tier_degraded": body_is_tier_degraded(body),
         "verdict": verdict,
         "reason": reason,

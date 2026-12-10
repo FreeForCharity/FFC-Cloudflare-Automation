@@ -54,12 +54,38 @@ offline and on the Conductor's Windows host, where the bash-invoking modules in
 `tests/workflow-logic/` are red for platform reasons (#1119). `main()` is the
 only thing that touches the network.
 
+Re-requesting, and why the POST's status code is not the answer
+---------------------------------------------------------------
+AGENTS.md's recovery for a head with no usable review is to re-request the
+reviewer. It used to read "**Re-requesting works**", measured on #1589. On
+2026-12-08 (#1971) and again on 2026-12-10 the same POST returned
+``201 Created`` with ``requested_reviewers: []`` and nothing was ever armed --
+because this endpoint answers ``201`` for a reviewer it cannot resolve at all. A
+control on the same route proves the asymmetry: ``reviewers[]=<the PR author>``
+is rejected ``422``, and ``reviewers[]=zzz-no-such-user-zzz`` is accepted
+``201``. So:
+
+    a >= 400 status IS evidence (the request was rejected, and it says why)
+    a 2xx status is NOT evidence (it is returned for an unresolvable reviewer)
+
+``--rerequest`` therefore sends the POST and then decides on the head's
+``copilot-pull-request-reviewer`` check run, exactly as ``classify`` does -- the
+same "check the state, never the status code" rule CLAUDE.md records for
+``PATCH {"draft": false}``, which answers ``200`` with ``"draft": true`` in the
+body.
+
+It also refuses to re-request a head that already holds a usable review or has
+one in flight: a re-request can REPLACE a real review with a refusal, so the
+destructive case is guarded rather than documented.
+
 Usage
 -----
     python3 scripts/copilot_review_condition2.py --pr 1720
     python3 scripts/copilot_review_condition2.py --pr 1720 --json
+    python3 scripts/copilot_review_condition2.py --pr 1720 --rerequest
 
-Exit codes: 0 condition 2 is satisfied, 1 it is not (including "wait").
+Exit codes: 0 condition 2 is satisfied, 1 it is not (including "wait"). With
+``--rerequest``: 0 when the reviewer is armed (or was already), 1 otherwise.
 """
 
 from __future__ import annotations
@@ -110,6 +136,18 @@ WAIT = "WAIT"  # queued / in_progress -- not an answer yet
 NOT_ARMED = "NOT_ARMED"  # no check run on this head
 REFUSED = "REFUSED"  # check run failure, or a refusal body
 NO_REVIEW = "NO_REVIEW"  # check run success but no usable review body
+
+# Re-request outcomes (``--rerequest``).
+ARMED = "ARMED"  # a check run exists on the head: the reviewer took the request
+UNARMED = "UNARMED"  # the window elapsed with no check run -- the POST did nothing
+PENDING = "PENDING"  # no check run yet, but the window has not elapsed
+REJECTED = "REJECTED"  # the POST itself was refused (>= 400)
+SKIPPED = "SKIPPED"  # re-requesting would risk a usable review; nothing sent
+
+#: How long to wait for a check run before calling a re-request a no-op. On
+#: #1589 the check run appeared 4m43s after the POST and the verdict 8m47s
+#: after it, so AGENTS.md says "allow ~10 minutes before concluding anything".
+REREQUEST_WINDOW_SECONDS = 600
 
 
 def _says(body, substring):
@@ -172,6 +210,66 @@ def classify(check_status, check_conclusion, body):
     if body_is_refusal(body):
         return REFUSED, "refusal body despite a success check run"
     return NO_REVIEW, f"success check run but no {OVERVIEW_MARKER} body on this head"
+
+
+def rerequest_is_safe(verdict):
+    """Return ``(safe, reason)`` for re-requesting a head at ``verdict``.
+
+    A re-request can REPLACE a real review with a refusal, so the two verdicts
+    that mean "there is something here worth keeping" are refused outright:
+
+    * ``SATISFIED`` -- a usable review is already on the head. Re-requesting
+      spends the #1645 cap to put the only asset condition 2 recognises at
+      risk, which is the failure the #1721 false-refusal defect caused twice.
+    * ``WAIT`` -- a review is in flight. The request that is already running is
+      the one that will answer; a second one can only disturb it.
+
+    ``NOT_ARMED``, ``REFUSED`` and ``NO_REVIEW`` all mean the head holds no
+    usable review, so there is nothing a re-request can destroy.
+    """
+    if verdict == SATISFIED:
+        return False, "the head already holds a usable review -- a re-request can replace it"
+    if verdict == WAIT:
+        return False, "a review is already in flight on this head"
+    return True, f"verdict {verdict}: the head holds no usable review"
+
+
+def rerequest_outcome(http_status, check_present, window_elapsed):
+    """Decide whether a re-request took, WITHOUT reading success off the POST.
+
+    ``http_status`` is the status the POST returned (or ``None`` when it could
+    not be sent), ``check_present`` says whether a
+    ``copilot-pull-request-reviewer`` check run now exists on the head, and
+    ``window_elapsed`` says whether :data:`REREQUEST_WINDOW_SECONDS` has passed
+    since the POST.
+
+    The asymmetry is the whole point and is asserted in the tests:
+
+    * a status **>= 400** is evidence -- the request was rejected, and the body
+      says why (the ``422`` author control on #1971 proves the route parses and
+      enforces the payload);
+    * a **2xx** status is **not** evidence -- this endpoint answers
+      ``201 Created`` for a reviewer it cannot resolve, so a ``201`` with no
+      check run after the window is a silent no-op, not an arming.
+
+    Only the check run can say the reviewer took the request, which is the same
+    precedence ``classify`` applies and the same reason ``requested_reviewers``
+    is useless here (empty both before arming and after delivery).
+    """
+    if http_status is None:
+        return REJECTED, "the re-request could not be sent"
+    if http_status >= 400:
+        return REJECTED, f"the re-request was refused: HTTP {http_status}"
+    if check_present:
+        return ARMED, f"HTTP {http_status} and a check run appeared on the head"
+    if window_elapsed:
+        return (
+            UNARMED,
+            f"HTTP {http_status} but no copilot-pull-request-reviewer check run "
+            f"after {REREQUEST_WINDOW_SECONDS}s -- this endpoint answers 2xx for a "
+            f"reviewer it cannot resolve, so the status code confirmed nothing (#1971)",
+        )
+    return PENDING, f"HTTP {http_status}; no check run yet, still inside the window"
 
 
 # --------------------------------------------------------------------------
@@ -251,6 +349,117 @@ def _get(path, token):
     req.add_header("X-GitHub-Api-Version", "2022-11-28")
     with urllib.request.urlopen(req, timeout=60) as fh:
         return json.loads(fh.read().decode("utf-8"))
+
+
+def _post(path, token, payload):
+    """POST ``payload`` and return the HTTP status, never the body.
+
+    The body is deliberately discarded: on this route it is the PR object and
+    says nothing about whether a reviewer was requested (``requested_reviewers``
+    comes back ``[]`` both before arming and after delivery). An ``HTTPError``
+    is a status too -- ``422`` is the informative case -- so it is returned
+    rather than raised.
+    """
+    req = urllib.request.Request(
+        API + path, data=json.dumps(payload).encode("utf-8"), method="POST"
+    )
+    req.add_header("Authorization", f"Bearer {token}")
+    req.add_header("Accept", "application/vnd.github+json")
+    req.add_header("X-GitHub-Api-Version", "2022-11-28")
+    req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req, timeout=60) as fh:
+            return fh.status
+    except urllib.error.HTTPError as e:
+        return e.code
+    except urllib.error.URLError:
+        return None
+
+
+def head_has_check_run(number, token, head, owner=OWNER, repo=REPO, get=_get):
+    """Is there a ``copilot-pull-request-reviewer`` check run on ``head``?"""
+    runs = get(
+        f"/repos/{owner}/{repo}/commits/{head}/check-runs?per_page=100", token
+    ).get("check_runs", [])
+    return select_check_run(runs) is not None
+
+
+def rerequest_pr(
+    number,
+    token,
+    owner=OWNER,
+    repo=REPO,
+    get=_get,
+    post=_post,
+    sleep=None,
+    window_seconds=REREQUEST_WINDOW_SECONDS,
+    poll_seconds=45,
+):
+    """Re-request the reviewer on one PR and report what actually happened.
+
+    Returns the ``evaluate_pr`` dict for the head, plus ``rerequest`` (one of
+    :data:`ARMED`, :data:`UNARMED`, :data:`PENDING`, :data:`REJECTED`,
+    :data:`SKIPPED`), ``rerequest_reason``, ``post_status`` and
+    ``waited_seconds``. ``sleep`` is injected so the tests never wait.
+    """
+    if sleep is None:  # pragma: no cover - trivial default
+        import time
+
+        sleep = time.sleep
+
+    before = evaluate_pr(number, token, owner=owner, repo=repo, get=get)
+    safe, why = rerequest_is_safe(before["verdict"])
+    if not safe:
+        return dict(
+            before,
+            rerequest=SKIPPED,
+            rerequest_reason=why,
+            post_status=None,
+            waited_seconds=0,
+        )
+
+    status = post(
+        f"/repos/{owner}/{repo}/pulls/{number}/requested_reviewers",
+        token,
+        {"reviewers": [REVIEWER_LOGIN]},
+    )
+
+    waited = 0
+    outcome, reason = rerequest_outcome(status, False, False)
+    if outcome == REJECTED:
+        # A >= 400 status is the one case the status code answers on its own, so
+        # there is nothing to poll for.
+        return dict(
+            before,
+            rerequest=outcome,
+            rerequest_reason=reason,
+            post_status=status,
+            waited_seconds=0,
+        )
+
+    # A bounded loop, structurally: the budget is computed up front rather than
+    # left to `waited` crossing `window_seconds`, so a zero or negative
+    # `poll_seconds` cannot spin forever against a shared API budget.
+    poll_seconds = max(1, int(poll_seconds))
+    for _ in range(max(1, window_seconds // poll_seconds) + 1):
+        present = head_has_check_run(
+            number, token, before["head"], owner=owner, repo=repo, get=get
+        )
+        outcome, reason = rerequest_outcome(status, present, waited >= window_seconds)
+        if outcome != PENDING:
+            break
+        sleep(poll_seconds)
+        waited += poll_seconds
+    else:  # pragma: no cover - the budget above cannot be exhausted first
+        outcome, reason = rerequest_outcome(status, False, True)
+
+    return dict(
+        before,
+        rerequest=outcome,
+        rerequest_reason=reason,
+        post_status=status,
+        waited_seconds=waited,
+    )
 
 
 def evaluate_pr(number, token, owner=OWNER, repo=REPO, get=_get):
@@ -341,6 +550,18 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--pr", type=int, required=True, help="pull request number")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
+    ap.add_argument(
+        "--rerequest",
+        action="store_true",
+        help="re-request the reviewer, then confirm from the head's check run "
+        "(never from the POST's status code -- see the module docstring)",
+    )
+    ap.add_argument(
+        "--window-seconds",
+        type=int,
+        default=REREQUEST_WINDOW_SECONDS,
+        help=f"how long to wait for a check run (default {REREQUEST_WINDOW_SECONDS})",
+    )
     ap.add_argument("--owner", default=OWNER)
     ap.add_argument("--repo", default=REPO)
     args = ap.parse_args(argv)
@@ -351,7 +572,16 @@ def main(argv=None):
         return 1
 
     try:
-        result = evaluate_pr(args.pr, token, owner=args.owner, repo=args.repo)
+        if args.rerequest:
+            result = rerequest_pr(
+                args.pr,
+                token,
+                owner=args.owner,
+                repo=args.repo,
+                window_seconds=args.window_seconds,
+            )
+        else:
+            result = evaluate_pr(args.pr, token, owner=args.owner, repo=args.repo)
     except urllib.error.HTTPError as e:
         print(f"HTTP {e.code} reading PR #{args.pr}: {e.reason}", file=sys.stderr)
         return 1
@@ -366,6 +596,15 @@ def main(argv=None):
         if result["tier_degraded"]:
             print("  tier:      DEGRADED (a notice, not a refusal)")
         print(f"  condition 2: {result['verdict']} -- {result['reason']}")
+        if "rerequest" in result:
+            print(
+                f"  re-request:  {result['rerequest']} -- {result['rerequest_reason']}"
+            )
+
+    if "rerequest" in result:
+        # SKIPPED is only ever returned for a head that already holds a usable
+        # review or has one in flight, so it is not a failure of this call.
+        return 0 if result["rerequest"] in (ARMED, SKIPPED) else 1
     return 0 if result["verdict"] == SATISFIED else 1
 
 

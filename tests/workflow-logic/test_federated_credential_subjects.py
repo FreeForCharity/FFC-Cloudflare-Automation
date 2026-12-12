@@ -154,7 +154,12 @@ def test_the_pre_fix_config_is_reported():
     pre_fix = copy.deepcopy(CFG)
     for app in pre_fix["apps"]:
         if app["displayName"] == "ffc-admin-kv-reader":
-            app["environments"] = ["cloudflare-prod-read", "google-prod-read", "whmcs-prod-read"]
+            # hostinger-prod-read (602) post-dates #1081; it is carried over so the
+            # fixture still isolates the five findings that map shipped with.
+            app["environments"] = [
+                "cloudflare-prod-read", "google-prod-read", "whmcs-prod-read",
+                "hostinger-prod-read",
+            ]
         elif app["displayName"] == "ffc-admin-kv-writer":
             app["environments"] = [
                 "cloudflare-prod-write", "cloudflare-prod", "google-prod-write",
@@ -162,7 +167,7 @@ def test_the_pre_fix_config_is_reported():
             ]
     # Assert the mutation landed before believing its result: a plant that did
     # not apply produces a green run that reads as "the guard has a hole".
-    assert _mapped(pre_fix) != _mapped(CFG) and len(_mapped(pre_fix)) == 10
+    assert _mapped(pre_fix) != _mapped(CFG) and len(_mapped(pre_fix)) == 11
 
     usage, problems = checker.oidc_environment_usage(root=str(REPO_ROOT))
     findings = _coverage_findings(pre_fix, usage, problems)

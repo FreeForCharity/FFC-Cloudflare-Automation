@@ -2,48 +2,11 @@ name: TEMP DirectAdmin parity side-by-side (delete before merge)
 on:
   push:
     branches: [claude/project-thread-styjnj]
-    paths: [.github/workflows/tmp-da-parity.yml]
+    paths: [tmp-emc-hb-urls.txt]
 permissions:
   contents: read
 jobs:
-  parity:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { domain: cvrs-us.org, ref: clone/static-from-live-20261206122058 }
-          - { domain: emc-professional.com, ref: clone/static-from-live-20261206122141 }
-          - { domain: exceptionalridersprogram.org, ref: clone/static-from-live-20261206122237 }
-          - { domain: harmonycenterfoundation.org, ref: clone/static-from-live-20261206122359 }
-          - { domain: southamptonfriends.org, ref: clone/static-from-live-20261206140450 }
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          sparse-checkout: scripts/tmp-parity-side-by-side.mjs
-      - uses: actions/checkout@v7.0.1
-        with:
-          repository: FreeForCharity/FFC-EX-${{ matrix.domain }}
-          ref: ${{ matrix.ref }}
-          path: copy
-          persist-credentials: false
-      - name: Install Playwright
-        run: |
-          npm i --no-save playwright
-          npx playwright install --with-deps chromium
-      - name: Side by side
-        env:
-          DOMAIN: ${{ matrix.domain }}
-        run: node scripts/tmp-parity-side-by-side.mjs --domain "$DOMAIN" --clone-dir copy/public --out "parity-$DOMAIN"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: parity-${{ matrix.domain }}
-          path: parity-${{ matrix.domain }}
-          retention-days: 7
-  publish:
-    needs: parity
-    if: always()
+  fetch-hb:
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -51,13 +14,24 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           ref: claude/project-thread-styjnj
-      - uses: actions/download-artifact@v7
-        with:
-          path: tmp-parity-out
-      - name: Commit parity output to the thread branch
+      - name: Download Hummingbird CDN assets for emc-professional.com
+        run: |
+          mkdir -p tmp-emc-hb
+          while read -r u; do
+            f="tmp-emc-hb/${u##*/}"
+            curl -fsSL --max-time 60 -o "$f" "$u" || echo "FAILED $u"
+          done < tmp-emc-hb-urls.txt
+          # second level: url(...) references inside the CSS that point at the CDN
+          grep -hoE 'https?://hb\.wpmucdn\.com/[^")'"'"' ]+' tmp-emc-hb/*.css 2>/dev/null | sort -u > tmp-emc-hb/_nested.txt || true
+          while read -r u; do
+            f="tmp-emc-hb/${u##*/}"; f="${f%%\?*}"
+            curl -fsSL --max-time 60 -o "$f" "$u" || echo "FAILED $u"
+          done < tmp-emc-hb/_nested.txt
+          ls -la tmp-emc-hb
+      - name: Commit to the thread branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add tmp-parity-out
-          git commit -m "chore: temporary parity output (not for merge)" || exit 0
+          git add tmp-emc-hb
+          git commit -m "chore: temporary emc Hummingbird assets (not for merge)" || exit 0
           git push origin HEAD:claude/project-thread-styjnj

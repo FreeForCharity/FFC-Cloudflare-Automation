@@ -50,6 +50,13 @@ on:
         required: false
         type: string
         default: ''
+      statuses:
+        description:
+          'Optional: comma-separated WHMCS ticket statuses (e.g. Open,Customer-Reply,On Hold,In
+          Progress) -- reads every ticket in those statuses, up to 300'
+        required: false
+        type: string
+        default: ''
       recipient_public_key:
         description:
           'The v2. line (RSA + ML-KEM public keys) printed by `whmcs-ticket-thread-decrypt.py
@@ -85,6 +92,7 @@ jobs:
           WHMCS_API_URL: 'https://apim-ffc-gateway-prod.azure-api.net/whmcs/api.php'
           TICKET_IDS: ${{ inputs.ticket_ids }}
           CLIENT_ID: ${{ inputs.client_id }}
+          STATUSES: ${{ inputs.statuses }}
           RECIPIENT_PUBLIC_KEY: ${{ inputs.recipient_public_key }}
         run: |
           $ErrorActionPreference = 'Stop'
@@ -97,17 +105,21 @@ jobs:
               exit 1
             }
           }
-          if ([string]::IsNullOrWhiteSpace($env:TICKET_IDS) -and $clientId -lt 1) {
-            Write-Output '::error::Give ticket_ids, client_id, or both.'
+          if ([string]::IsNullOrWhiteSpace($env:TICKET_IDS) -and $clientId -lt 1 -and [string]::IsNullOrWhiteSpace($env:STATUSES)) {
+            Write-Output '::error::Give ticket_ids, client_id or statuses.'
             exit 1
           }
+
+          # A status sweep may select many tickets; an id/client read keeps the 50 cap.
+          $maxTickets = 50
+          if (-not [string]::IsNullOrWhiteSpace($env:STATUSES)) { $maxTickets = 300 }
 
           # Fixed output path under RUNNER_TEMP; the upload step names the same
           # literal path, so no input reaches either consumer.
           $out = Join-Path $env:RUNNER_TEMP 'whmcs-ticket-threads/whmcs-ticket-threads.enc.json'
           # In-process call (`&`, not `pwsh -File`): PowerShell's own binder, so an
           # empty value can never shift the arguments (ledger L214).
-          & ./scripts/whmcs-ticket-thread-read.ps1 -ApiUrl $env:WHMCS_API_URL -TicketIds $env:TICKET_IDS -ClientId $clientId -RecipientPublicKey $env:RECIPIENT_PUBLIC_KEY -OutputFile $out
+          & ./scripts/whmcs-ticket-thread-read.ps1 -ApiUrl $env:WHMCS_API_URL -TicketIds $env:TICKET_IDS -ClientId $clientId -Statuses $env:STATUSES -MaxTickets $maxTickets -RecipientPublicKey $env:RECIPIENT_PUBLIC_KEY -OutputFile $out
           if ($LASTEXITCODE -ne 0) { throw "Ticket thread read failed (exit $LASTEXITCODE)." }
 
       - name: Upload encrypted threads

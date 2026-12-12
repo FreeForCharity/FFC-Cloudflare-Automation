@@ -12,7 +12,8 @@
 
       1. The ticket set: explicit -TicketIds (WHMCS internal ids, the `id`
          column of 208's CSV -- not the 6-digit `tid` shown to the client),
-         and/or every ticket of -ClientId (GetTickets by clientid).
+         and/or every ticket of -ClientId (GetTickets by clientid), and/or
+         every ticket in -Statuses (GetTickets by status, e.g. Open).
       2. For each ticket: GetTicket (all replies, oldest first) and
          GetTicketNotes (FFC's internal notes).
       3. One JSON document holding every thread, encrypted with AES-256-GCM
@@ -70,6 +71,11 @@ param(
     [Parameter()]
     [int]$ClientId = 0,
 
+    # Comma separated WHMCS ticket statuses (e.g. 'Open,Customer-Reply'):
+    # reads every ticket in those statuses (GetTickets by status).
+    [Parameter()]
+    [string]$Statuses = '',
+
     # `v2.<base64 RSA SPKI (>= 3072 bits)>.<base64 ML-KEM-768 SPKI>` from keygen.
     [Parameter()]
     [string]$RecipientPublicKey,
@@ -78,7 +84,7 @@ param(
     [string]$OutputFile = 'whmcs-ticket-threads.enc.json',
 
     [Parameter()]
-    [ValidateRange(1, 100)]
+    [ValidateRange(1, 300)]
     [int]$MaxTickets = 50
 )
 
@@ -396,6 +402,27 @@ function Get-ThreadSafeError {
     return $m
 }
 
+function ConvertTo-TicketStatusList {
+    <#
+    .SYNOPSIS
+        'Open, Customer-Reply' -> @('Open','Customer-Reply'). Only letters,
+        digits, spaces and hyphens per status, at most 10; anything else
+        throws with fixed text (the value is never echoed into the public log).
+    #>
+    [OutputType([string[]])]
+    param([AllowNull()][AllowEmptyString()][string]$Text)
+    $out = [System.Collections.Generic.List[string]]::new()
+    if ([string]::IsNullOrWhiteSpace($Text)) { return , $out.ToArray() }
+    foreach ($part in ($Text -split ',')) {
+        $t = $part.Trim()
+        if (-not $t) { continue }
+        if ($t -notmatch '^[A-Za-z0-9][A-Za-z0-9 -]{0,39}$') { throw 'statuses must be WHMCS status names (letters, digits, spaces, hyphens), comma separated.' }
+        if (-not $out.Contains($t)) { $out.Add($t) }
+    }
+    if ($out.Count -gt 10) { throw 'At most 10 statuses per run.' }
+    return , $out.ToArray()
+}
+
 function Invoke-TicketThreadRead {
     <#
     .SYNOPSIS
@@ -408,6 +435,7 @@ function Invoke-TicketThreadRead {
         [int[]]$TicketIds = @(),
         [string[]]$TicketNumbers = @(),
         [int]$ClientId = 0,
+        [string[]]$Statuses = @(),
         [Parameter(Mandatory = $true)][scriptblock]$InvokeApi,
         [int]$MaxTickets = 50,
         [string]$GeneratedAt = '',
@@ -449,7 +477,26 @@ function Invoke-TicketThreadRead {
             if ($start -ge 1000) { break }
         }
     }
-    if ($ids.Count -eq 0) { throw 'No tickets to read: give ticket_ids and/or a client_id that has tickets.' }
+    foreach ($status in @($Statuses)) {
+        if ([string]::IsNullOrWhiteSpace($status)) { continue }
+        $start = 0
+        while ($true) {
+            $resp = & $InvokeApi @{ action = 'GetTickets'; status = $status; limitstart = $start; limitnum = 100; ignore_dept_assignments = $true }
+            $page = @(Get-WhmcsNodeList -Node (Get-ThreadProp $resp 'tickets') -ChildName 'ticket')
+            foreach ($listed in $page) {
+                $listedId = 0
+                if ([int]::TryParse([string](Get-ThreadProp $listed 'id'), [ref]$listedId) -and $listedId -gt 0 -and -not $ids.Contains($listedId)) { $ids.Add($listedId); [void]$listedOnly.Add($listedId) }
+            }
+            if ($page.Count -le 0) { break }
+            $start += $page.Count
+            $total = 0
+            [void][int]::TryParse([string](Get-ThreadProp $resp 'totalresults'), [ref]$total)
+            if ($total -gt 0 -and $start -ge $total) { break }
+            if ($ids.Count -gt $MaxTickets) { break }
+            if ($start -ge 1000) { break }
+        }
+    }
+    if ($ids.Count -eq 0) { throw 'No tickets to read: give ticket_ids, a client_id that has tickets, or statuses that match tickets.' }
     if ($ids.Count -gt $MaxTickets) { throw "That selects more than $MaxTickets tickets; at most $MaxTickets per run. Narrow it with ticket_ids." }
 
     $skipped = [System.Collections.Generic.List[int]]::new()
@@ -469,6 +516,7 @@ function Invoke-TicketThreadRead {
         generated_at = $GeneratedAt
         run_url      = $RunUrl
         client_id    = $ClientId
+        statuses     = @($Statuses)
         ticket_count = @($threads).Count
         skipped_ids  = @($skipped)
         note         = 'WHMCS dates are in the WHMCS system time zone, unconverted. from_admin empty = written by the client.'
@@ -489,7 +537,8 @@ try {
     $recipient = Import-RecipientKeyBundle -Text $RecipientPublicKey
     $refs = Split-TicketRefText -Text $TicketIds -Max $MaxTickets
     $idList = @($refs.Ids)
-    if ($idList.Count -eq 0 -and @($refs.Numbers).Count -eq 0 -and $ClientId -lt 1) { throw 'Give ticket_ids, client_id, or both.' }
+    $statusList = ConvertTo-TicketStatusList -Text $Statuses
+    if ($idList.Count -eq 0 -and @($refs.Numbers).Count -eq 0 -and $ClientId -lt 1 -and $statusList.Count -eq 0) { throw 'Give ticket_ids, client_id or statuses.' }
 
     $api = Resolve-WhmcsApiUrl -ApiUrlParam $ApiUrl
     $creds = Resolve-WhmcsCredentials -IdentifierParam $Identifier -SecretParam $Secret -CredentialsJsonParam $CredentialsJson
@@ -503,7 +552,7 @@ try {
 
     $runUrl = ''
     if ($env:GITHUB_RUN_ID) { $runUrl = "$($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)/actions/runs/$($env:GITHUB_RUN_ID)" }
-    $doc = Invoke-TicketThreadRead -TicketIds $idList -TicketNumbers @($refs.Numbers) -ClientId $ClientId -InvokeApi $invoke -MaxTickets $MaxTickets `
+    $doc = Invoke-TicketThreadRead -TicketIds $idList -TicketNumbers @($refs.Numbers) -ClientId $ClientId -Statuses $statusList -InvokeApi $invoke -MaxTickets $MaxTickets `
         -GeneratedAt ((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')) -RunUrl $runUrl
 
     $plain = [System.Text.Encoding]::UTF8.GetBytes(($doc | ConvertTo-Json -Depth 8))

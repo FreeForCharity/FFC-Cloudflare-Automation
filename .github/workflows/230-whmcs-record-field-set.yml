@@ -110,7 +110,10 @@ jobs:
             $env:WHMCS_API_URL = 'https://apim-ffc-gateway-prod.azure-api.net/whmcs/api.php'
           }
 
-          if (-not [string]::IsNullOrWhiteSpace($env:BATCH_JSON)) {
+          # Batch mode only for a JSON array. Anything else falls through to the
+          # single-field path, whose fail-closed guards below then refuse a blank
+          # target / field / value, so a malformed batch never writes.
+          if (([string]$env:BATCH_JSON).TrimStart().StartsWith('[')) {
             $items = @($env:BATCH_JSON | ConvertFrom-Json)
             if ($items.Count -lt 1 -or $items.Count -gt 40) {
               throw "batch_json must hold 1 to 40 items (got $($items.Count))."

@@ -9,15 +9,22 @@ run-name:
 # This is one dispatch surface that can write to four record types, so the
 # per-target ALLOWLIST in scripts/whmcs-record-field-set.ps1 is the safety
 # mechanism: a field not on the list cannot be written, and adding one is a
-# reviewed code change rather than a dispatch input. Dry-run by default; no
-# bulk loop.
+# reviewed code change rather than a dispatch input. Dry-run by default.
+#
+# Batch mode (`batch_json`): a JSON array of up to 40
+# {"target","record_id","field","value"} items, each run through the SAME
+# allowlisted script one at a time, in one gated run. It exists so copying an
+# applicant's own ticket answers into their application costs one gate tap, not
+# one per field. `force` and `dry_run` apply to every item, so with force off it
+# only ever fills empty fields. When `batch_json` is set the single-field inputs
+# are ignored.
 
 on:
   workflow_dispatch:
     inputs:
       target:
-        description: 'Which record type to update'
-        required: true
+        description: 'Which record type to update (ignored when batch_json is set)'
+        required: false
         type: choice
         options:
           - client
@@ -25,17 +32,28 @@ on:
           - service
           - domain
       record_id:
-        description: 'Record id (client id / contact id / service id / domain id)'
-        required: true
+        description:
+          'Record id (client id / contact id / service id / domain id); ignored when batch_json is
+          set'
+        required: false
         type: string
       field:
-        description: 'Field name, or customfield:<id> for a service custom field'
-        required: true
+        description:
+          'Field name, or customfield:<id> for a service custom field; ignored when batch_json is
+          set'
+        required: false
         type: string
       value:
-        description: 'New value'
-        required: true
+        description: 'New value (ignored when batch_json is set)'
+        required: false
         type: string
+      batch_json:
+        description:
+          'Optional JSON array (max 40) of {"target","record_id","field","value"}; one run sets them
+          all'
+        required: false
+        type: string
+        default: ''
       force:
         description: 'Replace an existing, different value (otherwise refused)'
         required: false
@@ -85,10 +103,55 @@ jobs:
           VALUE: ${{ inputs.value }}
           FORCE: ${{ inputs.force }}
           DRY_RUN: ${{ inputs.dry_run }}
+          BATCH_JSON: ${{ inputs.batch_json }}
         run: |
           $ErrorActionPreference = 'Stop'
           if ([string]::IsNullOrWhiteSpace($env:WHMCS_API_URL)) {
             $env:WHMCS_API_URL = 'https://apim-ffc-gateway-prod.azure-api.net/whmcs/api.php'
+          }
+
+          if (-not [string]::IsNullOrWhiteSpace($env:BATCH_JSON)) {
+            $items = @($env:BATCH_JSON | ConvertFrom-Json)
+            if ($items.Count -lt 1 -or $items.Count -gt 40) {
+              throw "batch_json must hold 1 to 40 items (got $($items.Count))."
+            }
+            $fence = [string][char]0x60 * 3
+            $summary = @("## WHMCS record field set - batch of $($items.Count)", '')
+            $failed = 0
+            $n = 0
+            foreach ($item in $items) {
+              $n++
+              $t = [string]$item.target
+              $f = [string]$item.field
+              $v = [string]$item.value
+              $rid = 0
+              if ([string]::IsNullOrWhiteSpace($t) -or [string]::IsNullOrWhiteSpace($f) -or [string]::IsNullOrWhiteSpace($v) -or
+                  -not [int]::TryParse([string]$item.record_id, [ref]$rid) -or $rid -lt 1) {
+                Write-Output "::error::batch item $n is missing target, a positive record_id, field or value; skipped."
+                $failed++
+                continue
+              }
+              $psArgs = @(
+                '-NoProfile', '-File', '.\scripts\whmcs-record-field-set.ps1',
+                '-ApiUrl', $env:WHMCS_API_URL,
+                '-Target', $t,
+                '-RecordId', "$rid",
+                '-Field', $f,
+                '-Value', $v
+              )
+              if ($env:FORCE -eq 'true') { $psArgs += '-Force' }
+              if ($env:DRY_RUN -ne 'false') { $psArgs += '-DryRun' }
+              $json = & pwsh @psArgs
+              $code = $LASTEXITCODE
+              $text = (($json | Out-String).TrimEnd())
+              Write-Host "--- item $n/$($items.Count): $t $rid $f (exit $code)"
+              Write-Host $text
+              $summary += @("### $n. $t $rid / $f (exit $code)", ($fence + 'json'), $text, $fence, '')
+              if ($code -ne 0) { $failed++ }
+            }
+            $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            if ($failed -gt 0) { throw "$failed of $($items.Count) batch items failed; the others ran (see log)." }
+            exit 0
           }
 
           $recordId = 0
@@ -137,3 +200,4 @@ jobs:
           $lines = @("## WHMCS record field set - $($env:TARGET) $recordId / $($env:FIELD)", '',
             ($fence + 'json'), (($json | Out-String).TrimEnd()), $fence)
           $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          exit 0

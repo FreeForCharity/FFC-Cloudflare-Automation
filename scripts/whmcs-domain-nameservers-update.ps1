@@ -38,7 +38,19 @@ param(
     [int]$PageSize = 250,
 
     [Parameter()]
-    [switch]$DryRun
+    [switch]$DryRun,
+
+    # Update only WHMCS's own domain record and do NOT push to the registrar.
+    # Before #1953 this was the only behaviour: UpdateClientDomain edits the WHMCS
+    # database and never reaches the registrar, so the registry kept the old
+    # nameservers while the run reported success (cortesdesignworks.com, 2026-12-06).
+    [Parameter()]
+    [switch]$WhmcsRecordOnly,
+
+    # Fail (instead of warn) when the public registry (RDAP) does not yet list the
+    # new nameservers after the registrar accepted them.
+    [Parameter()]
+    [switch]$RequireRegistryMatch
 )
 
 $ErrorActionPreference = 'Stop'
@@ -259,6 +271,71 @@ function Find-WhmcsDomain {
     return $null
 }
 
+function ConvertTo-NameServerList {
+    # Normalises ns1..ns5 from any object (WHMCS record or DomainGetNameservers
+    # response) into a 5-slot lowercase array, '' for an empty slot.
+    param([Parameter()][object]$Source)
+
+    return @(1..5 | ForEach-Object {
+            $p = "ns$_"
+            $v = ''
+            if ($null -ne $Source -and $Source.PSObject.Properties[$p]) { $v = [string]$Source.$p }
+            $v.Trim().TrimEnd('.').ToLowerInvariant()
+        })
+}
+
+function Get-NameServerDiffCount {
+    param(
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string[]]$Wanted,
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string[]]$Current
+    )
+
+    $n = 0
+    for ($i = 0; $i -lt 5; $i++) {
+        $w = if ($Wanted[$i]) { $Wanted[$i] } else { '' }
+        if ($w -and $w -ne $Current[$i]) { $n++ }
+    }
+    return $n
+}
+
+function Get-RegistrarNameServers {
+    # DomainGetNameservers asks the domain's REGISTRAR module (eNom etc.) what the
+    # registrar itself holds - the only WHMCS call that reflects the registry side.
+    param(
+        [Parameter(Mandatory = $true)][string]$ApiUrl,
+        [Parameter(Mandatory = $true)][hashtable]$AuthBody,
+        [Parameter(Mandatory = $true)][string]$DomainId
+    )
+
+    $body = @{}
+    foreach ($k in $AuthBody.Keys) { $body[$k] = $AuthBody[$k] }
+    $body.action = 'DomainGetNameservers'
+    $body.responsetype = 'json'
+    $body.domainid = $DomainId
+    $r = Invoke-WhmcsApi -ApiUrl $ApiUrl -Body $body
+    return , (ConvertTo-NameServerList -Source $r)
+}
+
+function Get-RdapNameServers {
+    # Public registry view. Nameservers are public DNS data, so printing them is safe.
+    # Returns $null when RDAP cannot be read (never fatal on its own).
+    param([Parameter(Mandatory = $true)][string]$DomainName)
+
+    $tld = ($DomainName -split '\.')[-1]
+    $url = switch ($tld) {
+        'com' { "https://rdap.verisign.com/com/v1/domain/$DomainName" }
+        'net' { "https://rdap.verisign.com/net/v1/domain/$DomainName" }
+        default { "https://rdap.org/domain/$DomainName" }
+    }
+    try {
+        $r = Invoke-RestMethod -Method Get -Uri $url -Headers @{ Accept = 'application/rdap+json' } -TimeoutSec 20 -ErrorAction Stop
+        return , @($r.nameservers | ForEach-Object { ([string]$_.ldhName).TrimEnd('.').ToLowerInvariant() } | Where-Object { $_ })
+    }
+    catch {
+        return $null
+    }
+}
+
 try {
     $domainName = Normalize-DomainName -Value $Domain
     if ([string]::IsNullOrWhiteSpace($domainName)) {
@@ -314,48 +391,116 @@ try {
     # already fetched above and its current nameservers were being discarded, so
     # neither the dry-run nor the live run showed what the change replaced -
     # which is the one thing you need to undo a wrong repoint.
-    $wanted = @($ns1, $ns2, $ns3, $ns4, $ns5)
-    $current = @(1..5 | ForEach-Object {
-            $p = "ns$_"
-            if ($existing.PSObject.Properties[$p]) { ([string]$existing.$p).Trim().ToLowerInvariant() } else { '' }
-        })
+    $wanted = @($ns1, $ns2, $ns3, $ns4, $ns5) | ForEach-Object { if ($_) { ([string]$_).Trim().TrimEnd('.').ToLowerInvariant() } else { '' } }
+    $current = ConvertTo-NameServerList -Source $existing
+    Write-Host 'WHMCS record:'
     for ($i = 0; $i -lt 5; $i++) {
-        $w = if ($wanted[$i]) { $wanted[$i] } else { '' }
+        $w = $wanted[$i]
         if ($w -or $current[$i]) {
             Write-Host "- ns$($i + 1): $(if ($current[$i]) { $current[$i] } else { '(unset)' }) -> $(if ($w) { $w } else { '(unchanged)' })"
         }
     }
+    $dbChanges = Get-NameServerDiffCount -Wanted $wanted -Current $current
+
+    # The registrar is a separate system. WHMCS's record can already say the right
+    # thing while the registrar (and so the registry) still holds the old set, which
+    # is exactly what a WHMCS-record-only run leaves behind. Ask the registrar.
+    $regChanges = 0
+    $regCurrent = $null
+    if (-not $WhmcsRecordOnly) {
+        $regCurrent = Get-RegistrarNameServers -ApiUrl $api -AuthBody $auth -DomainId $domainId
+        Write-Host 'Registrar (DomainGetNameservers):'
+        for ($i = 0; $i -lt 5; $i++) {
+            $w = $wanted[$i]
+            if ($w -or $regCurrent[$i]) {
+                Write-Host "- ns$($i + 1): $(if ($regCurrent[$i]) { $regCurrent[$i] } else { '(unset)' }) -> $(if ($w) { $w } else { '(unchanged)' })"
+            }
+        }
+        $regChanges = Get-NameServerDiffCount -Wanted $wanted -Current $regCurrent
+    }
 
     # No-op guard: a repoint that changes nothing should say so rather than
     # spending a write and reporting success as though something moved.
-    $changes = 0
-    for ($i = 0; $i -lt 5; $i++) {
-        $w = if ($wanted[$i]) { $wanted[$i] } else { '' }
-        if ($w -and $w -ne $current[$i]) { $changes++ }
-    }
-    if ($changes -eq 0) {
-        Write-Host "WHMCS nameservers for '$domainName' (domainId=$domainId) already match; nothing to do." -ForegroundColor Green
+    if ($dbChanges -eq 0 -and $regChanges -eq 0) {
+        $where = if ($WhmcsRecordOnly) { 'WHMCS record' } else { 'WHMCS record and registrar' }
+        Write-Host "Nameservers for '$domainName' (domainId=$domainId) already match in the $where; nothing to do." -ForegroundColor Green
         exit 0
     }
 
     if ($DryRun) {
-        Write-Host "[DRY-RUN] Would update WHMCS nameservers for '$domainName' (domainId=$domainId): $changes change(s) above." -ForegroundColor Yellow
+        Write-Host "[DRY-RUN] Would update '$domainName' (domainId=$domainId): $dbChanges WHMCS-record change(s), $regChanges registrar change(s)." -ForegroundColor Yellow
         exit 0
     }
 
-    $bodyUpdate = @{}
-    foreach ($k in $auth.Keys) { $bodyUpdate[$k] = $auth[$k] }
-    $bodyUpdate.action = 'UpdateClientDomain'
-    $bodyUpdate.responsetype = 'json'
-    $bodyUpdate.domainid = $domainId
-    $bodyUpdate.ns1 = $ns1
-    $bodyUpdate.ns2 = $ns2
-    if ($ns3) { $bodyUpdate.ns3 = $ns3 }
-    if ($ns4) { $bodyUpdate.ns4 = $ns4 }
-    if ($ns5) { $bodyUpdate.ns5 = $ns5 }
+    if ($dbChanges -gt 0) {
+        $bodyUpdate = @{}
+        foreach ($k in $auth.Keys) { $bodyUpdate[$k] = $auth[$k] }
+        $bodyUpdate.action = 'UpdateClientDomain'
+        $bodyUpdate.responsetype = 'json'
+        $bodyUpdate.domainid = $domainId
+        $bodyUpdate.ns1 = $ns1
+        $bodyUpdate.ns2 = $ns2
+        if ($ns3) { $bodyUpdate.ns3 = $ns3 }
+        if ($ns4) { $bodyUpdate.ns4 = $ns4 }
+        if ($ns5) { $bodyUpdate.ns5 = $ns5 }
 
-    [void](Invoke-WhmcsApi -ApiUrl $api -Body $bodyUpdate)
-    Write-Host "Updated WHMCS nameservers for '$domainName' (domainId=$domainId)." -ForegroundColor Green
+        [void](Invoke-WhmcsApi -ApiUrl $api -Body $bodyUpdate)
+        Write-Host "Updated the WHMCS record for '$domainName' (domainId=$domainId)." -ForegroundColor Green
+    }
+
+    if ($WhmcsRecordOnly) {
+        Write-Host "::warning::-WhmcsRecordOnly: the registrar was NOT asked to change anything; the public registry still serves whatever the registrar holds."
+        Write-Host "- ns1: $ns1"
+        Write-Host "- ns2: $ns2"
+        exit 0
+    }
+
+    if ($regChanges -gt 0) {
+        # DomainUpdateNameservers is the call that makes the registrar module push
+        # the set to the registry. UpdateClientDomain alone never does.
+        $bodyReg = @{}
+        foreach ($k in $auth.Keys) { $bodyReg[$k] = $auth[$k] }
+        $bodyReg.action = 'DomainUpdateNameservers'
+        $bodyReg.responsetype = 'json'
+        $bodyReg.domainid = $domainId
+        $bodyReg.ns1 = $ns1
+        $bodyReg.ns2 = $ns2
+        if ($ns3) { $bodyReg.ns3 = $ns3 }
+        if ($ns4) { $bodyReg.ns4 = $ns4 }
+        if ($ns5) { $bodyReg.ns5 = $ns5 }
+
+        [void](Invoke-WhmcsApi -ApiUrl $api -Body $bodyReg)
+        Write-Host "Registrar accepted DomainUpdateNameservers for '$domainName' (domainId=$domainId)." -ForegroundColor Green
+    }
+
+    # Read back from the registrar. A write is only proven by re-reading the state
+    # it should have changed.
+    $after = Get-RegistrarNameServers -ApiUrl $api -AuthBody $auth -DomainId $domainId
+    $left = Get-NameServerDiffCount -Wanted $wanted -Current $after
+    if ($left -gt 0) {
+        throw "Registrar readback does not match after DomainUpdateNameservers for '$domainName': registrar holds [$((@($after) | Where-Object { $_ }) -join ', ')], wanted [$((@($wanted) | Where-Object { $_ }) -join ', ')]."
+    }
+    Write-Host "Registrar readback matches: $((@($after) | Where-Object { $_ }) -join ', ')" -ForegroundColor Green
+
+    # Registry (RDAP). The registrar usually forwards within seconds, but a lag is
+    # possible, so a mismatch warns unless -RequireRegistryMatch is set.
+    $rdap = Get-RdapNameServers -DomainName $domainName
+    $wantedSet = @($wanted | Where-Object { $_ } | Sort-Object)
+    if ($null -eq $rdap) {
+        Write-Host "::warning::Could not read RDAP for '$domainName'; registry state unverified."
+    }
+    else {
+        $rdapSet = @($rdap | Sort-Object)
+        if (($rdapSet -join ',') -eq ($wantedSet -join ',')) {
+            Write-Host "Registry (RDAP) lists: $($rdapSet -join ', ')" -ForegroundColor Green
+        }
+        else {
+            $msg = "Registry (RDAP) still lists [$($rdapSet -join ', ')] for '$domainName', wanted [$($wantedSet -join ', ')]. The registrar accepted the change; the registry may lag."
+            if ($RequireRegistryMatch) { throw $msg }
+            Write-Host "::warning::$msg"
+        }
+    }
+
     Write-Host "- ns1: $ns1"
     Write-Host "- ns2: $ns2"
     exit 0

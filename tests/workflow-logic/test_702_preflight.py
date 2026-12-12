@@ -446,29 +446,63 @@ def test_default_url_200_on_the_template_seed_is_not_a_completed_migration():
     assert "repo_name=" in outputs, outputs
 
 
-def test_default_url_200_with_a_branded_title_refuses_even_without_the_marker():
-    # AC2, the other discriminator: a site migrated by some other means carries no
-    # `_disabled_template_routes/`, so the marker alone would fail open on it. The
-    # served title is what catches it.
-    proc, summary, _ = run_preflight(
+def test_a_customised_scaffold_only_on_the_default_url_proceeds_without_force():
+    # Redesigned 2026-12-06 (Clarke: "some different concept of this gate check or
+    # force"). The 2026-05 FFC-EX repos are customised scaffolds: branded title, no
+    # `_disabled_template_routes/`, answering only on github.io. They are not live on
+    # their domain, and the run only writes a new branch + draft PR, so no force.
+    proc, summary, outputs = run_preflight(
         {
             **FRESH_TARGET,
             "TEST_PAGES_BODY": "<html><head><title>BusiNeighbor | Local Business Support</title></head></html>",
         }
     )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "already serves a live site" not in proc.stdout, proc.stdout
+    assert "customised scaffold" in summary and "BusiNeighbor" in summary, summary
+    assert "repo_name=" in outputs, outputs
+
+
+def test_an_unreadable_default_url_body_no_longer_decides_the_verdict():
+    # The title is reporting only now; the refusals key on the apex and the marker,
+    # each read independently and each failing safe on its own.
+    proc, _, outputs = run_preflight({**FRESH_TARGET, "TEST_PAGES_BODY": ""})
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "repo_name=" in outputs, outputs
+
+
+def test_a_proxied_apex_served_by_github_pages_refuses_without_force():
+    # Cloudflare-proxied cutover: Server says cloudflare, x-github-request-id passes
+    # through. The Server-header-only check missed exactly this shape.
+    proc, summary, _ = run_preflight(
+        {
+            **FRESH_TARGET,
+            "TEST_APEX_UNRESOLVED": "",
+            "TEST_APEX_CODE": "200",
+            "TEST_APEX_SERVER": "cloudflare",
+            "TEST_APEX_GITHUB_ID": "1",
+        }
+    )
     assert proc.returncode != 0, proc.stdout
-    assert "already serves a live site" in proc.stdout, proc.stdout
-    assert "BusiNeighbor" in proc.stdout, proc.stdout
+    assert "its domain is live on GitHub Pages" in proc.stdout, proc.stdout
     assert "Refused" in summary, summary
 
 
-def test_default_url_200_with_an_unreadable_body_refuses():
-    # Both discriminators must AGREE before a 200 is treated as the seed, so an
-    # empty body is "not established as the seed" and refuses. The failure
-    # direction matters: a missed read must not authorize cloning over a site.
-    proc, _, _ = run_preflight({**FRESH_TARGET, "TEST_PAGES_BODY": ""})
-    assert proc.returncode != 0, proc.stdout
-    assert "already serves a live site" in proc.stdout, proc.stdout
+def test_a_bound_custom_domain_whose_dns_still_points_at_the_old_host_proceeds():
+    # The HostPapa reverts: Pages still has the custom domain set, but the apex is
+    # served by the old WordPress host through Cloudflare. Not live from the repo.
+    proc, _, outputs = run_preflight(
+        {
+            **FRESH_TARGET,
+            "TEST_PAGES_BODY": "<html><head><title>Friends of the Ranch</title></head></html>",
+            "TEST_PAGES_CNAME": "alltypetowing.com",
+            "TEST_APEX_UNRESOLVED": "",
+            "TEST_APEX_CODE": "200",
+            "TEST_APEX_SERVER": "cloudflare",
+        }
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "repo_name=" in outputs, outputs
 
 
 def test_default_url_200_with_an_unreadable_marker_refuses():

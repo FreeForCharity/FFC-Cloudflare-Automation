@@ -52,6 +52,7 @@ from __future__ import annotations
 
 import importlib.util
 import pathlib
+import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -188,6 +189,31 @@ def _step_body(workflow: str, job: str, step_substring: str) -> str:
     return body
 
 
+def _lane(workflow: str) -> tuple:
+    """`CANONICAL_LANES[workflow]`, asserted present rather than indexed.
+
+    The module docstring's "EVERY LOOKUP ASSERTS PRESENCE BEFORE INDEXING" rule
+    applied to this dict, which three cases below used to index directly. A
+    `KeyError` is not an `AssertionError`, so the module runner does not catch
+    it: the roster ABORTS and every case sorted after the caller reports no
+    outcome at all, which a reviewer counting FAIL lines scores as passing
+    (ledger L194).
+
+    Measured, not inferred: dropping 213's entry from `CANONICAL_LANES` made
+    this module exit **1 with an empty roster and no `FAIL` line anywhere** —
+    `KeyError: '213-whmcs-zeffy-payments-import-draft.yml'` on stderr and
+    nothing on stdout. The failure direction is the bad one, because the
+    coverage a dropped entry removes is the guard-set and newline-ordering
+    coverage for that lane.
+    """
+    assert workflow in CANONICAL_LANES, (
+        f"{workflow} is no longer in CANONICAL_LANES, so the guard-set and "
+        f"newline-ordering cases above have silently stopped covering it. "
+        f"Lanes: {sorted(CANONICAL_LANES)}"
+    )
+    return CANONICAL_LANES[workflow]
+
+
 def _upload_paths(workflow: str, job: str) -> list:
     """Every (step name, path:) of an upload-artifact step in this job."""
     doc = load_workflow(workflow)
@@ -303,6 +329,71 @@ def test_the_newline_guard_precedes_the_anchored_guards_in_every_fixed_lane():
             )
 
 
+def test_the_lane_enumerations_cover_every_artifact_path_lane_in_the_tree():
+    """A hand-maintained enumeration is a cache with no invalidation.
+
+    Every assertion above is scoped by `CANONICAL_LANES`, `MIXED_LANES` or
+    `UNTOUCHED_GUARDED`, and until this case nothing coupled those three to the
+    tree. So a lane dropped from them — or a NEW lane that reaches an
+    `actions/upload-artifact` `path:` with a free-text input and is never added
+    — loses its guard-set and newline-ordering coverage with nothing reporting
+    it. `_lane` closes the first half for the two canonical lanes; this closes
+    both halves for all of them.
+
+    The equality is bidirectional on purpose, and each direction catches a
+    different mistake:
+
+      tree - enumerated   a lane with an artifact-path site that no case here
+                          judges. That is the #1422 finding itself, recurring.
+      enumerated - tree   a name kept after the lane was renamed or deleted, so
+                          the cases above pass vacuously over a stale list.
+
+    Derived from the checker's own census rather than from a second hand-written
+    list, because a second list would need the same coupling. `scan()` cannot
+    serve it — it returns only the sites MISSING a class, which is empty on a
+    healthy tree — so the source is `artifact_action_refs()`, which walks EVERY
+    site. Measured on this tree: 14 lanes, both differences empty.
+    """
+    refs, unreadable = guard.artifact_action_refs()
+    assert not unreadable, (
+        f"the census could not read {unreadable} — an unreadable workflow makes "
+        f"this a BLIND pass rather than a clean one, so it is a failure of this "
+        f"case and never a silent exclusion"
+    )
+    descriptions = [d for ds in refs.values() for d in ds]
+    assert descriptions, (
+        "the census is empty, so the equality below would hold vacuously "
+        "against empty enumerations. Either every artifact-path site is gone "
+        "from the tree, or `artifact_action_refs` has stopped describing them"
+    )
+    # Assert the shape before splitting on it: a zero (or a garbage lane name)
+    # from a changed description format would otherwise read as a finding about
+    # the lane list rather than about this parse.
+    shape = re.compile(r"^([0-9]{3}-[A-Za-z0-9._-]+\.yml): ")
+    tree = set()
+    for description in descriptions:
+        match = shape.match(description)
+        assert match is not None, (
+            f"a census description no longer begins with '<workflow>.yml: ' "
+            f"({description!r}), so the lane name cannot be read out of it — "
+            f"fix this parse rather than the enumerations below"
+        )
+        tree.add(match.group(1))
+
+    enumerated = set(CANONICAL_LANES) | set(MIXED_LANES) | set(UNTOUCHED_GUARDED)
+    assert tree == enumerated, (
+        f"the lane enumerations no longer match the tree.\n"
+        f"  in the tree, judged by NO case here: {sorted(tree - enumerated)}\n"
+        f"      -- a free-text input reaching an upload-artifact `path:` with "
+        f"no guard-set or ordering assertion is the #1422 finding recurring; "
+        f"add it to CANONICAL_LANES (or MIXED_LANES if it keeps its own rooted "
+        f"spelling), never to UNTOUCHED_GUARDED, which is only credited.\n"
+        f"  named here but absent from the tree: {sorted(enumerated - tree)}\n"
+        f"      -- a renamed or deleted lane, so the cases above are passing "
+        f"over a stale name; re-derive the list."
+    )
+
+
 def test_213_guards_before_the_credential_is_fetched():
     """A refused dispatch must not have loaded the WHMCS credential first.
 
@@ -314,7 +405,7 @@ def test_213_guards_before_the_credential_is_fetched():
     """
     workflow, (job, step) = (
         "213-whmcs-zeffy-payments-import-draft.yml",
-        CANONICAL_LANES["213-whmcs-zeffy-payments-import-draft.yml"],
+        _lane("213-whmcs-zeffy-payments-import-draft.yml"),
     )
     steps = (load_workflow(workflow).get("jobs") or {})[job]["steps"]
     names = [
@@ -341,7 +432,7 @@ def test_213_guards_every_input_its_artifact_steps_read_and_only_those():
     names three artifact-consumed inputs for 213 and the tree has five.
     """
     workflow = "213-whmcs-zeffy-payments-import-draft.yml"
-    job, step = CANONICAL_LANES[workflow]
+    job, step = _lane(workflow)
     body = _step_body(workflow, job, step)
 
     free_text = guard.free_text_inputs(load_workflow(workflow))
@@ -539,7 +630,7 @@ def test_the_checker_flags_a_lane_whose_guards_are_removed():
     a control.
     """
     workflow = "218-whmcs-siteslist-reconciliation.yml"
-    job, step = CANONICAL_LANES[workflow]
+    job, step = _lane(workflow)
     body = _step_body(workflow, job, step)
 
     stripped = body

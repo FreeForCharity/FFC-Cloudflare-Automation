@@ -233,13 +233,74 @@ function Test-WhmcsDroppedConnection {
     return $false
 }
 
+function ConvertTo-WhmcsCaseSafeObject {
+    <#
+    .SYNOPSIS
+        Turn the output of ConvertFrom-Json -AsHashtable into PSCustomObjects.
+    .DESCRIPTION
+        Keys that differ only in case cannot share one PowerShell object. An
+        all-lowercase key always keeps its name, whatever order WHMCS sent the keys
+        in, because that is the spelling the scripts in this repository read. The
+        other spelling is kept too, renamed with a numeric suffix ('userId' beside
+        'userid' becomes 'userId_2'), so no value is dropped silently.
+    #>
+    param($Node)
+
+    if ($null -eq $Node) { return $null }
+    if ($Node -is [System.Collections.IDictionary]) {
+        $o = [ordered]@{}
+        # get_Keys(), not .Keys: a JSON key literally named "Keys" would shadow it.
+        $keys = @($Node.get_Keys())
+        $ordered = @($keys | Where-Object { "$_" -ceq "$_".ToLowerInvariant() }) +
+        @($keys | Where-Object { "$_" -cne "$_".ToLowerInvariant() })
+        foreach ($k in $ordered) {
+            $base = [string]$k
+            if ($base -eq '') { $base = '_empty' }
+            $name = $base
+            $n = 2
+            while ($o.Contains($name)) {
+                $name = "${base}_$n"
+                $n++
+            }
+            $o[$name] = ConvertTo-WhmcsCaseSafeObject -Node $Node[$k]
+        }
+        return [pscustomobject]$o
+    }
+    if ($Node -is [System.Collections.IEnumerable] -and $Node -isnot [string]) {
+        $list = [System.Collections.Generic.List[object]]::new()
+        foreach ($item in $Node) {
+            $list.Add((ConvertTo-WhmcsCaseSafeObject -Node $item))
+        }
+        return , $list.ToArray()
+    }
+    return $Node
+}
+
+function ConvertFrom-WhmcsJsonCaseTolerant {
+    <#
+    .SYNOPSIS
+        Parse JSON whose objects carry keys differing only in case.
+    #>
+    param([Parameter(Mandatory = $true)][string]$Json)
+
+    $h = $Json | ConvertFrom-Json -AsHashtable -ErrorAction Stop
+    return ConvertTo-WhmcsCaseSafeObject -Node $h
+}
+
 function Invoke-WhmcsApi {
     param(
         [Parameter(Mandatory = $true)]
         [string]$ApiUrl,
 
         [Parameter(Mandatory = $true)]
-        [hashtable]$Body
+        [hashtable]$Body,
+
+        # Opt in to parsing a response whose objects carry keys that differ only in
+        # case (WHMCS 9.1 GetActivityLog: userId and userid). OFF by default on
+        # purpose: property access is case-insensitive, so on such a row a caller
+        # reading .userid could get the wrong one of the two. Only a caller that
+        # does not read the colliding keys should pass this.
+        [switch]$AllowCaseCollidingKeys
     )
 
     # SECURITY: the WHMCS credential (identifier/secret + APIM subscription key) is attached to
@@ -293,19 +354,38 @@ function Invoke-WhmcsApi {
                     $resp = $raw | ConvertFrom-Json -ErrorAction Stop
                 }
                 catch {
-                    $rawLabel = Get-WhmcsTransientLabel $raw
-                    if ($rawLabel) {
-                        $transientReason = "$rawLabel (non-JSON response)"
+                    $parseErr = "$($_.Exception.Message)"
+                    $recovered = $false
+                    # WHMCS 9.1 returns GetActivityLog rows carrying both 'userId' and
+                    # 'userid' (#1886). That is valid JSON, but a PowerShell object cannot
+                    # hold two properties that differ only in case, so the default parse
+                    # refuses it. Only that specific refusal is retried, and only for a
+                    # caller that asked for it.
+                    if ($AllowCaseCollidingKeys -and $parseErr -match 'keys with different casing') {
+                        try {
+                            $resp = ConvertFrom-WhmcsJsonCaseTolerant -Json $raw
+                            $recovered = $true
+                        }
+                        catch {
+                            $recovered = $false
+                        }
                     }
-                    else {
-                        # Say WHY the parse failed (#1886). The parser's own message names
-                        # a key, a position or one offending character, never a value, but
-                        # it is scrubbed and capped anyway because job logs are public.
-                        $why = "$($_.Exception.Message)" -replace '\S+@\S+', '[address]' -replace 'https?://\S+', '[url]' -replace '[^\x20-\x7E]', ' '
-                        if ($why.Length -gt 240) { $why = $why.Substring(0, 240) }
-                        Write-Host "WHMCS API JSON parse error: $why"
-                        $snippet = if ($raw.Length -gt 400) { $raw.Substring(0, 400) + '...' } else { $raw }
-                        throw "WHMCS API returned a non-JSON response: $snippet"
+                    if (-not $recovered) {
+                        $rawLabel = Get-WhmcsTransientLabel $raw
+                        if ($rawLabel) {
+                            $transientReason = "$rawLabel (non-JSON response)"
+                        }
+                        else {
+                            # Say WHY the parse failed (#1886). The parser's message
+                            # normally names a key, a position or one offending
+                            # character; one variant echoes a number-like token. It is
+                            # scrubbed and capped because job logs are public.
+                            $why = $parseErr -replace '\S+@\S+', '[address]' -replace 'https?://\S+', '[url]' -replace '\b\d{1,3}(\.\d{1,3}){3}\b', '[ip]' -replace '[^\x20-\x7E]', ' '
+                            if ($why.Length -gt 240) { $why = $why.Substring(0, 240) }
+                            Write-Host "WHMCS API JSON parse error: $why"
+                            $snippet = if ($raw.Length -gt 400) { $raw.Substring(0, 400) + '...' } else { $raw }
+                            throw "WHMCS API returned a non-JSON response: $snippet"
+                        }
                     }
                 }
             }

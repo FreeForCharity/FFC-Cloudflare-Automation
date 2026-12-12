@@ -37,36 +37,49 @@ export function ffcFooterHtml(policies) {
     .join('');
   const year = new Date().getUTCFullYear();
   return (
-    `<footer id="${FFC_FOOTER_MARKER}" style="clear:both;background:#111;color:#ddd;` +
-    'font:14px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;' +
-    'padding:14px 12px;position:relative;z-index:1">' +
+    // No colours or fonts of our own: BRAND_SCRIPT copies the site's footer
+    // (Clarke 2026-12-06: template colours were "totally off brand").
+    `<footer id="${FFC_FOOTER_MARKER}" style="clear:both;font-size:14px;line-height:1.6;` +
+    'text-align:center;padding:14px 12px;position:relative;z-index:1">' +
     (links ? `<nav aria-label="Policies" style="margin-bottom:6px">${links}</nav>` : '') +
     `<p style="margin:0">&copy; ${year} | Supported by ` +
-    '<a href="https://freeforcharity.org" style="color:#2EA3F2;text-decoration:underline">' +
+    '<a href="https://freeforcharity.org" style="color:inherit;text-decoration:underline">' +
     'Free For Charity</a> | ' +
     '<a href="#" id="ffc-cookie-settings" style="color:inherit;text-decoration:underline">' +
     'Cookie settings</a></p></footer>' +
-    COOKIE_NOTICE
+    cookieNotice(policies) +
+    BRAND_SCRIPT
   );
 }
 
-// Necessary-only by default; the copy carries no analytics (702 strips the old
-// host's). Same cookie name and JSON shape as the template's banner.
+// Necessary-only until the visitor accepts. The copy loads no analytics today
+// (702 strips the old host's), but FFC adds GA to these sites (Clarke
+// 2026-12-06), so Accept grants analytics in the template's cookie-consent
+// shape, which its GA/GTM component reads.
+function cookieNotice(policies) {
+  // Link only a page the copy actually has (702 copies had a dead /cookie-policy/).
+  const page = ['cookie-policy', 'privacy-policy'].find((p) => policies.includes(p));
+  const link = page
+    ? ` See our <a href="/${page}/" style="color:inherit;text-decoration:underline">${POLICY_LABELS[page]}</a>.`
+    : '';
+  return COOKIE_NOTICE.replace('__FFC_POLICY_LINK__', link);
+}
+
 const COOKIE_NOTICE =
   '<div id="ffc-cookie-notice" role="dialog" aria-label="Cookie notice" hidden ' +
   'style="position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;' +
-  'max-width:640px;margin:0 auto;background:#fff;color:#111;border:1px solid #ccc;' +
+  'max-width:640px;margin:0 auto;background:#fff;color:#222;border:1px solid rgba(0,0,0,.2);' +
   'border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.2);padding:14px 16px;' +
-  'font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif">' +
-  '<p style="margin:0 0 10px">This site uses only the cookies it needs to work. See our ' +
-  '<a href="/cookie-policy/" style="color:#0a58ca">Cookie Policy</a>.</p>' +
+  'font-size:14px;line-height:1.5">' +
+  '<p style="margin:0 0 10px">This site uses cookies it needs to work and, with your consent, ' +
+  'cookies that help us understand how visitors use it.__FFC_POLICY_LINK__</p>' +
   '<button type="button" data-ffc-consent="accept" style="margin-right:8px;padding:6px 14px;' +
-  'border:0;border-radius:4px;background:#2EA3F2;color:#fff;cursor:pointer">Accept</button>' +
-  '<button type="button" data-ffc-consent="decline" style="padding:6px 14px;border:1px solid #888;' +
-  'border-radius:4px;background:#fff;color:#111;cursor:pointer">Decline</button></div>' +
+  'border:0;border-radius:4px;background:#333;color:#fff;cursor:pointer;font:inherit">Accept</button>' +
+  '<button type="button" data-ffc-consent="decline" style="padding:6px 14px;border:1px solid currentColor;' +
+  'border-radius:4px;background:transparent;color:inherit;cursor:pointer;font:inherit">Decline</button></div>' +
   '<script>(function(){var n=document.getElementById("ffc-cookie-notice");if(!n)return;' +
   'var has=/(?:^|;\\s*)cookie-consent=/.test(document.cookie);if(!has)n.hidden=false;' +
-  'function set(a){var p={necessary:true,functional:a,analytics:false,marketing:false};' +
+  'function set(a){var p={necessary:true,functional:a,analytics:a,marketing:false};' +
   'document.cookie="cookie-consent="+encodeURIComponent(JSON.stringify(p))+' +
   '"; path=/; max-age=31536000; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"");' +
   'n.hidden=true;}' +
@@ -74,6 +87,21 @@ const COOKIE_NOTICE =
   'if(v)set(v==="accept");});' +
   'var s=document.getElementById("ffc-cookie-settings");if(s)s.addEventListener("click",' +
   'function(e){e.preventDefault();n.hidden=false;});})();</script>';
+
+// Take the site's own look at load time: the strip copies the background,
+// text colour and font of the site's footer (or body), and the cookie notice
+// takes the body font and uses the site's link colour for its Accept button.
+// A static copy has no build step that could read the theme's CSS for us.
+export const BRAND_SCRIPT =
+  '<script id="ffc-brand-match">(function(){var f=document.getElementById("ffc-standard-footer");' +
+  'if(!f||!window.getComputedStyle)return;var g=getComputedStyle;' +
+  'function bg(el){while(el){var c=g(el).backgroundColor;' +
+  'if(c&&c!=="transparent"&&!/rgba\\([^)]*,\\s*0\\)/.test(c))return c;el=el.parentElement;}return "";}' +
+  'var src=document.querySelector("#colophon,#main-footer,.site-footer,#footer,footer:not(#ffc-standard-footer)")||document.body;' +
+  'var s=g(src);f.style.background=bg(src);f.style.color=s.color;f.style.fontFamily=s.fontFamily;' +
+  'var n=document.getElementById("ffc-cookie-notice");if(n){var b=g(document.body);' +
+  'n.style.fontFamily=b.fontFamily;var a=document.querySelector("main a,#content a,.entry-content a,a");' +
+  'var acc=n.querySelector("[data-ffc-consent=accept]");if(a&&acc){acc.style.background=g(a).color;}}})();</script>';
 
 /**
  * Append the strip just before `</body>` (or at the end when there is none).

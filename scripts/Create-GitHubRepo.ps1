@@ -20,7 +20,9 @@
     A description for the new repository.
 
 .PARAMETER TemplateRepo
-    The "owner/repo" string of the template repository to use.
+    The "owner/repo" string of the template repository to use, or "none" to create
+    an empty repository with only a README (for FFC-IN- projects that are not sites,
+    such as a public skills or plugin repo).
 
 .PARAMETER Visibility
     "public", "private", or "internal". Default: "public".
@@ -171,7 +173,19 @@ else {
 }
 
 # gh repo create <name> --template <template> --<visibility> --description <desc> --confirm
-$createCmd = "repo create `"$TargetRepo`" --template `"$TemplateRepo`" --$Visibility --description `"$Description`""
+if ($TemplateRepo -eq "none" -and $EnablePages) {
+    # An empty repo has no deploy workflow, so Pages would never publish, and for an
+    # FFC-EX-<domain> name it would point the live domain at that empty site.
+    throw "TemplateRepo 'none' cannot be combined with EnablePages. Create the repo first, add a site, then enable Pages."
+}
+
+if ($TemplateRepo -eq "none") {
+    # No template: an empty repository with a README, for FFC-IN- projects that are not sites.
+    $createCmd = "repo create `"$TargetRepo`" --add-readme --$Visibility --description `"$Description`""
+}
+else {
+    $createCmd = "repo create `"$TargetRepo`" --template `"$TemplateRepo`" --$Visibility --description `"$Description`""
+}
 
 # Check if repo exists? (gh repo create might fail or prompt)
 # We assume it doesn't exist.

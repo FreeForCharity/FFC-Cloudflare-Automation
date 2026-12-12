@@ -66,6 +66,37 @@ If the old host's DNS already moved, view the WordPress site at the host's per-a
 `https://<server-hostname>/~<cpuser>/`, REST works there) or pin the old IP in a runner (see the
 project's parity notes).
 
+**Before you dispatch 702, and while you review its draft PR** (learned on the 2026-12-06 host
+shutdowns; ledger L380 onward, checklist in
+[`docs/runbooks/host-shutdown-playbook.md`](../../../docs/runbooks/host-shutdown-playbook.md)):
+
+- **Classify the target repo.** Next app: dispatch. Plain static mirror (root `index.html`, no
+  `package.json`): seed it from FFC-IN-Footer_Only_Template through a PR first, or 702 fails at
+  `npm ci` after the gate tap; then fill the site config and both `security.txt` files from the
+  WHMCS application, unknowns marked pending. Scaffold: 702 regenerates it on a new branch.
+- **`force=true` is not a git force push.** It only skips the preflight refusal for a target that
+  looks already live (and the refusal when that probe cannot reach it). The write step always pushes
+  a new `clone/static-from-live-<timestamp>` branch and opens a draft PR.
+- **Prove one site end to end after any 702 fix**, then dispatch in small waves. Check each run's
+  `head_sha` holds the fix before asking for a tap; cancel and redispatch stale ones.
+- **Review the copy, not just the gate.** A one-page copy of a multi-page site is usually a bot
+  challenge (Imunify360 "One moment, please..."), which the self-contained gate passes. Compare page
+  count and titles with 705. Look at every page: Divi `.et_animated` stays invisible without its
+  script, Gutenverse writes page CSS only on first visit, Divi fonts load protocol-relative from the
+  old domain, and Cloudflare-protected emails need decoding to `mailto:`.
+- **When `verify-no-legacy` fails, fix capture, never the gate.**
+- **Forms, logins, password walls and members areas** cannot run on Pages: list each in the parity
+  report with a proposed replacement (for example an "Email us" button) and ask Clarke on a card.
+- **Live errors and test-mode forms are not content.** Record the live HTTP status of every page; a
+  page that is 4xx/5xx on the live site, or a donation form in test mode, goes in the parity report
+  as "ask Clarke", never into the copy on faith.
+- **Read one page's words, not only its structure.** A site in maintenance mode copies as N
+  identical coming-soon pages and passes every gate. Check the PR body's building commit first: a
+  copy made before a fidelity fix landed looks the same as one made after it.
+- **A site you cannot crawl** (password wall, WAF, dead origin) can be copied from its verified
+  cPanel backup rendered locally (Apache + MariaDB), then cloned with the 702 scripts; Bucktown came
+  out within 0.12% visually. Ask Clarke what should be public before it goes live.
+
 ## 1. Preconditions — is this site in scope?
 
 1. **In the sites list.** The canonical inventory is
@@ -92,10 +123,13 @@ Three capture paths; the verification gate is the same for all of them. **Start 
 C inspect** — it is read-only, takes seconds, and tells you which of the three the site can actually
 support before you spend a mirror on it.
 
-> **Not cPanel.** A cPanel/FTP backup is not a starting point for this work, and on a
-> WordPress.com-hosted site there is no cPanel to take one from. A backup yields PHP, a database
-> dump and a plugin tree — the inputs to a rendering engine that will not exist after the migration.
-> What is being migrated is the rendered artifact, and the live site is the only place that exists.
+> **Not cPanel, while the live site renders.** A cPanel/FTP backup is not a starting point for this
+> work when the live site can be crawled, and on a WordPress.com-hosted site there is no cPanel to
+> take one from. (The exception, added 2026-12-06: a site that cannot be crawled at all can be
+> rendered locally from its verified backup and cloned from that render; see section 0.) A backup
+> yields PHP, a database dump and a plugin tree — the inputs to a rendering engine that will not
+> exist after the migration. What is being migrated is the rendered artifact, and the live site is
+> the only place that exists.
 
 **Path C — WordPress REST API + rendered scrape** (workflow
 **`705. Website - Capture WordPress Site (REST API + Scrape)`**,

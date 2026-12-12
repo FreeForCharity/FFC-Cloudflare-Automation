@@ -307,6 +307,60 @@ function Get-InvalidCharacters {
     return @($bad.Keys | Sort-Object)
 }
 
+# --- Report privacy -------------------------------------------------------
+# The draft CSV itself must carry real names and emails (Zeffy imports it), but
+# the validation and transforms REPORTS are diagnostics: they go to the public
+# job summary (GITHUB_STEP_SUMMARY) and to uploaded run artifacts, which any
+# signed-in GitHub user can read on this public repository (#1919). So every
+# report row is masked here before it is written anywhere: person names to an
+# initial (J***), emails to ***@domain, the same shapes as Format-MaskedName /
+# Format-MaskedEmail in whmcs-api-common.ps1 and docs/pii-classification.md.
+# companyName and the WHMCS ids stay, so a row can still be found in WHMCS.
+function Get-ReportMaskedName {
+    param([object]$Value)
+    $s = if ($null -eq $Value) { '' } else { $Value.ToString().Trim() }
+    if ($s.Length -eq 0) { return '' }
+    if ($s.Length -le 1) { return '***' }
+    return $s.Substring(0, 1) + '***'
+}
+
+function Get-ReportMaskedEmail {
+    param([object]$Value)
+    $s = if ($null -eq $Value) { '' } else { $Value.ToString().Trim() }
+    if ($s.Length -eq 0) { return '' }
+    $at = $s.IndexOf('@')
+    if ($at -lt 1) { return '***' }
+    return '***' + $s.Substring($at)
+}
+
+function Protect-ZeffyReportRow {
+    # Returns a masked COPY; the input row is not changed. -PersonValues masks
+    # original/sanitized as names (the personName transforms report). For a
+    # validation error, `value` is masked by the shape of `field`.
+    param(
+        [Parameter(Mandatory = $true)][object]$Row,
+        [switch]$PersonValues
+    )
+    $copy = [ordered]@{}
+    foreach ($p in $Row.PSObject.Properties) { $copy[$p.Name] = $p.Value }
+    foreach ($k in @('firstName', 'lastName')) {
+        if ($copy.Contains($k)) { $copy[$k] = Get-ReportMaskedName $copy[$k] }
+    }
+    if ($copy.Contains('email')) { $copy['email'] = Get-ReportMaskedEmail $copy['email'] }
+    if ($PersonValues) {
+        foreach ($k in @('original', 'sanitized')) {
+            if ($copy.Contains($k)) { $copy[$k] = Get-ReportMaskedName $copy[$k] }
+        }
+    }
+    if ($copy.Contains('value') -and $copy.Contains('field')) {
+        $f = [string]$copy['field']
+        if ($f -match '(?i)email') { $copy['value'] = Get-ReportMaskedEmail $copy['value'] }
+        elseif ($f -match '(?i)^(firstName|lastName)$|name$' -and $f -notmatch '(?i)company') { $copy['value'] = Get-ReportMaskedName $copy['value'] }
+        elseif ($f -match '(?i)address|postal|phone') { $copy['value'] = '***' }
+    }
+    return [pscustomobject]$copy
+}
+
 function Write-ValidationReport {
     param(
         [Parameter(Mandatory = $true)]
@@ -317,6 +371,7 @@ function Write-ValidationReport {
     )
 
     if (-not $Errors -or $Errors.Count -eq 0) { return }
+    $Errors = @($Errors | ForEach-Object { Protect-ZeffyReportRow -Row $_ })
 
     $reportCsv = "$ReportBasePath.csv"
     $reportMd = "$ReportBasePath.md"
@@ -797,9 +852,10 @@ if ($companyNameTransforms.Count -gt 0) {
     $mdPath = "$base.md"
     New-DirectoryForFile -Path $csvPath
     New-DirectoryForFile -Path $mdPath
-    @($companyNameTransforms.ToArray()) | Export-Csv -NoTypeInformation -Encoding utf8 -Path $csvPath
+    $maskedCompany = @($companyNameTransforms.ToArray() | ForEach-Object { Protect-ZeffyReportRow -Row $_ })
+    $maskedCompany | Export-Csv -NoTypeInformation -Encoding utf8 -Path $csvPath
 
-    $top = @($companyNameTransforms | Select-Object -First 50)
+    $top = @($maskedCompany | Select-Object -First 50)
     $md = @()
     $md += '## Zeffy companyName transforms'
     $md += ''
@@ -828,9 +884,10 @@ if ($personNameTransforms.Count -gt 0) {
     $mdPath = "$base.md"
     New-DirectoryForFile -Path $csvPath
     New-DirectoryForFile -Path $mdPath
-    @($personNameTransforms.ToArray()) | Export-Csv -NoTypeInformation -Encoding utf8 -Path $csvPath
+    $maskedPerson = @($personNameTransforms.ToArray() | ForEach-Object { Protect-ZeffyReportRow -Row $_ -PersonValues })
+    $maskedPerson | Export-Csv -NoTypeInformation -Encoding utf8 -Path $csvPath
 
-    $top = @($personNameTransforms | Select-Object -First 50)
+    $top = @($maskedPerson | Select-Object -First 50)
     $md = @()
     $md += '## Zeffy person name transforms'
     $md += ''

@@ -153,6 +153,18 @@ stale", "approve the sites list gate") — use the **`sites-list-refresh` skill*
 (`.claude/skills/sites-list-refresh/SKILL.md`): find the waiting 703 run, approve its `github-prod`
 gate (and the 601 prompt that follows), merge the data PR, then run and merge the ffcadmin sync.
 
+## Working from a Claude project thread
+
+If you are a session in the **FFC Cloudflare Automation** Claude project working with Clarke, read
+**`docs/runbooks/working-from-a-project-thread.md`** first. It covers how to ask him for things (one
+decision card per real question; his own typed words for a step his PC's safety check blocks; never
+ask him to paste, retype or click merge), checking live state before reporting it, and the
+**existing-automation-first** table: workflow **720** creates org repos (dispatch it yourself, he
+only taps the gate), **227/242/244** move files to the WHMCS cPanel over FTPS, **702** makes
+faithful site copies from `main`. On Clarke's PC, one-off checkouts are git worktrees under the
+repo's own `.claude\worktrees\` (main clones at `C:\vscode\<repo>`, never `C:\tmp`), removed after
+the PR merges; see section 6 of that runbook.
+
 ## Picking a workflow
 
 1. **Read the catalog first**: `docs/workflow-catalog.json` (machine-readable) or the generated
@@ -1427,3 +1439,4 @@ What to do instead, before you attribute a `Security Audit` or `audit`-class red
 | `docs/charity-onboarding-lifecycle.md`                         | end-to-end charity onboarding order                                                                 |
 | `docs/lessons-ledger.md`                                       | what previous sessions learned the expensive way — read before fleet, credential or monitoring work |
 | `CLAUDE.md`                                                    | Claude-specific environment notes (sandbox constraints, auth quirks)                                |
+| `docs/runbooks/working-from-a-project-thread.md`               | how a Claude project thread asks Clarke for things, checks live state, and uses existing workflows  |

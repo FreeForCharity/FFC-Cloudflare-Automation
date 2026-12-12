@@ -6,6 +6,13 @@
     Pages through GetTickets and writes a CSV (id, tid, dept, status, priority,
     subject, requester, lastreply). Optional filters: -Status, -DeptId,
     -ClientId, -Email, -Subject.
+
+    PRIVACY: this repository is public and the CSV is uploaded as a run
+    artifact (208, 209), which any signed-in GitHub user can download. The
+    requester name is masked to an initial (J***) and the email to ***@domain
+    by default, using the shared classifier in whmcs-api-common.ps1 (see
+    docs/pii-classification.md). -IncludePii writes them raw; no workflow in
+    this repository passes it (#1919, #1914).
 #>
 [CmdletBinding()]
 param(
@@ -44,7 +51,12 @@ param(
 
     [Parameter()]
     [ValidateRange(1, 250)]
-    [int]$PageSize = 250
+    [int]$PageSize = 250,
+
+    # Write requester name and email unmasked. OFF by default: the CSV becomes
+    # a public run artifact. Only for a local, private run.
+    [Parameter()]
+    [switch]$IncludePii
 )
 
 $ErrorActionPreference = 'Stop'
@@ -117,8 +129,8 @@ try {
             status    = $t.status
             priority  = $t.priority
             subject   = $t.subject
-            name      = $t.name
-            email     = $t.email
+            name      = if ($IncludePii) { $t.name } else { Format-MaskedName ([string]$t.name) }
+            email     = if ($IncludePii) { $t.email } else { Format-MaskedEmail ([string]$t.email) }
             lastreply = $t.lastreply
         }
     }

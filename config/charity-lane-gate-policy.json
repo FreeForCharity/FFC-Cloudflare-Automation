@@ -240,7 +240,7 @@
     },
     {
       "id": "702-clone",
-      "purpose": "Faithful static copy of a charity's live WordPress site into its existing FFC-EX repo as a NEW branch + DRAFT PR (Clarke, 2026-12-06: run 702 through the broker rather than split it). 702 itself refuses a target that already serves a live site and a sibling-domain repo; force and force_sibling are deliberately absent, so the broker can never pass them. Never pushes the default branch, never merges.",
+      "purpose": "Faithful static copy of a charity's live WordPress site into its existing FFC-EX repo as a NEW branch + DRAFT PR (Clarke, 2026-12-06: run 702 through the broker rather than split it). Since #983 702 builds in an ungated job and only its publish job waits on github-prod; this rule approves that publish gate. 702 itself refuses a target that already serves a live site and a sibling-domain repo; force and force_sibling are deliberately absent, so the broker can never pass them. Never pushes the default branch, never merges.",
       "workflow": "702-ffc-ex-clone-deploy.yml",
       "environments": ["github-prod"],
       "required": ["domain"],

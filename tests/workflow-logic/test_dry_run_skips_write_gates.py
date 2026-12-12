@@ -38,7 +38,8 @@ satisfy it two ways:
 The distinction matters, and getting it backwards is destructive rather than
 merely useless. Two workflows in this repo prove it:
 
-- **702's `clone-deploy`** *is* its own rehearsal — a dry run clones the live
+- **702's former `clone-deploy`** *was* its own rehearsal (since split into an
+  ungated `build` and a gated `publish`, which is the 111 shape) — a dry run cloned the live
   site with httrack, integrates it into the Next.js app and runs a real
   `next build` plus the self-containment gate, withholding only the commit and
   PR. Its `dry_run` defaults to **true**, so blindly adding a skip term would
@@ -119,6 +120,10 @@ KV_CREDENTIAL_ACTIONS = (
 # "nothing, the rehearsal is inside this job".
 MUST_SKIP_ON_DRY_RUN = {
     ("701-website-provision.yml", "dns"): "dns_preview (cloudflare-prod-read)",
+    # The 111 split this module asked for: clone, integrate, build and the
+    # self-contained gate moved into the ungated `build` job; only the push +
+    # draft PR stays behind github-prod.
+    ("702-ffc-ex-clone-deploy.yml", "publish"): "build (ungated, no credential)",
 }
 
 # The ungated job that performs the rehearsal a skipped job would otherwise have
@@ -132,6 +137,7 @@ MUST_SKIP_ON_DRY_RUN = {
 # (as the first draft of #983's fix did) is wrong.
 REHEARSAL_COUNTERPART = {
     ("701-website-provision.yml", "dns"): ("dns_preview", "Update-CloudflareDns.ps1"),
+    ("702-ffc-ex-clone-deploy.yml", "publish"): ("build", "integrate-clone-into-nextjs.mjs"),
 }
 
 # Already correct before #983 — the pattern was established, just not applied
@@ -182,8 +188,6 @@ KNOWN_UNGUARDED = {
     ("230-whmcs-record-field-set.yml", "record_field_set"),
     ("503-google-gtm-provision.yml", "provision"),
     ("505-google-ga-property-provision.yml", "provision"),
-    # REHEARSAL-INSIDE: the dry run IS the clone + build. Needs the 111 split.
-    ("702-ffc-ex-clone-deploy.yml", "clone-deploy"),
     ("704-website-analytics-wire.yml", "wire"),
     ("729-repo-add-collaborator.yml", "add-collaborator"),
     # REHEARSAL-INSIDE, blocked on a working GitHub read lane. These three run
@@ -225,11 +229,6 @@ KNOWN_UNGUARDED = {
 # Pinned separately from KNOWN_UNGUARDED so that a future sweep converting the
 # mechanical entries cannot quietly take these two with it.
 REHEARSAL_INSIDE_THE_GATED_JOB = {
-    ("702-ffc-ex-clone-deploy.yml", "clone-deploy"): (
-        "the dry run performs the httrack clone, the Next.js integration and a "
-        "real build; dry_run defaults to true, so a skip term makes the default "
-        "dispatch a no-op. Needs 111's preview/apply split."
-    ),
     ("736-repo-archive.yml", "archive"): (
         "736's preflight requires a successful dry_run=true run within 48h as "
         "evidence before a live archive. A skipped job still leaves a green run "
@@ -407,7 +406,7 @@ def test_detector_finds_the_known_credential_jobs():
         ("701-website-provision.yml", "dns"),
         ("701-website-provision.yml", "repo"),
         ("701-website-provision.yml", "content"),
-        ("702-ffc-ex-clone-deploy.yml", "clone-deploy"),
+        ("702-ffc-ex-clone-deploy.yml", "publish"),
         ("720-create-repo.yml", "create-repo"),
         ("111-dns-create-redirect-rule.yml", "apply"),
     ]:

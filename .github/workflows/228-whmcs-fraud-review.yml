@@ -87,6 +87,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: fraud-orders
+          retention-days: 7
           path: artifacts/whmcs/orders_Fraud.csv
           if-no-files-found: warn
 

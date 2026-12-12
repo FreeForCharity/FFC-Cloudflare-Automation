@@ -1483,6 +1483,26 @@
       "categoryCode": "WHMCS"
     },
     {
+      "number": 246,
+      "title": "WHMCS - Reply In Place + Set Status (batch, one approval)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "246-whmcs-ticket-reply-batch.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Replies ON EXISTING tickets with hand-written text (AddTicketReply) and/or sets each ticket's status (UpdateTicket), in ONE run behind ONE whmcs-prod approval. Clarke, 2026-12-12: \"Why are you not working these tickets in WHMCS?\"  207 replies in place but always prepends a canned template, takes one ticket per run and needs one gate per run. 238 batches free text but opens a NEW ticket, so the original stays Customer-Reply/Open and is double-counted. And nothing could set Answered or Closed, so tickets answered by plain email stayed Open in WHMCS forever.  `plan` (no environment, no WHMCS credential) validates `replies_json` with scripts/whmcs_ticket_reply_batch.py and writes every reply and status verbatim to the run summary, so the approver reads exactly what goes out. `send` (whmcs-prod) runs them one by one through scripts/whmcs-ticket-reply.ps1. One failure does not stop the rest; the job fails if any failed.  Deliberately NOT in config/charity-lane-gate-policy.json: free text is never approved by the broker (753) or the Onboarding Conductor, only by a human.",
+      "safetyLevel": "Writes (gated)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "`dry_run` (default true); one run posts a hand-written client-visible reply (AddTicketReply, as `admin_username`, default globaladmin) and/or sets the status (UpdateTicket) on each EXISTING ticket in `replies_json` (at most 40, by `#number`); the ungated `plan` job validates with `scripts/whmcs_ticket_reply_batch.py` (same email/phone refusals as 238) and writes every reply and status verbatim to the run summary before the single approval; never in the gate-broker policy",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
       "number": 301,
       "title": "M365 (FFC Tenant) - Domain Preflight (Read-only)",
       "apis": [
@@ -1890,9 +1910,10 @@
         "workflow_dispatch"
       ],
       "environments": [
-        "github-prod"
+        "github-prod",
+        "github-prod-read"
       ],
-      "description": "Regenerates an FFC-EX site as a faithful static clone of the live WordPress site and opens a PR on the target FFC-EX repo. Pipeline (all proven locally): clone-site-static.mjs (httrack) -> integrate-clone-into-nextjs.mjs -> next build (output: 'export') so the Next.js app serves the exact clone. See docs/ffc-ex-static-clone-runbook.md.  Auth: uses CBM_TOKEN (cross-repo PAT, same secret create-repo.yml uses) to check out the FFC-EX repo and push a branch + open a PR there. Non-destructive: it never pushes to the FFC-EX default branch, only opens a PR for review.  The github-prod approval is the only human stop, and the approver sees nothing but the run name and the run summary before clicking \"Approve\". So the ungated preflight writes the whole plan into that summary once every check has passed: the resolved target repo, the credential the gate releases, every input, the steps in order, and -- in one unmissable line -- whether this run writes (dry_run=false: push a NEW branch + open a DRAFT PR) or writes nothing.",
+      "description": "Regenerates an FFC-EX site as a faithful static clone of the live WordPress site and opens a PR on the target FFC-EX repo. Pipeline (all proven locally): clone-site-static.mjs (httrack) -> integrate-clone-into-nextjs.mjs -> next build (output: 'export') so the Next.js app serves the exact clone. See docs/ffc-ex-static-clone-runbook.md.  Jobs: preflight (ungated) -> build (ungated, NO credentials: clone, integrate, build, self-contained gate, package one commit) -> publish (github-prod gate: push that commit to a NEW branch and open a DRAFT PR). A dry run stops after build, so it parks on no gate and mints no credential (#983).  Auth: only `publish` loads the cross-repo PAT (CBM_TOKEN role, from Key Vault), to push a branch + open a PR on the FFC-EX repo. Non-destructive: it never pushes to the FFC-EX default branch, only opens a PR for review.  The github-prod approval is the only human stop, and the approver sees nothing but the run name and the run summary before clicking \"Approve\". So the ungated preflight writes the whole plan into that summary once every check has passed: the resolved target repo, the credential the gate releases, every input, the steps in order, and -- in one unmissable line -- whether this run writes (dry_run=false: push a NEW branch + open a DRAFT PR) or writes nothing.",
       "safetyLevel": "Writes (gated)",
       "approvalEnv": "\u2705 github-prod",
       "guard": "ungated preflight (repo must exist; refuses live sites unless `force=true`, and sibling-domain repos unless `force_sibling=true`) that prints the approver's plan into the run summary (target repo, branch, draft PR, credential, every input, and whether the run writes); opens a draft PR (never pushes to `main`); serialized",
@@ -2008,7 +2029,8 @@
         "workflow_dispatch"
       ],
       "environments": [
-        "github-prod"
+        "github-prod",
+        "github-prod-read"
       ],
       "description": "",
       "safetyLevel": "Writes (gated)",

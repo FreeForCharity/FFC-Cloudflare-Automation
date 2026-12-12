@@ -125,5 +125,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: whmcs_domain_order_url_verify
+          retention-days: 7
           path: artifacts/whmcs/domain_order_url_verify.csv
           if-no-files-found: warn

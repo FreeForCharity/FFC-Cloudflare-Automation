@@ -35,6 +35,9 @@ secrets/
 .env.local
 .env*.local
 
+# Claude Code worktrees (one-off checkouts; see docs/runbooks/working-from-a-project-thread.md)
+.claude/worktrees/
+
 # OS files
 .DS_Store
 Thumbs.db

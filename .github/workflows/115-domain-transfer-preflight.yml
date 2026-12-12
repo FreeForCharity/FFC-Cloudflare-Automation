@@ -59,6 +59,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: transfer-whmcs-domains
+          retention-days: 7
           path: artifacts/transfer/whmcs_domains.csv
           if-no-files-found: error
 
@@ -290,6 +291,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: domain-transfer-preflight
+          retention-days: 30
           path: |
             artifacts/transfer/domain_transfer_preflight.csv
             artifacts/transfer/preflight_summary.json

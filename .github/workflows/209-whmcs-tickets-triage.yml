@@ -138,5 +138,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: whmcs_tickets_triage
+          retention-days: 7
           path: artifacts/whmcs/tickets_*.csv
           if-no-files-found: warn

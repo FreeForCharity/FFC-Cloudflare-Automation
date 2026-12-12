@@ -59,6 +59,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: domain-inventory-cloudflare
+          retention-days: 30
           path: domain_summary.csv
           if-no-files-found: error
 
@@ -127,6 +128,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: domain-inventory-m365
+          retention-days: 30
           path: m365_domains.csv
           if-no-files-found: error
 
@@ -166,6 +168,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: domain-inventory-whmcs
+          retention-days: 7
           path: whmcs_domains.csv
           if-no-files-found: error
 
@@ -192,6 +195,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: domain-inventory-wpmudev
+          retention-days: 7
           path: wpmudev_domains.csv
           if-no-files-found: error
 
@@ -286,5 +290,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: domain-inventory-all-sources
+          retention-days: 7
           path: domain_inventory_all_sources.csv
           if-no-files-found: error

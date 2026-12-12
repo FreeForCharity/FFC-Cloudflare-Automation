@@ -272,5 +272,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: charity-lane-verdicts
+          retention-days: 7
           path: artifacts/whmcs/charity-lane-verdicts.json
           if-no-files-found: warn

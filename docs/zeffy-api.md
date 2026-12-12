@@ -107,6 +107,9 @@ destination — there is intentionally **no workflow** that does this on the pub
    az keyvault secret set --vault-name kv-ffc-admin-prod-cbm --name wr-all-ffc-zeffy-api-key   --value '<key>'
    az keyvault secret set --vault-name kv-ffc-admin-prod-cbm --name read-all-ffc-zeffy-api-key --value '<key>'
    ```
+   **State as of 2026-12-05 (Clarke):** only `wr-all-ffc-zeffy-api-key` holds the live key; the
+   `read-all` copy still holds a placeholder. Zeffy has no read-only key, so a workflow that reads
+   the `read-all` copy fails until it is set to the same value.
 3. **Federated credential** for the `zeffy-prod` environment on `ffc-admin-kv-writer` (see the
    action README for the exact `az ad app federated-credential create` command).
 4. **Repository Variables** `WR_ALL_FFC_AZURE_KV_CLIENT_ID` / `WR_ALL_FFC_AZURE_TENANT_ID` already

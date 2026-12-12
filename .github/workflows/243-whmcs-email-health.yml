@@ -78,7 +78,9 @@ jobs:
                 limitstart   = 0
                 limitnum     = 250
               }
-              $resp = Invoke-WhmcsApi -ApiUrl $env:WHMCS_API_URL -Body $body
+              # Rows carry both userId and userid on WHMCS 9.1; only date + description are
+              # read here, so the case-tolerant parse is safe for this call.
+              $resp = Invoke-WhmcsApi -ApiUrl $env:WHMCS_API_URL -Body $body -AllowCaseCollidingKeys
               if ("$($resp.result)" -ne 'success') { throw 'GetActivityLog did not return result=success' }
               $node = if ($resp.PSObject.Properties['activity']) { $resp.activity } else { $null }
               # Keep ONLY date + description; the row also carries usernames and IPs.

@@ -467,7 +467,10 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--input", action="append", default=[], metavar="KEY=VALUE")
         p.add_argument("--inputs-env", metavar="VAR", help="read inputs as a JSON object from env var VAR")
         if name == "run":
-            p.add_argument("--timeout", type=int, default=1500, help="seconds to watch the run (default 1500)")
+            # 3600, not 1500: since 702 builds its clone BEFORE the github-prod
+            # gate appears (build/publish split), the gate can surface 30+
+            # minutes after dispatch. 753's job allows 150 minutes.
+            p.add_argument("--timeout", type=int, default=3600, help="seconds to watch the run (default 3600)")
             p.add_argument("--no-audit", action="store_true", help="skip the ledger comment")
     p = sub.add_parser("advance")
     p.add_argument("--dry-run", action="store_true", help="read verdicts and print the plan; accept nothing")

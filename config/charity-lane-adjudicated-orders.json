@@ -48,6 +48,12 @@
       "adjudicatedOn": "2026-11-13",
       "reason": "older form; charity has its own site",
       "decision": "Clarke, project thread 'Research pending charity applications', 2026-11-13: adjudicate the identified orders, accept, then send the gap ticket"
+    },
+    {
+      "orderid": "971",
+      "adjudicatedOn": "2026-12-12",
+      "reason": "LINK_UNVERIFIED was a bot wall on the runner; each link was opened by hand and loads the charity's real page; EIN verified 501(c)(3); fraud hold released on Clarke's decision",
+      "decision": "Clarke, project thread 'Address every open WHMCS ticket', 2026-12-12: chose 'Accept and reply' for order 971 after the full review"
     }
   ]
 }

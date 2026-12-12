@@ -1,0 +1,55 @@
+name: zz tmp Hostinger parity side-by-side
+on:
+  push:
+    branches: [claude/project-thread-3lrzdf]
+    paths: [.github/workflows/zz-tmp-hostinger-parity.yml, scratch-parity/parity.mjs]
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { domain: nochaos.org, pr: '22' }
+          - { domain: educationandempowerment.org, pr: '19' }
+          - { domain: facinggiantsnc.org, pr: '20' }
+          - { domain: lifelessonslearned.us.org, pr: '20' }
+          - { domain: my-missions.org, pr: '19' }
+          - { domain: letsdanceactivities.org, pr: '20' }
+          - { domain: canadatokeywestcoastalrun.org, pr: '105' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: scratch-parity }
+      - uses: actions/checkout@v4
+        with:
+          repository: FreeForCharity/FFC-EX-${{ matrix.domain }}
+          ref: refs/pull/${{ matrix.pr }}/head
+          path: site
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Side by side
+        env: { DOMAIN: '${{ matrix.domain }}' }
+        run: |
+          npm i --no-save playwright@1.64.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          node scratch-parity/parity.mjs --domain "$DOMAIN" --clone-dir site/public --out "out/$DOMAIN" --max-pages 25 --max-height 4000
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'parity-${{ matrix.domain }}', path: out/ }
+  commit:
+    needs: parity
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dl, pattern: 'parity-*', merge-multiple: true }
+      - name: Commit results
+        run: |
+          mkdir -p scratch-parity/results && cp -r dl/* scratch-parity/results/
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add scratch-parity/results && git commit -qm "chore: tmp Hostinger parity results [skip ci]" && git push

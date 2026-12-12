@@ -1371,9 +1371,11 @@ by construction.
 
 ## Running & authorizing GitHub Actions workflows (IMPORTANT)
 
-In a self-hosted/local remote environment the `gh` CLI is typically pre-authenticated — run
-`gh auth status` to confirm (and `gh auth login` if not). When available it acts as a real user
-(e.g. `clarkemoyer`) with `workflow` + `repo` scopes. **Prefer `gh` for anything Actions-related.**
+In a self-hosted/local remote environment the `gh` CLI is typically pre-authenticated — confirm with
+a real read, `gh api repos/{owner}/{repo} --jq .full_name`, and **not** with `gh auth status`, which
+is a false negative in the cloud sandbox (see the `gh` capability note at the end of this file,
+#1820). When available it acts as a real user (e.g. `clarkemoyer`) with `workflow` + `repo` scopes.
+**Prefer `gh` for anything Actions-related.**
 
 **Update (validated 2026-07-06):** the MCP GitHub App installation **now has `actions: write`** —
 `actions_run_trigger` with `method: run_workflow` successfully dispatched 101/113/209/210 from the
@@ -2362,3 +2364,56 @@ implementer who trusts the filed premise either builds for a defect that no long
 worse — reads "works now" as "nothing to do" and leaves the durable half open. **Re-measure the
 premise before implementing, not only the facts quoted in it**, which is the same rule this file
 already carries for a mechanism claimed dead and for a `path:line` citation carried across a rebase.
+
+## `gh` works in the cloud sandbox; `gh auth status` says it does not (validated 2026-12-05, #1820)
+
+**Confirm `gh` with a real read, never with `gh auth status`.** In the scheduled multi-repo cloud
+worker — and in the web sandbox, for the same reason — the egress proxy intercepts `api.github.com`
+and injects its own auth, ignoring whatever token the client sends. `GH_TOKEN` is set to a short
+placeholder, so the probe this file used to prescribe reports a hard failure while every request
+succeeds:
+
+```console
+$ gh auth status
+  X Failed to log in to github.com using token (GH_TOKEN)
+  - The token in GH_TOKEN is invalid.
+
+$ gh api repos/FreeForCharity/FFC-Cloudflare-Automation --jq .full_name
+FreeForCharity/FFC-Cloudflare-Automation            # the sound probe
+```
+
+Measured from a worker session on 2026-11-29 and again 2026-12-05: `/usr/local/bin/gh`, version
+2.89.0, `gh api` and `--paginate` both working, the CCR routes reachable from the CLI, and
+`gh api rate_limit --include` returning exit 0 with a `Date` header.
+
+**What is actually refused is GraphQL, with a 403 that names its own substitutes** — so prefer that
+framing to "we do not have `gh`":
+
+| works                                                            | 403 at the proxy                                           |
+| ---------------------------------------------------------------- | ---------------------------------------------------------- |
+| `gh api <rest>`, `--paginate`, `rate_limit`                      | the GraphQL endpoint                                       |
+| the CCR routes (`ccr/review_threads`, `ccr/ready_for_review`, …) | `gh pr list`, `gh pr create`, `gh pr ready`, `gh pr merge` |
+| `gh pr view <n> --json number` — but see below                   | `gh pr view` for every other `--json` field                |
+
+⚠️ **`gh pr view <n> --json number` is the mirror-image trap: a false POSITIVE.** `number` is
+answered from the command's own argument without an API call, so it succeeds on a session with no
+network at all, and it is the obvious thing to reach for once `gh auth status` has been ruled out.
+Measured on the same session: `number` → `{"number":1872}`, while `title`, `mergeable`,
+`reviewDecision`, `latestReviews` and `statusCheckRollup` each return 403. **A probe that can be
+satisfied by its own input is not a measurement** — the same shape as this file's `grep -c $'\r'`
+and `cmd | tail; echo $?` entries, one tool over.
+
+Note which way each error points, because that is why this cost two months rather than a command.
+The false negative is the expensive one: it reports the discouraging answer a reader is prepared to
+believe, and nothing downstream contradicts it. `AGENTS.md` asserted in two places that this session
+class has "no `gh` CLI at all, by design", built the clock check's `curl` fallback justification on
+it, and sent the landing sweep to MCP — all consistent, all wrong, and all plausibly derived from
+running the probe this file prescribed. The fallback is still correct; its stated reason was not.
+Ledger **L378**; the claim is now held by `tests/workflow-logic/test_conductor_clock.py`.
+
+**Corollary for the rate budget.** From that session `gh api rate_limit` reads **core 15,000** and
+graphql 10,000, not the 5,000/5,000 this file and `AGENTS.md` assume, with `gh api user` still
+answering `clarkemoyer`. That is consistent with the injected credential being an App installation
+or an Enterprise identity rather than a user PAT — **but it is not confirmed**, and the honest form
+of the finding is the number, not the explanation. Stay frugal, and spend one call at run start to
+read the real limit rather than planning against a figure written down here.

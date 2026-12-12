@@ -67,8 +67,9 @@ one commit, and in a five-repo worker session — where `$CLAUDE_PROJECT_DIR` is
 fallback takes over — the command it told every agent to run returned exactly that false green. Pass
 `--workspace` only when you **know** the session's project root; never as a stand-in for knowing.
 
-**A worker that comes back NOT WIRED can wire itself, and the fix takes effect immediately — this is
-measured, not assumed.** Rendering the tracked template into the session root:
+**A worker that comes back NOT WIRED can usually wire itself, and when it works the fix takes effect
+immediately — but this has been refused, so measure it, do not assume either way (#1820 AC6).**
+Rendering the tracked template into the session root:
 
 ```bash
 python3 scripts/verify-conductor-hooks.py --render \
@@ -80,6 +81,16 @@ On 2026-09-08 the very next Bash call in that same session — an `ls … | tail
 ran normally. So settings are picked up mid-session rather than only at startup, and a run does not
 have to finish unguarded just because it started that way. Do this at run start, before any real
 work. See `docs/runbooks/conductor-hook-wiring.md`. Ledger **L218**, corrected by **L261**.
+
+**The render is harness-gated and the gate has answered both ways, which is why the sentence above
+says "measure".** On 2026-11-29 `--render` from a worker session was refused _before the script ran_
+by the auto-mode classifier (`[Unauthorized Access]`), nothing partially landed, and that run went
+unguarded; on 2026-12-05 the identical command in the same session class **succeeded**
+(`HOOKS: wired`, exit 0) and `guard_bash.py` then refused two of that run's own commands. So neither
+"the worker can always wire itself" nor "the remedy is permanently blocked" is true — both were
+published as settled, five days apart, from the same class. **Run it, and record which answer you
+got**: assuming the optimistic one discounts a real refusal, and assuming the pessimistic one
+hand-follows rules a loaded hook is already enforcing. Ledger **L379**.
 
 **Then check the clock, before you date anything from this host.**
 
@@ -103,14 +114,26 @@ NTP has usually corrected it, leaving wrong timestamps already written and nothi
 reproduce. The check was `ok` on this same host forty minutes after the skew was measured. Ledger
 **L270**.
 
-**The reference is reached by whichever probe the host has, and the cloud worker's is `curl` through
-the egress proxy (#1335).** The check asks `gh api rate_limit --include` first and falls back to
-`curl` against `https://api.github.com/rate_limit`. There is a second probe because the first is
-structurally unavailable to the scheduled multi-repo worker — that session has **no `gh` CLI at
-all**, by design, so from the day this step was written until #1335 it returned `UNVERIFIED` on
-every run of that class. Honest, and never a pass: the hooks half of the same trap (L218/L261) lied
-and was noticed; this half merely never worked. Two things are worth knowing before re-diagnosing a
-`UNVERIFIED` here:
+**The reference is reached by whichever probe the host has, and both of them travel through the
+egress proxy (#1335).** The check asks `gh api rate_limit --include` first and falls back to `curl`
+against `https://api.github.com/rate_limit`. The second probe exists because the first is not
+universally available — `gh` may be absent, unauthenticated, or refused for the route — and a
+bootstrap check with one probe reports `UNVERIFIED` for a whole session class rather than failing.
+Honest, and never a pass: the hooks half of the same trap (L218/L261) lied and was noticed; this
+half merely never worked.
+
+⚠️ **This paragraph used to justify the fallback by asserting the scheduled multi-repo worker has
+"no `gh` CLI at all, by design". That is false, and the fallback is still right.** Measured from
+that session class on 2026-12-05 (#1820, reproducing its 2026-11-29 reading): `which gh` →
+`/usr/local/bin/gh`, `gh --version` → 2.89.0, and `gh api rate_limit --include` → **exit 0 with a
+`Date` header**, so the probe the file called structurally impossible is the one that very likely
+served that run's `CLOCK: ok`. What is actually unavailable is **GraphQL**, not the CLI — the full
+capability split, both false probes and the rate-budget corollary are in `CLAUDE.md` under _"`gh`
+works in the cloud sandbox; `gh auth status` says it does not"_, and the landing-sweep discriminator
+below carries the short form. Keep `curl` for the reasons above, which stand on their own; do not
+restore a justification built on an absence.
+
+Two things are worth knowing before re-diagnosing a `UNVERIFIED` here:
 
 - **The proxy allowlists `api.github.com` per PATH, and a blocked path is `Date`-less, not
   `Date`-wrong.** Measured from a worker sandbox: `/rate_limit` → `200` with a `Date`; `/` → `200`
@@ -816,10 +839,22 @@ after this section shipped without them:
   reports zero recent merges off a ten-month-old page. The two parameters are a pair; never add the
   first without the second.
 
-**The sandboxed worker has no `gh` CLI at all** (#1360), so from there read the same fact through
-the GitHub MCP server's **`list_pull_requests`** tool with `state: closed`, `sort: updated`,
-**`direction: desc`** and the `merged_at` field — the `asc` default applies identically there, and
-it was measured through that client. The discriminator is the field, not the client.
+**The sandboxed worker has `gh` and can issue this exact call** — what it does not have is
+**GraphQL** (#1820, correcting what this line asserted on #1360's authority). So read it with
+`gh api` as spelled above, or through the GitHub MCP server's **`list_pull_requests`** tool with
+`state: closed`, `sort: updated`, **`direction: desc`** and the `merged_at` field — the `asc`
+default applies identically there, and it was measured through that client. The discriminator is the
+field, not the client.
+
+Confirm `gh` with a real read (`gh api repos/{owner}/{repo} --jq .full_name`) and **never with
+`gh auth status`**, which reports the token invalid in that sandbox while every REST call succeeds —
+the false negative that most plausibly produced the claim this paragraph used to make. The full
+capability split, both false probes and the rate-budget corollary are in `CLAUDE.md`; **#1360 keeps
+its substance and loses its stated cause** (the readiness audit still needs a non-GraphQL path; the
+reason the worker cannot run it is the 403, not a missing CLI). Prefer _"X is refused"_ —
+falsifiable, and it names the substitute — to _"we do not have X"_ anywhere in this file: a
+capability claim is per-session state with no invalidation, L261's defect one subsystem over. Ledger
+**L378**.
 
 Named bare, as `CLAUDE.md` names every other MCP tool (`actions_run_trigger`, `pending_deployments`,
 `actions_list`, `get_job_logs`), because **the prefix is the runtime's, not the tool's**: the same
@@ -1003,10 +1038,18 @@ Two mechanics for whoever promotes or enqueues, both already paid for:
 ## GitHub API rate budget (shared — be frugal)
 
 Every agent session, scheduled task, and PAT-based workflow authenticates as the same user and
-shares **one REST core budget (5,000 requests/hr) and one GraphQL points budget (typically 5,000
-points/hr — cost varies per query, so heavy queries drain it faster than a request count
-suggests)**, with separate reset anchors. Concurrent sessions polling with GraphQL-backed commands
-have exhausted the points budget for hours.
+shares **one REST core budget and one GraphQL points budget** (cost varies per query, so heavy
+queries drain the latter faster than a request count suggests), with separate reset anchors.
+Concurrent sessions polling with GraphQL-backed commands have exhausted the points budget for hours.
+
+**Read the budget, do not assume it — this section said 5,000/5,000 and the sandboxed worker
+measures core 15,000 (#1820 AC4), on two readings five days apart, with `gh api user` still
+answering `clarkemoyer`.** One call at run start settles it for the session you are actually in:
+`gh api rate_limit --jq .resources.core.limit`. **The number is the finding; the cause is not
+established** — it is consistent with the proxy injecting an App or Enterprise identity rather than
+the user PAT #605 reasons about, which would mean this class does not draw on the shared pool at
+all, but that is unconfirmed. So keep frugality as the standing rule: it costs nothing, and the
+pessimistic assumption is the safe one while sessions are concurrent. Detail in `CLAUDE.md`.
 
 - **Poll with REST only**: `gh api repos/OWNER/REPO/pulls/N`, `.../commits/SHA/check-runs`,
   `.../actions/runs/ID`. The `gh pr ...` / `gh issue ...` verbs are **GraphQL** — never put them in

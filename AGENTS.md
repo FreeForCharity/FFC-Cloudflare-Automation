@@ -245,11 +245,36 @@ the PR merges; see section 6 of that runbook.
       wrong field to confirm it with.** Measured end to end on #1589 in run 259, after runs 257 and
       258 each spent a step guessing. Of the three things that look like remedies, exactly one
       works:
-      - **Re-requesting works.** `gh api --method POST repos/<o>/<r>/pulls/<n>/requested_reviewers`
-        naming `copilot-pull-request-reviewer[bot]`. On #1589 the POST landed ~13:14Z; a
-        `copilot-pull-request-reviewer` check run appeared on the head at **13:18:43Z** and a real
-        `<!-- ccr-overview-v2 -->` review was delivered at **13:23:01Z** — about 5 minutes to the
-        check run and 9 to the verdict. **Allow ~10 minutes before concluding anything.**
+      - **Re-requesting is the only thing that has ever re-armed it — and the POST's status code
+        does not tell you whether it did.** Run it through the canonical implementation, which sends
+        the request and then decides on the head's check run:
+
+        ```bash
+        python3 scripts/copilot_review_condition2.py --pr <n> --rerequest
+        # ARMED    a check run appeared on the head
+        # UNARMED  accepted and armed nothing -- report it, do not retry blindly
+        # REJECTED the POST itself was refused (>= 400); the message says why
+        # SKIPPED  the head already holds a usable review, or one is in flight
+        ```
+
+        The raw call is `gh api --method POST repos/<o>/<r>/pulls/<n>/requested_reviewers` naming
+        `copilot-pull-request-reviewer[bot]`. When it works it works quickly: on #1589 the POST
+        landed ~13:14Z, a `copilot-pull-request-reviewer` check run appeared on the head at
+        **13:18:43Z** and a real `<!-- ccr-overview-v2 -->` review at **13:23:01Z** — about 5
+        minutes to the check run and 9 to the verdict. **Allow ~10 minutes before concluding
+        anything.**
+
+        **A `2xx` from that endpoint is not evidence — this clause used to say "re-requesting works"
+        flatly, and it was measured false twice (#1971).** On 2026-12-08 and again on 2026-12-10 the
+        POST returned **`201 Created` with `requested_reviewers: []`** and armed nothing: no check
+        run, no `review_requested` event. The endpoint answers `201` for a reviewer it cannot
+        resolve, while the same route rejects the PR's own author with `422` — so a `>= 400` status
+        is evidence and a `2xx` is not, the same trap as `PATCH {"draft": false}` answering `200`
+        with `"draft": true` (`CLAUDE.md`). **Confirm from the head's check run.** Never re-request
+        a head that already holds a usable review or has one in flight: it can replace a real review
+        with a refusal. `--rerequest` enforces both. Ledger **L465**; the measurements are in the
+        script's docstring.
+
       - **A fresh push does NOT re-arm it.** #1589's `b8b480c1` was an empty chore commit pushed at
         07:49:28Z purely to re-trigger: no check run was created for **5.5 hours**, until the
         re-request produced one. So the branch CI re-running is not the reviewer re-arming.

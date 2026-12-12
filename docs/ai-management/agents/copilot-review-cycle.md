@@ -32,15 +32,29 @@ Repeat the following steps until Copilot generates no new inline comments:
 gh pr edit <PR_NUMBER> --add-reviewer @me
 ```
 
-If that doesn't trigger Copilot, use:
+If that doesn't trigger Copilot, re-request through the canonical implementation, which sends the
+request and then confirms from the head's check run:
+
+```bash
+python3 scripts/copilot_review_condition2.py --pr <PR_NUMBER> --rerequest
+# ARMED / UNARMED / REJECTED / SKIPPED -- see AGENTS.md "Who merges"
+```
+
+⚠️ **Do not read success off the POST, and do not hide its output.** The raw call is
 
 ```bash
 gh api repos/{owner}/{repo}/pulls/{pr}/requested_reviewers \
-  -f "reviewers[]=copilot-pull-request-reviewer" 2>/dev/null || true
+  -f "reviewers[]=copilot-pull-request-reviewer[bot]"
 ```
 
+and it returns **`201 Created` with `requested_reviewers: []`** when the reviewer cannot be resolved
+at all — measured twice, nine days apart, arming nothing either time (#1971). A `>= 400` status is
+evidence; a `2xx` is not. The `2>/dev/null || true` this snippet used to carry made it worse,
+because a `4xx` — the one informative case — was discarded along with it (ledger L42, L465).
+
 Note: Copilot review may trigger automatically on push. Check if a review is already in progress
-before requesting one.
+before requesting one — re-requesting a head that already holds a review can replace it with a
+refusal.
 
 #### Step 2: Wait for the Review to Complete
 

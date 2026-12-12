@@ -1799,6 +1799,72 @@ function Test-AcceptFooterLocation {
     return $false
 }
 
+function ConvertTo-AcceptLeaderPart {
+    # One name or title for a 701 `Name | Title` line: one line, no pipe, no
+    # "N/A" (701 fails the whole build on an N/A anywhere in leadership), and a
+    # length that fits a team card. '' when nothing usable is left. Pure.
+    param([AllowEmptyString()][AllowNull()][string]$Value)
+    if ([string]::IsNullOrWhiteSpace($Value)) { return '' }
+    $v = ([System.Net.WebUtility]::HtmlDecode($Value) -replace '[\r\n\t|]+', ' ' -replace '\s{2,}', ' ').Trim(" -,:;`t".ToCharArray())
+    if ($v -match '(?i)\bn\s*/?\s*a\b|^(none|tbd|unknown|-+)$') { return '' }
+    if ($v.Length -gt 100) { return '' }
+    return $v
+}
+
+function Get-AcceptLeadershipLines {
+    <#
+    .SYNOPSIS
+        701 `leadership_lines` ("Name | Title", one per line) from the
+        application's team-member, officer and "other leaders" answers. Pure.
+    .DESCRIPTION
+        $TeamMembers is a list of @{ Name; Role } from the older form's "Team
+        Member N - Full Name / Role / Title" answers; they come first.
+        $Officers maps a title to the officer's public full name (blank names
+        are skipped). $OtherLeaders is the free-text "Other leaders to show on
+        your website" answer: one leader per line, written "Name - Title",
+        "Name, Title", "Name: Title" or "Name | Title". A line with no
+        separator is kept as a name with the title "Board Member" rather than
+        guessed apart. A person already listed as an officer is not repeated.
+    #>
+    param(
+        [Parameter()]$TeamMembers,
+        [Parameter()]$Officers,
+        [Parameter()][AllowEmptyString()][AllowNull()][string]$OtherLeaders
+    )
+    $lines = [System.Collections.Generic.List[string]]::new()
+    $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $add = {
+        param($name, $title)
+        $n = ConvertTo-AcceptLeaderPart -Value $name
+        $t = ConvertTo-AcceptLeaderPart -Value $title
+        if (-not $n) { return }
+        if (-not $t) { $t = 'Board Member' }
+        $key = ($n -replace '[^\p{L}\p{N}]+', ' ').Trim()
+        if (-not $seen.Add($key)) { return }
+        $lines.Add("$n | $t")
+    }
+    # Team Member N name + role pairs (older pid 33 form) come first: their
+    # titles are the charity's own ("Board President and Lead Advocate").
+    foreach ($tm in @($TeamMembers)) {
+        if ($tm) { & $add ([string]$tm.Name) ([string]$tm.Role) }
+    }
+    if ($Officers) {
+        foreach ($k in @($Officers.Keys)) { & $add ([string]$Officers[$k]) ([string]$k) }
+    }
+    if (-not [string]::IsNullOrWhiteSpace($OtherLeaders)) {
+        foreach ($raw in ([System.Net.WebUtility]::HtmlDecode($OtherLeaders) -split '\r?\n|<br\s*/?>')) {
+            $l = ($raw.Trim() -replace '^[\*•-]\s+|^\d+[.)]\s+', '').Trim()
+            if (-not $l) { continue }
+            # "Name - Role" also as "Name- Role" / "Name -Role"; a hyphen with
+            # no space on either side is part of a name (Mary-Jane).
+            $m = [regex]::Match($l, '^(?<n>[^|,:\u2013\u2014]+?)\s*(\||,|:|\s+[-\u2013\u2014]\s*|[-\u2013\u2014]\s+)\s*(?<t>.+)$')
+            if ($m.Success) { & $add $m.Groups['n'].Value $m.Groups['t'].Value }
+            else { & $add $l '' }
+        }
+    }
+    return $lines.ToArray()
+}
+
 function Get-AcceptProvisionRequest {
     <#
     .SYNOPSIS
@@ -1907,6 +1973,27 @@ function Get-AcceptProvisionRequest {
         if ($v -match '^https://') { $social.Add("$($pair[1]): $v") }
     }
     if ($social.Count -gt 0) { $inputs.social_links = ($social -join "`n") }
+
+    # Team / leadership (Clarke, 2026-12-12: "why would it not start with the
+    # team info from the application"). The application asks each officer's
+    # public name and, optionally, other leaders; without this the build showed
+    # "Awaiting information from the charity" in the Team section and opened an
+    # issue asking for names the charity had already given.
+    $officers = [ordered]@{
+        'Board President' = (& $get 'leader1Name')
+        'Board Secretary' = (& $get 'leader2Name')
+        'Board Treasurer' = (& $get 'leader3Name')
+    }
+    $teamMembers = @(foreach ($n in 1..10) {
+            $tmName = Get-FieldValue -Fields $Fields -Pattern "(?i)^team member $n - full name"
+            if ([string]::IsNullOrWhiteSpace($tmName)) { continue }
+            [pscustomobject]@{
+                Name = $tmName
+                Role = (Get-FieldValue -Fields $Fields -Pattern "(?i)^team member $n - role")
+            }
+        })
+    $leaders = @(Get-AcceptLeadershipLines -TeamMembers $teamMembers -Officers $officers -OtherLeaders (& $get 'leadershipLines'))
+    if ($leaders.Count -gt 0) { $inputs.leadership_lines = ($leaders -join "`n") }
 
     $gh = (& $get 'maintainerGithub').Trim().TrimStart('@')
     if ($gh) {

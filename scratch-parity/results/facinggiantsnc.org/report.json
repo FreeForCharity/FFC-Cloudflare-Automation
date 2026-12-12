@@ -1,0 +1,2308 @@
+{
+  "domain": "facinggiantsnc.org",
+  "liveBase": "https://facinggiantsnc.org",
+  "generatedAt": "2026-12-12T07:03:44.720Z",
+  "pages": 25,
+  "missingFromCopy": [],
+  "rows": [
+    {
+      "path": "/",
+      "slug": "home",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , fonts.gstatic.com, static.cloudflareinsights.com, static.xx.fbcdn.net, www.facebook.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/",
+        "status": 200,
+        "error": null,
+        "title": "| Facing Giants",
+        "h1": [
+          "Join us for Our Community Meet and Greet"
+        ],
+        "textLength": 320,
+        "images": 4,
+        "brokenImages": [],
+        "links": 23,
+        "iframes": [
+          "https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2FFacingGiantsNC%2Fvideos%2F958751817648209%2F&show_text=0&width=560"
+        ],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1583,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com",
+          "static.xx.fbcdn.net",
+          "www.facebook.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/",
+        "status": 200,
+        "error": null,
+        "title": "| Facing Giants",
+        "h1": [
+          "Join us for Our Community Meet and Greet"
+        ],
+        "textLength": 639,
+        "images": 4,
+        "brokenImages": [],
+        "links": 32,
+        "iframes": [
+          "https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2FFacingGiantsNC%2Fvideos%2F958751817648209%2F&show_text=0&width=560"
+        ],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1662,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com",
+          "static.xx.fbcdn.net",
+          "www.facebook.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/aboutus/",
+      "slug": "aboutus",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , fonts.gstatic.com, googleads.g.doubleclick.net, i.ytimg.com, jnn-pa.googleapis.com, static.cloudflareinsights.com, static.doubleclick.net, www.google.com, www.gstatic.com, www.youtube.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/aboutus/",
+        "status": 200,
+        "error": null,
+        "title": "About Us | Facing Giants",
+        "h1": [
+          "About Us",
+          "About Us",
+          "Meet the Team"
+        ],
+        "textLength": 2685,
+        "images": 5,
+        "brokenImages": [],
+        "links": 39,
+        "iframes": [
+          "https://www.youtube.com/embed/oTgidgW8u-4?feature=oembed",
+          "https://www.youtube.com/embed/EAHKBe_ge-w?feature=oembed",
+          "https://www.youtube.com/embed/JXqDtzBsp14?feature=oembed",
+          "https://www.youtube.com/embed/Y1wQCT5GB54?feature=oembed",
+          "https://www.youtube.com/embed/0xGUZGhAyFQ?feature=oembed"
+        ],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 3746,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "googleads.g.doubleclick.net",
+          "i.ytimg.com",
+          "jnn-pa.googleapis.com",
+          "static.cloudflareinsights.com",
+          "static.doubleclick.net",
+          "www.google.com",
+          "www.gstatic.com",
+          "www.youtube.com"
+        ],
+        "failedRequests": [
+          "https://www.youtube.com/embed/oTgidgW8u-4?feature=oembed"
+        ]
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/aboutus/",
+        "status": 200,
+        "error": null,
+        "title": "About Us | Facing Giants",
+        "h1": [
+          "About Us",
+          "About Us",
+          "Meet the Team"
+        ],
+        "textLength": 3004,
+        "images": 5,
+        "brokenImages": [],
+        "links": 48,
+        "iframes": [
+          "https://www.youtube.com/embed/oTgidgW8u-4?feature=oembed",
+          "https://www.youtube.com/embed/EAHKBe_ge-w?feature=oembed",
+          "https://www.youtube.com/embed/JXqDtzBsp14?feature=oembed",
+          "https://www.youtube.com/embed/Y1wQCT5GB54?feature=oembed",
+          "https://www.youtube.com/embed/0xGUZGhAyFQ?feature=oembed"
+        ],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 3824,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "fonts.gstatic.com",
+          "googleads.g.doubleclick.net",
+          "i.ytimg.com",
+          "jnn-pa.googleapis.com",
+          "static.cloudflareinsights.com",
+          "static.doubleclick.net",
+          "www.google.com",
+          "www.gstatic.com",
+          "www.youtube.com"
+        ],
+        "failedRequests": [
+          "https://www.youtube.com/s/player/b6fad11a/player_embed_tcl.vflset/en_US/base.js",
+          "https://www.youtube.com/s/_/ytembeds/_/js/k=ytembeds.base.en_US.uF5BfvJ0d0A.es5.O/am=AAAAAAABAOA/d=1/excm=base,root/br=1/rs=AGKMywE0yzQ09GZZt1UWkfayd1zQI9SGTA/m",
+          "https://www.youtube.com/s/player/b6fad11a/www-player.css"
+        ]
+      }
+    },
+    {
+      "path": "/community-focus-areas/",
+      "slug": "community_focus_areas",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , fonts.gstatic.com, static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/community-focus-areas/",
+        "status": 200,
+        "error": null,
+        "title": "Community Focus Areas | Facing Giants",
+        "h1": [
+          "Community Focus Areas",
+          "Community Focus Areas"
+        ],
+        "textLength": 750,
+        "images": 4,
+        "brokenImages": [],
+        "links": 22,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 2148,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/community-focus-areas/",
+        "status": 200,
+        "error": null,
+        "title": "Community Focus Areas | Facing Giants",
+        "h1": [
+          "Community Focus Areas",
+          "Community Focus Areas"
+        ],
+        "textLength": 1069,
+        "images": 4,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 2227,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/donate/",
+      "slug": "donate",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/donate/",
+        "status": 200,
+        "error": null,
+        "title": "Donate | Facing Giants",
+        "h1": [
+          "Donate"
+        ],
+        "textLength": 6492,
+        "images": 2,
+        "brokenImages": [],
+        "links": 22,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/donate/",
+        "status": 200,
+        "error": null,
+        "title": "Donate | Facing Giants",
+        "h1": [
+          "Donate"
+        ],
+        "textLength": 6785,
+        "images": 2,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/fg-intiatives/",
+      "slug": "fg_intiatives",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , fonts.gstatic.com, static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/fg-intiatives/",
+        "status": 200,
+        "error": null,
+        "title": "FG Initiatives | Facing Giants",
+        "h1": [
+          "FG Initiatives",
+          "FG Initiatives"
+        ],
+        "textLength": 2936,
+        "images": 8,
+        "brokenImages": [],
+        "links": 22,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 2922,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/fg-intiatives/",
+        "status": 200,
+        "error": null,
+        "title": "FG Initiatives | Facing Giants",
+        "h1": [
+          "FG Initiatives",
+          "FG Initiatives"
+        ],
+        "textLength": 3255,
+        "images": 8,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 3001,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/get-involved/",
+      "slug": "get_involved",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , docs.google.com, fonts.googleapis.com, fonts.gstatic.com, play.google.com, ssl.gstatic.com, static.cloudflareinsights.com, www.gstatic.com, www.paypal.com, www.paypalobjects.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/get-involved/",
+        "status": 200,
+        "error": null,
+        "title": "Get Involved | Facing Giants",
+        "h1": [
+          "Get Involved",
+          "Get Involved"
+        ],
+        "textLength": 660,
+        "images": 6,
+        "brokenImages": [],
+        "links": 22,
+        "iframes": [
+          "https://docs.google.com/forms/d/e/1FAIpQLSeR20Esb9RWBl5Z-3pF1J6VoJ_-XYIPa9t7x5PI4SZ-pgabeg/viewform?embedded=true"
+        ],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "https://www.paypal.com/cgi-bin/webscr",
+            "method": "post",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 3609,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "docs.google.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "play.google.com",
+          "ssl.gstatic.com",
+          "static.cloudflareinsights.com",
+          "www.gstatic.com",
+          "www.paypal.com",
+          "www.paypalobjects.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/get-involved/",
+        "status": 200,
+        "error": null,
+        "title": "Get Involved | Facing Giants",
+        "h1": [
+          "Get Involved",
+          "Get Involved"
+        ],
+        "textLength": 979,
+        "images": 6,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [
+          "https://docs.google.com/forms/d/e/1FAIpQLSeR20Esb9RWBl5Z-3pF1J6VoJ_-XYIPa9t7x5PI4SZ-pgabeg/viewform?embedded=true"
+        ],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "https://www.paypal.com/cgi-bin/webscr",
+            "method": "post",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 3688,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "docs.google.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "play.google.com",
+          "ssl.gstatic.com",
+          "static.cloudflareinsights.com",
+          "www.gstatic.com",
+          "www.paypal.com",
+          "www.paypalobjects.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/yel-admissions/",
+      "slug": "yel_admissions",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , docs.google.com, fonts.googleapis.com, fonts.gstatic.com, play.google.com, ssl.gstatic.com, static.cloudflareinsights.com, www.gstatic.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/yel-admissions/",
+        "status": 200,
+        "error": null,
+        "title": "Y.E.L Admissions | Facing Giants",
+        "h1": [
+          "Y.E.L Admissions",
+          "Apply.",
+          "Assess."
+        ],
+        "textLength": 3286,
+        "images": 2,
+        "brokenImages": [],
+        "links": 23,
+        "iframes": [
+          "https://docs.google.com/forms/d/e/1FAIpQLSfANBKiuHShhsWn4dbeVMSkiMi7LiS7zLxJ4yB-4WTwj8QxWQ/viewform?embedded=true",
+          "https://docs.google.com/forms/d/e/1FAIpQLSfU0KpM4nQNJdhpiIOJqC3M1mIWBySLYXQjZ8IABxdRX_zO-A/viewform?embedded=true",
+          "https://docs.google.com/forms/d/e/1FAIpQLScHNH1XGWWMlUnDwv46M0k7Wl0kybtdJJat-jrDkkcIO3_q3g/viewform?embedded=true"
+        ],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 223,
+          "samples": [
+            "Community Focus Areas",
+            "STUDENTS *CURRENTLY TAKING APPLICATIONS* Coaches Senior Coaches Program Staff Ge"
+          ]
+        },
+        "height": 5304,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "docs.google.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "play.google.com",
+          "ssl.gstatic.com",
+          "static.cloudflareinsights.com",
+          "www.gstatic.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/yel-admissions/",
+        "status": 200,
+        "error": null,
+        "title": "Y.E.L Admissions | Facing Giants",
+        "h1": [
+          "Y.E.L Admissions",
+          "Apply.",
+          "Assess."
+        ],
+        "textLength": 3605,
+        "images": 2,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [
+          "https://docs.google.com/forms/d/e/1FAIpQLSfANBKiuHShhsWn4dbeVMSkiMi7LiS7zLxJ4yB-4WTwj8QxWQ/viewform?embedded=true",
+          "https://docs.google.com/forms/d/e/1FAIpQLSfU0KpM4nQNJdhpiIOJqC3M1mIWBySLYXQjZ8IABxdRX_zO-A/viewform?embedded=true",
+          "https://docs.google.com/forms/d/e/1FAIpQLScHNH1XGWWMlUnDwv46M0k7Wl0kybtdJJat-jrDkkcIO3_q3g/viewform?embedded=true"
+        ],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 61,
+          "samples": [
+            "Community Focus Areas",
+            "STUDENTS *CURRENTLY TAKING APPLICATIONS*"
+          ]
+        },
+        "height": 5383,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "docs.google.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "play.google.com",
+          "ssl.gstatic.com",
+          "static.cloudflareinsights.com",
+          "www.gstatic.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/53245-2/yel/",
+      "slug": "53245_2_yel",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , fonts.gstatic.com, static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/53245-2/yel/",
+        "status": 200,
+        "error": null,
+        "title": "Y.E.L | Facing Giants",
+        "h1": [
+          "Y.E.L"
+        ],
+        "textLength": 3188,
+        "images": 2,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 269,
+          "samples": [
+            "Community Focus Areas",
+            "Participant Page Resources Page Volunteer Page",
+            "Students *Currently Taking Applications* Coaches Senior Coaches Program Staff Ge"
+          ]
+        },
+        "height": 5584,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/53245-2/yel/",
+        "status": 200,
+        "error": null,
+        "title": "Y.E.L | Facing Giants",
+        "h1": [
+          "Y.E.L"
+        ],
+        "textLength": 3507,
+        "images": 2,
+        "brokenImages": [],
+        "links": 45,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 61,
+          "samples": [
+            "Community Focus Areas",
+            "Students *Currently Taking Applications*"
+          ]
+        },
+        "height": 5663,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/author/anna-bryant/",
+      "slug": "author_anna_bryant",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/author/anna-bryant/",
+        "status": 200,
+        "error": null,
+        "title": "Anna.bryant | Facing Giants",
+        "h1": [
+          "Anna.bryant"
+        ],
+        "textLength": 380,
+        "images": 3,
+        "brokenImages": [],
+        "links": 26,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 984,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/author/anna-bryant/",
+        "status": 200,
+        "error": null,
+        "title": "Anna.bryant | Facing Giants",
+        "h1": [
+          "Anna.bryant"
+        ],
+        "textLength": 699,
+        "images": 3,
+        "brokenImages": [],
+        "links": 35,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1062,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/category/uncategorized/",
+      "slug": "category_uncategorized",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/category/uncategorized/",
+        "status": 200,
+        "error": null,
+        "title": "Uncategorized | Facing Giants",
+        "h1": [
+          "Category: Uncategorized"
+        ],
+        "textLength": 461,
+        "images": 2,
+        "brokenImages": [],
+        "links": 28,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/category/uncategorized/",
+        "status": 200,
+        "error": null,
+        "title": "Uncategorized | Facing Giants",
+        "h1": [
+          "Category: Uncategorized"
+        ],
+        "textLength": 780,
+        "images": 2,
+        "brokenImages": [],
+        "links": 37,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/event-calender-item/my-event/",
+      "slug": "event_calender_item_my_event",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/event-calender-item/my-event/",
+        "status": 200,
+        "error": null,
+        "title": "MY EVENT | Facing Giants",
+        "h1": [
+          "MY EVENT"
+        ],
+        "textLength": 471,
+        "images": 2,
+        "brokenImages": [],
+        "links": 22,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/event-calender-item/my-event/",
+        "status": 200,
+        "error": null,
+        "title": "MY EVENT | Facing Giants",
+        "h1": [
+          "MY EVENT"
+        ],
+        "textLength": 790,
+        "images": 2,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/product-category/beverages/",
+      "slug": "product_category_beverages",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/product-category/beverages/",
+        "status": 200,
+        "error": null,
+        "title": "Beverages | Facing Giants",
+        "h1": [],
+        "textLength": 1253,
+        "images": 6,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 998,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/product-category/beverages/",
+        "status": 200,
+        "error": null,
+        "title": "Beverages | Facing Giants",
+        "h1": [],
+        "textLength": 1572,
+        "images": 6,
+        "brokenImages": [],
+        "links": 43,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1077,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/product-category/food/",
+      "slug": "product_category_food",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/product-category/food/",
+        "status": 200,
+        "error": null,
+        "title": "Food | Facing Giants",
+        "h1": [],
+        "textLength": 2244,
+        "images": 8,
+        "brokenImages": [],
+        "links": 40,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1927,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/product-category/food/",
+        "status": 200,
+        "error": null,
+        "title": "Food | Facing Giants",
+        "h1": [],
+        "textLength": 2563,
+        "images": 8,
+        "brokenImages": [],
+        "links": 49,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 2006,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/product-category/goods/",
+      "slug": "product_category_goods",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/product-category/goods/",
+        "status": 200,
+        "error": null,
+        "title": "Goods | Facing Giants",
+        "h1": [],
+        "textLength": 1266,
+        "images": 6,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 973,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/product-category/goods/",
+        "status": 200,
+        "error": null,
+        "title": "Goods | Facing Giants",
+        "h1": [],
+        "textLength": 1585,
+        "images": 6,
+        "brokenImages": [],
+        "links": 43,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1052,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/product-tag/ale/",
+      "slug": "product_tag_ale",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/product-tag/ale/",
+        "status": 200,
+        "error": null,
+        "title": "ale | Facing Giants",
+        "h1": [],
+        "textLength": 526,
+        "images": 3,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 972,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/product-tag/ale/",
+        "status": 200,
+        "error": null,
+        "title": "ale | Facing Giants",
+        "h1": [],
+        "textLength": 845,
+        "images": 3,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1051,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/product-tag/arabica/",
+      "slug": "product_tag_arabica",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/product-tag/arabica/",
+        "status": 200,
+        "error": null,
+        "title": "arabica | Facing Giants",
+        "h1": [],
+        "textLength": 558,
+        "images": 3,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 972,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/product-tag/arabica/",
+        "status": 200,
+        "error": null,
+        "title": "arabica | Facing Giants",
+        "h1": [],
+        "textLength": 877,
+        "images": 3,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1051,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/product-tag/bag/",
+      "slug": "product_tag_bag",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/product-tag/bag/",
+        "status": 200,
+        "error": null,
+        "title": "bag | Facing Giants",
+        "h1": [],
+        "textLength": 777,
+        "images": 4,
+        "brokenImages": [],
+        "links": 28,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 947,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/product-tag/bag/",
+        "status": 200,
+        "error": null,
+        "title": "bag | Facing Giants",
+        "h1": [],
+        "textLength": 1096,
+        "images": 4,
+        "brokenImages": [],
+        "links": 37,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1026,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/product-tag/beer/",
+      "slug": "product_tag_beer",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/product-tag/beer/",
+        "status": 200,
+        "error": null,
+        "title": "beer | Facing Giants",
+        "h1": [],
+        "textLength": 526,
+        "images": 3,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 972,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/product-tag/beer/",
+        "status": 200,
+        "error": null,
+        "title": "beer | Facing Giants",
+        "h1": [],
+        "textLength": 845,
+        "images": 3,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1051,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/product-tag/belgian/",
+      "slug": "product_tag_belgian",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/product-tag/belgian/",
+        "status": 200,
+        "error": null,
+        "title": "belgian | Facing Giants",
+        "h1": [],
+        "textLength": 526,
+        "images": 3,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 972,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/product-tag/belgian/",
+        "status": 200,
+        "error": null,
+        "title": "belgian | Facing Giants",
+        "h1": [],
+        "textLength": 845,
+        "images": 3,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1051,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/product-tag/beverage/",
+      "slug": "product_tag_beverage",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/product-tag/beverage/",
+        "status": 200,
+        "error": null,
+        "title": "beverage | Facing Giants",
+        "h1": [],
+        "textLength": 1006,
+        "images": 5,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 998,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/product-tag/beverage/",
+        "status": 200,
+        "error": null,
+        "title": "beverage | Facing Giants",
+        "h1": [],
+        "textLength": 1325,
+        "images": 5,
+        "brokenImages": [],
+        "links": 40,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1077,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/product-tag/canvas/",
+      "slug": "product_tag_canvas",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/product-tag/canvas/",
+        "status": 200,
+        "error": null,
+        "title": "canvas | Facing Giants",
+        "h1": [],
+        "textLength": 577,
+        "images": 3,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 947,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/product-tag/canvas/",
+        "status": 200,
+        "error": null,
+        "title": "canvas | Facing Giants",
+        "h1": [],
+        "textLength": 896,
+        "images": 3,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1026,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/product-tag/ceramic/",
+      "slug": "product_tag_ceramic",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/product-tag/ceramic/",
+        "status": 200,
+        "error": null,
+        "title": "ceramic | Facing Giants",
+        "h1": [],
+        "textLength": 594,
+        "images": 3,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 973,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/product-tag/ceramic/",
+        "status": 200,
+        "error": null,
+        "title": "ceramic | Facing Giants",
+        "h1": [],
+        "textLength": 913,
+        "images": 3,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1052,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/product-tag/chips/",
+      "slug": "product_tag_chips",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/product-tag/chips/",
+        "status": 200,
+        "error": null,
+        "title": "chips | Facing Giants",
+        "h1": [],
+        "textLength": 491,
+        "images": 3,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 971,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/product-tag/chips/",
+        "status": 200,
+        "error": null,
+        "title": "chips | Facing Giants",
+        "h1": [],
+        "textLength": 810,
+        "images": 3,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1050,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/product-tag/coffee/",
+      "slug": "product_tag_coffee",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/product-tag/coffee/",
+        "status": 200,
+        "error": null,
+        "title": "coffee | Facing Giants",
+        "h1": [],
+        "textLength": 558,
+        "images": 3,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 972,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/product-tag/coffee/",
+        "status": 200,
+        "error": null,
+        "title": "coffee | Facing Giants",
+        "h1": [],
+        "textLength": 877,
+        "images": 3,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1051,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/product-tag/drink/",
+      "slug": "product_tag_drink",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://facinggiantsnc.org/product-tag/drink/",
+        "status": 200,
+        "error": null,
+        "title": "drink | Facing Giants",
+        "h1": [],
+        "textLength": 1006,
+        "images": 5,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 998,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "facinggiantsnc.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:34667/product-tag/drink/",
+        "status": 200,
+        "error": null,
+        "title": "drink | Facing Giants",
+        "h1": [],
+        "textLength": 1325,
+        "images": 5,
+        "brokenImages": [],
+        "links": 40,
+        "iframes": [],
+        "videoLinks": [
+          "https://www.youtube.com/channel/UC10CGfFHfd3t-PD6Aua_rsw"
+        ],
+        "forms": [
+          {
+            "action": "",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 21,
+          "samples": [
+            "Community Focus Areas"
+          ]
+        },
+        "height": 1077,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,2045 @@
+{
+  "domain": "my-missions.org",
+  "liveBase": "https://my-missions.org",
+  "generatedAt": "2026-12-12T07:03:28.462Z",
+  "pages": 25,
+  "missingFromCopy": [],
+  "rows": [
+    {
+      "path": "/",
+      "slug": "home",
+      "inClone": true,
+      "notes": [
+        "3 broken image(s) in copy",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/",
+        "status": 200,
+        "error": null,
+        "title": "Subsistence Aviation Mission",
+        "h1": [
+          "SUBSISTENCE AVIATION MISSION"
+        ],
+        "textLength": 6884,
+        "images": 32,
+        "brokenImages": [
+          "https://my-missions.org/wp-content/uploads/2019/12/chevak-o.jpg",
+          "https://my-missions.org/wp-content/uploads/2019/12/chevak-at-DuckDuckGo.jpg",
+          "https://my-missions.org/wp-content/uploads/2019/02/lake-2665086_960_720.jpg"
+        ],
+        "links": 51,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 20153,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/",
+        "status": 200,
+        "error": null,
+        "title": "Subsistence Aviation Mission",
+        "h1": [
+          "SUBSISTENCE AVIATION MISSION"
+        ],
+        "textLength": 7203,
+        "images": 32,
+        "brokenImages": [
+          "http://127.0.0.1:33767/wp-content/uploads/2019/12/chevak-o.html",
+          "http://127.0.0.1:33767/wp-content/uploads/2019/12/chevak-at-DuckDuckGo.html",
+          "http://127.0.0.1:33767/wp-content/uploads/2019/02/lake-2665086_960_720.html"
+        ],
+        "links": 60,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 20231,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/about-us/",
+      "slug": "about_us",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/about-us/",
+        "status": 200,
+        "error": null,
+        "title": "About us... | Subsistence Aviation Mission",
+        "h1": [
+          "ABOUT US…"
+        ],
+        "textLength": 1008,
+        "images": 2,
+        "brokenImages": [],
+        "links": 10,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1400,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/about-us/",
+        "status": 200,
+        "error": null,
+        "title": "About us... | Subsistence Aviation Mission",
+        "h1": [
+          "ABOUT US…"
+        ],
+        "textLength": 1327,
+        "images": 2,
+        "brokenImages": [],
+        "links": 19,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1479,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/donate-now/",
+      "slug": "donate_now",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/donate-now/",
+        "status": 200,
+        "error": null,
+        "title": "Donate now | Subsistence Aviation Mission",
+        "h1": [
+          "DONATE NOW"
+        ],
+        "textLength": 241,
+        "images": 1,
+        "brokenImages": [],
+        "links": 10,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/donate-now/",
+        "status": 200,
+        "error": null,
+        "title": "Donate now | Subsistence Aviation Mission",
+        "h1": [
+          "DONATE NOW"
+        ],
+        "textLength": 560,
+        "images": 1,
+        "brokenImages": [],
+        "links": 19,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/homepage/",
+      "slug": "homepage",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/homepage/",
+        "status": 200,
+        "error": null,
+        "title": "Homepage | Subsistence Aviation Mission",
+        "h1": [
+          "HOMEPAGE"
+        ],
+        "textLength": 568,
+        "images": 2,
+        "brokenImages": [],
+        "links": 10,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1102,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/homepage/",
+        "status": 200,
+        "error": null,
+        "title": "Homepage | Subsistence Aviation Mission",
+        "h1": [
+          "HOMEPAGE"
+        ],
+        "textLength": 887,
+        "images": 2,
+        "brokenImages": [],
+        "links": 19,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1181,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/summer-oppertunities-2018-come-with-us/",
+      "slug": "summer_oppertunities_2018_come_with_us",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/summer-oppertunities-2018-come-with-us/",
+        "status": 200,
+        "error": null,
+        "title": "Kodiak Island (Port Lions village) was success...! | Subsistence Aviation Mission",
+        "h1": [
+          "KODIAK ISLAND (PORT LIONS VILLAGE) WAS SUCCESS…!"
+        ],
+        "textLength": 473,
+        "images": 6,
+        "brokenImages": [],
+        "links": 10,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2112,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/summer-oppertunities-2018-come-with-us/",
+        "status": 200,
+        "error": null,
+        "title": "Kodiak Island (Port Lions village) was success...! | Subsistence Aviation Mission",
+        "h1": [
+          "KODIAK ISLAND (PORT LIONS VILLAGE) WAS SUCCESS…!"
+        ],
+        "textLength": 792,
+        "images": 6,
+        "brokenImages": [],
+        "links": 19,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2191,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/the-mission-in-alaska/",
+      "slug": "the_mission_in_alaska",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/the-mission-in-alaska/",
+        "status": 200,
+        "error": null,
+        "title": "The Mission in Alaska.... | Subsistence Aviation Mission",
+        "h1": [
+          "THE MISSION IN ALASKA…."
+        ],
+        "textLength": 713,
+        "images": 2,
+        "brokenImages": [],
+        "links": 10,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1349,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/the-mission-in-alaska/",
+        "status": 200,
+        "error": null,
+        "title": "The Mission in Alaska.... | Subsistence Aviation Mission",
+        "h1": [
+          "THE MISSION IN ALASKA…."
+        ],
+        "textLength": 1032,
+        "images": 2,
+        "brokenImages": [],
+        "links": 19,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1428,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2018/03/",
+      "slug": "2018_03",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/2018/03/",
+        "status": 200,
+        "error": null,
+        "title": "May 21, 2026 | Subsistence Aviation Mission",
+        "h1": [
+          "MONTH: MARCH 2018"
+        ],
+        "textLength": 1448,
+        "images": 15,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 5103,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/2018/03/",
+        "status": 200,
+        "error": null,
+        "title": "December 6, 2026 | Subsistence Aviation Mission",
+        "h1": [
+          "MONTH: MARCH 2018"
+        ],
+        "textLength": 1767,
+        "images": 15,
+        "brokenImages": [],
+        "links": 39,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 5182,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2019/01/",
+      "slug": "2019_01",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/2019/01/",
+        "status": 200,
+        "error": null,
+        "title": "May 21, 2026 | Subsistence Aviation Mission",
+        "h1": [
+          "MONTH: JANUARY 2019"
+        ],
+        "textLength": 1779,
+        "images": 9,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 5769,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/2019/01/",
+        "status": 200,
+        "error": null,
+        "title": "December 6, 2026 | Subsistence Aviation Mission",
+        "h1": [
+          "MONTH: JANUARY 2019"
+        ],
+        "textLength": 2098,
+        "images": 9,
+        "brokenImages": [],
+        "links": 40,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 5847,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2019/02/",
+      "slug": "2019_02",
+      "inClone": true,
+      "notes": [
+        "1 broken image(s) in copy",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/2019/02/",
+        "status": 200,
+        "error": null,
+        "title": "May 21, 2026 | Subsistence Aviation Mission",
+        "h1": [
+          "MONTH: FEBRUARY 2019"
+        ],
+        "textLength": 1283,
+        "images": 3,
+        "brokenImages": [
+          "https://my-missions.org/wp-content/uploads/2019/02/lake-2665086_960_720.jpg"
+        ],
+        "links": 29,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1636,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/2019/02/",
+        "status": 200,
+        "error": null,
+        "title": "December 6, 2026 | Subsistence Aviation Mission",
+        "h1": [
+          "MONTH: FEBRUARY 2019"
+        ],
+        "textLength": 1602,
+        "images": 3,
+        "brokenImages": [
+          "http://127.0.0.1:33767/wp-content/uploads/2019/02/lake-2665086_960_720.html"
+        ],
+        "links": 38,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1715,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2019/04/",
+      "slug": "2019_04",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/2019/04/",
+        "status": 200,
+        "error": null,
+        "title": "May 21, 2026 | Subsistence Aviation Mission",
+        "h1": [
+          "MONTH: APRIL 2019"
+        ],
+        "textLength": 2383,
+        "images": 11,
+        "brokenImages": [],
+        "links": 29,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 6787,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/2019/04/",
+        "status": 200,
+        "error": null,
+        "title": "December 6, 2026 | Subsistence Aviation Mission",
+        "h1": [
+          "MONTH: APRIL 2019"
+        ],
+        "textLength": 2702,
+        "images": 11,
+        "brokenImages": [],
+        "links": 38,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 6865,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2019/12/",
+      "slug": "2019_12",
+      "inClone": true,
+      "notes": [
+        "2 broken image(s) in copy",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/2019/12/",
+        "status": 200,
+        "error": null,
+        "title": "May 24, 2026 | Subsistence Aviation Mission",
+        "h1": [
+          "MONTH: DECEMBER 2019"
+        ],
+        "textLength": 3291,
+        "images": 11,
+        "brokenImages": [
+          "https://my-missions.org/wp-content/uploads/2019/12/chevak-o.jpg",
+          "https://my-missions.org/wp-content/uploads/2019/12/chevak-at-DuckDuckGo.jpg"
+        ],
+        "links": 40,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 6249,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/2019/12/",
+        "status": 200,
+        "error": null,
+        "title": "December 6, 2026 | Subsistence Aviation Mission",
+        "h1": [
+          "MONTH: DECEMBER 2019"
+        ],
+        "textLength": 3610,
+        "images": 11,
+        "brokenImages": [
+          "http://127.0.0.1:33767/wp-content/uploads/2019/12/chevak-o.html",
+          "http://127.0.0.1:33767/wp-content/uploads/2019/12/chevak-at-DuckDuckGo.html"
+        ],
+        "links": 49,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 6327,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2022/02/",
+      "slug": "2022_02",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/2022/02/",
+        "status": 200,
+        "error": null,
+        "title": "May 22, 2026 | Subsistence Aviation Mission",
+        "h1": [
+          "MONTH: FEBRUARY 2022"
+        ],
+        "textLength": 1379,
+        "images": 7,
+        "brokenImages": [],
+        "links": 29,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4448,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/2022/02/",
+        "status": 200,
+        "error": null,
+        "title": "December 6, 2026 | Subsistence Aviation Mission",
+        "h1": [
+          "MONTH: FEBRUARY 2022"
+        ],
+        "textLength": 1698,
+        "images": 7,
+        "brokenImages": [],
+        "links": 38,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4527,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/author/saviationadmin/",
+      "slug": "author_saviationadmin",
+      "inClone": true,
+      "notes": [
+        "3 broken image(s) in copy",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/author/saviationadmin/",
+        "status": 200,
+        "error": null,
+        "title": "Don Mellenthin | Subsistence Aviation Mission",
+        "h1": [
+          "AUTHOR: DON MELLENTHIN"
+        ],
+        "textLength": 6878,
+        "images": 32,
+        "brokenImages": [
+          "https://my-missions.org/wp-content/uploads/2019/12/chevak-o.jpg",
+          "https://my-missions.org/wp-content/uploads/2019/12/chevak-at-DuckDuckGo.jpg",
+          "https://my-missions.org/wp-content/uploads/2019/02/lake-2665086_960_720.jpg"
+        ],
+        "links": 50,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 19490,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/author/saviationadmin/",
+        "status": 200,
+        "error": null,
+        "title": "Don Mellenthin | Subsistence Aviation Mission",
+        "h1": [
+          "AUTHOR: DON MELLENTHIN"
+        ],
+        "textLength": 7197,
+        "images": 32,
+        "brokenImages": [
+          "http://127.0.0.1:33767/wp-content/uploads/2019/12/chevak-o.html",
+          "http://127.0.0.1:33767/wp-content/uploads/2019/12/chevak-at-DuckDuckGo.html",
+          "http://127.0.0.1:33767/wp-content/uploads/2019/02/lake-2665086_960_720.html"
+        ],
+        "links": 59,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 19568,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/category/featured/",
+      "slug": "category_featured",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/category/featured/",
+        "status": 200,
+        "error": null,
+        "title": "Featured | Subsistence Aviation Mission",
+        "h1": [
+          "CATEGORY: FEATURED"
+        ],
+        "textLength": 1449,
+        "images": 15,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 5103,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/category/featured/",
+        "status": 200,
+        "error": null,
+        "title": "Featured | Subsistence Aviation Mission",
+        "h1": [
+          "CATEGORY: FEATURED"
+        ],
+        "textLength": 1768,
+        "images": 15,
+        "brokenImages": [],
+        "links": 39,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 5182,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/category/uncategorized/",
+      "slug": "category_uncategorized",
+      "inClone": true,
+      "notes": [
+        "3 broken image(s) in copy",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/category/uncategorized/",
+        "status": 200,
+        "error": null,
+        "title": "Uncategorized | Subsistence Aviation Mission",
+        "h1": [
+          "CATEGORY: UNCATEGORIZED"
+        ],
+        "textLength": 6879,
+        "images": 32,
+        "brokenImages": [
+          "https://my-missions.org/wp-content/uploads/2019/12/chevak-o.jpg",
+          "https://my-missions.org/wp-content/uploads/2019/12/chevak-at-DuckDuckGo.jpg",
+          "https://my-missions.org/wp-content/uploads/2019/02/lake-2665086_960_720.jpg"
+        ],
+        "links": 50,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 19490,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/category/uncategorized/",
+        "status": 200,
+        "error": null,
+        "title": "Uncategorized | Subsistence Aviation Mission",
+        "h1": [
+          "CATEGORY: UNCATEGORIZED"
+        ],
+        "textLength": 7198,
+        "images": 32,
+        "brokenImages": [
+          "http://127.0.0.1:33767/wp-content/uploads/2019/12/chevak-o.html",
+          "http://127.0.0.1:33767/wp-content/uploads/2019/12/chevak-at-DuckDuckGo.html",
+          "http://127.0.0.1:33767/wp-content/uploads/2019/02/lake-2665086_960_720.html"
+        ],
+        "links": 59,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 19568,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/page/2/",
+      "slug": "page_2",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/page/2/",
+        "status": 200,
+        "error": null,
+        "title": "Subsistence Aviation Mission",
+        "h1": [
+          "SUBSISTENCE AVIATION MISSION"
+        ],
+        "textLength": 2100,
+        "images": 20,
+        "brokenImages": [],
+        "links": 35,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 9140,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/page/2/",
+        "status": 200,
+        "error": null,
+        "title": "Subsistence Aviation Mission",
+        "h1": [
+          "SUBSISTENCE AVIATION MISSION"
+        ],
+        "textLength": 2419,
+        "images": 20,
+        "brokenImages": [],
+        "links": 44,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 9219,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2018/03/19/winter-time-for-growth/",
+      "slug": "2018_03_19_winter_time_for_growth",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/2018/03/19/winter-time-for-growth/",
+        "status": 200,
+        "error": null,
+        "title": "BLOG gotta see pics | Subsistence Aviation Mission",
+        "h1": [
+          "BLOG gotta see pics"
+        ],
+        "textLength": 1647,
+        "images": 15,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://my-missions.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 6463,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/2018/03/19/winter-time-for-growth/",
+        "status": 200,
+        "error": null,
+        "title": "BLOG gotta see pics | Subsistence Aviation Mission",
+        "h1": [
+          "BLOG gotta see pics"
+        ],
+        "textLength": 1966,
+        "images": 15,
+        "brokenImages": [],
+        "links": 40,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 6541,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2019/01/14/2019-is-shaping-up-great-a-plane-to-reach-the-bush-people/",
+      "slug": "2019_01_14_2019_is_shaping_up_great_a_plane_to_reach_the_bush_people",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/2019/01/14/2019-is-shaping-up-great-a-plane-to-reach-the-bush-people/",
+        "status": 200,
+        "error": null,
+        "title": "2019 IS SHAPING UP GREAT.....A PLANE TO REACH THE BUSH PEOPLE? | Subsistence Aviation Mission",
+        "h1": [
+          "2019 IS SHAPING UP GREAT…..A PLANE TO REACH THE BUSH PEOPLE?"
+        ],
+        "textLength": 1434,
+        "images": 4,
+        "brokenImages": [],
+        "links": 32,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://my-missions.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3507,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/2019/01/14/2019-is-shaping-up-great-a-plane-to-reach-the-bush-people/",
+        "status": 200,
+        "error": null,
+        "title": "2019 IS SHAPING UP GREAT.....A PLANE TO REACH THE BUSH PEOPLE? | Subsistence Aviation Mission",
+        "h1": [
+          "2019 IS SHAPING UP GREAT…..A PLANE TO REACH THE BUSH PEOPLE?"
+        ],
+        "textLength": 1753,
+        "images": 4,
+        "brokenImages": [],
+        "links": 41,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3586,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2019/01/14/mission-2018-kodiak-was-a-big-win/",
+      "slug": "2019_01_14_mission_2018_kodiak_was_a_big_win",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/2019/01/14/mission-2018-kodiak-was-a-big-win/",
+        "status": 200,
+        "error": null,
+        "title": "Mission 2018 Kodiak WAS A BIG WIN | Subsistence Aviation Mission",
+        "h1": [
+          "Mission 2018 Kodiak WAS A BIG WIN"
+        ],
+        "textLength": 1539,
+        "images": 6,
+        "brokenImages": [],
+        "links": 32,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://my-missions.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4818,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/2019/01/14/mission-2018-kodiak-was-a-big-win/",
+        "status": 200,
+        "error": null,
+        "title": "Mission 2018 Kodiak WAS A BIG WIN | Subsistence Aviation Mission",
+        "h1": [
+          "Mission 2018 Kodiak WAS A BIG WIN"
+        ],
+        "textLength": 1858,
+        "images": 6,
+        "brokenImages": [],
+        "links": 41,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4896,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2019/02/15/s-a-m-goes-to-costa-rica/",
+      "slug": "2019_02_15_s_a_m_goes_to_costa_rica",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "1 broken image(s) in copy",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/2019/02/15/s-a-m-goes-to-costa-rica/",
+        "status": 200,
+        "error": null,
+        "title": "S.A.M Goes to Costa Rica! | Subsistence Aviation Mission",
+        "h1": [
+          "S.A.M Goes to Costa Rica!"
+        ],
+        "textLength": 1571,
+        "images": 3,
+        "brokenImages": [
+          "https://my-missions.org/wp-content/uploads/2019/02/lake-2665086_960_720.jpg"
+        ],
+        "links": 32,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://my-missions.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2527,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/2019/02/15/s-a-m-goes-to-costa-rica/",
+        "status": 200,
+        "error": null,
+        "title": "S.A.M Goes to Costa Rica! | Subsistence Aviation Mission",
+        "h1": [
+          "S.A.M Goes to Costa Rica!"
+        ],
+        "textLength": 1890,
+        "images": 3,
+        "brokenImages": [
+          "http://127.0.0.1:33767/wp-content/uploads/2019/02/lake-2665086_960_720.html"
+        ],
+        "links": 41,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2605,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2019/04/29/s-a-ms-latest-mission/",
+      "slug": "2019_04_29_s_a_ms_latest_mission",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/2019/04/29/s-a-ms-latest-mission/",
+        "status": 200,
+        "error": null,
+        "title": "March 2019.....S.A.M'S Latest mission! | Subsistence Aviation Mission",
+        "h1": [
+          "March 2019…..S.A.M’S Latest mission!"
+        ],
+        "textLength": 2640,
+        "images": 11,
+        "brokenImages": [],
+        "links": 32,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://my-missions.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 7813,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/2019/04/29/s-a-ms-latest-mission/",
+        "status": 200,
+        "error": null,
+        "title": "March 2019.....S.A.M'S Latest mission! | Subsistence Aviation Mission",
+        "h1": [
+          "March 2019…..S.A.M’S Latest mission!"
+        ],
+        "textLength": 2959,
+        "images": 11,
+        "brokenImages": [],
+        "links": 41,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 7892,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2019/12/23/july-august-2019-back-home-in-alaska/",
+      "slug": "2019_12_23_july_august_2019_back_home_in_alaska",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/2019/12/23/july-august-2019-back-home-in-alaska/",
+        "status": 200,
+        "error": null,
+        "title": "July August 2019...Back home in ALaska! | Subsistence Aviation Mission",
+        "h1": [
+          "July August 2019…Back home in ALaska!"
+        ],
+        "textLength": 1530,
+        "images": 3,
+        "brokenImages": [],
+        "links": 32,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://my-missions.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3252,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/2019/12/23/july-august-2019-back-home-in-alaska/",
+        "status": 200,
+        "error": null,
+        "title": "July August 2019...Back home in ALaska! | Subsistence Aviation Mission",
+        "h1": [
+          "July August 2019…Back home in ALaska!"
+        ],
+        "textLength": 1849,
+        "images": 3,
+        "brokenImages": [],
+        "links": 41,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3331,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2019/12/24/alaska-christian-college-rocks-october2019/",
+      "slug": "2019_12_24_alaska_christian_college_rocks_october2019",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/2019/12/24/alaska-christian-college-rocks-october2019/",
+        "status": 200,
+        "error": null,
+        "title": "Alaska Christian College rocks! October2019 | Subsistence Aviation Mission",
+        "h1": [
+          "Alaska Christian College rocks! October2019"
+        ],
+        "textLength": 1286,
+        "images": 2,
+        "brokenImages": [],
+        "links": 32,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://my-missions.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2109,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/2019/12/24/alaska-christian-college-rocks-october2019/",
+        "status": 200,
+        "error": null,
+        "title": "Alaska Christian College rocks! October2019 | Subsistence Aviation Mission",
+        "h1": [
+          "Alaska Christian College rocks! October2019"
+        ],
+        "textLength": 1605,
+        "images": 2,
+        "brokenImages": [],
+        "links": 41,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2187,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2019/12/24/anchorage-rescue-mission-hitting-the-streets-august-september-2019/",
+      "slug": "2019_12_24_anchorage_rescue_mission_hitting_the_streets_august_september_2019",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/2019/12/24/anchorage-rescue-mission-hitting-the-streets-august-september-2019/",
+        "status": 200,
+        "error": null,
+        "title": "Anchorage Rescue mission.. hitting the streets! August September 2019 | Subsistence Aviation Mission",
+        "h1": [
+          "Anchorage Rescue mission.. hitting the streets! August September 2019"
+        ],
+        "textLength": 1386,
+        "images": 3,
+        "brokenImages": [],
+        "links": 32,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://my-missions.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2981,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/2019/12/24/anchorage-rescue-mission-hitting-the-streets-august-september-2019/",
+        "status": 200,
+        "error": null,
+        "title": "Anchorage Rescue mission.. hitting the streets! August September 2019 | Subsistence Aviation Mission",
+        "h1": [
+          "Anchorage Rescue mission.. hitting the streets! August September 2019"
+        ],
+        "textLength": 1705,
+        "images": 3,
+        "brokenImages": [],
+        "links": 41,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3060,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2019/12/24/feeding-people-in-alaska-fall-2019/",
+      "slug": "2019_12_24_feeding_people_in_alaska_fall_2019",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://my-missions.org/2019/12/24/feeding-people-in-alaska-fall-2019/",
+        "status": 200,
+        "error": null,
+        "title": "Feeding people in ALaska Fall 2019 | Subsistence Aviation Mission",
+        "h1": [
+          "Feeding people in ALaska Fall 2019"
+        ],
+        "textLength": 1280,
+        "images": 2,
+        "brokenImages": [],
+        "links": 32,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://my-missions.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2069,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics2.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "my-missions.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:33767/2019/12/24/feeding-people-in-alaska-fall-2019/",
+        "status": 200,
+        "error": null,
+        "title": "Feeding people in ALaska Fall 2019 | Subsistence Aviation Mission",
+        "h1": [
+          "Feeding people in ALaska Fall 2019"
+        ],
+        "textLength": 1599,
+        "images": 2,
+        "brokenImages": [],
+        "links": 41,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2148,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    }
+  ]
+}

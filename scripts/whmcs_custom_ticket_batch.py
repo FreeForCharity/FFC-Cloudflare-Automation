@@ -54,13 +54,26 @@ CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f\u200b-\u200f\u202a-\u202e\u206
 DASHES = "-\u2013\u2014\u2015"
 
 
+# Placeholder addresses that show an applicant the shape of an address to
+# create (Clarke, 2026-12-12: "It is a dummy email and can be used without
+# issue across our reports"). Only these local parts, only at these providers.
+PLACEHOLDER_EMAIL_LOCALS = {"yourcharityname", "yourcharity", "yourname"}
+PLACEHOLDER_EMAIL_DOMAINS = {"gmail.com", "outlook.com"}
+
+
+def _is_placeholder_email(match: str) -> bool:
+    parts = re.split(r"\s*(?:@|\(at\)|\[at\])\s*", match, maxsplit=1)
+    return len(parts) == 2 and parts[0].lower() in PLACEHOLDER_EMAIL_LOCALS and parts[1].lower() in PLACEHOLDER_EMAIL_DOMAINS
+
+
 class PlanError(ValueError):
     pass
 
 
 def _check_text(label: str, text: str) -> None:
-    if EMAIL_RE.search(text):
-        raise PlanError(f"{label} contains an email address at character {EMAIL_RE.search(text).start()}; the run log is public")
+    for m in EMAIL_RE.finditer(text):
+        if not _is_placeholder_email(m.group(0)):
+            raise PlanError(f"{label} contains an email address at character {m.start()}; the run log is public")
     norm = text.translate(_NORMALIZE)
     for m in PHONE_RE.finditer(norm):
         if ID_WORDS.search(norm[: m.start()]) and re.fullmatch(r"\d+(?:[.-]\d+)?", m.group(0)):

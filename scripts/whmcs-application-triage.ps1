@@ -1815,8 +1815,10 @@ function Get-AcceptLeadershipLines {
     <#
     .SYNOPSIS
         701 `leadership_lines` ("Name | Title", one per line) from the
-        application's officer names and its "other leaders" answer. Pure.
+        application's team-member, officer and "other leaders" answers. Pure.
     .DESCRIPTION
+        $TeamMembers is a list of @{ Name; Role } from the older form's "Team
+        Member N - Full Name / Role / Title" answers; they come first.
         $Officers maps a title to the officer's public full name (blank names
         are skipped). $OtherLeaders is the free-text "Other leaders to show on
         your website" answer: one leader per line, written "Name - Title",
@@ -1825,6 +1827,7 @@ function Get-AcceptLeadershipLines {
         guessed apart. A person already listed as an officer is not repeated.
     #>
     param(
+        [Parameter()]$TeamMembers,
         [Parameter()]$Officers,
         [Parameter()][AllowEmptyString()][AllowNull()][string]$OtherLeaders
     )
@@ -1840,6 +1843,11 @@ function Get-AcceptLeadershipLines {
         if (-not $seen.Add($key)) { return }
         $lines.Add("$n | $t")
     }
+    # Team Member N name + role pairs (older pid 33 form) come first: their
+    # titles are the charity's own ("Board President and Lead Advocate").
+    foreach ($tm in @($TeamMembers)) {
+        if ($tm) { & $add ([string]$tm.Name) ([string]$tm.Role) }
+    }
     if ($Officers) {
         foreach ($k in @($Officers.Keys)) { & $add ([string]$Officers[$k]) ([string]$k) }
     }
@@ -1847,7 +1855,9 @@ function Get-AcceptLeadershipLines {
         foreach ($raw in ([System.Net.WebUtility]::HtmlDecode($OtherLeaders) -split '\r?\n|<br\s*/?>')) {
             $l = ($raw.Trim() -replace '^[\*•-]\s+|^\d+[.)]\s+', '').Trim()
             if (-not $l) { continue }
-            $m = [regex]::Match($l, '^(?<n>[^|,:–—]+?)\s*(\||,|:|\s[-–—]\s)\s*(?<t>.+)$')
+            # "Name - Role" also as "Name- Role" / "Name -Role"; a hyphen with
+            # no space on either side is part of a name (Mary-Jane).
+            $m = [regex]::Match($l, '^(?<n>[^|,:\u2013\u2014]+?)\s*(\||,|:|\s+[-\u2013\u2014]\s*|[-\u2013\u2014]\s+)\s*(?<t>.+)$')
             if ($m.Success) { & $add $m.Groups['n'].Value $m.Groups['t'].Value }
             else { & $add $l '' }
         }
@@ -1974,7 +1984,15 @@ function Get-AcceptProvisionRequest {
         'Board Secretary' = (& $get 'leader2Name')
         'Board Treasurer' = (& $get 'leader3Name')
     }
-    $leaders = @(Get-AcceptLeadershipLines -Officers $officers -OtherLeaders (& $get 'leadershipLines'))
+    $teamMembers = @(foreach ($n in 1..10) {
+            $tmName = Get-FieldValue -Fields $Fields -Pattern "(?i)^team member $n - full name"
+            if ([string]::IsNullOrWhiteSpace($tmName)) { continue }
+            [pscustomobject]@{
+                Name = $tmName
+                Role = (Get-FieldValue -Fields $Fields -Pattern "(?i)^team member $n - role")
+            }
+        })
+    $leaders = @(Get-AcceptLeadershipLines -TeamMembers $teamMembers -Officers $officers -OtherLeaders (& $get 'leadershipLines'))
     if ($leaders.Count -gt 0) { $inputs.leadership_lines = ($leaders -join "`n") }
 
     $gh = (& $get 'maintainerGithub').Trim().TrimStart('@')

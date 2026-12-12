@@ -197,4 +197,19 @@ Describe 'Get-AcceptProvisionRequest' {
         $r = Get-AcceptProvisionRequest -Fields (New-AppFields) -ProductPid 33
         $r.inputs.Contains('leadership_lines') | Should -BeFalse
     }
+
+    It "prefers the older form's Team Member names and roles, and reads 'Name- Role' (CARES, 2026-12-12)" {
+        $o = $script:Officers.Clone()
+        $o['Team Member 1 - Full Name'] = 'Jane Q. Doe'
+        $o['Team Member 1 - Role / Title'] = 'Board President and Lead Advocate'
+        $o['Team Member 4 - Full Name (optional)'] = 'Cy Doe'
+        $o['Team Member 4 - Role / Title (optional)'] = 'Volunteer Coordinator'
+        $o['Other leaders to show on your website (optional, one per line: Name - Role)'] = 'Dee Doe- Outreach Lead'
+        $r = Get-AcceptProvisionRequest -Fields (New-AppFields -Override $o) -ProductPid 33
+        $lines = $r.inputs.leadership_lines -split "`n"
+        $lines[0] | Should -Be 'Jane Q. Doe | Board President and Lead Advocate'
+        $lines | Should -Contain 'Cy Doe | Volunteer Coordinator'
+        $lines | Should -Contain 'Dee Doe | Outreach Lead'
+        @($lines | Where-Object { $_ -like 'Jane Q. Doe*' }).Count | Should -Be 1
+    }
 }

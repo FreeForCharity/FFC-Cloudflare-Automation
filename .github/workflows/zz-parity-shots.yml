@@ -1,0 +1,54 @@
+name: zz temp parity screenshots (Krystal copies)
+on:
+  push:
+    branches: ['claude/e2inc-probe-*']
+    paths: ['zz-parity/shots.mjs', '.github/workflows/zz-parity-shots.yml']
+permissions:
+  contents: write
+concurrency: { group: zz-parity, cancel-in-progress: false }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - { d: nu4children.org, b: clone/static-from-live-20261206132048 }
+          - { d: scwcinc.org, b: clone/static-from-live-20261206122738 }
+          - { d: movewithcompassion.org, b: clone/static-from-live-20261206122639 }
+          - { d: lighthouseycs.org, b: clone/static-from-live-20261206115955 }
+          - { d: muckfichiganfactory.org, b: clone/static-from-live-20261206120109 }
+          - { d: teamwrangell.com, b: clone/static-from-live-20261206122518 }
+          - { d: e2inc.org, b: clone/static-from-live-20261206154624 }
+          - { d: tribute-aviation.com, b: clone/static-from-live-20261206160745 }
+    steps:
+      - uses: actions/checkout@v5
+        with: { path: tools }
+      - uses: actions/checkout@v5
+        with: { repository: 'FreeForCharity/FFC-EX-${{ matrix.d }}', ref: '${{ matrix.b }}', path: site, persist-credentials: false }
+      - uses: pnpm/action-setup@v6
+        with: { package_json_file: site/package.json }
+      - uses: actions/setup-node@v5
+        with: { node-version: '24' }
+      - name: Build the copy (no base path, served at root)
+        working-directory: site
+        run: |
+          rm -f public/CNAME
+          pnpm install --frozen-lockfile
+          NEXT_PUBLIC_BASE_PATH= pnpm run build
+      - name: Screenshots
+        run: |
+          (npx --yes serve@14 site/out -l 4173 >/dev/null 2>&1 &)
+          sleep 4
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.64.1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          cp "$GITHUB_WORKSPACE/tools/zz-parity/shots.mjs" /tmp/pw/
+          node /tmp/pw/shots.mjs "${{ matrix.d }}" "$GITHUB_WORKSPACE/site/out" "$GITHUB_WORKSPACE/tools/zz-parity/out/${{ matrix.d }}"
+      - name: Commit screenshots to this branch
+        working-directory: tools
+        run: |
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add zz-parity/out
+          git commit -m "parity shots: ${{ matrix.d }} [skip ci]" -q
+          for i in 1 2 3 4 5; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin HEAD:"$GITHUB_REF_NAME" && break; sleep $((i*7)); done

@@ -281,6 +281,7 @@ Describe 'Invoke-TicketThreadRead' {
     }
     It 'expands each status with GetTickets status=, merging without duplicates' {
         $seen = [System.Collections.Generic.List[string]]::new()
+        $base = $script:Api
         $api = {
             param([hashtable]$Body)
             if ($Body.action -eq 'GetTickets') {
@@ -289,7 +290,7 @@ Describe 'Invoke-TicketThreadRead' {
                 if ($Body.status -eq 'Open') { return [pscustomobject]@{ result = 'success'; totalresults = '2'; tickets = [pscustomobject]@{ ticket = @([pscustomobject]@{ id = '281' }, [pscustomobject]@{ id = '279' }) } } }
                 return [pscustomobject]@{ result = 'success'; totalresults = '1'; tickets = [pscustomobject]@{ ticket = @([pscustomobject]@{ id = '281' }) } }
             }
-            & $script:Api $Body
+            & $base $Body
         }.GetNewClosure()
         $doc = Invoke-TicketThreadRead -Statuses @('Open', 'Customer-Reply') -InvokeApi $api
         ($doc.tickets.id -join ',') | Should -Be '279,281'
@@ -306,7 +307,7 @@ Describe 'ConvertTo-TicketStatusList' {
         (ConvertTo-TicketStatusList -Text 'Open, Customer-Reply,On Hold,Open') -join '|' | Should -Be 'Open|Customer-Reply|On Hold'
     }
     It 'returns empty for blank' {
-        @(ConvertTo-TicketStatusList -Text '  ').Count | Should -Be 0
+        (ConvertTo-TicketStatusList -Text '  ').Count | Should -Be 0
     }
     It 'refuses anything that is not a status name, without echoing it' {
         try { ConvertTo-TicketStatusList -Text 'Open,x@evil.org'; throw 'no throw' } catch { $_.Exception.Message | Should -Not -BeLike '*evil*'; $_.Exception.Message | Should -BeLike '*status names*' }

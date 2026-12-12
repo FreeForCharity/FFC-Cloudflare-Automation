@@ -1891,6 +1891,11 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "admin_username",
+        "dry_run",
+        "replies_json"
+      ],
       "environments": [
         "whmcs-prod"
       ],

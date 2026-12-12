@@ -122,13 +122,21 @@ def test_the_content_step_calls_it():
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
+# Only these cases run the PowerShell script; the others read files and run anywhere.
+NEEDS_PWSH = {
+    "test_replaces_ffc_originals_with_the_placeholders",
+    "test_never_overwrites_an_image_the_charity_supplied",
+    "test_a_site_without_the_files_is_left_alone",
+}
+
 if __name__ == "__main__":
     harden_report_streams()
-    if shutil.which("pwsh") is None:
-        print("  SKIP all (pwsh not installed; runs in CI)")
-        sys.exit(0)
+    have_pwsh = shutil.which("pwsh") is not None
     failures = 0
     for t in TESTS:
+        if t.__name__ in NEEDS_PWSH and not have_pwsh:
+            print(f"  SKIP {t.__name__} (pwsh not installed; runs in CI)")
+            continue
         try:
             t()
             print(f"  PASS {t.__name__}")

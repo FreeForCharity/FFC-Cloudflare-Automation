@@ -1625,6 +1625,7 @@
       "inputs": [
         "client_id",
         "recipient_public_key",
+        "statuses",
         "ticket_ids"
       ],
       "environments": [

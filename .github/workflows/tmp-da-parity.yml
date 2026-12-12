@@ -1,0 +1,43 @@
+name: TEMP DirectAdmin parity side-by-side (delete before merge)
+on:
+  push:
+    branches: [claude/project-thread-styjnj]
+    paths: [.github/workflows/tmp-da-parity.yml]
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { domain: cvrs-us.org, ref: clone/static-from-live-20261206122058 }
+          - { domain: emc-professional.com, ref: clone/static-from-live-20261206122141 }
+          - { domain: exceptionalridersprogram.org, ref: clone/static-from-live-20261206122237 }
+          - { domain: harmonycenterfoundation.org, ref: clone/static-from-live-20261206122359 }
+          - { domain: southamptonfriends.org, ref: clone/static-from-live-20261206140450 }
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: scripts/tmp-parity-side-by-side.mjs
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: FreeForCharity/FFC-EX-${{ matrix.domain }}
+          ref: ${{ matrix.ref }}
+          path: copy
+          persist-credentials: false
+      - name: Install Playwright
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Side by side
+        env:
+          DOMAIN: ${{ matrix.domain }}
+        run: node scripts/tmp-parity-side-by-side.mjs --domain "$DOMAIN" --clone-dir copy/public --out "parity-$DOMAIN"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: parity-${{ matrix.domain }}
+          path: parity-${{ matrix.domain }}
+          retention-days: 7

@@ -291,6 +291,25 @@ def test_gstatic_font_urls_are_rewritten_to_self_hosted_paths():
     assert "https://" not in got["css"], got
 
 
+def test_a_gstatic_font_url_with_a_query_gets_an_uploadable_name():
+    # e2inc PR 43 (2026-12-12): /l/font?kit=... was saved with '?' in its name
+    # and upload-pages-artifact refused the build.
+    css = (
+        "@font-face{src:url(https://fonts.gstatic.com/l/font?kit=Uc&skey=c4&v=v20) format('woff2')}"
+        "@font-face{src:url(https://fonts.gstatic.com/l/font?kit=Ot&v=v20) format('woff')}"
+        "@font-face{src:url(https://fonts.gstatic.com/l/font?kit=Uc&skey=c4&v=v20) format('woff2')}"
+    )
+    got = lib_call("m.localizeGstatic(a[0])", css)
+    assert len(got["urls"]) == 2, got
+    for url, path in got["paths"].items():
+        assert not any(c in path for c in '"?:<>|*'), path
+        assert path.startswith("/fonts.gstatic.com/l/font-"), path
+        assert f"url({path})" in got["css"], got
+    assert got["paths"]["https://fonts.gstatic.com/l/font?kit=Uc&skey=c4&v=v20"].endswith(".woff2"), got
+    assert got["paths"]["https://fonts.gstatic.com/l/font?kit=Ot&v=v20"].endswith(".woff"), got
+    assert "?" not in got["css"] and "https://" not in got["css"], got
+
+
 def test_httrack_redirect_stub_target_is_resolved_on_site_only():
     # browncanyonranch.org /beta/visitors/ is an httrack "Page has moved" stub.
     stub = '<META HTTP-EQUIV="Refresh" CONTENT="0; URL=../../visitors/index.html"><TITLE>Page has moved</TITLE>'

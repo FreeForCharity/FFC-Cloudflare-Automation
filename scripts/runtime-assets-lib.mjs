@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 /**
  * Which runtime-asset misses fail a clone (sync-runtime-assets.mjs exit 1).
  *
@@ -213,18 +215,44 @@ export function googleFontSourceUrls(file, query) {
   return [api, other].map((a) => `https://fonts.googleapis.com/${a}?${query}`);
 }
 
+// Characters actions/upload-pages-artifact refuses in a file path.
+const UNUPLOADABLE = /["?:<>|*\r\n]/;
+const FONT_EXT = { woff2: '.woff2', woff: '.woff', truetype: '.ttf', opentype: '.otf' };
+
+/**
+ * The local path for one fonts.gstatic.com path. Google's /l/font?kit=...
+ * URLs carry a query, and a file saved under that name has a '?' that
+ * upload-pages-artifact refuses, so the Pages build fails (e2inc PR 43,
+ * 2026-12-12). Such a path becomes <dir>/<name>-<hash><ext>, with the
+ * extension from the stylesheet's format() hint.
+ */
+export function gstaticLocalPath(path, format = '') {
+  if (!UNUPLOADABLE.test(path)) return `/fonts.gstatic.com${path}`;
+  const cut = path.search(UNUPLOADABLE);
+  const head = path.slice(0, cut);
+  const dir = head.slice(0, head.lastIndexOf('/') + 1);
+  const name = head.slice(dir.length).replace(/[^A-Za-z0-9._-]/g, '') || 'font';
+  const ext = /\.[a-z0-9]{2,5}$/i.test(name) ? '' : FONT_EXT[format.toLowerCase()] || '.woff2';
+  const hash = createHash('sha1').update(path).digest('hex').slice(0, 12);
+  return `/fonts.gstatic.com${dir}${name.replace(/(\.[a-z0-9]{2,5})?$/i, `-${hash}$1`)}${ext}`;
+}
+
 /**
  * Point every fonts.gstatic.com URL in a Google Fonts stylesheet at a local copy
  * under /fonts.gstatic.com/, so the copy self-hosts its fonts. Returns the new
- * CSS and the gstatic URLs to download.
+ * CSS, the gstatic URLs to download, and `paths`: the local path for each URL.
  */
 export function localizeGstatic(css) {
-  const urls = new Set();
-  const out = String(css).replace(/https:\/\/fonts\.gstatic\.com(\/[^)'"\s]+)/g, (m, p) => {
-    urls.add(m);
-    return `/fonts.gstatic.com${p}`;
-  });
-  return { css: out, urls: [...urls] };
+  const paths = {};
+  const out = String(css).replace(
+    /https:\/\/fonts\.gstatic\.com(\/[^)'"\s]+)(['"]?\)\s*format\(\s*['"]?([\w-]+))?/g,
+    (m, p, tail = '', format = '') => {
+      const url = `https://fonts.gstatic.com${p}`;
+      paths[url] ??= gstaticLocalPath(p, format);
+      return paths[url] + tail;
+    },
+  );
+  return { css: out, urls: Object.keys(paths), paths };
 }
 
 /**

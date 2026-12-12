@@ -100,6 +100,18 @@ def test_pii_in_a_public_log_refuses():
         mod.build_plan(json.dumps([{**GOOD[0], "message": ok}]))
 
 
+def test_placeholder_addresses_are_allowed_and_nothing_else_is():
+    ok = "Use a free yourcharityname@gmail.com or yourcharityname@outlook.com address."
+    plan = mod.build_plan(json.dumps([{**GOOD[0], "message": ok}]))
+    assert plan[0]["message"] == ok
+    # A real-looking address next to a placeholder still refuses, at its own position.
+    refuses([{**GOOD[0], "message": ok + " Or write to jane@gmail.com"}], "email address")
+    # The placeholder name at another provider, or another name at gmail, refuses.
+    refuses([{**GOOD[0], "message": "yourcharityname@example.org"}], "email address")
+    refuses([{**GOOD[0], "message": "yourcharityname2@gmail.com"}], "email address")
+    refuses([{**GOOD[0], "message": "yourcharityname@gmail.com.evil.net"}], "email address")
+
+
 def test_nulls_control_characters_and_leading_dashes_refuse():
     refuses([{**GOOD[0], "subject": None}], "subject must be a string")
     refuses([{**GOOD[0], "message": None}], "message must be a string")
@@ -154,6 +166,7 @@ TESTS = [
     test_the_summary_shows_every_message,
     test_malformed_batches_refuse,
     test_pii_in_a_public_log_refuses,
+    test_placeholder_addresses_are_allowed_and_nothing_else_is,
     test_nulls_control_characters_and_leading_dashes_refuse,
     test_backticks_cannot_close_the_summary_fence,
     test_cli_writes_the_plan_and_fails_closed,

@@ -600,6 +600,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 243 | WHMCS - Email Health Monitor [WHMCS] | `243-whmcs-email-health.yml` | schedule, workflow_dispatch | Writes (issues only) | whmcs-prod-read |
 | 244 | cPanel - Deploy WHMCS Zeffy gateway (FTPS/lftp) [cPanel] | `244-whmcs-zeffy-gateway-deploy.yml` | workflow_dispatch | Writes (verify default) | ✅ whmcs-prod |
 | 245 | WHMCS - Re-send Client Emails (batch, one approval) [WHMCS] | `245-whmcs-email-resend.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
+| 246 | WHMCS - Reply In Place + Set Status (batch, one approval) [WHMCS] | `246-whmcs-ticket-reply-batch.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
 ### 3xx — Microsoft (M365 / Azure / Graph)
 
 | # | Workflow | File | Triggers | Safety | Approval env |

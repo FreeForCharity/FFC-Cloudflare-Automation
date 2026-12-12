@@ -1,0 +1,2 @@
+/**handles:divi-script-library-audio**/
+(()=>{var n;(n=jQuery)(window).on("et_pb_init_modules",function(){window.et_pb_init_audio_modules=function(){var i;void 0!==jQuery.fn.mediaelementplayer&&n(i=".et_audio_container").not("#et-fb-app *").each(function(){var i=n(this);0<i.find(".mejs-container").length||i.find("audio").mediaelementplayer(window._wpmejsSettings)})},window.et_pb_init_audio_modules()}),((window.divi=window.divi||{}).scriptLibrary=window.divi.scriptLibrary||{}).scriptLibraryAudio={}})();

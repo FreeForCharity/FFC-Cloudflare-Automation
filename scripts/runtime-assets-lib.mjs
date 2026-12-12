@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 /**
  * Which runtime-asset misses fail a clone (sync-runtime-assets.mjs exit 1).
  *
@@ -77,6 +79,8 @@ export function ownOriginAssetPaths(text, domain) {
 /**
  * WordPress asset references in a cloned page, relative (`../wp-content/...`)
  * or root-relative (`/wp-content/...`), resolved against the page's own path.
+ * Covers src/href/srcset, their lazy-load forms, and `url(...)` in lazy-load
+ * backgrounds (data-bg, data-bg-image, data-background) and inline styles.
  * httrack rewrites a reference relative even when its download failed, so neither ownOriginAssetPaths (absolute URLs
  * only) nor a browser pass that never reaches the image finds the gap
  * (canadatokeywestcoastalrun.org /635/, 2026-12-06). Only /wp-content/ and
@@ -86,9 +90,22 @@ export function relativeAssetPaths(html, pagePath) {
   const base = `http://clone.invalid${pagePath.endsWith('/') ? pagePath : `${pagePath}/`}`;
   const values = [];
   for (const m of String(html).matchAll(
-    /\s(src|href|data-src|data-lazy-src|srcset|data-srcset)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
+    /\s(src|href|data-src|data-lazy-src|srcset|data-srcset|data-bg|data-bg-image|data-background|data-background-image|style)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
   )) {
-    const v = (m[2] ?? m[3]).replace(/&amp;/g, '&');
+    const v = (m[2] ?? m[3])
+      .replace(/&amp;/g, '&')
+      .replace(/&quot;|&#0*34;/g, '"')
+      .replace(/&#0*39;|&apos;/g, "'");
+    // Lazy-load backgrounds and inline styles carry `url('...')`, which a
+    // browser pass never requests for a slide that is not on screen
+    // (letsdanceactivities.org slider, Smush data-bg-image, 2026-12-12).
+    const urls = [...v.matchAll(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi)].map((u) => u[2]);
+    if (urls.length || /^(?:style|data-bg|data-background)/i.test(m[1])) {
+      // A bare data-bg value (no url()) is the url itself.
+      if (!urls.length && !/^style$/i.test(m[1])) urls.push(v.trim());
+      for (const u of urls) values.push(u.trim());
+      continue;
+    }
     // srcset holds "url size, url size" (the space after a comma is optional);
     // any other attribute is one url, which may itself contain a comma.
     const parts = /srcset$/i.test(m[1]) ? v.split(/,\s*(?=[^,\s])/) : [v];
@@ -213,18 +230,44 @@ export function googleFontSourceUrls(file, query) {
   return [api, other].map((a) => `https://fonts.googleapis.com/${a}?${query}`);
 }
 
+// Characters actions/upload-pages-artifact refuses in a file path.
+const UNUPLOADABLE = /["?:<>|*\r\n]/;
+const FONT_EXT = { woff2: '.woff2', woff: '.woff', truetype: '.ttf', opentype: '.otf' };
+
+/**
+ * The local path for one fonts.gstatic.com path. Google's /l/font?kit=...
+ * URLs carry a query, and a file saved under that name has a '?' that
+ * upload-pages-artifact refuses, so the Pages build fails (e2inc PR 43,
+ * 2026-12-12). Such a path becomes <dir>/<name>-<hash><ext>, with the
+ * extension from the stylesheet's format() hint.
+ */
+export function gstaticLocalPath(path, format = '') {
+  if (!UNUPLOADABLE.test(path)) return `/fonts.gstatic.com${path}`;
+  const cut = path.search(UNUPLOADABLE);
+  const head = path.slice(0, cut);
+  const dir = head.slice(0, head.lastIndexOf('/') + 1);
+  const name = head.slice(dir.length).replace(/[^A-Za-z0-9._-]/g, '') || 'font';
+  const ext = /\.[a-z0-9]{2,5}$/i.test(name) ? '' : FONT_EXT[format.toLowerCase()] || '.woff2';
+  const hash = createHash('sha1').update(path).digest('hex').slice(0, 12);
+  return `/fonts.gstatic.com${dir}${name.replace(/(\.[a-z0-9]{2,5})?$/i, `-${hash}$1`)}${ext}`;
+}
+
 /**
  * Point every fonts.gstatic.com URL in a Google Fonts stylesheet at a local copy
  * under /fonts.gstatic.com/, so the copy self-hosts its fonts. Returns the new
- * CSS and the gstatic URLs to download.
+ * CSS, the gstatic URLs to download, and `paths`: the local path for each URL.
  */
 export function localizeGstatic(css) {
-  const urls = new Set();
-  const out = String(css).replace(/https:\/\/fonts\.gstatic\.com(\/[^)'"\s]+)/g, (m, p) => {
-    urls.add(m);
-    return `/fonts.gstatic.com${p}`;
-  });
-  return { css: out, urls: [...urls] };
+  const paths = {};
+  const out = String(css).replace(
+    /https:\/\/fonts\.gstatic\.com(\/[^)'"\s]+)(['"]?\)\s*format\(\s*['"]?([\w-]+))?/g,
+    (m, p, tail = '', format = '') => {
+      const url = `https://fonts.gstatic.com${p}`;
+      paths[url] ??= gstaticLocalPath(p, format);
+      return paths[url] + tail;
+    },
+  );
+  return { css: out, urls: Object.keys(paths), paths };
 }
 
 /**

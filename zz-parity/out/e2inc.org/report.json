@@ -1,0 +1,187 @@
+{
+  "domain": "e2inc.org",
+  "pages": [
+    "/",
+    "/404/",
+    "/_not-found/",
+    "/about-us/",
+    "/blog/",
+    "/class-cermony/",
+    "/donate/",
+    "/donation-confirmation/",
+    "/donation-failed/",
+    "/donor-dashboard/",
+    "/education/",
+    "/empowerment/"
+  ],
+  "report": [
+    {
+      "page": "/",
+      "side": "live",
+      "slug": "home",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/404/",
+      "side": "live",
+      "slug": "404",
+      "status": 404,
+      "err": null
+    },
+    {
+      "page": "/_not-found/",
+      "side": "live",
+      "slug": "-not-found",
+      "status": 404,
+      "err": null
+    },
+    {
+      "page": "/about-us/",
+      "side": "live",
+      "slug": "about-us",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/blog/",
+      "side": "live",
+      "slug": "blog",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/class-cermony/",
+      "side": "live",
+      "slug": "class-cermony",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/donate/",
+      "side": "live",
+      "slug": "donate",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/donation-confirmation/",
+      "side": "live",
+      "slug": "donation-confirmation",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/donation-failed/",
+      "side": "live",
+      "slug": "donation-failed",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/donor-dashboard/",
+      "side": "live",
+      "slug": "donor-dashboard",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/education/",
+      "side": "live",
+      "slug": "education",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/empowerment/",
+      "side": "live",
+      "slug": "empowerment",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/",
+      "side": "copy",
+      "slug": "home",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/404/",
+      "side": "copy",
+      "slug": "404",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/_not-found/",
+      "side": "copy",
+      "slug": "-not-found",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/about-us/",
+      "side": "copy",
+      "slug": "about-us",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/blog/",
+      "side": "copy",
+      "slug": "blog",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/class-cermony/",
+      "side": "copy",
+      "slug": "class-cermony",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/donate/",
+      "side": "copy",
+      "slug": "donate",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/donation-confirmation/",
+      "side": "copy",
+      "slug": "donation-confirmation",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/donation-failed/",
+      "side": "copy",
+      "slug": "donation-failed",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/donor-dashboard/",
+      "side": "copy",
+      "slug": "donor-dashboard",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/education/",
+      "side": "copy",
+      "slug": "education",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/empowerment/",
+      "side": "copy",
+      "slug": "empowerment",
+      "status": 200,
+      "err": null
+    }
+  ]
+}

@@ -1,0 +1,1923 @@
+{
+  "domain": "harmonycenterfoundation.org",
+  "liveBase": "https://harmonycenterfoundation.org",
+  "generatedAt": "2026-12-12T21:20:22.142Z",
+  "pages": 23,
+  "missingFromCopy": [],
+  "rows": [
+    {
+      "path": "/",
+      "slug": "home",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , www.google.com, www.gstatic.com"
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/",
+        "status": 200,
+        "error": null,
+        "title": "- Harmony Center Foundation",
+        "h1": [
+          "Transforming Lives",
+          "Through the Arts"
+        ],
+        "textLength": 2060,
+        "images": 5,
+        "brokenImages": [],
+        "links": 20,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 25994,
+          "samples": [
+            ".p-X2eLYtcqwJboUGVQ{text-align: center;background: var(--pagelayer-color-seconda",
+            ".p-JJ55QigMP2TyBIF2{text-align: left;margin-top: 0px; margin-right: 0px; margin-",
+            ".p-LVHvF3Gf8hz7qSHT .pagelayer-divider-seperator{border-top-style: solid;border-"
+          ]
+        },
+        "height": 3614,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "harmonycenterfoundation.org",
+          "www.google.com",
+          "www.gstatic.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/",
+        "status": 200,
+        "error": null,
+        "title": "- Harmony Center Foundation",
+        "h1": [
+          "Transforming Lives",
+          "Through the Arts"
+        ],
+        "textLength": 2379,
+        "images": 5,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 25994,
+          "samples": [
+            ".p-X2eLYtcqwJboUGVQ{text-align: center;background: var(--pagelayer-color-seconda",
+            ".p-JJ55QigMP2TyBIF2{text-align: left;margin-top: 0px; margin-right: 0px; margin-",
+            ".p-LVHvF3Gf8hz7qSHT .pagelayer-divider-seperator{border-top-style: solid;border-"
+          ]
+        },
+        "height": 3693,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "www.google.com",
+          "www.gstatic.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2025/04/",
+      "slug": "2025_04",
+      "inClone": true,
+      "notes": [
+        "1 broken image(s) in copy",
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/2025/04/",
+        "status": 200,
+        "error": null,
+        "title": "16 - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 1726,
+        "images": 8,
+        "brokenImages": [
+          "https://harmonycenterfoundation.org/wp-content/themes/charity-zone/assets/img/slider.png"
+        ],
+        "links": 60,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2175,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/2025/04/",
+        "status": 200,
+        "error": null,
+        "title": "16 - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 2045,
+        "images": 8,
+        "brokenImages": [
+          "http://127.0.0.1:38173/wp-content/themes/charity-zone/assets/img/slider.html"
+        ],
+        "links": 69,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2254,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2025/04/15/hello-world/",
+      "slug": "2025_04_15_hello_world",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , secure.gravatar.com"
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/2025/04/15/hello-world/",
+        "status": 200,
+        "error": null,
+        "title": "Hello world! - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 983,
+        "images": 2,
+        "brokenImages": [],
+        "links": 35,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 7
+          },
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1618,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org",
+          "secure.gravatar.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/2025/04/15/hello-world/",
+        "status": 200,
+        "error": null,
+        "title": "Hello world! - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 1302,
+        "images": 2,
+        "brokenImages": [],
+        "links": 44,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 7
+          },
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1697,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "secure.gravatar.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2025/04/16/become-a-volunteer-2/",
+      "slug": "2025_04_16_become_a_volunteer_2",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/2025/04/16/become-a-volunteer-2/",
+        "status": 200,
+        "error": null,
+        "title": "Become a Volunteer - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 730,
+        "images": 2,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 7
+          },
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1858,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/2025/04/16/become-a-volunteer-2/",
+        "status": 200,
+        "error": null,
+        "title": "Become a Volunteer - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 1049,
+        "images": 2,
+        "brokenImages": [],
+        "links": 40,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 7
+          },
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1937,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2025/04/16/become-a-volunteer/",
+      "slug": "2025_04_16_become_a_volunteer",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/2025/04/16/become-a-volunteer/",
+        "status": 200,
+        "error": null,
+        "title": "Become a Volunteer - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 730,
+        "images": 2,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 7
+          },
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1858,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/2025/04/16/become-a-volunteer/",
+        "status": 200,
+        "error": null,
+        "title": "Become a Volunteer - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 1049,
+        "images": 2,
+        "brokenImages": [],
+        "links": 40,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 7
+          },
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1937,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2025/04/16/give-donation-2/",
+      "slug": "2025_04_16_give_donation_2",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/2025/04/16/give-donation-2/",
+        "status": 200,
+        "error": null,
+        "title": "Give Donation - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 730,
+        "images": 2,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 7
+          },
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1858,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/2025/04/16/give-donation-2/",
+        "status": 200,
+        "error": null,
+        "title": "Give Donation - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 1049,
+        "images": 2,
+        "brokenImages": [],
+        "links": 40,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 7
+          },
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1937,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2025/04/16/give-donation/",
+      "slug": "2025_04_16_give_donation",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/2025/04/16/give-donation/",
+        "status": 200,
+        "error": null,
+        "title": "Give Donation - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 726,
+        "images": 2,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 7
+          },
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1858,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/2025/04/16/give-donation/",
+        "status": 200,
+        "error": null,
+        "title": "Give Donation - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 1045,
+        "images": 2,
+        "brokenImages": [],
+        "links": 40,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 7
+          },
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1937,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2025/04/16/give-scholarship-2/",
+      "slug": "2025_04_16_give_scholarship_2",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/2025/04/16/give-scholarship-2/",
+        "status": 200,
+        "error": null,
+        "title": "Give Scholarship - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 716,
+        "images": 2,
+        "brokenImages": [],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 7
+          },
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1858,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/2025/04/16/give-scholarship-2/",
+        "status": 200,
+        "error": null,
+        "title": "Give Scholarship - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 1035,
+        "images": 2,
+        "brokenImages": [],
+        "links": 39,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 7
+          },
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1937,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2025/04/16/give-scholarship/",
+      "slug": "2025_04_16_give_scholarship",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/2025/04/16/give-scholarship/",
+        "status": 200,
+        "error": null,
+        "title": "Give Scholarship - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 730,
+        "images": 2,
+        "brokenImages": [],
+        "links": 31,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 7
+          },
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1858,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/2025/04/16/give-scholarship/",
+        "status": 200,
+        "error": null,
+        "title": "Give Scholarship - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 1049,
+        "images": 2,
+        "brokenImages": [],
+        "links": 40,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 7
+          },
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1937,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/about-us/",
+      "slug": "about_us",
+      "inClone": true,
+      "notes": [
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/about-us/",
+        "status": 200,
+        "error": null,
+        "title": "About Us - Harmony Center Foundation",
+        "h1": [
+          "About Us"
+        ],
+        "textLength": 840,
+        "images": 2,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1414,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/about-us/",
+        "status": 200,
+        "error": null,
+        "title": "About Us - Harmony Center Foundation",
+        "h1": [
+          "About Us"
+        ],
+        "textLength": 1159,
+        "images": 2,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1493,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/author/admin/",
+      "slug": "author_admin",
+      "inClone": true,
+      "notes": [
+        "1 broken image(s) in copy",
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/author/admin/",
+        "status": 200,
+        "error": null,
+        "title": "admin - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 1722,
+        "images": 8,
+        "brokenImages": [
+          "https://harmonycenterfoundation.org/wp-content/themes/charity-zone/assets/img/slider.png"
+        ],
+        "links": 60,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2175,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/author/admin/",
+        "status": 200,
+        "error": null,
+        "title": "admin - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 2041,
+        "images": 8,
+        "brokenImages": [
+          "http://127.0.0.1:38173/wp-content/themes/charity-zone/assets/img/slider.html"
+        ],
+        "links": 69,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2254,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/category/services/",
+      "slug": "category_services",
+      "inClone": true,
+      "notes": [
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/category/services/",
+        "status": 200,
+        "error": null,
+        "title": "Services – Harmony Center Foundation",
+        "h1": [],
+        "textLength": 1528,
+        "images": 7,
+        "brokenImages": [],
+        "links": 55,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1899,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/category/services/",
+        "status": 200,
+        "error": null,
+        "title": "Services – Harmony Center Foundation",
+        "h1": [],
+        "textLength": 1847,
+        "images": 7,
+        "brokenImages": [],
+        "links": 64,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1977,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/category/uncategorized/",
+      "slug": "category_uncategorized",
+      "inClone": true,
+      "notes": [
+        "1 broken image(s) in copy",
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/category/uncategorized/",
+        "status": 200,
+        "error": null,
+        "title": "Uncategorized – Harmony Center Foundation",
+        "h1": [],
+        "textLength": 554,
+        "images": 2,
+        "brokenImages": [
+          "https://harmonycenterfoundation.org/wp-content/themes/charity-zone/assets/img/slider.png"
+        ],
+        "links": 30,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1414,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/category/uncategorized/",
+        "status": 200,
+        "error": null,
+        "title": "Uncategorized – Harmony Center Foundation",
+        "h1": [],
+        "textLength": 873,
+        "images": 2,
+        "brokenImages": [
+          "http://127.0.0.1:38173/wp-content/themes/charity-zone/assets/img/slider.html"
+        ],
+        "links": 39,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1493,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/causes/",
+      "slug": "causes",
+      "inClone": true,
+      "notes": [
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/causes/",
+        "status": 200,
+        "error": null,
+        "title": "Causes - Harmony Center Foundation",
+        "h1": [
+          "Causes"
+        ],
+        "textLength": 338,
+        "images": 1,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1414,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/causes/",
+        "status": 200,
+        "error": null,
+        "title": "Causes - Harmony Center Foundation",
+        "h1": [
+          "Causes"
+        ],
+        "textLength": 657,
+        "images": 1,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1493,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/contact-us/",
+      "slug": "contact_us",
+      "inClone": true,
+      "notes": [
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/contact-us/",
+        "status": 200,
+        "error": null,
+        "title": "Contact Us - Harmony Center Foundation",
+        "h1": [
+          "Contact Us"
+        ],
+        "textLength": 342,
+        "images": 1,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1414,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/contact-us/",
+        "status": 200,
+        "error": null,
+        "title": "Contact Us - Harmony Center Foundation",
+        "h1": [
+          "Contact Us"
+        ],
+        "textLength": 661,
+        "images": 1,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1493,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/events/",
+      "slug": "events",
+      "inClone": true,
+      "notes": [
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/events/",
+        "status": 200,
+        "error": null,
+        "title": "Events - Harmony Center Foundation",
+        "h1": [
+          "Events"
+        ],
+        "textLength": 338,
+        "images": 1,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1414,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/events/",
+        "status": 200,
+        "error": null,
+        "title": "Events - Harmony Center Foundation",
+        "h1": [
+          "Events"
+        ],
+        "textLength": 657,
+        "images": 1,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1493,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/lorem-ipsum-is-simply-2/",
+      "slug": "lorem_ipsum_is_simply_2",
+      "inClone": true,
+      "notes": [
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/lorem-ipsum-is-simply-2/",
+        "status": 200,
+        "error": null,
+        "title": "LOREM IPSUM IS SIMPLY - Harmony Center Foundation",
+        "h1": [
+          "LOREM IPSUM IS SIMPLY"
+        ],
+        "textLength": 428,
+        "images": 2,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1414,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/lorem-ipsum-is-simply-2/",
+        "status": 200,
+        "error": null,
+        "title": "LOREM IPSUM IS SIMPLY - Harmony Center Foundation",
+        "h1": [
+          "LOREM IPSUM IS SIMPLY"
+        ],
+        "textLength": 747,
+        "images": 2,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1493,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/lorem-ipsum-is-simply-3/",
+      "slug": "lorem_ipsum_is_simply_3",
+      "inClone": true,
+      "notes": [
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/lorem-ipsum-is-simply-3/",
+        "status": 200,
+        "error": null,
+        "title": "LOREM IPSUM IS SIMPLY - Harmony Center Foundation",
+        "h1": [
+          "LOREM IPSUM IS SIMPLY"
+        ],
+        "textLength": 428,
+        "images": 2,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1414,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/lorem-ipsum-is-simply-3/",
+        "status": 200,
+        "error": null,
+        "title": "LOREM IPSUM IS SIMPLY - Harmony Center Foundation",
+        "h1": [
+          "LOREM IPSUM IS SIMPLY"
+        ],
+        "textLength": 747,
+        "images": 2,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1493,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/lorem-ipsum-is-simply/",
+      "slug": "lorem_ipsum_is_simply",
+      "inClone": true,
+      "notes": [
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/lorem-ipsum-is-simply/",
+        "status": 200,
+        "error": null,
+        "title": "LOREM IPSUM IS SIMPLY - Harmony Center Foundation",
+        "h1": [
+          "LOREM IPSUM IS SIMPLY"
+        ],
+        "textLength": 428,
+        "images": 2,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1414,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/lorem-ipsum-is-simply/",
+        "status": 200,
+        "error": null,
+        "title": "LOREM IPSUM IS SIMPLY - Harmony Center Foundation",
+        "h1": [
+          "LOREM IPSUM IS SIMPLY"
+        ],
+        "textLength": 747,
+        "images": 2,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1493,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/news/",
+      "slug": "news",
+      "inClone": true,
+      "notes": [
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/news/",
+        "status": 200,
+        "error": null,
+        "title": "News - Harmony Center Foundation",
+        "h1": [
+          "News"
+        ],
+        "textLength": 336,
+        "images": 1,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1414,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/news/",
+        "status": 200,
+        "error": null,
+        "title": "News - Harmony Center Foundation",
+        "h1": [
+          "News"
+        ],
+        "textLength": 655,
+        "images": 1,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1493,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/oldhome/",
+      "slug": "oldhome",
+      "inClone": true,
+      "notes": [
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/oldhome/",
+        "status": 200,
+        "error": null,
+        "title": "Home - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 310,
+        "images": 1,
+        "brokenImages": [],
+        "links": 18,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/oldhome/",
+        "status": 200,
+        "error": null,
+        "title": "Home - Harmony Center Foundation",
+        "h1": [],
+        "textLength": 629,
+        "images": 1,
+        "brokenImages": [],
+        "links": 27,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/projects/",
+      "slug": "projects",
+      "inClone": true,
+      "notes": [
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/projects/",
+        "status": 200,
+        "error": null,
+        "title": "Projects - Harmony Center Foundation",
+        "h1": [
+          "Projects"
+        ],
+        "textLength": 340,
+        "images": 1,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1414,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/projects/",
+        "status": 200,
+        "error": null,
+        "title": "Projects - Harmony Center Foundation",
+        "h1": [
+          "Projects"
+        ],
+        "textLength": 659,
+        "images": 1,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1493,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/sample-page/",
+      "slug": "sample_page",
+      "inClone": true,
+      "notes": [
+        "copy loads from: "
+      ],
+      "live": {
+        "url": "https://harmonycenterfoundation.org/sample-page/",
+        "status": 200,
+        "error": null,
+        "title": "Sample Page - Harmony Center Foundation",
+        "h1": [
+          "Sample Page"
+        ],
+        "textLength": 1195,
+        "images": 1,
+        "brokenImages": [],
+        "links": 26,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://harmonycenterfoundation.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1414,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "harmonycenterfoundation.org"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38173/sample-page/",
+        "status": 200,
+        "error": null,
+        "title": "Sample Page - Harmony Center Foundation",
+        "h1": [
+          "Sample Page"
+        ],
+        "textLength": 1514,
+        "images": 1,
+        "brokenImages": [],
+        "links": 35,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1493,
+        "legacyRequests": [],
+        "externalHosts": [
+          ""
+        ],
+        "failedRequests": []
+      }
+    }
+  ]
+}

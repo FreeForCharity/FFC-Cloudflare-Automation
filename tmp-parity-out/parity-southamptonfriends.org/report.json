@@ -1,0 +1,2362 @@
+{
+  "domain": "southamptonfriends.org",
+  "liveBase": "https://southamptonfriends.org",
+  "generatedAt": "2026-12-12T21:20:56.536Z",
+  "pages": 25,
+  "missingFromCopy": [],
+  "rows": [
+    {
+      "path": "/",
+      "slug": "home",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , fonts.googleapis.com, maps.googleapis.com, maps.gstatic.com, static.cloudflareinsights.com, www.google.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/",
+        "status": 200,
+        "error": null,
+        "title": "Southampton Monthly Meeting | Southampton Friends Meeting",
+        "h1": [
+          "Southampton Monthly Meeting"
+        ],
+        "textLength": 1364,
+        "images": 2,
+        "brokenImages": [],
+        "links": 20,
+        "iframes": [
+          "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMSIgaGVpZ2h0PSIxIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg==",
+          "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMSIgaGVpZ2h0PSIxIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg=="
+        ],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3947,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "maps.googleapis.com",
+          "maps.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com",
+          "www.google.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/",
+        "status": 200,
+        "error": null,
+        "title": "Southampton Monthly Meeting | Southampton Friends Meeting",
+        "h1": [
+          "Southampton Monthly Meeting"
+        ],
+        "textLength": 1607,
+        "images": 2,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [
+          "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMSIgaGVpZ2h0PSIxIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg==",
+          "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMSIgaGVpZ2h0PSIxIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg=="
+        ],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4025,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "fonts.googleapis.com",
+          "maps.googleapis.com",
+          "maps.gstatic.com",
+          "static.cloudflareinsights.com",
+          "www.google.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/2020-appeal/",
+      "slug": "2020_appeal",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/2020-appeal/",
+        "status": 200,
+        "error": null,
+        "title": "2020 Appeal | Southampton Friends Meeting",
+        "h1": [
+          "2020 Appeal"
+        ],
+        "textLength": 4247,
+        "images": 3,
+        "brokenImages": [],
+        "links": 22,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "https://southamptonfriends.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 6046,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/2020-appeal/",
+        "status": 200,
+        "error": null,
+        "title": "2020 Appeal | Southampton Friends Meeting",
+        "h1": [
+          "2020 Appeal"
+        ],
+        "textLength": 4490,
+        "images": 3,
+        "brokenImages": [],
+        "links": 27,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 6125,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/about-us/",
+      "slug": "about_us",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/about-us/",
+        "status": 200,
+        "error": null,
+        "title": "About Us | Southampton Friends Meeting",
+        "h1": [
+          "About Us"
+        ],
+        "textLength": 807,
+        "images": 2,
+        "brokenImages": [],
+        "links": 18,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2042,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/about-us/",
+        "status": 200,
+        "error": null,
+        "title": "About Us | Southampton Friends Meeting",
+        "h1": [
+          "About Us"
+        ],
+        "textLength": 1050,
+        "images": 2,
+        "brokenImages": [],
+        "links": 23,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2120,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/author/globaladmin/",
+      "slug": "author_globaladmin",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/author/globaladmin/",
+        "status": 200,
+        "error": null,
+        "title": "GlobalAdmin | Southampton Friends Meeting",
+        "h1": [
+          "GlobalAdmin"
+        ],
+        "textLength": 980,
+        "images": 5,
+        "brokenImages": [],
+        "links": 28,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2593,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/author/globaladmin/",
+        "status": 200,
+        "error": null,
+        "title": "GlobalAdmin | Southampton Friends Meeting",
+        "h1": [
+          "GlobalAdmin"
+        ],
+        "textLength": 1223,
+        "images": 5,
+        "brokenImages": [],
+        "links": 33,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2672,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/author/stephenmoyer/",
+      "slug": "author_stephenmoyer",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/author/stephenmoyer/",
+        "status": 200,
+        "error": null,
+        "title": "Stephen Moyer | Southampton Friends Meeting",
+        "h1": [
+          "Stephen Moyer"
+        ],
+        "textLength": 1358,
+        "images": 8,
+        "brokenImages": [],
+        "links": 41,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4015,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/author/stephenmoyer/",
+        "status": 200,
+        "error": null,
+        "title": "Stephen Moyer | Southampton Friends Meeting",
+        "h1": [
+          "Stephen Moyer"
+        ],
+        "textLength": 1601,
+        "images": 8,
+        "brokenImages": [],
+        "links": 46,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4094,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/author/stephenmoyer/page/2/",
+      "slug": "author_stephenmoyer_page_2",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/author/stephenmoyer/page/2/",
+        "status": 200,
+        "error": null,
+        "title": "Stephen Moyer | Southampton Friends Meeting",
+        "h1": [
+          "Stephen Moyer"
+        ],
+        "textLength": 1739,
+        "images": 9,
+        "brokenImages": [],
+        "links": 43,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4534,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/author/stephenmoyer/page/2/",
+        "status": 200,
+        "error": null,
+        "title": "Stephen Moyer | Southampton Friends Meeting",
+        "h1": [
+          "Stephen Moyer"
+        ],
+        "textLength": 1982,
+        "images": 9,
+        "brokenImages": [],
+        "links": 48,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4613,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/author/stephenmoyer/page/3/",
+      "slug": "author_stephenmoyer_page_3",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/author/stephenmoyer/page/3/",
+        "status": 200,
+        "error": null,
+        "title": "Stephen Moyer | Southampton Friends Meeting",
+        "h1": [
+          "Stephen Moyer"
+        ],
+        "textLength": 1645,
+        "images": 9,
+        "brokenImages": [],
+        "links": 42,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4538,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/author/stephenmoyer/page/3/",
+        "status": 200,
+        "error": null,
+        "title": "Stephen Moyer | Southampton Friends Meeting",
+        "h1": [
+          "Stephen Moyer"
+        ],
+        "textLength": 1888,
+        "images": 9,
+        "brokenImages": [],
+        "links": 47,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4617,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/category/uncategorized/",
+      "slug": "category_uncategorized",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/category/uncategorized/",
+        "status": 200,
+        "error": null,
+        "title": "Uncategorized | Southampton Friends Meeting",
+        "h1": [
+          "Uncategorized"
+        ],
+        "textLength": 1365,
+        "images": 8,
+        "brokenImages": [],
+        "links": 42,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4015,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/category/uncategorized/",
+        "status": 200,
+        "error": null,
+        "title": "Uncategorized | Southampton Friends Meeting",
+        "h1": [
+          "Uncategorized"
+        ],
+        "textLength": 1608,
+        "images": 8,
+        "brokenImages": [],
+        "links": 47,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4094,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/category/uncategorized/page/2/",
+      "slug": "category_uncategorized_page_2",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/category/uncategorized/page/2/",
+        "status": 200,
+        "error": null,
+        "title": "Uncategorized | Southampton Friends Meeting",
+        "h1": [
+          "Uncategorized"
+        ],
+        "textLength": 1664,
+        "images": 9,
+        "brokenImages": [],
+        "links": 44,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4600,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/category/uncategorized/page/2/",
+        "status": 200,
+        "error": null,
+        "title": "Uncategorized | Southampton Friends Meeting",
+        "h1": [
+          "Uncategorized"
+        ],
+        "textLength": 1907,
+        "images": 9,
+        "brokenImages": [],
+        "links": 49,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4678,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/category/uncategorized/page/3/",
+      "slug": "category_uncategorized_page_3",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/category/uncategorized/page/3/",
+        "status": 200,
+        "error": null,
+        "title": "Uncategorized | Southampton Friends Meeting",
+        "h1": [
+          "Uncategorized"
+        ],
+        "textLength": 1729,
+        "images": 9,
+        "brokenImages": [],
+        "links": 44,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4282,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/category/uncategorized/page/3/",
+        "status": 200,
+        "error": null,
+        "title": "Uncategorized | Southampton Friends Meeting",
+        "h1": [
+          "Uncategorized"
+        ],
+        "textLength": 1972,
+        "images": 9,
+        "brokenImages": [],
+        "links": 49,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4361,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/category/uncategorized/page/4/",
+      "slug": "category_uncategorized_page_4",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/category/uncategorized/page/4/",
+        "status": 200,
+        "error": null,
+        "title": "Uncategorized | Southampton Friends Meeting",
+        "h1": [
+          "Uncategorized"
+        ],
+        "textLength": 1055,
+        "images": 5,
+        "brokenImages": [],
+        "links": 33,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2928,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/category/uncategorized/page/4/",
+        "status": 200,
+        "error": null,
+        "title": "Uncategorized | Southampton Friends Meeting",
+        "h1": [
+          "Uncategorized"
+        ],
+        "textLength": 1298,
+        "images": 5,
+        "brokenImages": [],
+        "links": 38,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3007,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/celebration-of-peace-and-light-12-2021/",
+      "slug": "celebration_of_peace_and_light_12_2021",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/celebration-of-peace-and-light-12-2021/",
+        "status": 200,
+        "error": null,
+        "title": "Celebration of peace and light 12-2021 | Southampton Friends Meeting",
+        "h1": [
+          "Celebration of peace and light 12-2021"
+        ],
+        "textLength": 840,
+        "images": 5,
+        "brokenImages": [],
+        "links": 22,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "https://southamptonfriends.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3530,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/celebration-of-peace-and-light-12-2021/",
+        "status": 200,
+        "error": null,
+        "title": "Celebration of peace and light 12-2021 | Southampton Friends Meeting",
+        "h1": [
+          "Celebration of peace and light 12-2021"
+        ],
+        "textLength": 1083,
+        "images": 5,
+        "brokenImages": [],
+        "links": 27,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3608,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/contact-us/",
+      "slug": "contact_us",
+      "inClone": true,
+      "notes": [
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/contact-us/",
+        "status": 200,
+        "error": null,
+        "title": "Contact Us | Southampton Friends Meeting",
+        "h1": [
+          "Contact Us"
+        ],
+        "textLength": 503,
+        "images": 1,
+        "brokenImages": [],
+        "links": 18,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1209,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/contact-us/",
+        "status": 200,
+        "error": null,
+        "title": "Contact Us | Southampton Friends Meeting",
+        "h1": [
+          "Contact Us"
+        ],
+        "textLength": 746,
+        "images": 1,
+        "brokenImages": [],
+        "links": 23,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1288,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/election-night-meeting-for-worship/",
+      "slug": "election_night_meeting_for_worship",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/election-night-meeting-for-worship/",
+        "status": 200,
+        "error": null,
+        "title": "Election Night Meeting For Worship | Southampton Friends Meeting",
+        "h1": [
+          "Election Night Meeting For Worship"
+        ],
+        "textLength": 1254,
+        "images": 3,
+        "brokenImages": [],
+        "links": 23,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "https://southamptonfriends.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3361,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/election-night-meeting-for-worship/",
+        "status": 200,
+        "error": null,
+        "title": "Election Night Meeting For Worship | Southampton Friends Meeting",
+        "h1": [
+          "Election Night Meeting For Worship"
+        ],
+        "textLength": 1497,
+        "images": 3,
+        "brokenImages": [],
+        "links": 28,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3440,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/eqat-earth-quaker-action-team/",
+      "slug": "eqat_earth_quaker_action_team",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/eqat-earth-quaker-action-team/",
+        "status": 200,
+        "error": null,
+        "title": "EQAT -Earth Quaker Action Team | Southampton Friends Meeting",
+        "h1": [
+          "EQAT -Earth Quaker Action Team"
+        ],
+        "textLength": 2786,
+        "images": 3,
+        "brokenImages": [],
+        "links": 24,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "https://southamptonfriends.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3975,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/eqat-earth-quaker-action-team/",
+        "status": 200,
+        "error": null,
+        "title": "EQAT -Earth Quaker Action Team | Southampton Friends Meeting",
+        "h1": [
+          "EQAT -Earth Quaker Action Team"
+        ],
+        "textLength": 3029,
+        "images": 3,
+        "brokenImages": [],
+        "links": 29,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4054,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/equat-action-update/",
+      "slug": "equat_action_update",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/equat-action-update/",
+        "status": 200,
+        "error": null,
+        "title": "EQUAT action update | Southampton Friends Meeting",
+        "h1": [
+          "EQUAT action update"
+        ],
+        "textLength": 787,
+        "images": 2,
+        "brokenImages": [],
+        "links": 23,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "https://southamptonfriends.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2439,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/equat-action-update/",
+        "status": 200,
+        "error": null,
+        "title": "EQUAT action update | Southampton Friends Meeting",
+        "h1": [
+          "EQUAT action update"
+        ],
+        "textLength": 1030,
+        "images": 2,
+        "brokenImages": [],
+        "links": 28,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2518,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/meeting-for-worship-is-back-sort-of-2/",
+      "slug": "meeting_for_worship_is_back_sort_of_2",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , s.w.org, static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/meeting-for-worship-is-back-sort-of-2/",
+        "status": 200,
+        "error": null,
+        "title": "Meeting For Worship is BACK! Sort of... | Southampton Friends Meeting",
+        "h1": [
+          "Meeting For Worship is BACK! Sort of…"
+        ],
+        "textLength": 1197,
+        "images": 5,
+        "brokenImages": [],
+        "links": 22,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "https://southamptonfriends.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3575,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "s.w.org",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/meeting-for-worship-is-back-sort-of-2/",
+        "status": 200,
+        "error": null,
+        "title": "Meeting For Worship is BACK! Sort of... | Southampton Friends Meeting",
+        "h1": [
+          "Meeting For Worship is BACK! Sort of…"
+        ],
+        "textLength": 1440,
+        "images": 5,
+        "brokenImages": [],
+        "links": 27,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3654,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "s.w.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/please-donate/",
+      "slug": "please_donate",
+      "inClone": true,
+      "notes": [
+        "live returns 403",
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: ct.ddc.paypal.com, geo.ddc.paypal.com, static.ddc.paypal.com, t.paypal.com, www.paypal.com",
+        "no \"Free For Charity\" footer text on copy"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/please-donate/",
+        "status": 403,
+        "error": null,
+        "title": "paypal.com",
+        "h1": [],
+        "textLength": 0,
+        "images": 0,
+        "brokenImages": [],
+        "links": 0,
+        "iframes": [
+          "https://geo.ddc.paypal.com/captcha/?initialCid=AHrlqAAAAAMAQ6ge0tU841UAKHxk8g%3D%3D&hash=C992DCAFEE25FA95C6492C61EB3328&cid=L7~6yOaStAWYLcMHPrvhpQNESC1BK_fUzZ3IX3A3oTwFU9Ve7vHOsw4ut3fTMQ6rRyt7ffrwtL8QKUKGelCpZsfzwg7aKLuy2F_w4SqYCWcOU0AtKETwjS4dkA1hm4C0&t=fe&referer=https%3A%2F%2Fwww.paypal.com%2Fdonate%2F%3Fhosted_button_id%3DNH3CRAR87F748%26source%3Durl&s=63998&e=c44d440e9ee67c811b6bc7a341107a2f901b7baaa4eea4e5d788f4a110cb785b97280a6f77cc87fca91557384f86ff5c&dm=cd"
+        ],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/donate/?hosted_button_id=NH3CRAR87F748&source=url&YWRzZGRjYXB0Y2hh=1",
+            "method": "post",
+            "fields": 0
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 916,
+        "legacyRequests": [],
+        "externalHosts": [
+          "ct.ddc.paypal.com",
+          "geo.ddc.paypal.com",
+          "southamptonfriends.org",
+          "static.ddc.paypal.com",
+          "t.paypal.com",
+          "www.paypal.com"
+        ],
+        "failedRequests": [
+          "https://t.paypal.com/ts?event_name=block_page_loaded&tenant_name=paypal&component=datadome&client_event_key=2a1507dc-5f22-0f33-db79-8b59ac46fc85&client_session_"
+        ]
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/please-donate/",
+        "status": 200,
+        "error": null,
+        "title": "paypal.com",
+        "h1": [],
+        "textLength": 0,
+        "images": 0,
+        "brokenImages": [],
+        "links": 0,
+        "iframes": [
+          "https://geo.ddc.paypal.com/captcha/?initialCid=AHrlqAAAAAMAG8tropnANPgAKHxk8g%3D%3D&hash=C992DCAFEE25FA95C6492C61EB3328&cid=l2QdSMmhfRhpuStoMR_K5PWDgCux83z52bpGrNfD8GLSopJybZHuAAHnFlkm5FvnzxPIn9iCZD9y61HKJRBur54sM~zSi5zOuG1zwU9I7FC26bdd~P6bDfirmtGG76hs&t=fe&referer=https%3A%2F%2Fwww.paypal.com%2Fdonate%2F%3Fhosted_button_id%3DNH3CRAR87F748%2526source%3Durl&s=63998&e=12b171a0a2619c37a08b27022837299fd1b463eadf96e81af272b46c850b45ba75f5a6e15b28888c14e05060f93c4a5a&dm=cd"
+        ],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/donate/?hosted_button_id=NH3CRAR87F748%26source=url&YWRzZGRjYXB0Y2hh=1",
+            "method": "post",
+            "fields": 0
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 916,
+        "legacyRequests": [],
+        "externalHosts": [
+          "ct.ddc.paypal.com",
+          "geo.ddc.paypal.com",
+          "static.ddc.paypal.com",
+          "t.paypal.com",
+          "www.paypal.com"
+        ],
+        "failedRequests": [
+          "https://t.paypal.com/ts?event_name=block_page_loaded&tenant_name=paypal&component=datadome&client_event_key=83f05361-5dad-5309-4c1f-c4d3ec5aa11d&client_session_"
+        ]
+      }
+    },
+    {
+      "path": "/please-join-us/",
+      "slug": "please_join_us",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/please-join-us/",
+        "status": 200,
+        "error": null,
+        "title": "Please join us! | Southampton Friends Meeting",
+        "h1": [
+          "Please join us!"
+        ],
+        "textLength": 948,
+        "images": 3,
+        "brokenImages": [],
+        "links": 23,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "https://southamptonfriends.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3421,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/please-join-us/",
+        "status": 200,
+        "error": null,
+        "title": "Please join us! | Southampton Friends Meeting",
+        "h1": [
+          "Please join us!"
+        ],
+        "textLength": 1191,
+        "images": 3,
+        "brokenImages": [],
+        "links": 28,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3500,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/southampton-friends-meeting-christmas-candlelight-celebration/",
+      "slug": "southampton_friends_meeting_christmas_candlelight_celebration",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/southampton-friends-meeting-christmas-candlelight-celebration/",
+        "status": 200,
+        "error": null,
+        "title": "Southampton Friends Meeting Christmas Candlelight Celebration | Southampton Friends Meeting",
+        "h1": [
+          "Southampton Friends Meeting Christmas Candlelight Celebration"
+        ],
+        "textLength": 3035,
+        "images": 3,
+        "brokenImages": [],
+        "links": 22,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "https://southamptonfriends.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 5506,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/southampton-friends-meeting-christmas-candlelight-celebration/",
+        "status": 200,
+        "error": null,
+        "title": "Southampton Friends Meeting Christmas Candlelight Celebration | Southampton Friends Meeting",
+        "h1": [
+          "Southampton Friends Meeting Christmas Candlelight Celebration"
+        ],
+        "textLength": 3278,
+        "images": 3,
+        "brokenImages": [],
+        "links": 27,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 5585,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/southampton-friends-meeting-statement-on-capital-punishment/",
+      "slug": "southampton_friends_meeting_statement_on_capital_punishment",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/southampton-friends-meeting-statement-on-capital-punishment/",
+        "status": 200,
+        "error": null,
+        "title": "Southampton Friends Meeting Statement on Capital Punishment | Southampton Friends Meeting",
+        "h1": [
+          "Southampton Friends Meeting Statement on Capital Punishment"
+        ],
+        "textLength": 2522,
+        "images": 3,
+        "brokenImages": [],
+        "links": 22,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "https://southamptonfriends.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4615,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/southampton-friends-meeting-statement-on-capital-punishment/",
+        "status": 200,
+        "error": null,
+        "title": "Southampton Friends Meeting Statement on Capital Punishment | Southampton Friends Meeting",
+        "h1": [
+          "Southampton Friends Meeting Statement on Capital Punishment"
+        ],
+        "textLength": 2765,
+        "images": 3,
+        "brokenImages": [],
+        "links": 27,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4694,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/southampton-friends-raisin-the-roof/",
+      "slug": "southampton_friends_raisin_the_roof",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/southampton-friends-raisin-the-roof/",
+        "status": 200,
+        "error": null,
+        "title": "Southampton Friends \"raisin' the roof!\" | Southampton Friends Meeting",
+        "h1": [
+          "Southampton Friends “raisin’ the roof!”"
+        ],
+        "textLength": 1021,
+        "images": 7,
+        "brokenImages": [],
+        "links": 22,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "https://southamptonfriends.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4917,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/southampton-friends-raisin-the-roof/",
+        "status": 200,
+        "error": null,
+        "title": "Southampton Friends \"raisin' the roof!\" | Southampton Friends Meeting",
+        "h1": [
+          "Southampton Friends “raisin’ the roof!”"
+        ],
+        "textLength": 1264,
+        "images": 7,
+        "brokenImages": [],
+        "links": 27,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4996,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/southampton-friends-vigil-in-the-news/",
+      "slug": "southampton_friends_vigil_in_the_news",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/southampton-friends-vigil-in-the-news/",
+        "status": 200,
+        "error": null,
+        "title": "Southampton Friends Vigil In the News | Southampton Friends Meeting",
+        "h1": [
+          "Southampton Friends Vigil In the News"
+        ],
+        "textLength": 971,
+        "images": 3,
+        "brokenImages": [],
+        "links": 23,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "https://southamptonfriends.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3113,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/southampton-friends-vigil-in-the-news/",
+        "status": 200,
+        "error": null,
+        "title": "Southampton Friends Vigil In the News | Southampton Friends Meeting",
+        "h1": [
+          "Southampton Friends Vigil In the News"
+        ],
+        "textLength": 1214,
+        "images": 3,
+        "brokenImages": [],
+        "links": 28,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3192,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/vigil-for-racial-justice-2/",
+      "slug": "vigil_for_racial_justice_2",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: , static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/vigil-for-racial-justice-2/",
+        "status": 200,
+        "error": null,
+        "title": "VIGIL FOR RACIAL JUSTICE | Southampton Friends Meeting",
+        "h1": [
+          "VIGIL FOR RACIAL JUSTICE"
+        ],
+        "textLength": 2508,
+        "images": 3,
+        "brokenImages": [],
+        "links": 22,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "https://southamptonfriends.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4284,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/vigil-for-racial-justice-2/",
+        "status": 200,
+        "error": null,
+        "title": "VIGIL FOR RACIAL JUSTICE | Southampton Friends Meeting",
+        "h1": [
+          "VIGIL FOR RACIAL JUSTICE"
+        ],
+        "textLength": 2722,
+        "images": 3,
+        "brokenImages": [],
+        "links": 27,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4321,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/vigil-for-racial-justice/",
+      "slug": "vigil_for_racial_justice",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "1 broken image(s) in copy",
+        "copy loads from: , scontent.fphl2-3.fna.fbcdn.net, static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://southamptonfriends.org/vigil-for-racial-justice/",
+        "status": 200,
+        "error": null,
+        "title": "Vigil for Racial Justice | Southampton Friends Meeting",
+        "h1": [
+          "Vigil for Racial Justice"
+        ],
+        "textLength": 999,
+        "images": 4,
+        "brokenImages": [
+          "https://scontent.fphl2-3.fna.fbcdn.net/v/t1.0-9/p720x720/117665158_3317556478300579_5006461273332159255_o.jpg?_nc_cat=103&_nc_sid=340051&_nc_ohc=wFDQzoIJjAsAX8NpkY9&_nc_ht=scontent.fphl2-3.fna&_nc_tp=6&oh=8a5376ecfe6fd856baa11eb02fc28b0e&oe=5F68CED8"
+        ],
+        "links": 22,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://southamptonfriends.org/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "https://southamptonfriends.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3977,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "analytics.wpmucdn.com",
+          "analytics1.wpmudev.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "scontent.fphl2-3.fna.fbcdn.net",
+          "southamptonfriends.org",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "https://scontent.fphl2-3.fna.fbcdn.net/v/t1.0-9/p720x720/117665158_3317556478300579_5006461273332159255_o.jpg?_nc_cat=103&_nc_sid=340051&_nc_ohc=wFDQzoIJjAsAX8N"
+        ]
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38541/vigil-for-racial-justice/",
+        "status": 200,
+        "error": null,
+        "title": "Vigil for Racial Justice | Southampton Friends Meeting",
+        "h1": [
+          "Vigil for Racial Justice"
+        ],
+        "textLength": 1242,
+        "images": 4,
+        "brokenImages": [
+          "https://scontent.fphl2-3.fna.fbcdn.net/v/t1.0-9/p720x720/117665158_3317556478300579_5006461273332159255_o.jpg?_nc_cat=103&_nc_sid=340051&_nc_ohc=wFDQzoIJjAsAX8NpkY9&_nc_ht=scontent.fphl2-3.fna&_nc_tp=6&oh=8a5376ecfe6fd856baa11eb02fc28b0e&oe=5F68CED8"
+        ],
+        "links": 27,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          },
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4056,
+        "legacyRequests": [],
+        "externalHosts": [
+          "",
+          "scontent.fphl2-3.fna.fbcdn.net",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "https://scontent.fphl2-3.fna.fbcdn.net/v/t1.0-9/p720x720/117665158_3317556478300579_5006461273332159255_o.jpg?_nc_cat=103&_nc_sid=340051&_nc_ohc=wFDQzoIJjAsAX8N"
+        ]
+      }
+    }
+  ]
+}

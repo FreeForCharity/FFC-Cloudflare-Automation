@@ -1,0 +1,1235 @@
+{
+  "domain": "exceptionalridersprogram.org",
+  "liveBase": "https://exceptionalridersprogram.org",
+  "generatedAt": "2026-12-12T21:20:37.461Z",
+  "pages": 16,
+  "missingFromCopy": [],
+  "rows": [
+    {
+      "path": "/",
+      "slug": "home",
+      "inClone": true,
+      "notes": [
+        "1 broken image(s) in copy",
+        "copy loads from: static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://exceptionalridersprogram.org/",
+        "status": 200,
+        "error": null,
+        "title": "Home | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 3889,
+        "images": 6,
+        "brokenImages": [
+          "https://exceptionalridersprogram.org/wp-content/uploads/2025/08/87A0FD36-F79B-4856-88D5-C77E119B8621.heic"
+        ],
+        "links": 48,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4252,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "exceptionalridersprogram.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43961/",
+        "status": 200,
+        "error": null,
+        "title": "Home | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 4208,
+        "images": 6,
+        "brokenImages": [
+          "http://127.0.0.1:43961/wp-content/uploads/2025/08/87A0FD36-F79B-4856-88D5-C77E119B8621.heic"
+        ],
+        "links": 58,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4279,
+        "legacyRequests": [],
+        "externalHosts": [
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43961/fonts.googleapis.com/css2ddd.css?family=Inter:100,200,300,regular,500,600,700,800,900|Open+Sans:300,regular,500,600,700,800,300italic,ita"
+        ]
+      }
+    },
+    {
+      "path": "/about-us/",
+      "slug": "about_us",
+      "inClone": true,
+      "notes": [
+        "copy loads from: static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://exceptionalridersprogram.org/about-us/",
+        "status": 200,
+        "error": null,
+        "title": "About Us | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 2052,
+        "images": 22,
+        "brokenImages": [],
+        "links": 47,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4121,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "exceptionalridersprogram.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43961/about-us/",
+        "status": 200,
+        "error": null,
+        "title": "About Us | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 2371,
+        "images": 22,
+        "brokenImages": [],
+        "links": 57,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4187,
+        "legacyRequests": [],
+        "externalHosts": [
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43961/fonts.googleapis.com/css2ddd.css?family=Inter:100,200,300,regular,500,600,700,800,900|Open+Sans:300,regular,500,600,700,800,300italic,ita"
+        ]
+      }
+    },
+    {
+      "path": "/contact-us/",
+      "slug": "contact_us",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://exceptionalridersprogram.org/contact-us/",
+        "status": 200,
+        "error": null,
+        "title": "Contact Us | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 943,
+        "images": 1,
+        "brokenImages": [],
+        "links": 40,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://exceptionalridersprogram.org/contact-us/",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2128,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "exceptionalridersprogram.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43961/contact-us/",
+        "status": 200,
+        "error": null,
+        "title": "Contact Us | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 1262,
+        "images": 1,
+        "brokenImages": [],
+        "links": 50,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/contact-us/",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2174,
+        "legacyRequests": [],
+        "externalHosts": [
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43961/fonts.googleapis.com/css2ddd.css?family=Inter:100,200,300,regular,500,600,700,800,900|Open+Sans:300,regular,500,600,700,800,300italic,ita"
+        ]
+      }
+    },
+    {
+      "path": "/donate-now/",
+      "slug": "donate_now",
+      "inClone": true,
+      "notes": [
+        "copy loads from: static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://exceptionalridersprogram.org/donate-now/",
+        "status": 200,
+        "error": null,
+        "title": "Donate Now | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 1015,
+        "images": 6,
+        "brokenImages": [],
+        "links": 42,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2182,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "exceptionalridersprogram.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43961/donate-now/",
+        "status": 200,
+        "error": null,
+        "title": "Donate Now | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 1334,
+        "images": 6,
+        "brokenImages": [],
+        "links": 53,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2261,
+        "legacyRequests": [],
+        "externalHosts": [
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43961/fonts.googleapis.com/css2ddd.css?family=Inter:100,200,300,regular,500,600,700,800,900|Open+Sans:300,regular,500,600,700,800,300italic,ita"
+        ]
+      }
+    },
+    {
+      "path": "/etn-speaker-category/",
+      "slug": "etn_speaker_category",
+      "inClone": true,
+      "notes": [
+        "copy loads from: static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://exceptionalridersprogram.org/etn-speaker-category/",
+        "status": 200,
+        "error": null,
+        "title": "Etn Speaker Category | Exceptional Horseback Riders",
+        "h1": [
+          "Etn Speaker Category"
+        ],
+        "textLength": 386,
+        "images": 1,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://exceptionalridersprogram.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "exceptionalridersprogram.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43961/etn-speaker-category/",
+        "status": 200,
+        "error": null,
+        "title": "Etn Speaker Category | Exceptional Horseback Riders",
+        "h1": [
+          "Etn Speaker Category"
+        ],
+        "textLength": 705,
+        "images": 1,
+        "brokenImages": [],
+        "links": 44,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43961/fonts.googleapis.com/css2ddd.css?family=Inter:100,200,300,regular,500,600,700,800,900|Open+Sans:300,regular,500,600,700,800,300italic,ita"
+        ]
+      }
+    },
+    {
+      "path": "/etn-tags/",
+      "slug": "etn_tags",
+      "inClone": true,
+      "notes": [
+        "copy loads from: static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://exceptionalridersprogram.org/etn-tags/",
+        "status": 200,
+        "error": null,
+        "title": "Etn Tags | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 308,
+        "images": 1,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "exceptionalridersprogram.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43961/etn-tags/",
+        "status": 200,
+        "error": null,
+        "title": "Etn Tags | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 627,
+        "images": 1,
+        "brokenImages": [],
+        "links": 44,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43961/fonts.googleapis.com/css2ddd.css?family=Inter:100,200,300,regular,500,600,700,800,900|Open+Sans:300,regular,500,600,700,800,300italic,ita"
+        ]
+      }
+    },
+    {
+      "path": "/etn/2024-spring-session/",
+      "slug": "etn_2024_spring_session",
+      "inClone": true,
+      "notes": [
+        "copy loads from: static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://exceptionalridersprogram.org/etn/2024-spring-session/",
+        "status": 200,
+        "error": null,
+        "title": "2025 Spring Session | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 865,
+        "images": 2,
+        "brokenImages": [],
+        "links": 39,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1715,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "exceptionalridersprogram.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "https://exceptionalridersprogram.org/wp-content/et-cache/225101/et-divi-dynamic-225101-late.css,https:/exceptionalridersprogram.org/wp-content/et-cache/225101/e"
+        ]
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43961/etn/2024-spring-session/",
+        "status": 200,
+        "error": null,
+        "title": "2025 Spring Session | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 1184,
+        "images": 2,
+        "brokenImages": [],
+        "links": 49,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1794,
+        "legacyRequests": [],
+        "externalHosts": [
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43961/fonts.googleapis.com/css2ddd.css?family=Inter:100,200,300,regular,500,600,700,800,900|Open+Sans:300,regular,500,600,700,800,300italic,ita",
+          "http://127.0.0.1:43961/wp-content/et-cache/225101/et-divi-dynamic-225101-late.css,/wp-content/et-cache/225101/et-divi-dynamic-tb-224661-tb-224704-225101-late.cs"
+        ]
+      }
+    },
+    {
+      "path": "/etn/2025-fall-session/",
+      "slug": "etn_2025_fall_session",
+      "inClone": true,
+      "notes": [
+        "copy loads from: static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://exceptionalridersprogram.org/etn/2025-fall-session/",
+        "status": 200,
+        "error": null,
+        "title": "2025 Fall Session | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 887,
+        "images": 2,
+        "brokenImages": [],
+        "links": 39,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1715,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "exceptionalridersprogram.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43961/etn/2025-fall-session/",
+        "status": 200,
+        "error": null,
+        "title": "2025 Fall Session | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 1206,
+        "images": 2,
+        "brokenImages": [],
+        "links": 49,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1794,
+        "legacyRequests": [],
+        "externalHosts": [
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43961/fonts.googleapis.com/css2ddd.css?family=Inter:100,200,300,regular,500,600,700,800,900|Open+Sans:300,regular,500,600,700,800,300italic,ita"
+        ]
+      }
+    },
+    {
+      "path": "/etn_category-2/",
+      "slug": "etn_category_2",
+      "inClone": true,
+      "notes": [
+        "copy loads from: static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://exceptionalridersprogram.org/etn_category-2/",
+        "status": 200,
+        "error": null,
+        "title": "Etn Category | Exceptional Horseback Riders",
+        "h1": [
+          "Etn Category"
+        ],
+        "textLength": 378,
+        "images": 1,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://exceptionalridersprogram.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "exceptionalridersprogram.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43961/etn_category-2/",
+        "status": 200,
+        "error": null,
+        "title": "Etn Category | Exceptional Horseback Riders",
+        "h1": [
+          "Etn Category"
+        ],
+        "textLength": 697,
+        "images": 1,
+        "brokenImages": [],
+        "links": 44,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43961/fonts.googleapis.com/css2ddd.css?family=Inter:100,200,300,regular,500,600,700,800,900|Open+Sans:300,regular,500,600,700,800,300italic,ita"
+        ]
+      }
+    },
+    {
+      "path": "/etn_category-3/",
+      "slug": "etn_category_3",
+      "inClone": true,
+      "notes": [
+        "copy loads from: static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://exceptionalridersprogram.org/etn_category-3/",
+        "status": 200,
+        "error": null,
+        "title": "Etn Category | Exceptional Horseback Riders",
+        "h1": [
+          "Etn Category"
+        ],
+        "textLength": 378,
+        "images": 1,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://exceptionalridersprogram.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "exceptionalridersprogram.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43961/etn_category-3/",
+        "status": 200,
+        "error": null,
+        "title": "Etn Category | Exceptional Horseback Riders",
+        "h1": [
+          "Etn Category"
+        ],
+        "textLength": 697,
+        "images": 1,
+        "brokenImages": [],
+        "links": 44,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43961/fonts.googleapis.com/css2ddd.css?family=Inter:100,200,300,regular,500,600,700,800,900|Open+Sans:300,regular,500,600,700,800,300italic,ita"
+        ]
+      }
+    },
+    {
+      "path": "/etn_category/",
+      "slug": "etn_category",
+      "inClone": true,
+      "notes": [
+        "copy loads from: static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://exceptionalridersprogram.org/etn_category/",
+        "status": 200,
+        "error": null,
+        "title": "Etn Category | Exceptional Horseback Riders",
+        "h1": [
+          "Etn Category"
+        ],
+        "textLength": 378,
+        "images": 1,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://exceptionalridersprogram.org/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "exceptionalridersprogram.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43961/etn_category/",
+        "status": 200,
+        "error": null,
+        "title": "Etn Category | Exceptional Horseback Riders",
+        "h1": [
+          "Etn Category"
+        ],
+        "textLength": 697,
+        "images": 1,
+        "brokenImages": [],
+        "links": 44,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43961/fonts.googleapis.com/css2ddd.css?family=Inter:100,200,300,regular,500,600,700,800,900|Open+Sans:300,regular,500,600,700,800,300italic,ita"
+        ]
+      }
+    },
+    {
+      "path": "/gallery/",
+      "slug": "gallery",
+      "inClone": true,
+      "notes": [
+        "copy loads from: static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://exceptionalridersprogram.org/gallery/",
+        "status": 200,
+        "error": null,
+        "title": "Gallery | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 316,
+        "images": 67,
+        "brokenImages": [],
+        "links": 64,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 8175,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "exceptionalridersprogram.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43961/gallery/",
+        "status": 200,
+        "error": null,
+        "title": "Gallery | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 635,
+        "images": 67,
+        "brokenImages": [],
+        "links": 74,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 8253,
+        "legacyRequests": [],
+        "externalHosts": [
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43961/fonts.googleapis.com/css2ddd.css?family=Inter:100,200,300,regular,500,600,700,800,900|Open+Sans:300,regular,500,600,700,800,300italic,ita"
+        ]
+      }
+    },
+    {
+      "path": "/get-involved/",
+      "slug": "get_involved",
+      "inClone": true,
+      "notes": [
+        "copy loads from: static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://exceptionalridersprogram.org/get-involved/",
+        "status": 200,
+        "error": null,
+        "title": "Get Involved | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 2483,
+        "images": 8,
+        "brokenImages": [],
+        "links": 43,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3939,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "exceptionalridersprogram.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43961/get-involved/",
+        "status": 200,
+        "error": null,
+        "title": "Get Involved | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 2802,
+        "images": 8,
+        "brokenImages": [],
+        "links": 53,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3992,
+        "legacyRequests": [],
+        "externalHosts": [
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43961/fonts.googleapis.com/css2ddd.css?family=Inter:100,200,300,regular,500,600,700,800,900|Open+Sans:300,regular,500,600,700,800,300italic,ita"
+        ]
+      }
+    },
+    {
+      "path": "/layout_category/dd-headers/",
+      "slug": "layout_category_dd_headers",
+      "inClone": true,
+      "notes": [
+        "1 broken image(s) in copy",
+        "copy loads from: static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://exceptionalridersprogram.org/layout_category/dd-headers/",
+        "status": 200,
+        "error": null,
+        "title": "Home | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 3889,
+        "images": 6,
+        "brokenImages": [
+          "https://exceptionalridersprogram.org/wp-content/uploads/2025/08/87A0FD36-F79B-4856-88D5-C77E119B8621.heic"
+        ],
+        "links": 48,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4252,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "exceptionalridersprogram.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43961/layout_category/dd-headers/",
+        "status": 200,
+        "error": null,
+        "title": "Home | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 4208,
+        "images": 6,
+        "brokenImages": [
+          "http://127.0.0.1:43961/wp-content/uploads/2025/08/87A0FD36-F79B-4856-88D5-C77E119B8621.heic"
+        ],
+        "links": 58,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4279,
+        "legacyRequests": [],
+        "externalHosts": [
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43961/fonts.googleapis.com/css2ddd.css?family=Inter:100,200,300,regular,500,600,700,800,900|Open+Sans:300,regular,500,600,700,800,300italic,ita"
+        ]
+      }
+    },
+    {
+      "path": "/our-team/",
+      "slug": "our_team",
+      "inClone": true,
+      "notes": [
+        "copy loads from: static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://exceptionalridersprogram.org/our-team/",
+        "status": 200,
+        "error": null,
+        "title": "Our Team | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 3063,
+        "images": 6,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2816,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "exceptionalridersprogram.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43961/our-team/",
+        "status": 200,
+        "error": null,
+        "title": "Our Team | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 3382,
+        "images": 6,
+        "brokenImages": [],
+        "links": 44,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2869,
+        "legacyRequests": [],
+        "externalHosts": [
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43961/fonts.googleapis.com/css2ddd.css?family=Inter:100,200,300,regular,500,600,700,800,900|Open+Sans:300,regular,500,600,700,800,300italic,ita"
+        ]
+      }
+    },
+    {
+      "path": "/schedules/",
+      "slug": "schedules",
+      "inClone": true,
+      "notes": [
+        "copy loads from: static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://exceptionalridersprogram.org/schedules/",
+        "status": 200,
+        "error": null,
+        "title": "Schedules | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 870,
+        "images": 1,
+        "brokenImages": [],
+        "links": 35,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1965,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "exceptionalridersprogram.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43961/schedules/",
+        "status": 200,
+        "error": null,
+        "title": "Schedules | Exceptional Horseback Riders",
+        "h1": [],
+        "textLength": 1189,
+        "images": 1,
+        "brokenImages": [],
+        "links": 45,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2044,
+        "legacyRequests": [],
+        "externalHosts": [
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43961/fonts.googleapis.com/css2ddd.css?family=Inter:100,200,300,regular,500,600,700,800,900|Open+Sans:300,regular,500,600,700,800,300italic,ita"
+        ]
+      }
+    }
+  ]
+}

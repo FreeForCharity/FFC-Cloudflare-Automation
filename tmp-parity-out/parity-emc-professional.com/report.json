@@ -1,0 +1,767 @@
+{
+  "domain": "emc-professional.com",
+  "liveBase": "https://emc-professional.com",
+  "generatedAt": "2026-12-12T21:19:35.804Z",
+  "pages": 10,
+  "missingFromCopy": [],
+  "rows": [
+    {
+      "path": "/",
+      "slug": "home",
+      "inClone": true,
+      "notes": [
+        "copy loads from: hb.wpmucdn.com, static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://emc-professional.com/",
+        "status": 200,
+        "error": null,
+        "title": "Home | EMC Professional",
+        "h1": [
+          "Practical Emergency & Continuity Planning"
+        ],
+        "textLength": 3249,
+        "images": 6,
+        "brokenImages": [],
+        "links": 7,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3664,
+        "legacyRequests": [],
+        "externalHosts": [
+          "emc-professional.com",
+          "hb.wpmucdn.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43297/",
+        "status": 200,
+        "error": null,
+        "title": "Home | EMC Professional",
+        "h1": [
+          "Practical Emergency & Continuity Planning"
+        ],
+        "textLength": 3568,
+        "images": 6,
+        "brokenImages": [],
+        "links": 16,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3743,
+        "legacyRequests": [],
+        "externalHosts": [
+          "hb.wpmucdn.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/author/globaladmin/",
+      "slug": "author_globaladmin",
+      "inClone": true,
+      "notes": [
+        "copy loads from: hb.wpmucdn.com, secure.gravatar.com, static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://emc-professional.com/author/globaladmin/",
+        "status": 200,
+        "error": null,
+        "title": "GlobalAdmin | EMC Professional",
+        "h1": [
+          ""
+        ],
+        "textLength": 184,
+        "images": 1,
+        "brokenImages": [],
+        "links": 7,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "emc-professional.com",
+          "hb.wpmucdn.com",
+          "secure.gravatar.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43297/author/globaladmin/",
+        "status": 200,
+        "error": null,
+        "title": "GlobalAdmin | EMC Professional",
+        "h1": [
+          ""
+        ],
+        "textLength": 503,
+        "images": 1,
+        "brokenImages": [],
+        "links": 16,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "hb.wpmucdn.com",
+          "secure.gravatar.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/category/uncategorized/",
+      "slug": "category_uncategorized",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: fonts.gstatic.com, hb.wpmucdn.com, static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://emc-professional.com/category/uncategorized/",
+        "status": 200,
+        "error": null,
+        "title": "Uncategorized | EMC Professional",
+        "h1": [
+          "Uncategorized"
+        ],
+        "textLength": 377,
+        "images": 0,
+        "brokenImages": [],
+        "links": 8,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "",
+            "method": "post",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 958,
+        "legacyRequests": [],
+        "externalHosts": [
+          "emc-professional.com",
+          "fonts.gstatic.com",
+          "hb.wpmucdn.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43297/category/uncategorized/",
+        "status": 200,
+        "error": null,
+        "title": "Uncategorized | EMC Professional",
+        "h1": [
+          "Uncategorized"
+        ],
+        "textLength": 696,
+        "images": 0,
+        "brokenImages": [],
+        "links": 17,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "",
+            "method": "post",
+            "fields": 1
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1037,
+        "legacyRequests": [],
+        "externalHosts": [
+          "fonts.gstatic.com",
+          "hb.wpmucdn.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/contact-2/",
+      "slug": "contact_2",
+      "inClone": true,
+      "notes": [
+        "copy loads from: hb.wpmucdn.com, static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://emc-professional.com/contact-2/",
+        "status": 200,
+        "error": null,
+        "title": "Contact | EMC Professional",
+        "h1": [],
+        "textLength": 761,
+        "images": 1,
+        "brokenImages": [],
+        "links": 6,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1500,
+        "legacyRequests": [],
+        "externalHosts": [
+          "emc-professional.com",
+          "hb.wpmucdn.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43297/contact-2/",
+        "status": 200,
+        "error": null,
+        "title": "Contact | EMC Professional",
+        "h1": [],
+        "textLength": 1080,
+        "images": 1,
+        "brokenImages": [],
+        "links": 15,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 1579,
+        "legacyRequests": [],
+        "externalHosts": [
+          "hb.wpmucdn.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/documents/",
+      "slug": "documents",
+      "inClone": true,
+      "notes": [
+        "copy loads from: fonts.gstatic.com, hb.wpmucdn.com, static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://emc-professional.com/documents/",
+        "status": 200,
+        "error": null,
+        "title": "Documents & Templates | EMC Professional",
+        "h1": [],
+        "textLength": 21,
+        "images": 0,
+        "brokenImages": [],
+        "links": 4,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "emc-professional.com",
+          "fonts.gstatic.com",
+          "hb.wpmucdn.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43297/documents/",
+        "status": 200,
+        "error": null,
+        "title": "Documents & Templates | EMC Professional",
+        "h1": [],
+        "textLength": 340,
+        "images": 0,
+        "brokenImages": [],
+        "links": 13,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 900,
+        "legacyRequests": [],
+        "externalHosts": [
+          "fonts.gstatic.com",
+          "hb.wpmucdn.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/faqs/",
+      "slug": "faqs",
+      "inClone": true,
+      "notes": [
+        "copy loads from: hb.wpmucdn.com, images.unsplash.com, static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://emc-professional.com/faqs/",
+        "status": 200,
+        "error": null,
+        "title": "FAQs | EMC Professional",
+        "h1": [
+          "Your Guide to Effective Emergency Planning",
+          "Take Control of Your Safety Today"
+        ],
+        "textLength": 721,
+        "images": 1,
+        "brokenImages": [],
+        "links": 7,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2187,
+        "legacyRequests": [],
+        "externalHosts": [
+          "emc-professional.com",
+          "hb.wpmucdn.com",
+          "images.unsplash.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43297/faqs/",
+        "status": 200,
+        "error": null,
+        "title": "FAQs | EMC Professional",
+        "h1": [
+          "Your Guide to Effective Emergency Planning",
+          "Take Control of Your Safety Today"
+        ],
+        "textLength": 1040,
+        "images": 1,
+        "brokenImages": [],
+        "links": 16,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2265,
+        "legacyRequests": [],
+        "externalHosts": [
+          "hb.wpmucdn.com",
+          "images.unsplash.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/guide/",
+      "slug": "guide",
+      "inClone": true,
+      "notes": [
+        "copy loads from: hb.wpmucdn.com, images.unsplash.com, static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://emc-professional.com/guide/",
+        "status": 200,
+        "error": null,
+        "title": "Our Process | EMC Professional",
+        "h1": [
+          "Craft Your Emergency Plan with Confidence"
+        ],
+        "textLength": 4430,
+        "images": 3,
+        "brokenImages": [],
+        "links": 25,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 5120,
+        "legacyRequests": [],
+        "externalHosts": [
+          "emc-professional.com",
+          "hb.wpmucdn.com",
+          "images.unsplash.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43297/guide/",
+        "status": 200,
+        "error": null,
+        "title": "Our Process | EMC Professional",
+        "h1": [
+          "Craft Your Emergency Plan with Confidence"
+        ],
+        "textLength": 4749,
+        "images": 3,
+        "brokenImages": [],
+        "links": 34,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 5198,
+        "legacyRequests": [],
+        "externalHosts": [
+          "hb.wpmucdn.com",
+          "images.unsplash.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/hello-world/",
+      "slug": "hello_world",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "copy loads from: fonts.gstatic.com, hb.wpmucdn.com, secure.gravatar.com, static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://emc-professional.com/hello-world/",
+        "status": 200,
+        "error": null,
+        "title": "Hello world! | EMC Professional",
+        "h1": [
+          "Hello world!",
+          "No Results Found",
+          "1 Comment"
+        ],
+        "textLength": 1007,
+        "images": 2,
+        "brokenImages": [],
+        "links": 12,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://emc-professional.com/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2238,
+        "legacyRequests": [],
+        "externalHosts": [
+          "emc-professional.com",
+          "fonts.gstatic.com",
+          "hb.wpmucdn.com",
+          "secure.gravatar.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43297/hello-world/",
+        "status": 200,
+        "error": null,
+        "title": "Hello world! | EMC Professional",
+        "h1": [
+          "Hello world!",
+          "No Results Found",
+          "1 Comment"
+        ],
+        "textLength": 1326,
+        "images": 2,
+        "brokenImages": [],
+        "links": 21,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 5
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2317,
+        "legacyRequests": [],
+        "externalHosts": [
+          "fonts.gstatic.com",
+          "hb.wpmucdn.com",
+          "secure.gravatar.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/resources/",
+      "slug": "resources",
+      "inClone": true,
+      "notes": [
+        "copy loads from: hb.wpmucdn.com, images.unsplash.com, static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://emc-professional.com/resources/",
+        "status": 200,
+        "error": null,
+        "title": "Resources | EMC Professional",
+        "h1": [
+          "Empower Your Preparedness with EMC Professional"
+        ],
+        "textLength": 3291,
+        "images": 1,
+        "brokenImages": [],
+        "links": 24,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4570,
+        "legacyRequests": [],
+        "externalHosts": [
+          "emc-professional.com",
+          "hb.wpmucdn.com",
+          "images.unsplash.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43297/resources/",
+        "status": 200,
+        "error": null,
+        "title": "Resources | EMC Professional",
+        "h1": [
+          "Empower Your Preparedness with EMC Professional"
+        ],
+        "textLength": 3610,
+        "images": 1,
+        "brokenImages": [],
+        "links": 33,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 4649,
+        "legacyRequests": [],
+        "externalHosts": [
+          "hb.wpmucdn.com",
+          "images.unsplash.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/services/",
+      "slug": "services",
+      "inClone": true,
+      "notes": [
+        "copy loads from: fonts.gstatic.com, hb.wpmucdn.com, static.cloudflareinsights.com"
+      ],
+      "live": {
+        "url": "https://emc-professional.com/services/",
+        "status": 200,
+        "error": null,
+        "title": "Services | EMC Professional",
+        "h1": [
+          "Practical Emergency & Continuity Planning",
+          "READY TO STRENGTHEN YOUR PREPAREDNESS?"
+        ],
+        "textLength": 3188,
+        "images": 12,
+        "brokenImages": [],
+        "links": 8,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 2941,
+        "legacyRequests": [],
+        "externalHosts": [
+          "emc-professional.com",
+          "fonts.gstatic.com",
+          "hb.wpmucdn.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "https://emc-professional.com/wp-content/uploads/2026/03/EM_Consulting_-_Our_Planning_Process.mp4"
+        ]
+      },
+      "clone": {
+        "url": "http://127.0.0.1:43297/services/",
+        "status": 200,
+        "error": null,
+        "title": "Services | EMC Professional",
+        "h1": [
+          "Practical Emergency & Continuity Planning",
+          "READY TO STRENGTHEN YOUR PREPAREDNESS?"
+        ],
+        "textLength": 3507,
+        "images": 12,
+        "brokenImages": [],
+        "links": 17,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 0,
+          "samples": []
+        },
+        "height": 3020,
+        "legacyRequests": [],
+        "externalHosts": [
+          "fonts.gstatic.com",
+          "hb.wpmucdn.com",
+          "static.cloudflareinsights.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:43297/wp-content/uploads/2026/03/EM_Consulting_-_Our_Planning_Process.mp4"
+        ]
+      }
+    }
+  ]
+}

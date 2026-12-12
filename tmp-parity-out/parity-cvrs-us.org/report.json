@@ -1,0 +1,1597 @@
+{
+  "domain": "cvrs-us.org",
+  "liveBase": "https://cvrs-us.org",
+  "generatedAt": "2026-12-12T21:20:43.036Z",
+  "pages": 16,
+  "missingFromCopy": [],
+  "rows": [
+    {
+      "path": "/",
+      "slug": "home",
+      "inClone": true,
+      "notes": [
+        "2 broken image(s) in copy",
+        "copy loads from: api.us.elevenlabs.io, media.licdn.com, static.cloudflareinsights.com, storage.googleapis.com, unpkg.com"
+      ],
+      "live": {
+        "url": "https://cvrs-us.org/",
+        "status": 200,
+        "error": null,
+        "title": "Home | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "CONSTRUCTION",
+          "VETERANS",
+          "REDUCING"
+        ],
+        "textLength": 848,
+        "images": 20,
+        "brokenImages": [],
+        "links": 59,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 3206,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "api.us.elevenlabs.io",
+          "cvrs-us.org",
+          "encrypted-tbn0.gstatic.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": [
+          "https://cvrs-us.org/wp-content/uploads/2026/10/Download.m4v?_=1"
+        ]
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38983/",
+        "status": 200,
+        "error": null,
+        "title": "Home | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "CONSTRUCTION",
+          "VETERANS",
+          "REDUCING"
+        ],
+        "textLength": 1167,
+        "images": 20,
+        "brokenImages": [
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesd667.png?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s",
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesf29f.jpg?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s"
+        ],
+        "links": 68,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 3285,
+        "legacyRequests": [],
+        "externalHosts": [
+          "api.us.elevenlabs.io",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": [
+          "http://127.0.0.1:38983/wp-content/uploads/2026/10/Download230a.m4v?_=1"
+        ]
+      }
+    },
+    {
+      "path": "/2025/07/",
+      "slug": "2025_07",
+      "inClone": true,
+      "notes": [
+        "2 broken image(s) in copy",
+        "copy loads from: api.us.elevenlabs.io, media.licdn.com, static.cloudflareinsights.com, storage.googleapis.com, unpkg.com"
+      ],
+      "live": {
+        "url": "https://cvrs-us.org/2025/07/",
+        "status": 200,
+        "error": null,
+        "title": "July 2025 | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 631,
+        "images": 15,
+        "brokenImages": [],
+        "links": 59,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://cvrs-us.org/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 2463,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "api.us.elevenlabs.io",
+          "cvrs-us.org",
+          "encrypted-tbn0.gstatic.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38983/2025/07/",
+        "status": 200,
+        "error": null,
+        "title": "July 2025 | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 950,
+        "images": 15,
+        "brokenImages": [
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesd667.png?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s",
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesf29f.jpg?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s"
+        ],
+        "links": 68,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 2541,
+        "legacyRequests": [],
+        "externalHosts": [
+          "api.us.elevenlabs.io",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/about/",
+      "slug": "about",
+      "inClone": true,
+      "notes": [
+        "2 broken image(s) in copy",
+        "copy loads from: api.us.elevenlabs.io, media.licdn.com, static.cloudflareinsights.com, storage.googleapis.com, unpkg.com"
+      ],
+      "live": {
+        "url": "https://cvrs-us.org/about/",
+        "status": 200,
+        "error": null,
+        "title": "About | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 1645,
+        "images": 16,
+        "brokenImages": [],
+        "links": 52,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 3005,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "api.us.elevenlabs.io",
+          "cvrs-us.org",
+          "encrypted-tbn0.gstatic.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38983/about/",
+        "status": 200,
+        "error": null,
+        "title": "About | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 1964,
+        "images": 16,
+        "brokenImages": [
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesd667.png?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s",
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesf29f.jpg?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s"
+        ],
+        "links": 61,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 3084,
+        "legacyRequests": [],
+        "externalHosts": [
+          "api.us.elevenlabs.io",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/author/GlobalAdmin/",
+      "slug": "author_GlobalAdmin",
+      "inClone": true,
+      "notes": [
+        "2 broken image(s) in copy",
+        "copy loads from: api.us.elevenlabs.io, media.licdn.com, static.cloudflareinsights.com, storage.googleapis.com, unpkg.com"
+      ],
+      "live": {
+        "url": "https://cvrs-us.org/author/GlobalAdmin/",
+        "status": 200,
+        "error": null,
+        "title": "GlobalAdmin | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 631,
+        "images": 15,
+        "brokenImages": [],
+        "links": 59,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://cvrs-us.org/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 2463,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "api.us.elevenlabs.io",
+          "cvrs-us.org",
+          "encrypted-tbn0.gstatic.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38983/author/GlobalAdmin/",
+        "status": 200,
+        "error": null,
+        "title": "GlobalAdmin | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 950,
+        "images": 15,
+        "brokenImages": [
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesd667.png?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s",
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesf29f.jpg?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s"
+        ],
+        "links": 68,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 2541,
+        "legacyRequests": [],
+        "externalHosts": [
+          "api.us.elevenlabs.io",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/blog/",
+      "slug": "blog",
+      "inClone": true,
+      "notes": [
+        "2 broken image(s) in copy",
+        "copy loads from: api.us.elevenlabs.io, media.licdn.com, static.cloudflareinsights.com, storage.googleapis.com, unpkg.com"
+      ],
+      "live": {
+        "url": "https://cvrs-us.org/blog/",
+        "status": 200,
+        "error": null,
+        "title": "Blog | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 631,
+        "images": 15,
+        "brokenImages": [],
+        "links": 59,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://cvrs-us.org/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 2463,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "api.us.elevenlabs.io",
+          "cvrs-us.org",
+          "encrypted-tbn0.gstatic.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38983/blog/",
+        "status": 200,
+        "error": null,
+        "title": "Blog | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 950,
+        "images": 15,
+        "brokenImages": [
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesd667.png?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s",
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesf29f.jpg?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s"
+        ],
+        "links": 68,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 2541,
+        "legacyRequests": [],
+        "externalHosts": [
+          "api.us.elevenlabs.io",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/category/chapters/",
+      "slug": "category_chapters",
+      "inClone": true,
+      "notes": [
+        "2 broken image(s) in copy",
+        "copy loads from: api.us.elevenlabs.io, media.licdn.com, static.cloudflareinsights.com, storage.googleapis.com, unpkg.com"
+      ],
+      "live": {
+        "url": "https://cvrs-us.org/category/chapters/",
+        "status": 200,
+        "error": null,
+        "title": "Chapters | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 631,
+        "images": 15,
+        "brokenImages": [],
+        "links": 59,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://cvrs-us.org/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 2463,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "api.us.elevenlabs.io",
+          "cvrs-us.org",
+          "encrypted-tbn0.gstatic.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38983/category/chapters/",
+        "status": 200,
+        "error": null,
+        "title": "Chapters | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 950,
+        "images": 15,
+        "brokenImages": [
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesd667.png?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s",
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesf29f.jpg?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s"
+        ],
+        "links": 68,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 2541,
+        "legacyRequests": [],
+        "externalHosts": [
+          "api.us.elevenlabs.io",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/construction-reports/",
+      "slug": "construction_reports",
+      "inClone": true,
+      "notes": [
+        "2 broken image(s) in copy",
+        "copy loads from: api.us.elevenlabs.io, media.licdn.com, static.cloudflareinsights.com, storage.googleapis.com, unpkg.com"
+      ],
+      "live": {
+        "url": "https://cvrs-us.org/construction-reports/",
+        "status": 200,
+        "error": null,
+        "title": "Construction Reports | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Construction Reports",
+          "Our Pround Sponsors"
+        ],
+        "textLength": 814,
+        "images": 18,
+        "brokenImages": [],
+        "links": 66,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 3551,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "api.us.elevenlabs.io",
+          "cvrs-us.org",
+          "encrypted-tbn0.gstatic.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38983/construction-reports/",
+        "status": 200,
+        "error": null,
+        "title": "Construction Reports | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Construction Reports",
+          "Our Pround Sponsors"
+        ],
+        "textLength": 1133,
+        "images": 18,
+        "brokenImages": [
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesd667.png?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s",
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesf29f.jpg?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s"
+        ],
+        "links": 75,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 3630,
+        "legacyRequests": [],
+        "externalHosts": [
+          "api.us.elevenlabs.io",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/contact-us/",
+      "slug": "contact_us",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "2 broken image(s) in copy",
+        "copy loads from: api.us.elevenlabs.io, marvel-b1-cdn.bc0a.com, media.licdn.com, static.cloudflareinsights.com, storage.googleapis.com, unpkg.com"
+      ],
+      "live": {
+        "url": "https://cvrs-us.org/contact-us/",
+        "status": 200,
+        "error": null,
+        "title": "Contact Us | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "SUBMIT A CONTACT FORM BELOW:",
+          "Our Pround Sponsors"
+        ],
+        "textLength": 471,
+        "images": 17,
+        "brokenImages": [],
+        "links": 53,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://cvrs-us.org/contact-us/",
+            "method": "post",
+            "fields": 4
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 1784,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "api.us.elevenlabs.io",
+          "beckettelectrical.com",
+          "cvrs-us.org",
+          "encrypted-tbn0.gstatic.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "marvel-b1-cdn.bc0a.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38983/contact-us/",
+        "status": 200,
+        "error": null,
+        "title": "Contact Us | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "SUBMIT A CONTACT FORM BELOW:",
+          "Our Pround Sponsors"
+        ],
+        "textLength": 791,
+        "images": 17,
+        "brokenImages": [
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesd667.png?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s",
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesf29f.jpg?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s"
+        ],
+        "links": 62,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/contact-us/",
+            "method": "post",
+            "fields": 4
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 1863,
+        "legacyRequests": [],
+        "externalHosts": [
+          "api.us.elevenlabs.io",
+          "marvel-b1-cdn.bc0a.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/cvrs-near-you/",
+      "slug": "cvrs_near_you",
+      "inClone": true,
+      "notes": [
+        "2 broken image(s) in copy",
+        "copy loads from: api.us.elevenlabs.io, marvel-b1-cdn.bc0a.com, media.licdn.com, static.cloudflareinsights.com, storage.googleapis.com, unpkg.com"
+      ],
+      "live": {
+        "url": "https://cvrs-us.org/cvrs-near-you/",
+        "status": 200,
+        "error": null,
+        "title": "CVRS: Near You | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 1073,
+        "images": 16,
+        "brokenImages": [],
+        "links": 53,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 2078,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "api.us.elevenlabs.io",
+          "beckettelectrical.com",
+          "cvrs-us.org",
+          "encrypted-tbn0.gstatic.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "marvel-b1-cdn.bc0a.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38983/cvrs-near-you/",
+        "status": 200,
+        "error": null,
+        "title": "CVRS: Near You | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 1392,
+        "images": 16,
+        "brokenImages": [
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesd667.png?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s",
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesf29f.jpg?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s"
+        ],
+        "links": 62,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 2157,
+        "legacyRequests": [],
+        "externalHosts": [
+          "api.us.elevenlabs.io",
+          "marvel-b1-cdn.bc0a.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/donate/",
+      "slug": "donate",
+      "inClone": true,
+      "notes": [
+        "2 broken image(s) in copy",
+        "copy loads from: api.us.elevenlabs.io, marvel-b1-cdn.bc0a.com, media.licdn.com, static.cloudflareinsights.com, storage.googleapis.com, unpkg.com"
+      ],
+      "live": {
+        "url": "https://cvrs-us.org/donate/",
+        "status": 200,
+        "error": null,
+        "title": "Donate | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 246,
+        "images": 16,
+        "brokenImages": [],
+        "links": 52,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 2075,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "api.us.elevenlabs.io",
+          "beckettelectrical.com",
+          "cvrs-us.org",
+          "encrypted-tbn0.gstatic.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "marvel-b1-cdn.bc0a.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38983/donate/",
+        "status": 200,
+        "error": null,
+        "title": "Donate | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 565,
+        "images": 16,
+        "brokenImages": [
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesd667.png?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s",
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesf29f.jpg?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s"
+        ],
+        "links": 61,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 2154,
+        "legacyRequests": [],
+        "externalHosts": [
+          "api.us.elevenlabs.io",
+          "marvel-b1-cdn.bc0a.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/governance-transparency/",
+      "slug": "governance_transparency",
+      "inClone": true,
+      "notes": [
+        "2 broken image(s) in copy",
+        "copy loads from: api.us.elevenlabs.io, media.licdn.com, static.cloudflareinsights.com, storage.googleapis.com, unpkg.com"
+      ],
+      "live": {
+        "url": "https://cvrs-us.org/governance-transparency/",
+        "status": 200,
+        "error": null,
+        "title": "Governance & Transparency | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 2428,
+        "images": 15,
+        "brokenImages": [],
+        "links": 53,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 4479,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "api.us.elevenlabs.io",
+          "cvrs-us.org",
+          "encrypted-tbn0.gstatic.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38983/governance-transparency/",
+        "status": 200,
+        "error": null,
+        "title": "Governance & Transparency | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 2745,
+        "images": 15,
+        "brokenImages": [
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesd667.png?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s",
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesf29f.jpg?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s"
+        ],
+        "links": 62,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 4557,
+        "legacyRequests": [],
+        "externalHosts": [
+          "api.us.elevenlabs.io",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/hello-world/",
+      "slug": "hello_world",
+      "inClone": true,
+      "notes": [
+        "copy has a form that POSTs to its own site (will not work on GitHub Pages)",
+        "2 broken image(s) in copy",
+        "copy loads from: api.us.elevenlabs.io, media.licdn.com, static.cloudflareinsights.com, storage.googleapis.com, unpkg.com"
+      ],
+      "live": {
+        "url": "https://cvrs-us.org/hello-world/",
+        "status": 200,
+        "error": null,
+        "title": "Chapters: Construction Veterans Reducing Suicide - CVRS | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Chapters: Construction Veterans Reducing Suicide – CVRS",
+          "Our Pround Sponsors"
+        ],
+        "textLength": 810,
+        "images": 15,
+        "brokenImages": [],
+        "links": 60,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "https://cvrs-us.org/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          },
+          {
+            "action": "https://cvrs-us.org/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 2463,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "api.us.elevenlabs.io",
+          "cvrs-us.org",
+          "encrypted-tbn0.gstatic.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38983/hello-world/",
+        "status": 200,
+        "error": null,
+        "title": "Chapters: Construction Veterans Reducing Suicide - CVRS | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Chapters: Construction Veterans Reducing Suicide – CVRS",
+          "Our Pround Sponsors"
+        ],
+        "textLength": 1129,
+        "images": 15,
+        "brokenImages": [
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesd667.png?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s",
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesf29f.jpg?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s"
+        ],
+        "links": 69,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [
+          {
+            "action": "/wp-comments-post.php",
+            "method": "post",
+            "fields": 6
+          },
+          {
+            "action": "/",
+            "method": "get",
+            "fields": 2
+          }
+        ],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 2541,
+        "legacyRequests": [],
+        "externalHosts": [
+          "api.us.elevenlabs.io",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/pathfinders-2/",
+      "slug": "pathfinders_2",
+      "inClone": true,
+      "notes": [
+        "2 broken image(s) in copy",
+        "copy loads from: api.us.elevenlabs.io, media.licdn.com, static.cloudflareinsights.com, storage.googleapis.com, unpkg.com"
+      ],
+      "live": {
+        "url": "https://cvrs-us.org/pathfinders-2/",
+        "status": 200,
+        "error": null,
+        "title": "Pathfinders | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "What is a Pathfinder?",
+          "The Four Pillars of Pathfinder Training",
+          "The Commitment"
+        ],
+        "textLength": 2196,
+        "images": 19,
+        "brokenImages": [],
+        "links": 52,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 4285,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "api.us.elevenlabs.io",
+          "cvrs-us.org",
+          "encrypted-tbn0.gstatic.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38983/pathfinders-2/",
+        "status": 200,
+        "error": null,
+        "title": "Pathfinders | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "What is a Pathfinder?",
+          "The Four Pillars of Pathfinder Training",
+          "The Commitment"
+        ],
+        "textLength": 2515,
+        "images": 19,
+        "brokenImages": [
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesd667.png?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s",
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesf29f.jpg?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s"
+        ],
+        "links": 61,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 4363,
+        "legacyRequests": [],
+        "externalHosts": [
+          "api.us.elevenlabs.io",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/resources/",
+      "slug": "resources",
+      "inClone": true,
+      "notes": [
+        "2 broken image(s) in copy",
+        "copy loads from: api.us.elevenlabs.io, media.licdn.com, static.cloudflareinsights.com, storage.googleapis.com, unpkg.com"
+      ],
+      "live": {
+        "url": "https://cvrs-us.org/resources/",
+        "status": 200,
+        "error": null,
+        "title": "Resources | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 2686,
+        "images": 16,
+        "brokenImages": [],
+        "links": 91,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 4848,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "api.us.elevenlabs.io",
+          "cvrs-us.org",
+          "encrypted-tbn0.gstatic.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38983/resources/",
+        "status": 200,
+        "error": null,
+        "title": "Resources | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 3005,
+        "images": 16,
+        "brokenImages": [
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesd667.png?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s",
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesf29f.jpg?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s"
+        ],
+        "links": 100,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 4927,
+        "legacyRequests": [],
+        "externalHosts": [
+          "api.us.elevenlabs.io",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/testimonials/",
+      "slug": "testimonials",
+      "inClone": true,
+      "notes": [
+        "2 broken image(s) in copy",
+        "copy loads from: api.us.elevenlabs.io, media.licdn.com, static.cloudflareinsights.com, storage.googleapis.com, unpkg.com"
+      ],
+      "live": {
+        "url": "https://cvrs-us.org/testimonials/",
+        "status": 200,
+        "error": null,
+        "title": "Testimonials | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 11604,
+        "images": 15,
+        "brokenImages": [],
+        "links": 52,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 8677,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "api.us.elevenlabs.io",
+          "cvrs-us.org",
+          "encrypted-tbn0.gstatic.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38983/testimonials/",
+        "status": 200,
+        "error": null,
+        "title": "Testimonials | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Our Pround Sponsors"
+        ],
+        "textLength": 11923,
+        "images": 15,
+        "brokenImages": [
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesd667.png?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s",
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesf29f.jpg?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s"
+        ],
+        "links": 61,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 8756,
+        "legacyRequests": [],
+        "externalHosts": [
+          "api.us.elevenlabs.io",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      }
+    },
+    {
+      "path": "/va-reports/",
+      "slug": "va_reports",
+      "inClone": true,
+      "notes": [
+        "2 broken image(s) in copy",
+        "copy loads from: api.us.elevenlabs.io, marvel-b1-cdn.bc0a.com, media.licdn.com, static.cloudflareinsights.com, storage.googleapis.com, unpkg.com"
+      ],
+      "live": {
+        "url": "https://cvrs-us.org/va-reports/",
+        "status": 200,
+        "error": null,
+        "title": "VA-Reports | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Veteran Reports",
+          "Our Pround Sponsors"
+        ],
+        "textLength": 418,
+        "images": 16,
+        "brokenImages": [],
+        "links": 56,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": false,
+        "mentionsFFC": false,
+        "projectOfFFC": false,
+        "supportedByFFC": false,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 1841,
+        "legacyRequests": [],
+        "externalHosts": [
+          "analytics.wpmucdn.com",
+          "analytics3.wpmudev.com",
+          "api.us.elevenlabs.io",
+          "beckettelectrical.com",
+          "cvrs-us.org",
+          "encrypted-tbn0.gstatic.com",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+          "marvel-b1-cdn.bc0a.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      },
+      "clone": {
+        "url": "http://127.0.0.1:38983/va-reports/",
+        "status": 200,
+        "error": null,
+        "title": "VA-Reports | CVRS - Construction Veterans Reducing Suicide",
+        "h1": [
+          "Veteran Reports",
+          "Our Pround Sponsors"
+        ],
+        "textLength": 737,
+        "images": 16,
+        "brokenImages": [
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesd667.png?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s",
+          "http://127.0.0.1:38983/encrypted-tbn0.gstatic.com/imagesf29f.jpg?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s"
+        ],
+        "links": 65,
+        "iframes": [],
+        "videoLinks": [],
+        "forms": [],
+        "hasCookieBanner": true,
+        "mentionsFFC": true,
+        "projectOfFFC": false,
+        "supportedByFFC": true,
+        "invisibleText": {
+          "chars": 70,
+          "samples": [
+            "*Testimonials Governance & Transparency",
+            "VA-Reports Construction Reports"
+          ]
+        },
+        "height": 1920,
+        "legacyRequests": [],
+        "externalHosts": [
+          "api.us.elevenlabs.io",
+          "marvel-b1-cdn.bc0a.com",
+          "media.licdn.com",
+          "static.cloudflareinsights.com",
+          "storage.googleapis.com",
+          "unpkg.com"
+        ],
+        "failedRequests": []
+      }
+    }
+  ]
+}

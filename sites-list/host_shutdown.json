@@ -1,7 +1,7 @@
 {
   "$comment": "Host shutdown tracker (epic #1852). Hand-maintained by the per-host threads: change a site's stage or a host's status in a PR. Rendered on ffcadmin.org/sites-list/host-shutdown and in Clarke's private tracking page. Public file: no prices, passwords, mailbox content or personal email addresses. See sites-list/README.md.",
   "schema": 1,
-  "updated_at": "2026-12-06",
+  "updated_at": "2026-12-09",
   "epic": 1852,
   "stages": [
     {
@@ -951,6 +951,13 @@
           "plan": "retire",
           "stage": "todo",
           "note": "Old staging copy."
+        },
+        {
+          "domain": "thelastchancesanctuary.com",
+          "plan": "confirm",
+          "stage": "todo",
+          "repo": "FFC-EX-thelastchancesanctuary.com",
+          "note": "Found by the ffcadmin closure check: the proxied apex still points at Hostinger (153.92.213.212) but the site was filed as Cloudflare Proxy. Confirm what is served from Hostinger and pick a plan."
         }
       ]
     },

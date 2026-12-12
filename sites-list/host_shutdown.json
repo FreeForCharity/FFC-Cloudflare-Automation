@@ -1,7 +1,7 @@
 {
   "$comment": "Host shutdown tracker (epic #1852). Hand-maintained by the per-host threads: change a site's stage or a host's status in a PR. Rendered on ffcadmin.org/sites-list/host-shutdown and in Clarke's private tracking page. Public file: no prices, passwords, mailbox content or personal email addresses. See sites-list/README.md.",
   "schema": 1,
-  "updated_at": "2026-12-09",
+  "updated_at": "2026-12-12",
   "epic": 1852,
   "stages": [
     {
@@ -62,10 +62,10 @@
       "id": "interserver-rs1",
       "name": "InterServer RS1 (DirectAdmin account)",
       "issue": 1842,
-      "status": "ready_to_cancel",
+      "status": "keep",
       "backup": "done",
       "summary": "One DirectAdmin account. Nothing visitors see is served from it, it holds no mail, and no DNS record points at it any more. The final full backup is in OneDrive and verified.",
-      "next_step": "Clarke decides on cancelling before the 2026-12-21 renewal. Two old WordPress installs (technologymonastery.org, a canadatokeywestcoastalrun.org staging copy) are kept in the backup.",
+      "next_step": "Kept (Clarke, 2026-12-12): FFC keeps this yearly non-profit account. Nothing to migrate; both old WordPress installs are also saved as separate zips next to the backup.",
       "sites": [
         {
           "domain": "technologymonastery.org",

@@ -77,6 +77,8 @@ export function ownOriginAssetPaths(text, domain) {
 /**
  * WordPress asset references in a cloned page, relative (`../wp-content/...`)
  * or root-relative (`/wp-content/...`), resolved against the page's own path.
+ * Covers src/href/srcset, their lazy-load forms, and `url(...)` in lazy-load
+ * backgrounds (data-bg, data-bg-image, data-background) and inline styles.
  * httrack rewrites a reference relative even when its download failed, so neither ownOriginAssetPaths (absolute URLs
  * only) nor a browser pass that never reaches the image finds the gap
  * (canadatokeywestcoastalrun.org /635/, 2026-12-06). Only /wp-content/ and
@@ -86,9 +88,22 @@ export function relativeAssetPaths(html, pagePath) {
   const base = `http://clone.invalid${pagePath.endsWith('/') ? pagePath : `${pagePath}/`}`;
   const values = [];
   for (const m of String(html).matchAll(
-    /\s(src|href|data-src|data-lazy-src|srcset|data-srcset)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
+    /\s(src|href|data-src|data-lazy-src|srcset|data-srcset|data-bg|data-bg-image|data-background|data-background-image|style)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
   )) {
-    const v = (m[2] ?? m[3]).replace(/&amp;/g, '&');
+    const v = (m[2] ?? m[3])
+      .replace(/&amp;/g, '&')
+      .replace(/&quot;|&#0*34;/g, '"')
+      .replace(/&#0*39;|&apos;/g, "'");
+    // Lazy-load backgrounds and inline styles carry `url('...')`, which a
+    // browser pass never requests for a slide that is not on screen
+    // (letsdanceactivities.org slider, Smush data-bg-image, 2026-12-12).
+    const urls = [...v.matchAll(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi)].map((u) => u[2]);
+    if (urls.length || /^(?:style|data-bg|data-background)/i.test(m[1])) {
+      // A bare data-bg value (no url()) is the url itself.
+      if (!urls.length && !/^style$/i.test(m[1])) urls.push(v.trim());
+      for (const u of urls) values.push(u.trim());
+      continue;
+    }
     // srcset holds "url size, url size" (the space after a comma is optional);
     // any other attribute is one url, which may itself contain a comma.
     const parts = /srcset$/i.test(m[1]) ? v.split(/,\s*(?=[^,\s])/) : [v];

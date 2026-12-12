@@ -279,6 +279,39 @@ Describe 'Invoke-TicketThreadRead' {
     It 'refuses an empty selection' {
         { Invoke-TicketThreadRead -InvokeApi $script:Api } | Should -Throw -ExpectedMessage '*No tickets*'
     }
+    It 'expands each status with GetTickets status=, merging without duplicates' {
+        $seen = [System.Collections.Generic.List[string]]::new()
+        $base = $script:Api
+        $api = {
+            param([hashtable]$Body)
+            if ($Body.action -eq 'GetTickets') {
+                $seen.Add([string]$Body.status)
+                $Body.ContainsKey('clientid') | Should -BeFalse
+                if ($Body.status -eq 'Open') { return [pscustomobject]@{ result = 'success'; totalresults = '2'; tickets = [pscustomobject]@{ ticket = @([pscustomobject]@{ id = '281' }, [pscustomobject]@{ id = '279' }) } } }
+                return [pscustomobject]@{ result = 'success'; totalresults = '1'; tickets = [pscustomobject]@{ ticket = @([pscustomobject]@{ id = '281' }) } }
+            }
+            & $base $Body
+        }.GetNewClosure()
+        $doc = Invoke-TicketThreadRead -Statuses @('Open', 'Customer-Reply') -InvokeApi $api
+        ($doc.tickets.id -join ',') | Should -Be '279,281'
+        ($seen -join ',') | Should -Be 'Open,Customer-Reply'
+        ($doc.statuses -join ',') | Should -Be 'Open,Customer-Reply'
+    }
+    It 'refuses a status sweep larger than the cap' {
+        { Invoke-TicketThreadRead -Statuses @('Open') -InvokeApi $script:Api -MaxTickets 1 } | Should -Throw -ExpectedMessage '*at most 1*'
+    }
+}
+
+Describe 'ConvertTo-TicketStatusList' {
+    It 'splits, trims and dedupes status names, spaces allowed' {
+        (ConvertTo-TicketStatusList -Text 'Open, Customer-Reply,On Hold,Open') -join '|' | Should -Be 'Open|Customer-Reply|On Hold'
+    }
+    It 'returns empty for blank' {
+        (ConvertTo-TicketStatusList -Text '  ').Count | Should -Be 0
+    }
+    It 'refuses anything that is not a status name, without echoing it' {
+        try { ConvertTo-TicketStatusList -Text 'Open,x@evil.org'; throw 'no throw' } catch { $_.Exception.Message | Should -Not -BeLike '*evil*'; $_.Exception.Message | Should -BeLike '*status names*' }
+    }
 }
 
 Describe 'Protect-ThreadPayload' -Skip:(-not $script:MLKemOk) {

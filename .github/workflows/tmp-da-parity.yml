@@ -41,3 +41,23 @@ jobs:
           name: parity-${{ matrix.domain }}
           path: parity-${{ matrix.domain }}
           retention-days: 7
+  publish:
+    needs: parity
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: claude/project-thread-styjnj
+      - uses: actions/download-artifact@v7
+        with:
+          path: tmp-parity-out
+      - name: Commit parity output to the thread branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add tmp-parity-out
+          git commit -m "chore: temporary parity output (not for merge)" || exit 0
+          git push origin HEAD:claude/project-thread-styjnj

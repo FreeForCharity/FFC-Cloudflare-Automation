@@ -1,0 +1,127 @@
+{
+  "domain": "scwcinc.org",
+  "pages": [
+    "/",
+    "/404/",
+    "/_not-found/",
+    "/about-us/",
+    "/contact-us/",
+    "/services/",
+    "/testimonials/",
+    "/volunteer/"
+  ],
+  "report": [
+    {
+      "page": "/",
+      "side": "live",
+      "slug": "home",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/404/",
+      "side": "live",
+      "slug": "404",
+      "status": 404,
+      "err": null
+    },
+    {
+      "page": "/_not-found/",
+      "side": "live",
+      "slug": "-not-found",
+      "status": 404,
+      "err": null
+    },
+    {
+      "page": "/about-us/",
+      "side": "live",
+      "slug": "about-us",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/contact-us/",
+      "side": "live",
+      "slug": "contact-us",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/services/",
+      "side": "live",
+      "slug": "services",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/testimonials/",
+      "side": "live",
+      "slug": "testimonials",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/volunteer/",
+      "side": "live",
+      "slug": "volunteer",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/",
+      "side": "copy",
+      "slug": "home",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/404/",
+      "side": "copy",
+      "slug": "404",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/_not-found/",
+      "side": "copy",
+      "slug": "-not-found",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/about-us/",
+      "side": "copy",
+      "slug": "about-us",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/contact-us/",
+      "side": "copy",
+      "slug": "contact-us",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/services/",
+      "side": "copy",
+      "slug": "services",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/testimonials/",
+      "side": "copy",
+      "slug": "testimonials",
+      "status": 200,
+      "err": null
+    },
+    {
+      "page": "/volunteer/",
+      "side": "copy",
+      "slug": "volunteer",
+      "status": 200,
+      "err": null
+    }
+  ]
+}

@@ -1483,6 +1483,26 @@
       "categoryCode": "WHMCS"
     },
     {
+      "number": 246,
+      "title": "WHMCS - Reply In Place + Set Status (batch, one approval)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "246-whmcs-ticket-reply-batch.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Replies ON EXISTING tickets with hand-written text (AddTicketReply) and/or sets each ticket's status (UpdateTicket), in ONE run behind ONE whmcs-prod approval. Clarke, 2026-12-12: \"Why are you not working these tickets in WHMCS?\"  207 replies in place but always prepends a canned template, takes one ticket per run and needs one gate per run. 238 batches free text but opens a NEW ticket, so the original stays Customer-Reply/Open and is double-counted. And nothing could set Answered or Closed, so tickets answered by plain email stayed Open in WHMCS forever.  `plan` (no environment, no WHMCS credential) validates `replies_json` with scripts/whmcs_ticket_reply_batch.py and writes every reply and status verbatim to the run summary, so the approver reads exactly what goes out. `send` (whmcs-prod) runs them one by one through scripts/whmcs-ticket-reply.ps1. One failure does not stop the rest; the job fails if any failed.  Deliberately NOT in config/charity-lane-gate-policy.json: free text is never approved by the broker (753) or the Onboarding Conductor, only by a human.",
+      "safetyLevel": "Writes (gated)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "`dry_run` (default true); one run posts a hand-written client-visible reply (AddTicketReply, as `admin_username`, default globaladmin) and/or sets the status (UpdateTicket) on each EXISTING ticket in `replies_json` (at most 40, by `#number`); the ungated `plan` job validates with `scripts/whmcs_ticket_reply_batch.py` (same email/phone refusals as 238) and writes every reply and status verbatim to the run summary before the single approval; never in the gate-broker policy",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
       "number": 301,
       "title": "M365 (FFC Tenant) - Domain Preflight (Read-only)",
       "apis": [

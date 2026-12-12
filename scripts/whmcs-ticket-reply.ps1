@@ -4,6 +4,9 @@
     (AddTicketNote). Used to log break/fix actions on a charity's site.
 
 .DESCRIPTION
+    With -Status, also leaves the ticket in that status; with -Status and no
+    -Message, only the status changes (UpdateTicket).
+
     Default: adds a client-visible reply (AddTicketReply) attributed to an admin
     (-AdminUsername) or client (-ClientId). With -InternalNote, adds a staff-only
     note (AddTicketNote) - ideal for recording break/fix remediation steps.
@@ -27,8 +30,17 @@ param(
     [Parameter()]
     [string]$TicketNumber,
 
-    [Parameter(Mandatory = $true)]
+    # Reply text. May be empty only together with -Status, which then changes
+    # the ticket's status alone (UpdateTicket) without posting a reply.
+    [Parameter()]
     [string]$Message,
+
+    # Status to leave the ticket in (Open, Answered, Customer-Reply, On Hold,
+    # In Progress, Closed). With a reply it is sent as AddTicketReply's
+    # `status`; without one it is set with UpdateTicket. Used by workflow 246.
+    [Parameter()]
+    [ValidateSet('', 'Open', 'Answered', 'Customer-Reply', 'On Hold', 'In Progress', 'Closed')]
+    [string]$Status = '',
 
     # Add a staff-only internal note instead of a client-visible reply.
     [Parameter()]
@@ -94,7 +106,12 @@ try {
     }
     if ($TicketId -lt 1) { throw 'Name the ticket with -TicketId (internal id) or -TicketNumber (customer-facing number).' }
 
-    $action = if ($InternalNote) { 'AddTicketNote' } else { 'AddTicketReply' }
+    $hasMessage = -not [string]::IsNullOrWhiteSpace($Message)
+    if (-not $hasMessage -and [string]::IsNullOrEmpty($Status)) { throw 'Give -Message, -Status, or both.' }
+    if (-not $hasMessage -and $InternalNote) { throw '-InternalNote needs -Message.' }
+    if ($InternalNote -and $Status) { throw '-Status cannot be combined with -InternalNote.' }
+
+    $action = if ($InternalNote) { 'AddTicketNote' } elseif ($hasMessage) { 'AddTicketReply' } else { 'UpdateTicket' }
 
     $body = @{
         identifier   = $creds.Identifier
@@ -102,12 +119,13 @@ try {
         action       = $action
         responsetype = 'json'
         ticketid     = $TicketId
-        message      = $Message
     }
+    if ($hasMessage) { $body.message = $Message }
+    if ($Status) { $body.status = $Status }
     if (-not [string]::IsNullOrWhiteSpace($accessKey)) { $body.accesskey = $accessKey }
-    if ($Markdown) { $body.markdown = $true }
+    if ($Markdown -and $hasMessage) { $body.markdown = $true }
 
-    if (-not $InternalNote) {
+    if ($action -eq 'AddTicketReply') {
         if ($AdminUsername) { $body.adminusername = $AdminUsername }
         elseif ($PSBoundParameters.ContainsKey('ClientId') -and $ClientId -gt 0) { $body.clientid = $ClientId }
         else { throw 'AddTicketReply needs attribution: provide -AdminUsername or -ClientId (or use -InternalNote).' }
@@ -116,12 +134,12 @@ try {
     if ($DryRun) {
         $preview = $body.Clone()
         foreach ($k in @('identifier', 'secret', 'accesskey')) { if ($preview.ContainsKey($k)) { $preview[$k] = '***' } }
-        [pscustomobject]@{ action = $action; dryRun = $true; ticketid = $TicketId; request = $preview } | ConvertTo-Json -Depth 8
+        [pscustomobject]@{ action = $action; dryRun = $true; ticketid = $TicketId; status = $Status; request = $preview } | ConvertTo-Json -Depth 8
         exit 0
     }
 
     [void](Invoke-WhmcsApi -ApiUrl $api -Body $body)
-    [pscustomobject]@{ action = $action; dryRun = $false; ticketid = $TicketId } | ConvertTo-Json -Depth 6
+    [pscustomobject]@{ action = $action; dryRun = $false; ticketid = $TicketId; status = $Status } | ConvertTo-Json -Depth 6
     exit 0
 }
 catch {

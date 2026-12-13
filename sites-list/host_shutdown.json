@@ -1,7 +1,7 @@
 {
   "$comment": "Host shutdown tracker (epic #1852). Hand-maintained by the per-host threads: change a site's stage or a host's status in a PR. Rendered on ffcadmin.org/sites-list/host-shutdown and in Clarke's private tracking page. Public file: no prices, passwords, mailbox content or personal email addresses. See sites-list/README.md.",
   "schema": 1,
-  "updated_at": "2026-12-12",
+  "updated_at": "2026-12-13",
   "epic": 1852,
   "stages": [
     {
@@ -667,20 +667,20 @@
       "name": "Hostinger",
       "issue": 1848,
       "status": "in_progress",
-      "backup": "in_progress",
-      "summary": "One Cloud Enterprise plan (Online Impacts' account) holding 50 websites in 26 hosting accounts. Live WordPress remains on about 15 charity sites, some on Hostinger DNS. Several sheet entries had already left; two accounts (canadatokeywestcoastalrun.com, busineighbor.org) hold only Hostinger's placeholder page.",
-      "next_step": "Final backups of all 26 accounts (218 files: home archives and every database) are downloading to OneDrive 1-Backups\\Hostinger with size and checksum checks; then 702 faithful copies, sites with FFC-controlled DNS first.",
+      "backup": "done",
+      "summary": "One Cloud Enterprise plan (Online Impacts' account). Final backups of every account are byte-verified in OneDrive. On 2026-12-13 the off-host and retired sites were deleted from the plan, leaving 30 websites (16 hosting accounts). Seven sites have faithful Pages copies waiting for side-by-side review.",
+      "next_step": "Side-by-side parity with Clarke for the 7 copies, then gated cutovers and deletes. The downgrade (#1913) is blocked until the plan holds under 600,000 files; it holds about 1.03 million (per-domain count in #1913).",
       "sites": [
         {
           "domain": "canadatokeywestcoastalrun.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "copy",
           "repo": "FFC-EX-canadatokeywestcoastalrun.org",
-          "note": "main is still the template scaffold; an older static clone sits unmerged in PR 68.",
+          "note": "702 faithful copy is draft PR 105. Side-by-side with Clarke still to do.",
           "links": [
             {
-              "label": "PR 68",
-              "url": "https://github.com/FreeForCharity/FFC-EX-canadatokeywestcoastalrun.org/pull/68"
+              "label": "Draft PR 105",
+              "url": "https://github.com/FreeForCharity/FFC-EX-canadatokeywestcoastalrun.org/pull/105"
             }
           ]
         },
@@ -689,11 +689,11 @@
           "plan": "pages",
           "stage": "copy",
           "repo": "FFC-EX-educationandempowerment.org",
-          "note": "Repo re-seeded from the template so 702 can build; 702 faithful copy is draft PR 18. Side-by-side still to do.",
+          "note": "702 faithful copy is draft PR 19. Side-by-side with Clarke still to do.",
           "links": [
             {
-              "label": "Draft PR 18",
-              "url": "https://github.com/FreeForCharity/FFC-EX-educationandempowerment.org/pull/18"
+              "label": "Draft PR 19",
+              "url": "https://github.com/FreeForCharity/FFC-EX-educationandempowerment.org/pull/19"
             }
           ]
         },
@@ -702,37 +702,50 @@
           "plan": "pages",
           "stage": "copy",
           "repo": "FFC-EX-facinggiantsnc.org",
-          "note": "Repo re-seeded from the template so 702 can build; 702 faithful copy is draft PR 18. Side-by-side still to do.",
+          "note": "702 faithful copy is draft PR 20. Side-by-side with Clarke still to do.",
           "links": [
             {
-              "label": "Draft PR 18",
-              "url": "https://github.com/FreeForCharity/FFC-EX-facinggiantsnc.org/pull/18"
+              "label": "Draft PR 20",
+              "url": "https://github.com/FreeForCharity/FFC-EX-facinggiantsnc.org/pull/20"
             }
           ]
         },
         {
           "domain": "letsdanceactivities.org",
           "plan": "pages",
-          "stage": "todo",
-          "repo": "FFC-EX-letsdanceactivities.org"
+          "stage": "copy",
+          "repo": "FFC-EX-letsdanceactivities.org",
+          "note": "702 faithful copy is draft PR 20. Side-by-side with Clarke still to do. Three slider background images still to add from the backup.",
+          "links": [
+            {
+              "label": "Draft PR 20",
+              "url": "https://github.com/FreeForCharity/FFC-EX-letsdanceactivities.org/pull/20"
+            }
+          ]
         },
         {
           "domain": "lifelessonslearned.us.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "copy",
           "repo": "FFC-EX-lifelessonslearned.us.org",
-          "note": "Repo re-seeded from the template on 2026-12-06 so 702 can build; no copy yet."
+          "note": "702 faithful copy is draft PR 20. Side-by-side with Clarke still to do.",
+          "links": [
+            {
+              "label": "Draft PR 20",
+              "url": "https://github.com/FreeForCharity/FFC-EX-lifelessonslearned.us.org/pull/20"
+            }
+          ]
         },
         {
           "domain": "my-missions.org",
           "plan": "pages",
           "stage": "copy",
           "repo": "FFC-EX-my-missions.org",
-          "note": "Repo re-seeded from the template so 702 can build; 702 faithful copy is draft PR 18. Side-by-side still to do.",
+          "note": "702 faithful copy is draft PR 19. Side-by-side with Clarke still to do.",
           "links": [
             {
-              "label": "Draft PR 18",
-              "url": "https://github.com/FreeForCharity/FFC-EX-my-missions.org/pull/18"
+              "label": "Draft PR 19",
+              "url": "https://github.com/FreeForCharity/FFC-EX-my-missions.org/pull/19"
             }
           ]
         },
@@ -741,11 +754,11 @@
           "plan": "pages",
           "stage": "copy",
           "repo": "FFC-EX-nochaos.org",
-          "note": "Repo re-seeded from the template so 702 can build; 702 faithful copy is draft PR 21. Side-by-side still to do.",
+          "note": "702 faithful copy is draft PR 22. Side-by-side with Clarke still to do.",
           "links": [
             {
-              "label": "Draft PR 21",
-              "url": "https://github.com/FreeForCharity/FFC-EX-nochaos.org/pull/21"
+              "label": "Draft PR 22",
+              "url": "https://github.com/FreeForCharity/FFC-EX-nochaos.org/pull/22"
             }
           ]
         },
@@ -810,7 +823,7 @@
           "plan": "confirm",
           "stage": "done",
           "repo": "FFC-EX-turksotx.org",
-          "note": "No longer on Hostinger (live check 2026-12-06)."
+          "note": "No longer on Hostinger; leftover account deleted 2026-12-13 (Clarke)."
         },
         {
           "domain": "kainkaryasri.org",
@@ -822,8 +835,8 @@
         {
           "domain": "postpartumcarefoundation.org",
           "plan": "retire",
-          "stage": "todo",
-          "note": "Charity closed (#1442): back up and drop."
+          "stage": "done",
+          "note": "Deleted from Hostinger 2026-12-13 (Clarke); backup in OneDrive."
         },
         {
           "domain": "postpartumcarefoundation.com",
@@ -836,21 +849,21 @@
           "plan": "retire",
           "stage": "todo",
           "repo": "FFC-EX-ptuganda.org",
-          "note": "Non-US wind-down (#473, #477)."
+          "note": "Non-US wind-down (#473, #477). Returns HTTP 500; Clarke chose to keep it on the plan for now (2026-12-13)."
         },
         {
           "domain": "brianmustofoundation.org",
           "plan": "retire",
-          "stage": "todo",
+          "stage": "done",
           "repo": "FFC-EX-brianmustofoundation.org",
-          "note": "Cancelled."
+          "note": "Deleted from Hostinger 2026-12-13 (Clarke); backup in OneDrive."
         },
         {
           "domain": "jeansnsneaks.org",
           "plan": "retire",
-          "stage": "todo",
+          "stage": "done",
           "repo": "FFC-EX-jeansnsneaks.org",
-          "note": "Cancelled."
+          "note": "Deleted from Hostinger 2026-12-13 (Clarke); backup in OneDrive."
         },
         {
           "domain": "letsdanceactivities.com",
@@ -863,28 +876,28 @@
           "plan": "confirm",
           "stage": "done",
           "repo": "FFC-EX-SRRN.net",
-          "note": "No longer on Hostinger (live check 2026-12-06)."
+          "note": "No longer on Hostinger; leftover account deleted 2026-12-13 (Clarke)."
         },
         {
           "domain": "apollonianfp.org",
           "plan": "confirm",
           "stage": "todo",
           "repo": "FFC-EX-apollonianfp.org",
-          "note": "Site returns an error today."
+          "note": "Site returns an error today. Returns HTTP 500; Clarke chose to keep it on the plan for now (2026-12-13)."
         },
         {
           "domain": "ftnfcog.org",
           "plan": "confirm",
           "stage": "done",
           "repo": "FFC-EX-ftnfcog.org",
-          "note": "No longer on Hostinger (live check 2026-12-06)."
+          "note": "No longer on Hostinger; leftover account deleted 2026-12-13 (Clarke)."
         },
         {
           "domain": "ihadrousa.org",
           "plan": "confirm",
           "stage": "todo",
           "repo": "FFC-EX-ihadrousa.org",
-          "note": "Site returns an error today."
+          "note": "Site returns an error today. Returns HTTP 500; Clarke chose to keep it on the plan for now (2026-12-13)."
         },
         {
           "domain": "ihadrousa.com",
@@ -924,33 +937,33 @@
           "plan": "confirm",
           "stage": "done",
           "repo": "FFC-EX-busineighbor.org",
-          "note": "No longer on Hostinger (live check 2026-12-06)."
+          "note": "No longer on Hostinger; placeholder account deleted 2026-12-13 (Clarke)."
         },
         {
           "domain": "naturaldividends.org",
           "plan": "confirm",
           "stage": "done",
           "repo": "FFC-EX-naturaldividends.org",
-          "note": "No longer on Hostinger (live check 2026-12-06)."
+          "note": "No longer served from Hostinger; leftover account deleted 2026-12-13 (Clarke)."
         },
         {
           "domain": "nestiva.org",
           "plan": "confirm",
           "stage": "done",
           "repo": "FFC-EX-nestiva.org",
-          "note": "No longer on Hostinger (live check 2026-12-06)."
+          "note": "No longer served from Hostinger; leftover account deleted 2026-12-13 (Clarke)."
         },
         {
           "domain": "ffchtml.onlineimpacts.org",
           "plan": "retire",
-          "stage": "todo",
-          "note": "Old staging copy."
+          "stage": "done",
+          "note": "Subdomain removed 2026-12-12 (Clarke)."
         },
         {
           "domain": "stg.graftonareahistory.org",
           "plan": "retire",
-          "stage": "todo",
-          "note": "Old staging copy."
+          "stage": "done",
+          "note": "Removed 2026-12-13 with graftonareahistory.org, which is hosted on WP Engine (Clarke)."
         },
         {
           "domain": "thelastchancesanctuary.com",

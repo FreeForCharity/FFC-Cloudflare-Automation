@@ -150,10 +150,19 @@ jobs:
           }
           if ($failed -gt 0) { exit 1 }
 
+      - name: Encrypt whmcs_application_triage (client data; public repo)
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            artifacts/whmcs/whmcs_application_triage*.json
+          output: artifacts/encrypted/whmcs_application_triage.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'true'
+
       - name: Upload triage report artifact
         uses: actions/upload-artifact@v7
         with:
           name: whmcs_application_triage
           retention-days: 7
-          path: artifacts/whmcs/whmcs_application_triage*.json
+          path: artifacts/encrypted/whmcs_application_triage.ffcenc
           if-no-files-found: warn

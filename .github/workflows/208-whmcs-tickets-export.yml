@@ -257,12 +257,21 @@ jobs:
           & pwsh -NoProfile -File .\scripts\whmcs-tickets-export.ps1 @cliArgs
           if ($LASTEXITCODE -ne 0) { throw "Tickets export failed (exit $LASTEXITCODE)." }
 
+      - name: Encrypt whmcs_tickets (client data; public repo)
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            ${{ inputs.output_file }}
+          output: artifacts/encrypted/whmcs_tickets.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'false'
+
       - name: Upload CSV artifact
         uses: actions/upload-artifact@v7
         with:
           name: whmcs_tickets
-          path: ${{ inputs.output_file }}
+          path: artifacts/encrypted/whmcs_tickets.ffcenc
           if-no-files-found: error
-          # Public repo: anyone signed in can download this. It holds client
-          # names/emails, so keep it one day only (#1914 class). Download promptly.
+          # Public repo: anyone signed in can download this, so it is uploaded
+          # encrypted (client data) and kept one day only (#1919). Download promptly.
           retention-days: 1

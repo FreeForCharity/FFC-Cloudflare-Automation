@@ -275,10 +275,19 @@ jobs:
             throw "Expected output file not found: $out"
           }
 
+      - name: Encrypt whmcs_siteslist_reconciliation (client data; public repo)
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            ${{ inputs.output_file }}
+          output: artifacts/encrypted/whmcs_siteslist_reconciliation.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'false'
+
       - name: Upload reconciliation artifact
         uses: actions/upload-artifact@v7
         with:
           name: whmcs_siteslist_reconciliation
-          path: ${{ inputs.output_file }}
+          path: artifacts/encrypted/whmcs_siteslist_reconciliation.ffcenc
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7

@@ -89,7 +89,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from wf_extract import child_env, find_step, load_workflow  # noqa: E402
+from wf_extract import child_env, find_step, load_workflow, upload_source_paths  # noqa: E402
 from wf_report import harden_report_streams  # noqa: E402
 
 _GUARD_PATH = (
@@ -512,7 +512,8 @@ def test_output_file_fails_closed_because_the_artifact_step_shares_the_input():
     to leave a comment in the workflow claiming a coupling that no longer holds.
     """
     upload = find_step(_workflow(), JOB, ARTIFACT_STEP)
-    path = str((upload.get("with") or {}).get("path", ""))
+    # Encrypted uploads (#1919): follow the input to the encrypt step's paths:.
+    path = upload_source_paths(_workflow()["jobs"][JOB]["steps"], upload)
     assert "inputs.output_file" in path, (
         f"step {ARTIFACT_STEP!r} no longer consumes the output_file input in its "
         f"path: ({path!r}) — the two-consumer argument for failing closed rather "

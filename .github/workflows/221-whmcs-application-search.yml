@@ -121,10 +121,19 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Failed to comment on issue $($env:ISSUE_NUMBER) (exit $LASTEXITCODE)." }
           }
 
+      - name: Encrypt whmcs_application_search (client data; public repo)
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            artifacts/whmcs/whmcs_application_search.json
+          output: artifacts/encrypted/whmcs_application_search.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'true'
+
       - name: Upload search artifact
         uses: actions/upload-artifact@v7
         with:
           name: whmcs_application_search
           retention-days: 7
-          path: artifacts/whmcs/whmcs_application_search.json
+          path: artifacts/encrypted/whmcs_application_search.ffcenc
           if-no-files-found: warn

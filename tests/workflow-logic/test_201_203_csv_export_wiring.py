@@ -80,7 +80,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from wf_extract import child_env, find_step, load_workflow  # noqa: E402
+from wf_extract import child_env, find_step, load_workflow, upload_source_paths  # noqa: E402
 from wf_report import harden_report_streams  # noqa: E402
 
 _GUARD_PATH = (
@@ -499,7 +499,9 @@ def test_output_file_fails_closed_because_the_artifact_step_shares_the_input():
     """
     for lane in LANES:
         upload = find_step(lane.yaml(), lane.job, lane.artifact_step)
-        path = str((upload.get("with") or {}).get("path", ""))
+        # Encrypted uploads (#1919): the input reaches the encrypt step's
+        # `paths:`, the same newline-delimited glob list, not the upload itself.
+        path = upload_source_paths(lane.yaml()["jobs"][lane.job]["steps"], upload)
         assert "inputs.output_file" in path, (
             f"{lane.workflow}: step {lane.artifact_step!r} no longer consumes "
             f"the output_file input in its path: ({path!r}) — the two-consumer "

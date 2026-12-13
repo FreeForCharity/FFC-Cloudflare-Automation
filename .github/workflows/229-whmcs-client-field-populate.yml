@@ -133,9 +133,18 @@ jobs:
           & pwsh -NoProfile -File ./scripts/whmcs-client-field-populate.ps1 @params | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
           if ($LASTEXITCODE -ne 0) { throw "Client-field populate failed with exit code $LASTEXITCODE." }
 
+      - name: Encrypt whmcs-client-field-populate (client data; public repo)
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            artifacts/whmcs/whmcs_client_field_populate.json
+          output: artifacts/encrypted/whmcs-client-field-populate.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'false'
+
       - uses: actions/upload-artifact@v7
         with:
           name: whmcs-client-field-populate
-          path: artifacts/whmcs/whmcs_client_field_populate.json
+          path: artifacts/encrypted/whmcs-client-field-populate.ffcenc
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7

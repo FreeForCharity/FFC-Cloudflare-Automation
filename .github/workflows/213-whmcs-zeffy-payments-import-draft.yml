@@ -793,89 +793,156 @@ jobs:
           "- Download: $($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)/actions/runs/$($env:GITHUB_RUN_ID)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           "- Artifacts: $($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)/actions/runs/$($env:GITHUB_RUN_ID)/artifacts" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
+      - name: Encrypt whmcs_clients (client data; public repo)
+        if: ${{ always() }}
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            ${{ inputs.clients_output }}
+          output: artifacts/encrypted/whmcs_clients.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'true'
+
       - name: Upload WHMCS clients
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
           name: whmcs_clients
-          path: ${{ inputs.clients_output }}
+          path: artifacts/encrypted/whmcs_clients.ffcenc
           if-no-files-found: warn
-          # Public repo: anyone signed in can download this. It holds client
-          # names/emails, so keep it one day only (#1914 class). Download promptly.
+          # Public repo: anyone signed in can download this, so it is uploaded
+          # encrypted (client data) and kept one day only (#1919). Download promptly.
           retention-days: 1
+
+      - name: Encrypt whmcs_transactions (client data; public repo)
+        if: ${{ always() }}
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            ${{ inputs.transactions_output }}
+          output: artifacts/encrypted/whmcs_transactions.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'true'
 
       - name: Upload WHMCS transactions
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
           name: whmcs_transactions
-          path: ${{ inputs.transactions_output }}
+          path: artifacts/encrypted/whmcs_transactions.ffcenc
           if-no-files-found: warn
-          # Public repo: anyone signed in can download this. It holds client
-          # names/emails, so keep it one day only (#1914 class). Download promptly.
+          # Public repo: anyone signed in can download this, so it is uploaded
+          # encrypted (client data) and kept one day only (#1919). Download promptly.
           retention-days: 1
+
+      - name: Encrypt whmcs_invoices (client data; public repo)
+        if: ${{ always() && inputs.include_zero_invoices }}
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            ${{ inputs.invoices_output }}
+          output: artifacts/encrypted/whmcs_invoices.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'true'
 
       - name: Upload WHMCS invoices
         if: ${{ always() && inputs.include_zero_invoices }}
         uses: actions/upload-artifact@v7
         with:
           name: whmcs_invoices
-          path: ${{ inputs.invoices_output }}
+          path: artifacts/encrypted/whmcs_invoices.ffcenc
           if-no-files-found: warn
-          # Public repo: anyone signed in can download this. It holds client
-          # names/emails, so keep it one day only (#1914 class). Download promptly.
+          # Public repo: anyone signed in can download this, so it is uploaded
+          # encrypted (client data) and kept one day only (#1919). Download promptly.
           retention-days: 1
+
+      - name: Encrypt whmcs_invoices_deleted_clients (client data; public repo)
+        if: ${{ always() }}
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            artifacts/whmcs/whmcs_invoices_deleted_clients.csv
+          output: artifacts/encrypted/whmcs_invoices_deleted_clients.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'true'
 
       - name: Upload WHMCS deleted-client invoices
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
           name: whmcs_invoices_deleted_clients
-          path: artifacts/whmcs/whmcs_invoices_deleted_clients.csv
+          path: artifacts/encrypted/whmcs_invoices_deleted_clients.ffcenc
           if-no-files-found: warn
-          # Public repo: anyone signed in can download this. It holds client
-          # names/emails, so keep it one day only (#1914 class). Download promptly.
+          # Public repo: anyone signed in can download this, so it is uploaded
+          # encrypted (client data) and kept one day only (#1919). Download promptly.
           retention-days: 1
+
+      - name: Encrypt zeffy_payments_import_draft (client data; public repo)
+        if: ${{ always() }}
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            ${{ inputs.zeffy_output }}
+            ${{ inputs.zeffy_output_xlsx }}
+            artifacts/zeffy/*-part*.csv
+            artifacts/zeffy/*-part*.xlsx
+          output: artifacts/encrypted/zeffy_payments_import_draft.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'true'
 
       - name: Upload Zeffy draft
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
           name: zeffy_payments_import_draft
-          path: |
-            ${{ inputs.zeffy_output }}
-            ${{ inputs.zeffy_output_xlsx }}
-            artifacts/zeffy/*-part*.csv
-            artifacts/zeffy/*-part*.xlsx
+          path: artifacts/encrypted/zeffy_payments_import_draft.ffcenc
           if-no-files-found: warn
-          # Public repo: anyone signed in can download this. It holds client
-          # names/emails, so keep it one day only (#1914 class). Download promptly.
+          # Public repo: anyone signed in can download this, so it is uploaded
+          # encrypted (client data) and kept one day only (#1919). Download promptly.
           retention-days: 1
+
+      - name: Encrypt zeffy_validation_report (client data; public repo)
+        if: ${{ always() }}
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            artifacts/zeffy/zeffy_payments_import_draft.validation_errors.csv
+            artifacts/zeffy/zeffy_payments_import_draft.validation_errors.md
+          output: artifacts/encrypted/zeffy_validation_report.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'true'
 
       - name: Upload Zeffy validation report
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
           name: zeffy_validation_report
-          path: |
-            artifacts/zeffy/zeffy_payments_import_draft.validation_errors.csv
-            artifacts/zeffy/zeffy_payments_import_draft.validation_errors.md
+          path: artifacts/encrypted/zeffy_validation_report.ffcenc
           if-no-files-found: warn
-          # Public repo: anyone signed in can download this. It holds client
-          # names/emails, so keep it one day only (#1914 class). Download promptly.
+          # Public repo: anyone signed in can download this, so it is uploaded
+          # encrypted (client data) and kept one day only (#1919). Download promptly.
           retention-days: 1
+
+      - name: Encrypt zeffy_transforms_report (client data; public repo)
+        if: ${{ always() }}
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            artifacts/zeffy/zeffy_payments_import_draft.transforms_companyName.csv
+            artifacts/zeffy/zeffy_payments_import_draft.transforms_companyName.md
+            artifacts/zeffy/zeffy_payments_import_draft.transforms_personName.csv
+            artifacts/zeffy/zeffy_payments_import_draft.transforms_personName.md
+          output: artifacts/encrypted/zeffy_transforms_report.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'true'
 
       - name: Upload Zeffy transforms report
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
           name: zeffy_transforms_report
-          path: |
-            artifacts/zeffy/zeffy_payments_import_draft.transforms_companyName.csv
-            artifacts/zeffy/zeffy_payments_import_draft.transforms_companyName.md
-            artifacts/zeffy/zeffy_payments_import_draft.transforms_personName.csv
-            artifacts/zeffy/zeffy_payments_import_draft.transforms_personName.md
+          path: artifacts/encrypted/zeffy_transforms_report.ffcenc
           if-no-files-found: warn
-          # Public repo: anyone signed in can download this. It holds client
-          # names/emails, so keep it one day only (#1914 class). Download promptly.
+          # Public repo: anyone signed in can download this, so it is uploaded
+          # encrypted (client data) and kept one day only (#1919). Download promptly.
           retention-days: 1

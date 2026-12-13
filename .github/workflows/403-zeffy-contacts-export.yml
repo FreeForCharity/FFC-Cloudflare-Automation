@@ -53,10 +53,19 @@ jobs:
           "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           "- $f : $n row(s)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
+      - name: Encrypt zeffy_contacts (client data; public repo)
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            artifacts/zeffy/zeffy_contacts.csv
+          output: artifacts/encrypted/zeffy_contacts.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'false'
+
       - name: Upload contacts CSV artifact
         uses: actions/upload-artifact@v7
         with:
           name: zeffy_contacts
-          path: artifacts/zeffy/zeffy_contacts.csv
+          path: artifacts/encrypted/zeffy_contacts.ffcenc
           if-no-files-found: error
           retention-days: 7

@@ -39,6 +39,7 @@ import {
   ownOriginAssetPaths,
   decodeCfEmails,
   revealDiviAnimations,
+  disableDiviAbTestGate,
   stripHostAnalytics,
   googleFontRefs,
   relativeAssetPaths,
@@ -479,7 +480,7 @@ async function main() {
     let after = staticPaths.size ? localizeLegacy(before) : before;
     // Cloudflare Email Obfuscation only works at the old edge; decode it here.
     if (/\.html?$/i.test(f)) {
-      after = revealDiviAnimations(stripHostAnalytics(after));
+      after = disableDiviAbTestGate(revealDiviAnimations(stripHostAnalytics(after)));
       const decoded = decodeCfEmails(after);
       if (decoded !== after) emailPages++;
       after = decoded;

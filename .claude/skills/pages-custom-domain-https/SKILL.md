@@ -1,0 +1,111 @@
+---
+name: pages-custom-domain-https
+description: >-
+  Track a GitHub Pages custom domain from bind to "HTTPS enforced" after a cutover, and unstick it
+  when it stalls. Use after workflow 120 (or any custom-domain bind) on an FFC-EX-<domain> repo,
+  when a site answers 404 after the bind, when www shows a certificate error or a Cloudflare 526,
+  when Enforce HTTPS is greyed out, or when the Pages certificate sits in "dns_changed", "none" or
+  "authorization_pending". Names the states, the checks in order, the remedies that worked, and what
+  the automation must not report as success.
+---
+
+# Pages custom domain: from bind to HTTPS enforced
+
+A cutover is **not done** when DNS flips or when the bare domain answers 200. It is done when all
+four of these hold, measured live:
+
+| URL                     | Must return                                   |
+| ----------------------- | --------------------------------------------- |
+| `https://<domain>/`     | 200, valid certificate                        |
+| `https://www.<domain>/` | 301 to `https://<domain>/`, valid certificate |
+| `http://<domain>/`      | 301 to `https://<domain>/`                    |
+| `http://www.<domain>/`  | 301 to `https://<domain>/` (one or two hops)  |
+
+and `gh api repos/FreeForCharity/FFC-EX-<domain>/pages` shows `https_enforced: true`, with
+`https_certificate.state: "approved"` and `https_certificate.domains` listing **both** `<domain>`
+and `www.<domain>`.
+
+Anything less is a partial cutover. Report it as partial, with the failing row, and keep tracking.
+
+## Why this needs its own skill (bucktownbullsbaseball.org, 2026-12-06 → 12-13)
+
+Every step below was missed once on one site, and each miss read as success somewhere:
+
+1. 120 bound the domain at 07:40Z, but the apex served a GitHub **404 for 20 minutes** until the
+   repo's "Deploy to GitHub Pages" run was re-run. An Actions-built site needs a fresh deploy after
+   its custom domain changes.
+2. 120's DNS step found a **pre-existing proxied `www` CNAME → apex** (WordPress era), logged "www
+   has 1 unexpected record(s) — left untouched" as a warning, and the job still succeeded. www then
+   returned a **Cloudflare 526** and GitHub could not issue a certificate for it.
+3. After www was fixed (105, DNS-only CNAME → `freeforcharity.github.io`), the certificate sat in
+   **`dns_changed`** ("Requesting a new certificate") for **seven days**, covering only the apex.
+   120's stall handling only re-binds on `none` or `errored`, so nothing noticed.
+4. Repeated `GET /pages` reads did not move it. **Clarke opening Settings → Pages in the browser
+   did**: on that page load GitHub re-ran the DNS check and provisioned the certificate within
+   minutes. (The page runs the Pages health check; the API equivalent is
+   `GET /repos/{owner}/{repo}/pages/health`, which may answer `202` first and needs a second read.
+   Treat the API route as the first thing to try, and the page load as the confirmed fallback.)
+5. The post-cutover smoke failed on the **shared PAT's hourly rate limit**, not the site. Thread API
+   calls draw on the same pool, so polling from threads during a cutover starves the workflow.
+
+## The checks, in order
+
+Run each from a place that can reach the site: an Actions runner, or Clarke's PC through Remote
+Control (`curl.exe -sI`). The cloud sandbox cannot reach charity domains, and its proxy refuses the
+Pages API (`403 path not permitted`). Use the PC's `gh` for `/pages` reads and writes.
+
+1. **DNS** (DoH or `nslookup` against 1.1.1.1):
+   - Apex: exactly the four GitHub A records `185.199.108-111.153`, **DNS-only**. Optional AAAA
+     `2606:50c0:8000-8003::153`.
+   - `www`: exactly one CNAME → `freeforcharity.github.io`, **DNS-only (grey cloud)**. A proxied
+     www, or a www CNAME to the apex, blocks the www certificate. Fix it with **105**
+     (`record_type=CNAME`, `record_name=www`, `record_content=freeforcharity.github.io`,
+     `record_action=set`, `dry_run=false`; gated `cloudflare-prod-write`).
+   - No CAA record that excludes `letsencrypt.org`.
+2. **Binding**: `/pages` `.cname` equals the apex. Settings → Pages shows "DNS check successful".
+3. **Content on the domain**: `https://<domain>/` is 200 with the site's own title. If it is a
+   GitHub 404 right after a bind, re-run the repo's latest "Deploy to GitHub Pages" run (or push a
+   commit if the re-run fails on a duplicate `github-pages` artifact).
+4. **Certificate**: read `.https_certificate.state` and `.https_certificate.domains`.
+
+   | state                                                    | meaning                              | do                                                                                                   |
+   | -------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+   | `approved` / `issued`, domains has apex **and** www      | ready                                | step 5                                                                                               |
+   | `approved`, domains has **apex only**                    | www was not valid when it was issued | fix www DNS (step 1), then run the health check                                                      |
+   | `new`, `authorization_pending`, `authorized`             | in progress                          | wait; re-read every 10-15 min, up to 1 h                                                             |
+   | `dns_changed` for more than 1 h                          | request stalled                      | health check (`GET .../pages/health`, read twice); if unchanged, ask Clarke to open Settings → Pages |
+   | `none` / `errored`, or `dns_changed` after the page load | issuance failed                      | re-bind: PUT `cname=null`, then PUT `cname=<domain>` (brief blip; needs Clarke's yes outside 120)    |
+
+5. **Enforce HTTPS**: only when step 4 is ready.
+   `gh api -X PUT repos/FreeForCharity/FFC-EX-<domain>/pages -F https_enforced=true`, then
+   **re-read** `/pages` to confirm `https_enforced: true`. Never trust the PUT's status alone.
+6. **Live table**: re-run the four URL checks at the top. Only now is the cutover done.
+
+## Rules
+
+- Never call a cutover done from a 120 run's green status, a 121 READY, or an apex 200 alone.
+- Never force Enforce HTTPS before the certificate lists both names. GitHub refuses it, and a
+  refused PUT can look like a transient error.
+- Keep polling cheap: one `/pages` read per check, spaced 10+ minutes, and stop after a few checks
+  with no change. Then escalate with the exact state and how long it has held, not "still waiting".
+- A warning in a workflow log ("www … left untouched", "HTTPS NOT enforced yet") is an open item.
+  Carry it to the checklist and the host-shutdown tracker until it is closed.
+- The smoke variable `SMOKE_EXPECTED_TITLE` must match the real `<title>` text. Set it from the live
+  title after cutover, or the deploy smoke stays red on a healthy site.
+
+## What workflow 120 now does (gaps found on Bucktown, issue 1990)
+
+Since the 120 fix for issue 1990, a cutover run handles these itself. Use the checks above when a
+run goes red or a site was bound some other way.
+
+- An unexpected `www` CNAME/A/AAAA record is **replaced** with the standard DNS-only CNAME in the
+  same gated run. Any other record type at `www` fails the domain instead of passing quietly.
+- After the bind it dispatches a fresh **Deploy to GitHub Pages** run (Actions-built sites), so the
+  apex does not sit on a 404.
+- It calls `GET /pages/health` for every domain after the bind. It does not re-bind on
+  `dns_changed`; a re-bind is only for `none` or `errored`.
+- "Done" means `https_enforced: true` **and** `https_certificate.domains` lists `www.<domain>`.
+- A domain that is not done after the 10-minute wait gets a follow-up issue on its FFC-EX repo
+  (reused on re-runs) and the step fails, so the run is red.
+- Below 300 calls left on the shared PAT it waits for the hourly reset (up to 20 minutes) before the
+  smoke, or fails with a message naming the rate limit.

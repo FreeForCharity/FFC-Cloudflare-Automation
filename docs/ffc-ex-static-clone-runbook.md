@@ -43,12 +43,30 @@ Four scripts in `scripts/`, plus the repo's own `next build`:
    claiming to guarantee a route; underscore-prefixed folders are private in the App Router, so it
    never was one, and it was removed in #905.
 
+   On an httrack clone it also (2026-12-13, from the veterans.onlineimpacts.org copy): deletes
+   httrack's "Page has moved" redirect stubs that nothing links to and the 404 pages httrack saved
+   under `wp-content/`; strips WordPress head plumbing (EditURI/xmlrpc, oEmbed and feed alternates,
+   `wp-json`, shortlink, generator, wp-emoji, Forminator's `admin-ajax.php` nonce request at load,
+   httrack's "Mirrored from" comments); wires every message form (Forminator, Divi contact, …) to
+   open the visitor's mail app addressed to the charity — the address is written into one inline
+   script; search, sign-in and off-site forms (PayPal, Stripe, Zeffy) are untouched; and rewrites
+   root-relative URLs (`srcset="/_ffc-assets/…"`, the FFC footer's `/privacy-policy/`) to
+   page-relative ones so the copy also works under the github.io base path. The form address is
+   `--contact-email` when given, otherwise the `mailto:` the copy publishes on the most pages; with
+   forms and neither, the forms are left alone and the run prints a `::warning::`.
+
 3. **`sync-runtime-assets.mjs`** — mirrors the assets that only appear at runtime. httrack fetches
    what it can see in markup; Elementor / Essential Addons / ElementsKit assemble content-hashed
    webpack chunk URLs in JavaScript, so those are absent from the mirror and every widget depending
    on them dies silently. This drives each page in a browser, fetches whatever 404s, and repeats
    until a round finds nothing new (a fresh chunk routinely requests further chunks). Run it between
    steps 1 and 2.
+
+   Its static pass also self-hosts fonts: Divi's inline `@font-face` URLs on fonts.gstatic.com,
+   httrack's relative `../fonts.gstatic.com/…` references it never downloaded, and font stylesheets
+   linked from fonts.bunny.net (Forminator) or fonts.googleapis.com. A font it cannot fetch keeps
+   its live URL and is reported, not fatal. It also repairs httrack's mangling of `new URL(e)` into
+   `new URL(/e)`, which leaves the script unparseable.
 
 4. **`next build`** in the FFC-EX repo → `out/` is the deployable static clone.
 
@@ -77,7 +95,7 @@ node scripts/sync-runtime-assets.mjs \
 node scripts/integrate-clone-into-nextjs.mjs \
   --clone /tmp/clone/bcr/browncanyonranch.org \
   --repo  ../FFC-EX-browncanyonranch.org \
-  --domain browncanyonranch.org
+  --domain browncanyonranch.org   # [--contact-email info@<domain>]
 
 # 4. Build in the FFC-EX repo
 cd ../FFC-EX-browncanyonranch.org

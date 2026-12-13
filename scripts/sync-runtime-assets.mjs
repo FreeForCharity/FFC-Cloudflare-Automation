@@ -44,6 +44,12 @@ import {
   relativeAssetPaths,
   googleFontSourceUrls,
   localizeGstatic,
+  relativeGstaticFontPaths,
+  externalFontStylesheets,
+  fontStylesheetLocalPath,
+  localizeFontCss,
+  rewriteFontStylesheetLinks,
+  repairHttrackUrlConstructor,
 } from './runtime-assets-lib.mjs';
 
 function arg(name, def = undefined) {
@@ -473,13 +479,93 @@ async function main() {
     }
   }
 
+  // Font files the pages name directly. Divi inlines its Google Fonts as
+  // @font-face rules with absolute fonts.gstatic.com URLs, and httrack's
+  // relative rewrite of some of them points at files it never saved; Forminator
+  // links a fonts.bunny.net stylesheet. Each kept the copy loading fonts from a
+  // third party on every page (veterans.onlineimpacts.org, 2026-12-13). Fetch
+  // them; only a file that arrived has its reference rewritten.
+  const fontFiles = new Map(); // absolute url -> root-relative local path
+  const fontFileOk = new Set();
+  const fontCss = {}; // absolute stylesheet url -> root-relative local path
+  for (const f of textFiles) {
+    if (!/\.(?:html?|css)$/i.test(f)) continue;
+    const text = await readFile(f, 'utf8');
+    const { urls, paths } = localizeGstatic(text);
+    for (const u of urls) fontFiles.set(u, paths[u]);
+    for (const p of relativeGstaticFontPaths(text)) {
+      fontFiles.set(`https://fonts.gstatic.com${p}`, `/fonts.gstatic.com${p}`);
+    }
+    if (!/\.html?$/i.test(f)) continue;
+    for (const url of externalFontStylesheets(text)) {
+      if (fontCss[url] !== undefined) continue;
+      fontCss[url] = null;
+      try {
+        const res = await fetch(url, {
+          headers: { 'User-Agent': BROWSER_UA },
+          signal: AbortSignal.timeout(30000),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const cssText = await res.text();
+        const loc = localizeFontCss(cssText);
+        const got = new Set();
+        for (const u of loc.urls) {
+          const dest = resolveWithin(dir, loc.paths[u].slice(1));
+          if (!dest) continue;
+          if (!(await exists(dest))) {
+            const { body } = await fetchWithRetry(u);
+            await writeAsset(dest, Buffer.isBuffer(body) ? body : Buffer.from(body));
+          }
+          got.add(u);
+        }
+        const local = fontStylesheetLocalPath(url);
+        const cssDest = resolveWithin(dir, local.slice(1));
+        if (!cssDest) throw new Error('refused: escapes clone directory');
+        await writeAsset(cssDest, localizeFontCss(cssText, (u) => got.has(u)).css);
+        fontCss[url] = local;
+        fetched.push(local);
+        console.error(`   + ${local} (from ${url}, ${got.size} font file(s) self-hosted)`);
+      } catch (err) {
+        // Not fatal: the page keeps the live link, and the gate names it.
+        staticUnavailable.push(`${url} (font stylesheet: ${err.message})`);
+        console.error(`   ! font stylesheet ${url} (${err.message})`);
+      }
+    }
+  }
+  for (const [url, local] of fontFiles) {
+    const dest = resolveWithin(dir, local.slice(1));
+    if (!dest) continue;
+    if (await exists(dest)) {
+      fontFileOk.add(url);
+      continue;
+    }
+    try {
+      const { body } = await fetchWithRetry(url);
+      await writeAsset(dest, Buffer.isBuffer(body) ? body : Buffer.from(body));
+      fontFileOk.add(url);
+      fetched.push(local);
+    } catch (err) {
+      staticUnavailable.push(`${url} (font file: ${err.message})`);
+      console.error(`   ! ${url} (${err.message})`);
+    }
+  }
+  if (fontFiles.size) {
+    console.error(
+      `[runtime-sync] font files named by pages: ${fontFileOk.size} of ${fontFiles.size} self-hosted`,
+    );
+  }
+  const fontLinks = Object.fromEntries(Object.entries(fontCss).filter(([, v]) => v));
+
   let emailPages = 0;
   for (const f of textFiles) {
     const before = await readFile(f, 'utf8');
     let after = staticPaths.size ? localizeLegacy(before) : before;
+    if (/\.(?:html?|css)$/i.test(f)) after = localizeGstatic(after, (u) => fontFileOk.has(u)).css;
+    if (/\.(?:m?js|html?)$/i.test(f)) after = repairHttrackUrlConstructor(after);
     // Cloudflare Email Obfuscation only works at the old edge; decode it here.
     if (/\.html?$/i.test(f)) {
       after = revealDiviAnimations(stripHostAnalytics(after));
+      after = rewriteFontStylesheetLinks(after, fontLinks);
       const decoded = decodeCfEmails(after);
       if (decoded !== after) emailPages++;
       after = decoded;

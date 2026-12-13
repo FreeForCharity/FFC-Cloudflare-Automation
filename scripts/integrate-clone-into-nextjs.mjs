@@ -20,11 +20,18 @@
  *
  * Usage:
  *   node scripts/integrate-clone-into-nextjs.mjs \
- *     --clone <cloneSiteRoot> --repo <nextRepoDir> --domain <apexDomain>
+ *     --clone <cloneSiteRoot> --repo <nextRepoDir> --domain <apexDomain> \
+ *     [--contact-email <addr>]   (default: the copy's most-published mailto:)
  *   node scripts/integrate-clone-into-nextjs.mjs --self-test
  */
 import { injectFfcFooter } from './ffc-footer-lib.mjs';
-import { applyCloneCleanup, readRoutablePages, uniformPagesFinding } from './clone-cleanup-lib.mjs';
+import {
+  applyCloneCleanup,
+  applyFormMailto,
+  readRoutablePages,
+  relativizePublic,
+  uniformPagesFinding,
+} from './clone-cleanup-lib.mjs';
 import {
   cpSync,
   rmSync,
@@ -1352,7 +1359,22 @@ const POLICY_WRAP_SOURCE = join(
   'ffc-wrap-policy-pages.mjs',
 );
 
-function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
+/**
+ * Was this clone made by httrack (workflow 702) rather than by the WordPress
+ * capture (706)? Only an httrack copy is served from public/ as-is, so only
+ * there are root-relative URLs rewritten page-relative; 706 converts the pages
+ * to routes and resolves paths itself.
+ */
+export function isHttrackClone(clone) {
+  const home = join(clone, 'index.html');
+  if (!existsSync(home)) return false;
+  return /<!--\s*(?:Mirrored from [^>]*?by HTTrack|Created by HTTrack)/i.test(
+    readFileSync(home, 'utf8').slice(0, 4096),
+  );
+}
+
+function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR, contactEmail = '' }) {
+  const httrack = isHttrackClone(clone);
   cleanCloneCruft(clone);
 
   // Replace public/ with the clone, carrying the template's own files across.
@@ -1368,6 +1390,18 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   // Before the footer and the sitemap, so neither sees an artifact page and
   // every cloned address is a real mailto (2026-12-06 overnight QA).
   const cleanup = applyCloneCleanup(publicDir);
+  // Forms -> mailto, before the footer (whose own links are not forms).
+  const forms = applyFormMailto(publicDir, { email: contactEmail, domain });
+  if (forms.pagesWithForms && !forms.email) {
+    console.error(
+      `::warning title=Copy forms still post to WordPress::${forms.pagesWithForms} page(s) carry a form that sends a message, ` +
+        'and the copy publishes no mailto: address to send it to. Pass --contact-email, or wire the forms by hand before merging.',
+    );
+  } else if (forms.pagesWired) {
+    console.error(
+      `::notice title=Copy forms open email::${forms.pagesWired} page(s): forms now open a mailto: to ${forms.email} (${forms.source}). Check that is the charity's address.`,
+    );
+  }
   // Before the footer, which adds the same text to every page.
   const uniform = uniformPagesFinding(readRoutablePages(publicDir));
   if (uniform) {
@@ -1385,6 +1419,8 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   const movedRoutes = disableTemplatePages(appDir, backupDir, publicDir);
   const strippedChrome = stripRedesignChrome(appDir);
   const footerPages = addFfcFooterToClone(publicDir, appDir);
+  // After the footer, whose policy links are root-relative too.
+  const relativized = httrack ? relativizePublic(publicDir) : 0;
   // Order-independent of the two lines above, deliberately: the sitemap this
   // installs reads `public/` at build time and never looks at `src/app`, and
   // `disableTemplatePages` moves only `page.*` files, so neither step can see
@@ -1425,6 +1461,9 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
     ffcFooterPages: footerPages,
     removedArtifactPages: cleanup.removed,
     decodedCloudflareEmails: cleanup.emailsDecoded,
+    wordpressPlumbingStrippedPages: cleanup.plumbingStripped,
+    formsToMailto: forms,
+    rootUrlsRelativizedFiles: relativized,
     uniformPages: uniform,
     cloneSourceFilesWritten: sitemapFiles,
     parkedTemplateTests: parkedTests,
@@ -2083,6 +2122,47 @@ function selfTest() {
       !existsSync(join(bare, 'public', 'CNAME')) && r.cname === null,
     );
   }
+  // An httrack copy (702) is served from public/ as-is under a github.io base
+  // path, so its root-relative URLs become page-relative and its forms open a
+  // mailto:. A 706 capture (no httrack marker) keeps its root-relative URLs,
+  // which convert-clone-to-routes resolves itself (veterans.onlineimpacts.org,
+  // 2026-12-13).
+  for (const httrack of [true, false]) {
+    const name = httrack ? 'httrack' : 'capture';
+    const r0 = join(root, `${name}-repo`);
+    mkdirSync(join(r0, 'src', 'app'), { recursive: true });
+    mkdirSync(join(r0, 'public'), { recursive: true });
+    const c0 = join(root, `${name}-clone`);
+    mkdirSync(join(c0, 'mission'), { recursive: true });
+    const marker = httrack
+      ? "<!-- Mirrored from x.example/ by HTTrack Website Copier/3.x [XR&CO'2014] -->\n"
+      : '';
+    writeFileSync(
+      join(c0, 'index.html'),
+      `${marker}<html><body><a href="mailto:info@charity.example">Email</a>` +
+        '<form method="post"><input name="n"><button>Send</button></form></body></html>',
+    );
+    writeFileSync(
+      join(c0, 'mission', 'index.html'),
+      `${marker}<html><body><img src="../a.jpg" srcset="/_ffc-assets/a.jpg 2x"></body></html>`,
+    );
+    const r = integrate({ clone: c0, repo: r0, domain: 'x.example' });
+    const mission = readFileSync(join(r0, 'public', 'mission', 'index.html'), 'utf8');
+    const home = readFileSync(join(r0, 'public', 'index.html'), 'utf8');
+    check(
+      `${name}: root-relative srcset is ${httrack ? 'made page-relative' : 'left for the converter'}`,
+      mission.includes(
+        httrack ? 'srcset="../_ffc-assets/a.jpg 2x"' : 'srcset="/_ffc-assets/a.jpg 2x"',
+      ),
+    );
+    check(
+      `${name}: the message form opens a mailto: to the copy's own address`,
+      home.includes('id="ffc-form-mailto"') &&
+        home.includes('"info@charity.example"') &&
+        r.formsToMailto.email === 'info@charity.example' &&
+        r.formsToMailto.pagesWired === 1,
+    );
+  }
   // The templates are delivered verbatim, so a checkout missing one must stop
   // the run rather than ship a sitemap describing routes that no longer exist.
   {
@@ -2601,4 +2681,7 @@ if (!existsSync(join(clone, 'index.html'))) {
   process.exit(1);
 }
 
-console.error('[integrate] ' + JSON.stringify(integrate({ clone, repo, domain }), null, 2));
+const contactEmail = arg('contact-email', '');
+console.error(
+  '[integrate] ' + JSON.stringify(integrate({ clone, repo, domain, contactEmail }), null, 2),
+);

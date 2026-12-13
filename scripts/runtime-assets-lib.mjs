@@ -235,39 +235,173 @@ const UNUPLOADABLE = /["?:<>|*\r\n]/;
 const FONT_EXT = { woff2: '.woff2', woff: '.woff', truetype: '.ttf', opentype: '.otf' };
 
 /**
- * The local path for one fonts.gstatic.com path. Google's /l/font?kit=...
- * URLs carry a query, and a file saved under that name has a '?' that
- * upload-pages-artifact refuses, so the Pages build fails (e2inc PR 43,
- * 2026-12-12). Such a path becomes <dir>/<name>-<hash><ext>, with the
- * extension from the stylesheet's format() hint.
+ * The local path for one font file on a font CDN (`fonts.gstatic.com`,
+ * `fonts.bunny.net`). Google's /l/font?kit=... URLs carry a query, and a file
+ * saved under that name has a '?' that upload-pages-artifact refuses, so the
+ * Pages build fails (e2inc PR 43, 2026-12-12). Such a path becomes
+ * <dir>/<name>-<hash><ext>, with the extension from the stylesheet's format() hint.
  */
-export function gstaticLocalPath(path, format = '') {
-  if (!UNUPLOADABLE.test(path)) return `/fonts.gstatic.com${path}`;
+export function fontFileLocalPath(host, path, format = '') {
+  if (!UNUPLOADABLE.test(path)) return `/${host}${path}`;
   const cut = path.search(UNUPLOADABLE);
   const head = path.slice(0, cut);
   const dir = head.slice(0, head.lastIndexOf('/') + 1);
   const name = head.slice(dir.length).replace(/[^A-Za-z0-9._-]/g, '') || 'font';
   const ext = /\.[a-z0-9]{2,5}$/i.test(name) ? '' : FONT_EXT[format.toLowerCase()] || '.woff2';
   const hash = createHash('sha1').update(path).digest('hex').slice(0, 12);
-  return `/fonts.gstatic.com${dir}${name.replace(/(\.[a-z0-9]{2,5})?$/i, `-${hash}$1`)}${ext}`;
+  return `/${host}${dir}${name.replace(/(\.[a-z0-9]{2,5})?$/i, `-${hash}$1`)}${ext}`;
+}
+
+/** The local path for one fonts.gstatic.com path (see fontFileLocalPath). */
+export function gstaticLocalPath(path, format = '') {
+  return fontFileLocalPath('fonts.gstatic.com', path, format);
 }
 
 /**
  * Point every fonts.gstatic.com URL in a Google Fonts stylesheet at a local copy
  * under /fonts.gstatic.com/, so the copy self-hosts its fonts. Returns the new
  * CSS, the gstatic URLs to download, and `paths`: the local path for each URL.
+ *
+ * `has(url)` decides whether a URL is rewritten (default: all). A caller that
+ * could not download a file passes a predicate, so that reference keeps the
+ * live URL rather than pointing at a file the copy does not have.
+ *
+ * Works on a page as well as a stylesheet: Divi inlines its Google Fonts as
+ * `@font-face` blocks in a `<style>` element with absolute gstatic URLs, which
+ * httrack neither downloads nor rewrites (veterans.onlineimpacts.org,
+ * 2026-12-13: 66 font files, every page fetching them from Google).
  */
-export function localizeGstatic(css) {
+export function localizeGstatic(css, has = () => true) {
   const paths = {};
   const out = String(css).replace(
     /https:\/\/fonts\.gstatic\.com(\/[^)'"\s]+)(['"]?\)\s*format\(\s*['"]?([\w-]+))?/g,
     (m, p, tail = '', format = '') => {
       const url = `https://fonts.gstatic.com${p}`;
       paths[url] ??= gstaticLocalPath(p, format);
-      return paths[url] + tail;
+      return has(url) ? paths[url] + tail : m;
     },
   );
   return { css: out, urls: Object.keys(paths), paths };
+}
+
+/**
+ * Undo httrack's rewrite of `new URL(<identifier>` into `new URL(/<identifier>`
+ * in JavaScript it mirrored, in files and in pages' inline scripts. httrack
+ * reads `URL(` as a CSS-style url( and
+ * prefixes the argument with a slash (on a page, with the page's own path:
+ * `new URL(/events/p,` on /events/), which turns the call into an
+ * unterminated regex literal: the whole file fails to parse. On the
+ * veterans.onlineimpacts.org copy (2026-12-13) that broke wp-includes'
+ * url.min.js (and with it wp.apiFetch and every script depending on it),
+ * events-manager.js, block-editor.min.js and WordPress's inline apiFetch
+ * middleware (which then let `/wp/v2/users/me` through as a 404 on every
+ * page). A real regex literal cannot
+ * stand there followed directly by `,` or `)`, so the repair cannot misfire.
+ */
+export function repairHttrackUrlConstructor(js) {
+  return String(js).replace(
+    /(\bnew\s+URL\(\s*)(?:\/[\w.-]+)*\/(?=[A-Za-z_$][\w$.]*\s*[,)])/g,
+    '$1',
+  );
+}
+
+/**
+ * fonts.gstatic.com font files a page or stylesheet references in httrack's
+ * RELATIVE form (`url(../fonts.gstatic.com/s/x/v1/a.ttf)`). httrack rewrites
+ * the reference but, with Google refusing its user agent, saves no file, so
+ * the copy points at a font it does not have. Returns the `/s/...` paths.
+ */
+export function relativeGstaticFontPaths(text) {
+  const out = new Set();
+  const re =
+    /(?:^|[(\s"'=]|\.\/)(?:\.\.\/)*fonts\.gstatic\.com(\/s\/[A-Za-z0-9._\/-]+\.(?:woff2?|ttf|otf|eot))(?=[)'"\s?#]|$)/g;
+  for (const m of String(text).matchAll(re)) out.add(m[1]);
+  return [...out];
+}
+
+// Font CDNs a page links a stylesheet from. Bunny Fonts is Forminator's default
+// (`forminator-font-roboto-css`), and Google Fonts appears absolute when the
+// page builder writes the <link> itself rather than through httrack.
+const FONT_CSS_HOST = /^(?:fonts\.bunny\.net|fonts\.googleapis\.com)$/i;
+const FONT_FILE_HOST = /^(?:fonts\.bunny\.net|fonts\.gstatic\.com)$/i;
+
+const attrOf = (tag, name) => {
+  const m = new RegExp(`\\s${name}\\s*=\\s*(["'])([\\s\\S]*?)\\1`, 'i').exec(tag);
+  return m ? m[2] : null;
+};
+const unentity = (v) =>
+  String(v)
+    .replace(/&amp;/g, '&')
+    .replace(/&#0?38;/g, '&');
+
+/**
+ * Absolute font-CDN stylesheets a page links: `<link rel="stylesheet"
+ * href="https://fonts.bunny.net/css?family=Roboto&amp;ver=1.0">`. These load
+ * from a third party on every visit and set no fonts once that host is gone.
+ * Returns the absolute URLs (entities decoded), in order, without duplicates.
+ */
+export function externalFontStylesheets(html) {
+  const out = [];
+  for (const [tag] of String(html).matchAll(/<link\b[^>]*>/gi)) {
+    const rel = (attrOf(tag, 'rel') || '').toLowerCase().split(/\s+/);
+    const href = attrOf(tag, 'href');
+    if (!rel.includes('stylesheet') || !href) continue;
+    let u;
+    try {
+      u = new URL(unentity(href).replace(/^\/\//, 'https://'));
+    } catch {
+      continue;
+    }
+    if (!/^https?:$/.test(u.protocol) || !FONT_CSS_HOST.test(u.hostname)) continue;
+    const url = u.href.replace(/^http:/, 'https:');
+    if (!out.includes(url)) out.push(url);
+  }
+  return out;
+}
+
+/** Where a downloaded font stylesheet is kept: `/<host>/css-<hash>.css`. */
+export function fontStylesheetLocalPath(url) {
+  const host = new URL(url).hostname.toLowerCase();
+  return `/${host}/css-${createHash('sha1').update(url).digest('hex').slice(0, 12)}.css`;
+}
+
+/**
+ * Point the font files a downloaded font stylesheet names (absolute URLs on
+ * fonts.bunny.net or fonts.gstatic.com) at local copies. Same shape as
+ * localizeGstatic: { css, urls, paths }.
+ */
+export function localizeFontCss(css, has = () => true) {
+  const paths = {};
+  const out = String(css).replace(
+    /url\(\s*(['"]?)(https?:)?\/\/([a-z0-9.-]+)(\/[^)'"\s]+)\1\s*\)(\s*format\(\s*['"]?([\w-]+))?/gi,
+    (m, q, _scheme, host, p, fmtTail = '', format = '') => {
+      if (!FONT_FILE_HOST.test(host)) return m;
+      const url = `https://${host.toLowerCase()}${p}`;
+      paths[url] ??= fontFileLocalPath(host.toLowerCase(), p, format);
+      return has(url) ? `url(${q}${paths[url]}${q})${fmtTail}` : m;
+    },
+  );
+  return { css: out, urls: Object.keys(paths), paths };
+}
+
+/**
+ * Point each `<link rel="stylesheet">` whose (absolute) href is a key of
+ * `local` at the local path it maps to. Other links are left alone.
+ */
+export function rewriteFontStylesheetLinks(html, local) {
+  return String(html).replace(/<link\b[^>]*>/gi, (tag) => {
+    const href = attrOf(tag, 'href');
+    if (!href) return tag;
+    let url;
+    try {
+      url = new URL(unentity(href).replace(/^\/\//, 'https://')).href.replace(/^http:/, 'https:');
+    } catch {
+      return tag;
+    }
+    const to = local[url];
+    if (!to) return tag;
+    return tag.replace(/(\shref\s*=\s*)(["'])[\s\S]*?\2/i, (_m, pre, q) => `${pre}${q}${to}${q}`);
+  });
 }
 
 /**

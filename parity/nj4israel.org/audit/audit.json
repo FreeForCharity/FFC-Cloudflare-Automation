@@ -1,0 +1,872 @@
+{
+  "domain": "nj4israel.org",
+  "pages": 30,
+  "rows": [
+    {
+      "path": "/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": false
+    },
+    {
+      "path": "/category/events/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/category/letters/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/category/ru-events/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/category/ru-letters/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/category/ru-stories/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/category/stories/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/contact/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/cookie-policy/",
+      "liveStatus": 404,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [
+        "internal:/contact"
+      ],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/donate/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:njsi2013@gmail.com",
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/events/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/financial-reports/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/leadership/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/media-coverage/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/operating-principles/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/our-history/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/our-partners/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/privacy-policy/",
+      "liveStatus": 404,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [
+        "internal:/contact"
+      ],
+      "linksOnlyOnCopy": [
+        "internal:/cookie-policy",
+        "mailto:info@nj4israel.org",
+        "internal:/terms-of-service",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/ru-contact/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/ru-donate/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:njsi2013@gmail.com",
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/ru-financial-reports/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/ru-leadership/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/ru-media-coverage/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/ru-operating-principles/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/ru-our-history/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/ru-our-partners/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/ru-volunteer/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/ru/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": false
+    },
+    {
+      "path": "/terms-of-service/",
+      "liveStatus": 404,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [
+        "internal:/contact"
+      ],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    },
+    {
+      "path": "/volunteer/",
+      "liveStatus": 200,
+      "copyStatus": 200,
+      "liveNav": 14,
+      "copyNav": 18,
+      "iframes": {
+        "live": [],
+        "copy": []
+      },
+      "pdfs": {
+        "live": 0,
+        "copy": 0
+      },
+      "brokenImagesCopy": [],
+      "failedRequestsCopy": [],
+      "linksOnlyOnLive": [],
+      "linksOnlyOnCopy": [
+        "mailto:info@nj4israel.org",
+        "internal:/privacy-policy",
+        "internal:/terms-of-service",
+        "internal:/cookie-policy",
+        "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+        "https://freeforcharity.org"
+      ],
+      "mobileOverflow": true
+    }
+  ],
+  "missingInternal": [],
+  "external": [
+    {
+      "url": "http://www.state.nj.us/lps/ca/charfrm.htm",
+      "status": 200
+    },
+    {
+      "url": "https://evreimir.com/205018/kamerton-politicheskoj-chestnosti",
+      "status": 200
+    },
+    {
+      "url": "https://freeforcharity.org",
+      "status": 200
+    },
+    {
+      "url": "https://github.com/FreeForCharity/FFC-EX-nj4israel.org",
+      "status": 200
+    },
+    {
+      "url": "https://jewishlink.news/we-stand-with-israel",
+      "status": 200
+    },
+    {
+      "url": "https://shkolnikpress.com/2021/08/30/opustela-bez-tebya-zemlya",
+      "status": 202
+    },
+    {
+      "url": "https://thedonorsfund.org/donate/new-jersey-support-israel/471257878",
+      "status": 200
+    },
+    {
+      "url": "https://twitter.com/nj4israel",
+      "status": 200
+    },
+    {
+      "url": "https://www.causeiq.com/organizations/new-jersey-support-israel,471257878",
+      "status": 200
+    },
+    {
+      "url": "https://www.facebook.com/nj4israel",
+      "status": 200
+    },
+    {
+      "url": "https://www.paypal.com/us/fundraiser/charity/1710088",
+      "status": 200
+    },
+    {
+      "url": "https://www.scribd.com/document/292093037/Jewish-Standard-December-4-2015",
+      "status": 200
+    }
+  ]
+}

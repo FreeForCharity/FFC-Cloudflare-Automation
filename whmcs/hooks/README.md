@@ -36,6 +36,22 @@ id 3 and on pid 33 it is id 106, but the hook looks the id up at runtime via a `
 `tblcustomfields` (`relid = <pid>`, `fieldname LIKE '%legal status%'`) and caches it per pid, so it
 keeps working if the fields are ever renumbered.
 
+### `ffc_cart_item_ids.php`
+
+**Rule.** Every item in the session cart gets a stored `item_id`.
+
+**Why.** The WHMCS 9 Nexus Cart view-cart and checkout page talks to `/api/v2/cart`. Items added by
+the classic route (`cart.php?a=add&pid=N`, which every FFC link and store button uses) are stored
+without an `item_id`. On WHMCS 9.1.2 the cart API then invents a new random id on each read and
+`POST /api/v2/cart/<id>/checkout` returns HTTP 500 ("Internal error. Try again later."), with
+`Undefined array key "item_id"` in `Cart/CartValidation.php` in the WHMCS error log. Items added
+through the API already carry an id and are left alone.
+
+The action point is `ClientAreaPageCart`, which fires on every `cart.php` page before it renders.
+The hook only adds a missing id; it never changes or removes anything else, and the classic Standard
+Cart ignores the extra key. Remove it once WHMCS fixes this upstream
+([#1897](https://github.com/FreeForCharity/FFC-Cloudflare-Automation/issues/1897)).
+
 ### `ffc_promote_charity_record.php`
 
 **Rule.** WHMCS is FFC's charity CRM: each charity's reusable profile lives once at the **client**

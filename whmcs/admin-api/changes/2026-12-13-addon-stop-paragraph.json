@@ -1,0 +1,40 @@
+{
+  "description": "Add the STOP / complete-the-application-first paragraph to the five onboarding add-on products now priced at $100 (Clarke approved the wording 2026-12-13)",
+  "changes": [
+    {
+      "action": "product.set",
+      "id": 39,
+      "set": {
+        "description_file": "whmcs/admin-api/text/pid-39-description.html"
+      }
+    },
+    {
+      "action": "product.set",
+      "id": 40,
+      "set": {
+        "description_file": "whmcs/admin-api/text/pid-40-description.html"
+      }
+    },
+    {
+      "action": "product.set",
+      "id": 41,
+      "set": {
+        "description_file": "whmcs/admin-api/text/pid-41-description.html"
+      }
+    },
+    {
+      "action": "product.set",
+      "id": 42,
+      "set": {
+        "description_file": "whmcs/admin-api/text/pid-42-description.html"
+      }
+    },
+    {
+      "action": "product.set",
+      "id": 43,
+      "set": {
+        "description_file": "whmcs/admin-api/text/pid-43-description.html"
+      }
+    }
+  ]
+}

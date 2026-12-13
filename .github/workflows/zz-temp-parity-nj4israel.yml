@@ -1,0 +1,54 @@
+name: 'zz TEMP - parity side-by-side nj4israel.org (remove before merge)'
+
+# Temporary, branch-only: screenshots the live nj4israel.org beside the 702 copy
+# (FFC-EX-nj4israel.org PR 101) with scripts/parity-side-by-side.mjs, and commits
+# the output to this branch so a cloud session can read it. Deleted before merge.
+
+on:
+  push:
+    branches: [claude/project-thread-30zbcl]
+    paths:
+      - '.github/workflows/zz-temp-parity-nj4israel.yml'
+      - 'tmp-parity/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zz-temp-parity-nj4israel
+  cancel-in-progress: true
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: FreeForCharity/FFC-EX-nj4israel.org
+          ref: 427d5027e2e6b8ee18e61bf18387e83b1a479df4
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Build the copy
+        working-directory: site
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm run build
+      - name: Install Playwright
+        run: |
+          npm i --no-save playwright@1.64.1 pixelmatch@7 pngjs@7
+          npx playwright install --with-deps chromium
+      - name: Deep audit
+        run: node tmp-parity/deep-audit.mjs --domain nj4israel.org --clone-dir site/out --out parity/nj4israel.org/deep
+      - name: Commit output to this branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add parity/
+          git commit -m 'chore(temp): parity output for nj4israel.org [skip ci]' || exit 0
+          git push origin HEAD:claude/project-thread-30zbcl

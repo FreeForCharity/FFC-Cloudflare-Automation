@@ -1503,6 +1503,26 @@
       "categoryCode": "WHMCS"
     },
     {
+      "number": 247,
+      "title": "cPanel - Deploy WHMCS Verify with LinkedIn add-on (FTPS/lftp)",
+      "apis": [
+        "cPanel"
+      ],
+      "file": "247-whmcs-linkedin-verify-deploy.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Deploys FFC's \"Verify with LinkedIn\" WHMCS add-on (whmcs/addons/ffc_linkedin_verify/) and its LinkedIn app config to the production cPanel host. Same transport as 227/242: GH OIDC -> Azure -> Key Vault (kv-ffc-admin-prod-cbm) -> MAIN cPanel FTP creds -> lftp over FTPS. Runbook: docs/whmcs-linkedin-verify.md.  mode=verify (default) READ-ONLY. Downloads the deployed add-on and reports whether every file matches the repo. mode=deploy           uploads the add-on to public_html/hub/modules/addons/ffc_linkedin_verify/, then downloads and byte-compares; fails on any mismatch. mode=config           writes <cPanel home>/.ffc_linkedin_verify/config.json (chmod 600) from the FFC Verify app's Key Vault secrets. The file sits outside public_html: never web-served. No person sees or types the secret.  Activating the add-on (WHMCS admin > System Settings > Addon Modules) is a separate one-time step; until then every page answers 503.",
+      "safetyLevel": "Writes (verify default)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "mode=verify (read-only compare) vs deploy (uploads whmcs/addons/ffc_linkedin_verify; never deletes) vs config (writes the FFC Verify LinkedIn app's client id and secret from Key Vault to .ffc_linkedin_verify/config.json outside public_html, chmod 600, values passed by env never argv); deploy and config refuse refs other than main; shares 227's FTPS concurrency group",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
       "number": 301,
       "title": "M365 (FFC Tenant) - Domain Preflight (Read-only)",
       "apis": [

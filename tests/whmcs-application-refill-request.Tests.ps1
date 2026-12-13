@@ -77,3 +77,22 @@ Describe 'Select-RefillServiceByDomain' {
         Select-RefillServiceByDomain -Services $svcs -Domain 'riverbendpantry.org' | Should -BeNullOrEmpty
     }
 }
+
+Describe 'Select-RefillServicesByDomain' {
+    BeforeAll {
+        Mock Get-RefillServiceDomain { @{ '30' = 'riverbendpantry.org'; '31' = 'riverbendpantry.org'; '32' = 'hillsidehope.org' }[[string]$Service.id] }
+    }
+
+    It 'maps every domain in one pass and gives $null where no live application names it' {
+        $svcs = @(
+            [pscustomobject]@{ id = '30'; pid = '33'; status = 'Active'; clientid = '517' },
+            [pscustomobject]@{ id = '31'; pid = '33'; status = 'Active'; clientid = '602' },
+            [pscustomobject]@{ id = '32'; pid = '16'; status = 'Cancelled'; clientid = '700' }
+        )
+        $map = Select-RefillServicesByDomain -Services $svcs -Domains @('riverbendpantry.org', 'hillsidehope.org', '3dmc2.org')
+        $map['riverbendpantry.org'].clientid | Should -Be '602'
+        $map['hillsidehope.org'] | Should -BeNullOrEmpty
+        $map['3dmc2.org'] | Should -BeNullOrEmpty
+        @($map.Keys) | Should -Be @('riverbendpantry.org', 'hillsidehope.org', '3dmc2.org')
+    }
+}

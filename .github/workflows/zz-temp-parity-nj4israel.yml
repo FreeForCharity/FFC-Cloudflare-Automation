@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           repository: FreeForCharity/FFC-EX-nj4israel.org
-          ref: 86f3ea8ddf8408a2f2e0e1e9c03883ee1f94580c
+          ref: d4bdda75d085590e82c85c96b1ac7b3b48e9cad2
           path: site
           persist-credentials: false
       - uses: actions/setup-node@v7

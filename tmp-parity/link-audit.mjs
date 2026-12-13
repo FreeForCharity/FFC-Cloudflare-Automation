@@ -58,7 +58,7 @@ const browser = await chromium.launch();
 const norm = (href, base) => {
   try {
     const u = new URL(href, base);
-    if (u.hostname === domain || u.hostname === `www.${domain}` || u.hostname === '127.0.0.1') return `internal:${u.pathname.replace(/index\.html$/, '')}${u.hash ? '' : ''}`;
+    if (u.hostname === domain || u.hostname === `www.${domain}` || u.hostname === '127.0.0.1') return `internal:${u.pathname.replace(/index\.html$/, '').replace(/\/$/, '') || '/'}`;
     if (!/^https?:$/.test(u.protocol)) return `${u.protocol}${u.pathname}`;
     return `${u.protocol}//${u.hostname}${u.pathname}`.replace(/\/$/, '');
   } catch {

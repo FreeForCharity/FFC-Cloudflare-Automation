@@ -76,3 +76,7 @@ sites-list/pending_applications.json
 #
 # Guarded by tests/workflow-logic/test_ledger_is_exempt_from_prettier.py.
 docs/lessons-ledger.md
+
+# Copied verbatim from the Single Page template (its prettier style, not this repo's);
+# the refill formats them with the site's own prettier when it installs them.
+assets/site-programs/

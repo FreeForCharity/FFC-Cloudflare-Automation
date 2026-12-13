@@ -1,0 +1,92 @@
+=== cvrs-us.org
+A: 104.21.34.68 172.67.199.198  NS: ns1.freeforcharity.org. ns2.freeforcharity.org. 
+https://cvrs-us.org/ -> 200 https://cvrs-us.org/ 180437
+  title: <title>Home | CVRS - Construction Veterans Reducing Suicide
+https://www.cvrs-us.org/ -> curl: (6) Could not resolve host: www.cvrs-us.org
+000 https://www.cvrs-us.org/ 0
+  title: <title>Home | CVRS - Construction Veterans Reducing Suicide
+=== emc-professional.com
+A: 172.67.147.247 104.21.71.180  NS: ns1.freeforcharity.org. ns2.freeforcharity.org. 
+https://emc-professional.com/ -> 200 https://emc-professional.com/ 218120
+  title: <title>Home | EMC Professional
+https://www.emc-professional.com/ -> curl: (6) Could not resolve host: www.emc-professional.com
+000 https://www.emc-professional.com/ 0
+  title: <title>Home | EMC Professional
+=== exceptionalridersprogram.org
+A: 172.67.200.181 104.21.76.203  NS: ns1.freeforcharity.org. ns2.freeforcharity.org. 
+https://exceptionalridersprogram.org/ -> 200 https://exceptionalridersprogram.org/ 245784
+  title: <title>Home | Exceptional Horseback Riders
+https://www.exceptionalridersprogram.org/ -> curl: (6) Could not resolve host: www.exceptionalridersprogram.org
+000 https://www.exceptionalridersprogram.org/ 0
+  title: <title>Home | Exceptional Horseback Riders
+=== harmonycenterfoundation.org
+A: 172.67.177.87 104.21.67.145  NS: ns1.freeforcharity.org. ns2.freeforcharity.org. 
+https://harmonycenterfoundation.org/ -> 200 https://harmonycenterfoundation.org/ 125294
+  title: <title> - Harmony Center Foundation
+https://www.harmonycenterfoundation.org/ -> 200 https://harmonycenterfoundation.org/ 125294
+  title: <title> - Harmony Center Foundation
+=== southamptonfriends.org
+A: 172.67.146.50 104.21.28.130  NS: jeff.ns.cloudflare.com. rita.ns.cloudflare.com. 
+https://southamptonfriends.org/ -> 200 https://southamptonfriends.org/ 81967
+  title: <title>Southampton Monthly Meeting | Southampton Friends Meeting
+https://www.southamptonfriends.org/ -> 200 https://southamptonfriends.org/ 81957
+  title: <title>Southampton Monthly Meeting | Southampton Friends Meeting
+=== cortesdesignworks.com
+A: 192.64.86.202  NS: ns1.freeforcharity.org. ns2.freeforcharity.org. 
+https://cortesdesignworks.com/ -> 200 https://cortesdesignworks.com/ 286755
+  title: <title>Home | Cortes Design Works
+https://www.cortesdesignworks.com/ -> curl: (60) SSL: no alternative certificate subject name matches target hostname 'www.cortesdesignworks.com'
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
+000 https://www.cortesdesignworks.com/ 0
+  title: <title>Home | Cortes Design Works
+=== dropletsoflove.org
+A: 172.67.215.225 104.21.35.78  NS: ns1.freeforcharity.org. ns2.freeforcharity.org. 
+https://dropletsoflove.org/ -> 500 https://dropletsoflove.org/ 3927
+  title: <title>WordPress &rsaquo; Error
+  ERR       1 Fatal error
+  ERR       1 There has been a critical error
+https://www.dropletsoflove.org/ -> curl: (6) Could not resolve host: www.dropletsoflove.org
+000 https://www.dropletsoflove.org/ 0
+  title: <title>WordPress &rsaquo; Error
+  ERR       1 Fatal error
+  ERR       1 There has been a critical error
+=== amplifiedaid.org
+A: 104.21.62.30 172.67.219.102  NS: dilbert.ns.cloudflare.com. priscilla.ns.cloudflare.com. 
+https://amplifiedaid.org/ -> 200 https://amplifiedaid.org/ 31298
+  title: <title>Amplified Aid | Music + Awareness = Impact
+https://www.amplifiedaid.org/ -> 200 https://amplifiedaid.org/ 31298
+  title: <title>Amplified Aid | Music + Awareness = Impact
+=== avengedfastpitch.org
+A: 172.67.189.231 104.21.10.38  NS: dorthy.ns.cloudflare.com. seth.ns.cloudflare.com. 
+https://avengedfastpitch.org/ -> 200 https://avengedfastpitch.org/ 119009
+  title: <title>Home | Avenged Fastpitch
+https://www.avengedfastpitch.org/ -> 200 https://avengedfastpitch.org/ 119009
+  title: <title>Home | Avenged Fastpitch
+=== cucu-il.org
+A: 104.21.47.161 172.67.149.17  NS: aria.ns.cloudflare.com. cris.ns.cloudflare.com. 
+https://cucu-il.org/ -> 200 https://cucu-il.org/ 158418
+  title: <title>Co-ops United of Champaign Urbana
+https://www.cucu-il.org/ -> 200 https://cucu-il.org/ 158418
+  title: <title>Co-ops United of Champaign Urbana
+=== greenrecon.org
+A: 172.67.191.42 104.21.65.159  NS: kobe.ns.cloudflare.com. marjory.ns.cloudflare.com. 
+https://greenrecon.org/ -> 403 https://greenrecon.org/ 8025
+  title: <title>DNS points to prohibited IP | greenrecon.org | Cloudflare
+https://www.greenrecon.org/ -> 403 https://www.greenrecon.org/ 8037
+  title: <title>DNS points to prohibited IP | www.greenrecon.org | Cloudflare
+=== facinggiantsnc.org
+A: 172.67.153.23 104.21.34.14  NS: jeff.ns.cloudflare.com. rita.ns.cloudflare.com. 
+https://facinggiantsnc.org/ -> 200 https://facinggiantsnc.org/ 228965
+  title: <title>| Facing Giants
+https://www.facinggiantsnc.org/ -> 200 https://facinggiantsnc.org/ 228965
+  title: <title>| Facing Giants
+=== canadatokeywestcoastalrun.com
+A: 104.21.83.180 172.67.180.123  NS: jeff.ns.cloudflare.com. rita.ns.cloudflare.com. 
+https://canadatokeywestcoastalrun.com/ -> 200 https://canadatokeywestcoastalrun.org/ 43987
+  title: <title>Canada to Key West Coastal Run
+https://www.canadatokeywestcoastalrun.com/ -> 200 https://canadatokeywestcoastalrun.org/ 43987
+  title: <title>Canada to Key West Coastal Run

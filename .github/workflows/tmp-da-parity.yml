@@ -1,12 +1,65 @@
-name: TEMP DirectAdmin parity side-by-side (delete before merge)
+name: TEMP DirectAdmin feature review (delete before merge)
 on:
   push:
     branches: [claude/project-thread-styjnj]
-    paths: [tmp-emc-hb-urls.txt]
+    paths: [scripts/tmp-feature-review.mjs, .github/workflows/tmp-da-parity.yml]
 permissions:
   contents: read
 jobs:
-  fetch-hb:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { domain: cvrs-us.org, ref: clone/static-from-live-20261206122058 }
+          - { domain: emc-professional.com, ref: clone/static-from-live-20261206122141 }
+          - { domain: exceptionalridersprogram.org, ref: clone/static-from-live-20261206122237 }
+          - { domain: harmonycenterfoundation.org, ref: clone/static-from-live-20261206122359 }
+          - { domain: southamptonfriends.org, ref: clone/static-from-live-20261206140450 }
+          - { domain: cortesdesignworks.com, ref: clone/static-from-live-20261212212702 }
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: scripts/tmp-feature-review.mjs
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: FreeForCharity/FFC-EX-${{ matrix.domain }}
+          ref: ${{ matrix.ref }}
+          path: copy
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Build the copy exactly as deploy does
+        id: build
+        working-directory: copy
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile > ../build.log 2>&1 || pnpm install >> ../build.log 2>&1
+          if pnpm run build >> ../build.log 2>&1 && [ -d out ]; then echo "dir=copy/out" >> "$GITHUB_OUTPUT"; echo "BUILD OK";
+          else echo "BUILD FAILED, falling back to public/"; tail -40 ../build.log; echo "dir=copy/public" >> "$GITHUB_OUTPUT"; fi
+      - name: Install Playwright
+        run: |
+          npm i --no-save playwright pngjs pixelmatch@6
+          npx playwright install --with-deps chromium
+      - name: Feature review
+        env:
+          DOMAIN: ${{ matrix.domain }}
+          DIR: ${{ steps.build.outputs.dir }}
+        run: |
+          node scripts/tmp-feature-review.mjs --domain "$DOMAIN" --copy-dir "$DIR" --out "review-$DOMAIN"
+          echo "$DIR" > "review-$DOMAIN/built-from.txt"; tail -60 build.log > "review-$DOMAIN/build-tail.txt"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: review-${{ matrix.domain }}
+          path: review-${{ matrix.domain }}
+          retention-days: 7
+  commit:
+    needs: review
+    if: always()
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -14,24 +67,12 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           ref: claude/project-thread-styjnj
-      - name: Download Hummingbird CDN assets for emc-professional.com
-        run: |
-          mkdir -p tmp-emc-hb
-          while read -r u; do
-            f="tmp-emc-hb/${u##*/}"
-            curl -fsSL --max-time 60 -o "$f" "$u" || echo "FAILED $u"
-          done < tmp-emc-hb-urls.txt
-          # second level: url(...) references inside the CSS that point at the CDN
-          grep -hoE 'https?://hb\.wpmucdn\.com/[^")'"'"' ]+' tmp-emc-hb/*.css 2>/dev/null | sort -u > tmp-emc-hb/_nested.txt || true
-          while read -r u; do
-            f="tmp-emc-hb/${u##*/}"; f="${f%%\?*}"
-            curl -fsSL --max-time 60 -o "$f" "$u" || echo "FAILED $u"
-          done < tmp-emc-hb/_nested.txt
-          ls -la tmp-emc-hb
-      - name: Commit to the thread branch
-        run: |
+      - uses: actions/download-artifact@v8
+        with:
+          path: tmp-review-out
+      - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add tmp-emc-hb
-          git commit -m "chore: temporary emc Hummingbird assets (not for merge)" || exit 0
-          git push origin HEAD:claude/project-thread-styjnj
+          git add tmp-review-out
+          git commit -m "chore: temporary feature review output (not for merge)" || exit 0
+          git pull --rebase origin claude/project-thread-styjnj && git push origin HEAD:claude/project-thread-styjnj

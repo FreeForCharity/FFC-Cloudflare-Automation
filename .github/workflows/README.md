@@ -630,6 +630,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 504 | Google - GTM Container Backups (weekly export) [GOOGLE] | `504-google-gtm-backup.yml` | schedule, workflow_dispatch | Reads | google-prod-read |
 | 505 | Google - GA4 Property Provision (per-charity) [GOOGLE] | `505-google-ga-property-provision.yml` | workflow_dispatch | Writes (dry-run default) | ✅ google-prod-write |
 | 506 | Google - Fleet Telemetry Reachability [GOOGLE] | `506-google-fleet-telemetry-reachability.yml` | schedule, workflow_dispatch | Reads | google-prod-read |
+| 507 | Google - Search Console Performance Report [GOOGLE] | `507-google-search-console-report.yml` | schedule, workflow_dispatch | Reads | google-prod-read |
 ### 6xx — WPMUDEV
 
 | # | Workflow | File | Triggers | Safety | Approval env |
@@ -684,6 +685,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 755 | Repo - Dependabot Advisory Deadlock Audit [Org] | `755-dependabot-advisory-deadlock-audit.yml` | schedule, workflow_dispatch | Reads | — |
 | 756 | Repo - Fleet Test and Build Rollout [Org] | `756-fleet-test-and-build-rollout.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
 | 757 | Repo - Fleet Font Source Audit [Org] | `757-fleet-font-source-audit.yml` | schedule, workflow_dispatch | Reads | — |
+| 758 | Website - Fleet SEO Audit [Org] | `758-website-fleet-seo-audit.yml` | schedule, workflow_dispatch | Reads | — |
 ### 8xx — Candid (GuideStar)
 
 | # | Workflow | File | Triggers | Safety | Approval env |

@@ -1865,6 +1865,61 @@ function Get-AcceptLeadershipLines {
     return $lines.ToArray()
 }
 
+function Get-AcceptSiteDetails {
+    <#
+    .SYNOPSIS
+        The application's site-content answers (tagline, descriptions, SEO
+        keywords, programs, brand colour, logo URL, founding year, other
+        names) as one ordered map for 701's `site_json` input and the 708
+        refill. Pure. Takes the resolved allowlist fields
+        (Resolve-LaneApplicationSiteFields .fields); keys with no answer are
+        left out, so an empty map means the application gave none.
+    #>
+    param([Parameter()]$SiteFields)
+    $site = [ordered]@{}
+    if ($null -eq $SiteFields) { return $site }
+    $text = {
+        param($k)
+        if (-not $SiteFields.Contains($k)) { return '' }
+        $v = $SiteFields[$k]
+        if ($null -eq $v) { return '' }
+        return ([string]$v).Trim()
+    }
+    $list = {
+        param($k)
+        if (-not $SiteFields.Contains($k) -or $null -eq $SiteFields[$k]) { return @() }
+        return @(@($SiteFields[$k]) | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ })
+    }
+    foreach ($pair in @(
+            @('tagline', 'tagline'),
+            @('siteDescription', 'description'),
+            @('siteShortDescription', 'shortDescription'),
+            @('brandColor', 'brandColor'),
+            @('logoUrl', 'logoUrl'),
+            @('foundingYear', 'foundingYear')
+        )) {
+        $v = & $text $pair[0]
+        if ($v) { $site[$pair[1]] = $v }
+    }
+    if ($site.Contains('brandColor')) {
+        $hex = $site.brandColor.TrimStart('#')
+        if ($hex.Length -eq 3) { $hex = -join ($hex.ToCharArray() | ForEach-Object { "$_$_" }) }
+        $site.brandColor = '#' + $hex.ToUpperInvariant()
+    }
+    $keywords = @(& $list 'seoKeywords')
+    if ($keywords.Count -gt 0) { $site.keywords = $keywords }
+    $names = @(& $list 'alternateNames')
+    if ($names.Count -gt 0) { $site.alternateNames = $names }
+    $programs = [System.Collections.Generic.List[object]]::new()
+    foreach ($n in 1..3) {
+        $title = & $text "program${n}Title"
+        if (-not $title) { continue }
+        $programs.Add([ordered]@{ title = $title; description = (& $text "program${n}Description") })
+    }
+    if ($programs.Count -gt 0) { $site.programs = $programs.ToArray() }
+    return $site
+}
+
 function Get-AcceptProvisionRequest {
     <#
     .SYNOPSIS
@@ -2002,6 +2057,14 @@ function Get-AcceptProvisionRequest {
         # actor, which for a GITHUB_TOKEN dispatch is the bot.
         $inputs.requester_github_username = $gh
     }
+
+    # The rest of what the application asks for the site (Clarke, 2026-12-12:
+    # "The whole point of the application to template link is to update all
+    # the content sections"): tagline, descriptions, keywords, programs, brand
+    # colour. 701 has room for one more input, so they travel as one JSON
+    # object that 701 hands to scripts/Update-CharitySiteFromApplication.ps1.
+    $site = Get-AcceptSiteDetails -SiteFields $f
+    if ($site.Count -gt 0) { $inputs.site_json = ($site | ConvertTo-Json -Compress -Depth 5) }
 
     return [ordered]@{ ok = $true; reason = ''; domain = $domain; inputs = $inputs; dropped = $dropped.ToArray() }
 }

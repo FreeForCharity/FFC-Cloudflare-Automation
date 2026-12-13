@@ -65,28 +65,40 @@ function cookieNotice(policies) {
   return COOKIE_NOTICE.replace('__FFC_POLICY_LINK__', link);
 }
 
+// A full-width bar on the bottom edge, like the template's own banner
+// (src/components/cookie-consent: `fixed bottom-0 left-0 right-0`), that
+// reserves its own height under the page while it is open. The first version
+// was a 640px card floating 12px above the bottom, centred: on a Divi page it
+// sat over the middle of the content, and with nothing reserving space it
+// covered the end of the page, the site footer included, until the visitor
+// chose (veterans.onlineimpacts.org copy, 2026-12-13).
 const COOKIE_NOTICE =
   '<div id="ffc-cookie-notice" role="dialog" aria-label="Cookie notice" hidden ' +
-  'style="position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;' +
-  'max-width:640px;margin:0 auto;background:#fff;color:#222;border:1px solid rgba(0,0,0,.2);' +
-  'border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.2);padding:14px 16px;' +
+  'style="position:fixed;left:0;right:0;bottom:0;z-index:2147483000;' +
+  'background:#fff;color:#222;border-top:1px solid rgba(0,0,0,.2);' +
+  'box-shadow:0 -2px 12px rgba(0,0,0,.15);padding:12px 16px;box-sizing:border-box;' +
   'font-size:14px;line-height:1.5">' +
+  '<div style="max-width:960px;margin:0 auto">' +
   '<p style="margin:0 0 10px">This site uses cookies it needs to work and, with your consent, ' +
   'cookies that help us understand how visitors use it.__FFC_POLICY_LINK__</p>' +
   '<button type="button" data-ffc-consent="accept" style="margin-right:8px;padding:6px 14px;' +
   'border:0;border-radius:4px;background:#333;color:#fff;cursor:pointer;font:inherit">Accept</button>' +
   '<button type="button" data-ffc-consent="decline" style="padding:6px 14px;border:1px solid currentColor;' +
-  'border-radius:4px;background:transparent;color:inherit;cursor:pointer;font:inherit">Decline</button></div>' +
+  'border-radius:4px;background:transparent;color:inherit;cursor:pointer;font:inherit">Decline</button></div></div>' +
   '<script>(function(){var n=document.getElementById("ffc-cookie-notice");if(!n)return;' +
-  'var has=/(?:^|;\\s*)cookie-consent=/.test(document.cookie);if(!has)n.hidden=false;' +
+  'var b=document.body,pad=b?b.style.paddingBottom:"";' +
+  'function fit(){if(b)b.style.paddingBottom=n.hidden?pad:n.offsetHeight+"px";}' +
+  'function show(v){n.hidden=!v;fit();}' +
+  'var has=/(?:^|;\\s*)cookie-consent=/.test(document.cookie);if(!has)show(true);' +
+  'window.addEventListener("resize",fit);' +
   'function set(a){var p={necessary:true,functional:a,analytics:a,marketing:false};' +
   'document.cookie="cookie-consent="+encodeURIComponent(JSON.stringify(p))+' +
   '"; path=/; max-age=31536000; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"");' +
-  'n.hidden=true;}' +
+  'show(false);}' +
   'n.addEventListener("click",function(e){var v=e.target&&e.target.getAttribute("data-ffc-consent");' +
   'if(v)set(v==="accept");});' +
   'var s=document.getElementById("ffc-cookie-settings");if(s)s.addEventListener("click",' +
-  'function(e){e.preventDefault();n.hidden=false;});})();</script>';
+  'function(e){e.preventDefault();show(true);});})();</script>';
 
 // Take the site's own look at load time: the strip copies the background,
 // text colour and font of the site's footer (or body), and the cookie notice

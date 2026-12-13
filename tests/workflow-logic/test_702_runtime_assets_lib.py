@@ -616,6 +616,85 @@ def test_a_policy_page_with_article_and_no_main_still_yields_its_body():
     assert out == "<h1>Privacy</h1><p>Text</p>", out
 
 
+# veterans.onlineimpacts.org, 2026-12-13: httrack mangled `new URL(e)` into an
+# unterminated regex literal, which broke wp.apiFetch and every script after it.
+def test_httrack_mangled_url_constructors_are_repaired():
+    js = 'function f(e,t){return new URL(/e,t)}var u=new URL(/events/p, location.href);var r=new URL(/a.b)'
+    out = lib_call("m.repairHttrackUrlConstructor(a[0])", js)
+    assert out == 'function f(e,t){return new URL(e,t)}var u=new URL(p, location.href);var r=new URL(a.b)', out
+    assert lib_call("(new Function(m.repairHttrackUrlConstructor(a[0])), true)", js) is True
+    for fine in ("new URL(x)", "new URL('/x', b)", "new URL(/^a$/.source)", 'new URL("/e")'):
+        assert lib_call("m.repairHttrackUrlConstructor(a[0])", fine) == fine, fine
+
+
+def test_divi_inline_font_face_keeps_the_live_url_when_the_download_failed():
+    page = (
+        "<style>@font-face{src:url(https://fonts.gstatic.com/s/a/v1/ok.woff2) format('woff2')}"
+        "@font-face{src:url(https://fonts.gstatic.com/s/a/v1/miss.woff2) format('woff2')}</style>"
+    )
+    got = lib_call("m.localizeGstatic(a[0], u => !u.includes('miss'))", page)
+    assert len(got["urls"]) == 2, got
+    assert "url(/fonts.gstatic.com/s/a/v1/ok.woff2)" in got["css"], got
+    assert "url(https://fonts.gstatic.com/s/a/v1/miss.woff2)" in got["css"], got
+
+
+def test_httrack_relative_gstatic_font_files_are_found():
+    css = (
+        "@font-face{src:url(../fonts.gstatic.com/s/open/v40/a.woff2) format('woff2'),"
+        "url('../../fonts.gstatic.com/s/open/v40/b.ttf')}"
+        "a{background:url(../fonts.gstatic.com/s/x.png)}"
+    )
+    got = lib_call("m.relativeGstaticFontPaths(a[0])", css)
+    assert got == ["/s/open/v40/a.woff2", "/s/open/v40/b.ttf"], got
+
+
+def test_external_font_stylesheets_are_found_and_relinked_locally():
+    # Forminator links Bunny Fonts on every page with a form.
+    page = (
+        "<link rel='stylesheet' id='forminator-font-roboto-css' "
+        "href='https://fonts.bunny.net/css?family=Roboto:400,500&#038;display=swap&#038;ver=1.0' media='all' />"
+        '<link rel="stylesheet" href="//fonts.googleapis.com/css2?family=Lato&amp;display=swap">'
+        '<link rel="preload" href="https://fonts.bunny.net/css?family=Other">'
+        '<link rel="stylesheet" href="https://cdn.example.org/x.css">'
+    )
+    got = lib_call("m.externalFontStylesheets(a[0])", page)
+    assert got == [
+        "https://fonts.bunny.net/css?family=Roboto:400,500&display=swap&ver=1.0",
+        "https://fonts.googleapis.com/css2?family=Lato&display=swap",
+    ], got
+    local = lib_call("m.fontStylesheetLocalPath(a[0])", got[0])
+    assert local.startswith("/fonts.bunny.net/css-") and local.endswith(".css") and "?" not in local, local
+    out = lib_call("m.rewriteFontStylesheetLinks(a[0], JSON.parse(a[1]))", page, json.dumps({got[0]: local}))
+    assert f"href='{local}'" in out and "id='forminator-font-roboto-css'" in out, out
+    assert "//fonts.googleapis.com/css2?family=Lato" in out, "an unmapped stylesheet is left alone"
+    assert 'href="https://fonts.bunny.net/css?family=Other"' in out and "cdn.example.org" in out
+
+
+def test_font_files_in_a_downloaded_stylesheet_are_localized():
+    css = (
+        "@font-face{src:url(https://fonts.bunny.net/roboto/files/roboto-latin-400-normal.woff2) format('woff2'),"
+        "url(https://fonts.bunny.net/roboto/files/roboto-latin-400-normal.woff) format('woff')}"
+        "@font-face{src:url('https://fonts.gstatic.com/s/lato/v24/x.woff2')}"
+        "a{background:url(https://evil.example/x.png)}"
+    )
+    got = lib_call("m.localizeFontCss(a[0], u => !u.endsWith('.woff'))", css)
+    assert len(got["urls"]) == 3, got
+    assert "url(/fonts.bunny.net/roboto/files/roboto-latin-400-normal.woff2) format('woff2')" in got["css"], got
+    assert "url(https://fonts.bunny.net/roboto/files/roboto-latin-400-normal.woff)" in got["css"], got
+    assert "url('/fonts.gstatic.com/s/lato/v24/x.woff2')" in got["css"], got
+    assert "https://evil.example/x.png" in got["css"], "other hosts are never rewritten"
+
+
+def test_cookie_notice_is_a_full_width_bottom_bar_that_reserves_its_height():
+    # 2026-12-13: a centred 640px floating card sat over the content and footer on
+    # Divi copies. The template's banner is a full-width bar fixed to the bottom.
+    out = footer_call("m.ffcFooterHtml(a[0])", ["privacy-policy"])
+    notice = out[out.index("cookie") :]
+    assert "position:fixed;left:0;right:0;bottom:0" in out, out[-1500:]
+    assert "max-width:640px" not in out and "bottom:12px" not in out, out[-1500:]
+    assert "paddingBottom" in notice, "the bar reserves its height so it covers nothing"
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

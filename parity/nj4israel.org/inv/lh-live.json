@@ -1,0 +1,135 @@
+{
+ "cats": {
+  "performance": 0.67,
+  "accessibility": 0.81,
+  "best-practices": 1,
+  "seo": 0.92
+ },
+ "fails": [
+  [
+   "first-contentful-paint",
+   "First Contentful Paint",
+   "2.1\u00a0s"
+  ],
+  [
+   "largest-contentful-paint",
+   "Largest Contentful Paint",
+   "6.7\u00a0s"
+  ],
+  [
+   "speed-index",
+   "Speed Index",
+   "4.5\u00a0s"
+  ],
+  [
+   "total-blocking-time",
+   "Total Blocking Time",
+   "250\u00a0ms"
+  ],
+  [
+   "max-potential-fid",
+   "Max Potential First Input Delay",
+   "250\u00a0ms"
+  ],
+  [
+   "interactive",
+   "Time to Interactive",
+   "6.7\u00a0s"
+  ],
+  [
+   "largest-contentful-paint-element",
+   "Largest Contentful Paint element",
+   "6,710\u00a0ms"
+  ],
+  [
+   "color-contrast",
+   "Background and foreground colors do not have a sufficient contrast ratio.",
+   null
+  ],
+  [
+   "heading-order",
+   "Heading elements are not in a sequentially-descending order",
+   null
+  ],
+  [
+   "link-name",
+   "Links do not have a discernible name",
+   null
+  ],
+  [
+   "meta-viewport",
+   "`[user-scalable=\"no\"]` is used in the `<meta name=\"viewport\">` element or the `[maximum-scale]` attribute is less than 5.",
+   null
+  ],
+  [
+   "uses-long-cache-ttl",
+   "Serve static assets with an efficient cache policy",
+   "17 resources found"
+  ],
+  [
+   "render-blocking-resources",
+   "Eliminate render-blocking resources",
+   "Est savings of 340\u00a0ms"
+  ],
+  [
+   "unused-css-rules",
+   "Reduce unused CSS",
+   "Est savings of 11\u00a0KiB"
+  ],
+  [
+   "unused-javascript",
+   "Reduce unused JavaScript",
+   "Est savings of 77\u00a0KiB"
+  ],
+  [
+   "modern-image-formats",
+   "Serve images in next-gen formats",
+   "Est savings of 147\u00a0KiB"
+  ],
+  [
+   "uses-responsive-images",
+   "Properly size images",
+   "Est savings of 60\u00a0KiB"
+  ],
+  [
+   "legacy-javascript",
+   "Avoid serving legacy JavaScript to modern browsers",
+   "Est savings of 1\u00a0KiB"
+  ],
+  [
+   "crawlable-anchors",
+   "Links are not crawlable",
+   null
+  ],
+  [
+   "cache-insight",
+   "Use efficient cache lifetimes",
+   "Est savings of 445\u00a0KiB"
+  ],
+  [
+   "font-display-insight",
+   "Font display",
+   "Est savings of 130\u00a0ms"
+  ],
+  [
+   "forced-reflow-insight",
+   "Forced reflow",
+   null
+  ],
+  [
+   "image-delivery-insight",
+   "Improve image delivery",
+   "Est savings of 87\u00a0KiB"
+  ],
+  [
+   "network-dependency-tree-insight",
+   "Network dependency tree",
+   null
+  ],
+  [
+   "render-blocking-insight",
+   "Render blocking requests",
+   "Est savings of 340\u00a0ms"
+  ]
+ ]
+}

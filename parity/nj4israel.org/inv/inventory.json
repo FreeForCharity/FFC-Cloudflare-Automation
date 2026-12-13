@@ -1,0 +1,359 @@
+{
+ "media_status": 400,
+ "media": [],
+ "mediaMissing": [],
+ "pages": [
+  {
+   "link": "https://nj4israel.org/ru-donate/",
+   "slug": "ru-donate",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/ru-volunteer/",
+   "slug": "ru-volunteer",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/ru-financial-reports/",
+   "slug": "ru-financial-reports",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/ru-media-coverage/",
+   "slug": "ru-media-coverage",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/ru-our-partners/",
+   "slug": "ru-our-partners",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/ru-leadership/",
+   "slug": "ru-leadership",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/ru-our-history/",
+   "slug": "ru-our-history",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/ru-operating-principles/",
+   "slug": "ru-operating-principles",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/our-partners/",
+   "slug": "our-partners",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/ru/",
+   "slug": "ru",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/ru-contact/",
+   "slug": "ru-contact",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/media-coverage/",
+   "slug": "media-coverage",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/volunteer/",
+   "slug": "volunteer",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/leadership/",
+   "slug": "leadership",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/financial-reports/",
+   "slug": "financial-reports",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/operating-principles/",
+   "slug": "operating-principles",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/",
+   "slug": "home",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/our-history/",
+   "slug": "our-history",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/events/",
+   "slug": "events",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/donate/",
+   "slug": "donate",
+   "status": "publish",
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/contact/",
+   "slug": "contact",
+   "status": "publish",
+   "inCopy": "page"
+  }
+ ],
+ "posts": [],
+ "categories": [
+  {
+   "link": "https://nj4israel.org/category/events/",
+   "slug": "events",
+   "count": 0,
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/category/stories/",
+   "slug": "stories",
+   "count": 0,
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/category/uncategorized/",
+   "slug": "uncategorized",
+   "count": 0,
+   "inCopy": null
+  },
+  {
+   "link": "https://nj4israel.org/category/letters/",
+   "slug": "letters",
+   "count": 0,
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/category/ru-events/",
+   "slug": "ru-events",
+   "count": 0,
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/category/ru-stories/",
+   "slug": "ru-stories",
+   "count": 0,
+   "inCopy": "page"
+  },
+  {
+   "link": "https://nj4israel.org/category/ru-letters/",
+   "slug": "ru-letters",
+   "count": 0,
+   "inCopy": "page"
+  }
+ ],
+ "tags": [],
+ "users": [
+  {
+   "link": "https://nj4israel.org/author/admin_atlamf2y/",
+   "slug": "admin_atlamf2y",
+   "inCopy": null
+  }
+ ],
+ "sitemaps": [
+  {
+   "u": "https://nj4israel.org/sitemap.xml",
+   "status": 200
+  },
+  {
+   "u": "https://nj4israel.org/page-sitemap.xml",
+   "status": 200
+  },
+  {
+   "u": "https://nj4israel.org/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/events/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/media-coverage/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/volunteer/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/ru-volunteer/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/donate/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/ru-donate/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/our-partners/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/operating-principles/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/leadership/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/ru-operating-principles/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/ru-leadership/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/ru-our-partners/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/ru-media-coverage/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/our-history/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/ru-our-history/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/financial-reports/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/ru/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/ru-financial-reports/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/contact/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/ru-contact/",
+   "inCopy": "page"
+  },
+  {
+   "u": "https://nj4israel.org/wp-sitemap.xml",
+   "status": 404
+  },
+  {
+   "u": "https://nj4israel.org/sitemap_index.xml",
+   "status": 404
+  }
+ ],
+ "misc": {
+  "/robots.txt": {
+   "status": 200,
+   "loc": null,
+   "body": "User-agent: *\nDisallow:"
+  },
+  "/favicon.ico": {
+   "status": 302,
+   "loc": "https://nj4israel.org/wp-content/uploads/2023/10/cropped-Untitled-1-01-32x32.jpg",
+   "body": ""
+  },
+  "/ads.txt": {
+   "status": 404,
+   "loc": null,
+   "body": ""
+  },
+  "/.well-known/security.txt": {
+   "status": 404,
+   "loc": null,
+   "body": ""
+  },
+  "/humans.txt": {
+   "status": 404,
+   "loc": null,
+   "body": ""
+  },
+  "/feed/": {
+   "status": 200,
+   "loc": null,
+   "body": ""
+  },
+  "/wp-admin/": {
+   "status": 302,
+   "loc": "https://nj4israel.org/wp-login.php?redirect_to=https%3A%2F%2Fnj4israel.org%2Fwp-admin%2F&reauth=1",
+   "body": ""
+  },
+  "/wp-login.php": {
+   "status": 200,
+   "loc": null,
+   "body": ""
+  },
+  "/?s=donate": {
+   "status": 200,
+   "loc": null,
+   "body": ""
+  },
+  "/apple-touch-icon.png": {
+   "status": 404,
+   "loc": null,
+   "body": ""
+  },
+  "http://www.state.nj.us/lps/ca/charfrm.htm": {
+   "status": 403,
+   "final": "https://www.njconsumeraffairs.gov/"
+  },
+  "https://www.state.nj.us/lps/ca/charfrm.htm": {
+   "status": 403,
+   "final": "https://www.njconsumeraffairs.gov/"
+  },
+  "https://www.njconsumeraffairs.gov/charities/": {
+   "status": 403,
+   "final": "https://www.njconsumeraffairs.gov/charities/"
+  }
+ },
+ "liveSearch": [
+  "https://nj4israel.org/donate/",
+  "https://nj4israel.org/ru-donate/",
+  "https://nj4israel.org/financial-reports/",
+  "https://nj4israel.org/",
+  "https://nj4israel.org/events/"
+ ]
+}

@@ -1,0 +1,60 @@
++ jest 30.5.2
++ jest-axe 11.0.0
++ jest-environment-jsdom 30.5.2
++ linkinator 8.1.0
++ prettier 3.9.9
++ serve 14.2.6
++ tailwindcss 4.3.3
++ typescript 6.0.3
+
+. prepare$ husky
+. prepare: Done
+╭ Warning ─────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│   Ignored build scripts: @parcel/watcher@2.6.0, unrs-resolver@1.12.2.        │
+│   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+│   to run scripts.                                                            │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Done in 7.6s using pnpm v10.34.5
+
+> free-for-charity@0.1.0 build /home/runner/work/FFC-Cloudflare-Automation/FFC-Cloudflare-Automation/copy
+> next build && node scripts/ffc-wrap-policy-pages.mjs out
+
+▲ Next.js 16.4.2 (Turbopack)
+✓ Running next.config.ts took 25ms
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 4.1s
+  Running TypeScript ...
+  Finished TypeScript in 4.7s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/11) ...
+  Generating static pages using 3 workers (2/11) 
+  Generating static pages using 3 workers (5/11) 
+  Generating static pages using 3 workers (8/11) 
+✓ Generating static pages using 3 workers (11/11) in 299ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├ ○ /cookie-policy
+├ ○ /donation-policy
+├ ○ /manifest.webmanifest
+├ ○ /privacy-policy
+├ ○ /robots.txt
+├ ○ /security-acknowledgements
+├ ○ /sitemap.xml
+├ ○ /terms-of-service
+└ ○ /vulnerability-disclosure-policy
+
+
+○  (Static)  prerendered as static content
+
+[ffc-wrap-policy-pages] privacy-policy, cookie-policy, terms-of-service, donation-policy, vulnerability-disclosure-policy, security-acknowledgements wrapped in the site's own design

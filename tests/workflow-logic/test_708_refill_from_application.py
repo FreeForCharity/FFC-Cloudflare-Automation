@@ -287,10 +287,38 @@ def test_708_writes_only_behind_the_gate_and_701_runs_the_refill():
     assert "SITE_JSON: ${{ needs.resolve.outputs.site_json }}" in text_701
 
 
+def test_a_site_with_no_application_changes_nothing_but_ffc_images():
+    """Clarke, 2026-12-13 ("One batch run, images too"): a listed site that no
+    application names is refilled with EMPTY inputs. That must leave every
+    word and setting alone; only Free For Charity's images may change."""
+    with tempfile.TemporaryDirectory() as td:
+        repo = make_site(pathlib.Path(td))
+        before = snapshot(repo)
+        _proc, summary = run(repo, {})
+        assert snapshot(repo) == before, "empty inputs changed the site"
+        assert not [c for c in summary.get("changed", []) if "placeholder" not in c], summary
+
+
+def test_708_takes_a_list_in_one_read_with_one_pr_per_site():
+    wf = yaml.safe_load(WF_708.read_text(encoding="utf-8"))
+    on = wf.get("on") or wf.get(True)
+    assert "target_repos" in on["workflow_dispatch"]["inputs"]
+    jobs = wf["jobs"]
+    read_run = "\n".join(str(s.get("run", "")) for s in jobs["read"]["steps"])
+    assert "-Domains $domains" in read_run and "-RequestDir" in read_run, "the list must be read in ONE sweep"
+    build_run = "\n".join(str(s.get("run", "")) for s in jobs["build"]["steps"])
+    assert "Get-ChildItem -LiteralPath request" in build_run and "out/plan.json" in build_run
+    publish_run = "\n".join(str(s.get("run", "")) for s in jobs["publish"]["steps"])
+    assert "change/plan.json" in publish_run and "neutral placeholders" in publish_run
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 # Every case but the workflow-shape one runs the PowerShell script.
-NEEDS_PWSH = {t.__name__ for t in TESTS} - {"test_708_writes_only_behind_the_gate_and_701_runs_the_refill"}
+NEEDS_PWSH = {t.__name__ for t in TESTS} - {
+    "test_708_writes_only_behind_the_gate_and_701_runs_the_refill",
+    "test_708_takes_a_list_in_one_read_with_one_pr_per_site",
+}
 
 if __name__ == "__main__":
     harden_report_streams()

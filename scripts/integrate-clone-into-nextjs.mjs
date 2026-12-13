@@ -24,6 +24,7 @@
  *   node scripts/integrate-clone-into-nextjs.mjs --self-test
  */
 import { injectFfcFooter } from './ffc-footer-lib.mjs';
+import { defaultRepoName, ensureManageThisSiteReadme } from './manage-this-site-lib.mjs';
 import { applyCloneCleanup, readRoutablePages, uniformPagesFinding } from './clone-cleanup-lib.mjs';
 import {
   cpSync,
@@ -1096,7 +1097,7 @@ export function stripRedesignChrome(appDir) {
  * Add the FFC footer strip and cookie notice to every cloned page, linking the
  * policy routes the Next app still builds. Returns the number of pages changed.
  */
-export function addFfcFooterToClone(publicDir, appDir) {
+export function addFfcFooterToClone(publicDir, appDir, repoName) {
   const policies = KEPT_POLICY_ROUTES.filter((r) => {
     const d = join(appDir, r);
     return existsSync(d) && readdirSync(d).some((f) => /^page\.(t|j)sx?$/.test(f));
@@ -1109,7 +1110,7 @@ export function addFfcFooterToClone(publicDir, appDir) {
       // Search-console verification files must keep their exact bytes.
       else if (/\.html?$/i.test(e.name) && !/^google[0-9a-f]+\.html$/i.test(e.name)) {
         const before = readFileSync(p, 'utf8');
-        const after = injectFfcFooter(before, policies);
+        const after = injectFfcFooter(before, policies, repoName);
         if (after !== before) {
           writeFileSync(p, after);
           changed++;
@@ -1371,7 +1372,13 @@ const POLICY_WRAP_SOURCE = join(
   'ffc-wrap-policy-pages.mjs',
 );
 
-function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
+function integrate({
+  clone,
+  repo,
+  domain,
+  repoName = defaultRepoName(domain),
+  assetsDir = ASSETS_DIR,
+}) {
   cleanCloneCruft(clone);
 
   // Replace public/ with the clone, carrying the template's own files across.
@@ -1403,7 +1410,9 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   const removedSentinels = removeDeadSentinel(appDir, backupDir);
   const movedRoutes = disableTemplatePages(appDir, backupDir, publicDir);
   const strippedChrome = stripRedesignChrome(appDir);
-  const footerPages = addFfcFooterToClone(publicDir, appDir);
+  const footerPages = addFfcFooterToClone(publicDir, appDir, repoName);
+  // The footer's "Manage this site" link lands on this README section.
+  const manageSection = ensureManageThisSiteReadme(join(repo, 'README.md'), repoName);
   // Order-independent of the two lines above, deliberately: the sitemap this
   // installs reads `public/` at build time and never looks at `src/app`, and
   // `disableTemplatePages` moves only `page.*` files, so neither step can see
@@ -1442,6 +1451,7 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
     disabledTemplateRoutes: movedRoutes,
     strippedRedesignChrome: strippedChrome,
     ffcFooterPages: footerPages,
+    manageThisSiteReadmeAdded: manageSection,
     removedArtifactPages: cleanup.removed,
     decodedCloudflareEmails: cleanup.emailsDecoded,
     uniformPages: uniform,
@@ -2620,8 +2630,12 @@ if (process.argv.includes('--self-test')) selfTest();
 const clone = arg('clone');
 const repo = arg('repo');
 const domain = arg('domain');
+// The GitHub repository name, for the footer's "Manage this site" link.
+const repoName = arg('repo-name') || (domain ? defaultRepoName(domain) : undefined);
 if (!clone || !repo || !domain) {
-  console.error('Usage: --clone <cloneSiteRoot> --repo <nextRepoDir> --domain <apexDomain>');
+  console.error(
+    'Usage: --clone <cloneSiteRoot> --repo <nextRepoDir> --domain <apexDomain> [--repo-name <FFC-EX-name>]',
+  );
   process.exit(2);
 }
 if (!existsSync(join(clone, 'index.html'))) {
@@ -2629,4 +2643,6 @@ if (!existsSync(join(clone, 'index.html'))) {
   process.exit(1);
 }
 
-console.error('[integrate] ' + JSON.stringify(integrate({ clone, repo, domain }), null, 2));
+console.error(
+  '[integrate] ' + JSON.stringify(integrate({ clone, repo, domain, repoName }), null, 2),
+);

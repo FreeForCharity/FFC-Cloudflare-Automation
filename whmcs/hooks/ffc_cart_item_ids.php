@@ -24,7 +24,17 @@
  * already present, never removes anything, and touches nothing outside
  * $_SESSION['cart'].
  *
- * It is harmless on the classic Standard Cart, which ignores the extra key.
+ * Second gap, same cause (found 2026-12-13)
+ * ---------------------------------------
+ * A FREE product (the charity applications) added by the classic route is
+ * stored with an empty billing cycle. The cart API stores "free" for the same
+ * product, and checkout fails with the same HTTP 500 when the cycle is empty.
+ * So for product items whose billing cycle is empty, the hook looks up the
+ * product's payment type and, only when it is "free", stores "free". Paid
+ * products and items that already carry a cycle are never touched.
+ *
+ * It is harmless on the classic Standard Cart, which ignores the extra key
+ * and already treats a free product as free whatever the stored cycle.
  * Remove the file once WHMCS fixes this upstream (tracked on issue #1897).
  */
 
@@ -82,12 +92,55 @@ if (!function_exists('ffc_cart_ensure_item_ids')) {
     }
 }
 
+if (!function_exists('ffc_cart_ensure_free_billing_cycle')) {
+    /**
+     * Store billingcycle "free" on session product items that have an empty
+     * cycle and whose product is a free product.
+     *
+     * @param callable|null $payTypeOf maps a product id to its tblproducts
+     *                                 paytype; defaults to a database lookup.
+     * @return int number of items that were changed
+     */
+    function ffc_cart_ensure_free_billing_cycle(?callable $payTypeOf = null): int
+    {
+        if (!isset($_SESSION['cart']['products']) || !is_array($_SESSION['cart']['products'])) {
+            return 0;
+        }
+        if ($payTypeOf === null) {
+            $payTypeOf = function (int $pid) {
+                return \WHMCS\Database\Capsule::table('tblproducts')->where('id', $pid)->value('paytype');
+            };
+        }
+        $changed = 0;
+        foreach ($_SESSION['cart']['products'] as $key => $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            // A cycle that is already there is kept, whatever it is.
+            if (isset($item['billingcycle']) && $item['billingcycle'] !== '') {
+                continue;
+            }
+            $pid = isset($item['pid']) ? (int) $item['pid'] : 0;
+            if ($pid <= 0) {
+                continue;
+            }
+            if ($payTypeOf($pid) !== 'free') {
+                continue;
+            }
+            $_SESSION['cart']['products'][$key]['billingcycle'] = 'free';
+            $changed++;
+        }
+        return $changed;
+    }
+}
+
 // ClientAreaPageCart fires on every cart.php page (product list, configure,
 // view cart, checkout) before the page is rendered, so the ids are stored
 // before the Nexus Cart app makes its first API call.
 add_hook('ClientAreaPageCart', 1, function ($vars) {
     try {
         ffc_cart_ensure_item_ids();
+        ffc_cart_ensure_free_billing_cycle();
     } catch (\Throwable $e) {
         // Never break the cart page because of this hook, but leave a trace.
         if (function_exists('logActivity')) {

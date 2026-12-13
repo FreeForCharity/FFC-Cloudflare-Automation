@@ -48,6 +48,13 @@ without an `item_id`. On WHMCS 9.1.2 the cart API then invents a new random id o
 `Undefined array key "item_id"` in `Cart/CartValidation.php` in the WHMCS error log. Items added
 through the API already carry an id and are left alone.
 
+**Second rule (same file).** A product item whose billing cycle is empty gets `free` stored, only
+when the product's payment type is `free`. The classic route stores the two charity applications
+(free products) with an empty cycle, the cart API stores `free`, and checkout returns the same HTTP
+500 on the empty one (proven in preview 2026-12-13: `cart.php?a=add&pid=33` fails,
+`cart.php?a=add&pid=33&billingcycle=free` passes). Paid products and items that already carry a
+cycle are never touched.
+
 The action point is `ClientAreaPageCart`, which fires on every `cart.php` page before it renders.
 The hook only adds a missing id; it never changes or removes anything else, and the classic Standard
 Cart ignores the extra key. Remove it once WHMCS fixes this upstream

@@ -1173,7 +1173,7 @@
       "environments": [
         "whmcs-prod"
       ],
-      "description": "Set ONE field on ONE existing WHMCS record. Supersedes 229 (service domain set), which was the same operation for a single field on a single target.  This is one dispatch surface that can write to four record types, so the per-target ALLOWLIST in scripts/whmcs-record-field-set.ps1 is the safety mechanism: a field not on the list cannot be written, and adding one is a reviewed code change rather than a dispatch input. Dry-run by default; no bulk loop.",
+      "description": "Set ONE field on ONE existing WHMCS record. Supersedes 229 (service domain set), which was the same operation for a single field on a single target.  This is one dispatch surface that can write to four record types, so the per-target ALLOWLIST in scripts/whmcs-record-field-set.ps1 is the safety mechanism: a field not on the list cannot be written, and adding one is a reviewed code change rather than a dispatch input. Dry-run by default.  Batch mode (`batch_json`): a JSON array of up to 40 {\"target\",\"record_id\",\"field\",\"value\"} items, each run through the SAME allowlisted script one at a time, in one gated run. It exists so copying an applicant's own ticket answers into their application costs one gate tap, not one per field. `force` and `dry_run` apply to every item, so with force off it only ever fills empty fields. When `batch_json` is set the single-field inputs are ignored.",
       "safetyLevel": "Writes (record field)",
       "approvalEnv": "\u2705 whmcs-prod",
       "guard": "`dry_run` (default true); one record + one field per dispatch; strict per-target allowlist of writable fields; refuses to replace a different existing value without `force`; reports `previousValue`",

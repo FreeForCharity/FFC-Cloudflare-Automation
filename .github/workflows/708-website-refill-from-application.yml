@@ -33,12 +33,16 @@ on:
   workflow_dispatch:
     inputs:
       client_id:
-        description: 'WHMCS client id (digits) of the charity whose application fills the site'
-        required: true
+        description: >-
+          WHMCS client id (digits) of the charity whose application fills the site. Blank = find the
+          application that names target_repo's domain.
+        required: false
         type: string
+        default: ''
       target_repo:
         description: >-
-          Optional: FFC-EX-<domain> repo name. Blank = FFC-EX-<the domain in the application>.
+          FFC-EX-<domain> repo name. Blank = FFC-EX-<the domain in the application>; required when
+          client_id is blank.
         required: false
         type: string
         default: ''
@@ -52,7 +56,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: 708-website-refill-${{ inputs.client_id }}
+  group: 708-website-refill-${{ inputs.client_id || inputs.target_repo }}
   cancel-in-progress: false
 
 jobs:
@@ -75,7 +79,11 @@ jobs:
           TARGET_REPO: ${{ inputs.target_repo }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if ([string]::IsNullOrWhiteSpace($env:CLIENT_ID) -or $env:CLIENT_ID -notmatch '^[1-9][0-9]{0,9}$') {
+          if ([string]::IsNullOrWhiteSpace($env:CLIENT_ID) -and [string]::IsNullOrWhiteSpace($env:TARGET_REPO)) {
+            Write-Output '::error::Give client_id, or target_repo to find the application by its domain.'
+            exit 1
+          }
+          if ($env:CLIENT_ID -and $env:CLIENT_ID -notmatch '^[1-9][0-9]{0,9}$') {
             Write-Output "::error::client_id must be digits (got '$($env:CLIENT_ID)')."
             exit 1
           }
@@ -101,7 +109,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $file = 'artifacts/refill/refill-request.json'
-          & .\scripts\whmcs-application-refill-request.ps1 -ClientId $env:CLIENT_ID -WhmcsApiUrl $env:WHMCS_API_URL -RequestFile $file
+          if ($env:CLIENT_ID) {
+            & .\scripts\whmcs-application-refill-request.ps1 -ClientId $env:CLIENT_ID -WhmcsApiUrl $env:WHMCS_API_URL -RequestFile $file
+          }
+          else {
+            $domain = $env:TARGET_REPO.Substring('FFC-EX-'.Length)
+            & .\scripts\whmcs-application-refill-request.ps1 -Domain $domain -WhmcsApiUrl $env:WHMCS_API_URL -RequestFile $file
+          }
           if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $request = Get-Content -Raw -LiteralPath $file | ConvertFrom-Json
           $target = if ($env:TARGET_REPO) { $env:TARGET_REPO } elseif ($request.domain) { "FFC-EX-$(([string]$request.domain).ToLowerInvariant())" } else { '' }

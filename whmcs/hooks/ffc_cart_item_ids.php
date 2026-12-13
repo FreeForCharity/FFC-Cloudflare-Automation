@@ -1,6 +1,6 @@
 <?php
 /**
- * FFC: give every cart item a stored item id.
+ * FFC: give cart items that lack one a stored item id.
  *
  * Why this exists
  * ---------------
@@ -18,8 +18,9 @@
  *
  * What it does
  * ------------
- * On every cart page load it walks the session cart and stores a random
- * 8-character id on each item that has none. It never changes an id that is
+ * On every cart page load it walks the top-level session cart lists (products,
+ * addons, domains, renewals, upgrades) and stores a random 8-character id on
+ * each array item that has none. It never changes an id that is
  * already present, never removes anything, and touches nothing outside
  * $_SESSION['cart'].
  *
@@ -33,7 +34,8 @@ if (!defined('WHMCS')) {
 
 if (!function_exists('ffc_cart_new_item_id')) {
     /**
-     * Random 8-character id in the same shape WHMCS uses (letters and digits).
+     * Random 8-character id of letters and digits. Ids issued by the WHMCS
+     * 9.1.2 cart API were observed in that shape (for example "nsUjU6De").
      */
     function ffc_cart_new_item_id(): string
     {
@@ -68,7 +70,8 @@ if (!function_exists('ffc_cart_ensure_item_ids')) {
                 if (!is_array($item)) {
                     continue;
                 }
-                if (isset($item['item_id']) && is_string($item['item_id']) && $item['item_id'] !== '') {
+                // Anything already there is kept, whatever its type.
+                if (isset($item['item_id']) && $item['item_id'] !== '') {
                     continue;
                 }
                 $_SESSION['cart'][$list][$key]['item_id'] = ffc_cart_new_item_id();
@@ -86,7 +89,13 @@ add_hook('ClientAreaPageCart', 1, function ($vars) {
     try {
         ffc_cart_ensure_item_ids();
     } catch (\Throwable $e) {
-        // Never break the cart page because of this hook.
+        // Never break the cart page because of this hook, but leave a trace.
+        if (function_exists('logActivity')) {
+            try {
+                logActivity('FFC cart item id hook failed: ' . get_class($e));
+            } catch (\Throwable $ignored) {
+            }
+        }
     }
     return [];
 });

@@ -38,7 +38,8 @@ keeps working if the fields are ever renumbered.
 
 ### `ffc_cart_item_ids.php`
 
-**Rule.** Every item in the session cart gets a stored `item_id`.
+**Rule.** Each top-level item in the session cart lists (products, addons, domains, renewals,
+upgrades) that has no `item_id` gets one stored.
 
 **Why.** The WHMCS 9 Nexus Cart view-cart and checkout page talks to `/api/v2/cart`. Items added by
 the classic route (`cart.php?a=add&pid=N`, which every FFC link and store button uses) are stored
@@ -131,6 +132,7 @@ The hooks are deployed to the production WHMCS hooks directory:
 public_html/hub/includes/hooks/ffc_status_product_match.php
 public_html/hub/includes/hooks/ffc_promote_charity_record.php
 public_html/hub/includes/hooks/ffc_require_company.php
+public_html/hub/includes/hooks/ffc_cart_item_ids.php
 ```
 
 Edit the file **here**, get it reviewed via PR, run `php -l` on it, then upload it over FTPS to that
@@ -145,6 +147,7 @@ Delete the deployed file (per hook):
 public_html/hub/includes/hooks/ffc_status_product_match.php
 public_html/hub/includes/hooks/ffc_promote_charity_record.php
 public_html/hub/includes/hooks/ffc_require_company.php
+public_html/hub/includes/hooks/ffc_cart_item_ids.php
 ```
 
 Removing a file removes that behavior instantly — no config change, no restart. (The canonical

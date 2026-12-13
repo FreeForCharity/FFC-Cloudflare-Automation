@@ -340,7 +340,7 @@ jobs:
               echo "::warning::GitHub API budget low ($remaining left, floor $floor). Waiting ${wait_s}s for the hourly window to reset."
               sleep "$wait_s"
             else
-              echo "::error::GitHub API budget low ($remaining left, floor $floor) and the reset is not within 20 minutes (reset=$reset). Re-run this job after the window resets; DNS is already flipped."
+              echo "::error::wr-all-cbm-ffc-copilot-mcp-github-pat returned 200 from GET /user but only $remaining calls are left this hour (floor $floor) and the reset is not within 20 minutes (reset=$reset). The token is live: re-run this job after the window resets; DNS is already flipped."
               exit 1
             fi
           fi

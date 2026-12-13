@@ -64,7 +64,7 @@ const fetchFn = async (url, opts) => {
 """
 
 
-def run(scenario: dict, opts: dict | None = None) -> dict:
+def run(scenario: dict, opts: dict | None = None, actions: str = "false") -> dict:
     body = (
         FAKE
         + f"const l=require({json.dumps(str(LIB))});"
@@ -78,10 +78,14 @@ def run(scenario: dict, opts: dict | None = None) -> dict:
         text=True,
         encoding="utf-8",
         timeout=60,
-        env=child_env(),
+        # Pinned: under GITHUB_ACTIONS=true the token is masked with a `::add-mask::` line on
+        # stdout, ahead of the JSON this harness parses (that is how CI first failed).
+        env=child_env(GITHUB_ACTIONS=actions),
     )
     if proc.returncode != 0:
         raise AssertionError(f"node failed: {proc.stderr}")
+    if actions == "true":
+        return {"stdout": proc.stdout}
     return json.loads(proc.stdout)
 
 
@@ -125,6 +129,13 @@ def test_token_is_minted_by_dwd_for_the_admin_with_webmasters_scope():
     out = run(base())
     assert "error" not in out, out
     assert out["calls"][0]["url"] == "https://oauth2.example/token", out["calls"][0]
+
+
+def test_the_token_is_masked_in_ci():
+    out = run(base(), actions="true")["stdout"]
+    first, rest = out.split("\n", 1)
+    assert first.startswith("::add-mask::tok-admin@ffc.org"), first
+    assert json.loads(rest)["r"]["propertiesVisible"] == 2, rest[:200]
 
 
 def test_totals_sorted_by_clicks_and_unverified_properties_skipped():

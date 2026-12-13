@@ -1857,6 +1857,27 @@
       "categoryCode": "GOOGLE"
     },
     {
+      "number": 507,
+      "title": "Google - Search Console Performance Report",
+      "apis": [
+        "GOOGLE"
+      ],
+      "file": "507-google-search-console-report.yml",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "google-prod-read"
+      ],
+      "description": "Monthly read of Google Search Console for every FFC property: clicks, impressions, CTR and average position, top queries and pages, sitemap status. Also names every FFC site (each non-archived FFC-EX-<domain> repo plus FFC's own sites) that has NO Search Console property, because without one Google's view of that site is invisible to us.  Read-only: GET calls plus searchAnalytics.query (a read). Auth is the same DWD path 501's gsc-smoke and 506 use: the ffc-workspace-admin SA key from Key Vault impersonates a Workspace admin with the `webmasters` scope, already in the delegated grant (docs/google-api.md). No new credential. Ungated google-prod-read lane. Report = job summary + artifact; nothing is written to Search Console or to any repo. Logic: scripts/google-search-console-report.js (unit-tested under tests/workflow-logic/).",
+      "safetyLevel": "Reads",
+      "approvalEnv": "google-prod-read",
+      "guard": "read-only; monthly (3rd, 07:35) + dispatch. DWD `webmasters` read of every Search Console property (GET + searchAnalytics.query): clicks, impressions, CTR, avg position, top pages, sitemap status; names fleet sites (FFC-EX repo domains + FFC's own) with no property. Search queries only with `include_queries=true` because artifacts here are public. A failed read is an error, never zero clicks. Job summary + artifact; no writes",
+      "category": "Google",
+      "categoryCode": "GOOGLE"
+    },
+    {
       "number": 601,
       "title": "WPMUDEV - Export Sites/Domains (Read-only)",
       "apis": [
@@ -2768,6 +2789,25 @@
       "safetyLevel": "Reads",
       "approvalEnv": "\u2014",
       "guard": "weekly source audit of every non-archived FFC-EX/FFC-IN repo for fonts loaded from Google (non-comment `next/font/google` imports, Google Fonts stylesheet/font URLs) via anonymous sparse clones of `src/`; rolling issue upsert/close (closes only on a clean AND complete scan; an unclonable repo is unreadable, never clean); GITHUB_TOKEN (public repo list + own-repo issue), no external API, ungated (#1405)",
+      "category": "GitHub (Website + Repo)",
+      "categoryCode": "GH"
+    },
+    {
+      "number": 758,
+      "title": "Website - Fleet SEO Audit",
+      "apis": [
+        "Org"
+      ],
+      "file": "758-website-fleet-seo-audit.yml",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "environments": [],
+      "description": "Weekly on-page SEO audit of every FFC website, read the way a search engine reads it. For each site it fetches the home page, robots.txt, the sitemap and up to `max_pages` sitemap pages, and reports: missing/overlong titles and meta descriptions, missing h1/canonical/lang/ viewport, images without alt text, noindex, robots.txt blocking the site, missing or broken sitemaps, http not redirecting to https, duplicate titles, and missing structured data.  Fleet = the domain in every non-archived FFC-EX-<domain> repo name, plus FFC's own sites. A site that cannot be fetched is listed as unreachable, never counted as clean.  Read-only: public HTTP fetches plus GITHUB_TOKEN to list the org's repos. No external API key, no environment gate, no writes anywhere (report = job summary + artifact). Logic lives in scripts/fleet-seo-audit-lib.js (unit-tested under tests/workflow-logic/).",
+      "safetyLevel": "Reads",
+      "approvalEnv": "\u2014",
+      "guard": "weekly (Mon 07:45) + dispatch on-page SEO audit of every non-archived FFC-EX-<domain> site plus freeforcharity.org/ffcadmin.org via public HTTP fetches (home, robots.txt, sitemap, up to `max_pages` sitemap pages): title/description/h1/canonical/lang/viewport/alt/noindex/JSON-LD, robots blocking, missing/broken sitemap, http\u2192https. Unreachable sites are listed, never counted clean. GITHUB_TOKEN (public repo list) only; no external API; job summary + artifact; ungated",
       "category": "GitHub (Website + Repo)",
       "categoryCode": "GH"
     },

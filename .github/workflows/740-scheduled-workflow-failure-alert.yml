@@ -107,6 +107,7 @@ jobs:
             502. Google - Analytics Report (GA4 -> JSON) [GOOGLE]
             504. Google - GTM Container Backups (weekly export) [GOOGLE]
             506. Google - Fleet Telemetry Reachability [GOOGLE]
+            507. Google - Search Console Performance Report [GOOGLE]
             723. Repo - CodeQL Security Analysis [Repo]
             726. Repo - Rulesets + Settings Drift Audit [Org]
             731. Repo - Actions Run Metrics (30d per-workflow stats) [GH]
@@ -125,6 +126,7 @@ jobs:
             753. Repo - Charity-Lane Gate Broker (policy-bound approvals) [GH]
             755. Repo - Dependabot Advisory Deadlock Audit [Org]
             757. Repo - Fleet Font Source Audit [Org]
+            758. Website - Fleet SEO Audit [Org]
           # Scheduled workflows in OTHER repositories, one `owner/repo :: Workflow name` per
           # line. Same byte-exact name rule as the hub list, and the same loud failure when an
           # entry resolves to nothing.

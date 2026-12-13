@@ -600,6 +600,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 243 | WHMCS - Email Health Monitor [WHMCS] | `243-whmcs-email-health.yml` | schedule, workflow_dispatch | Writes (issues only) | whmcs-prod-read |
 | 244 | cPanel - Deploy WHMCS Zeffy gateway (FTPS/lftp) [cPanel] | `244-whmcs-zeffy-gateway-deploy.yml` | workflow_dispatch | Writes (verify default) | ✅ whmcs-prod |
 | 245 | WHMCS - Re-send Client Emails (batch, one approval) [WHMCS] | `245-whmcs-email-resend.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
+| 246 | WHMCS - Reply In Place + Set Status (batch, one approval) [WHMCS] | `246-whmcs-ticket-reply-batch.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
 ### 3xx — Microsoft (M365 / Azure / Graph)
 
 | # | Workflow | File | Triggers | Safety | Approval env |
@@ -629,6 +630,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 504 | Google - GTM Container Backups (weekly export) [GOOGLE] | `504-google-gtm-backup.yml` | schedule, workflow_dispatch | Reads | google-prod-read |
 | 505 | Google - GA4 Property Provision (per-charity) [GOOGLE] | `505-google-ga-property-provision.yml` | workflow_dispatch | Writes (dry-run default) | ✅ google-prod-write |
 | 506 | Google - Fleet Telemetry Reachability [GOOGLE] | `506-google-fleet-telemetry-reachability.yml` | schedule, workflow_dispatch | Reads | google-prod-read |
+| 507 | Google - Search Console Performance Report [GOOGLE] | `507-google-search-console-report.yml` | schedule, workflow_dispatch | Reads | google-prod-read |
 ### 6xx — Hosting (WPMUDEV / Hostinger)
 
 | # | Workflow | File | Triggers | Safety | Approval env |
@@ -646,6 +648,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 705 | Website - Capture WordPress Site (REST API + Scrape) [WP] | `705-website-wordpress-capture.yml` | workflow_dispatch | Reads | none (no credentials) |
 | 706 | Website - WordPress to Pages Conversion (end to end) [WP] | `706-website-wordpress-to-pages.yml` | workflow_dispatch | Writes (gated) | ✅ github-prod on the `deliver` job ONLY |
 | 707 | Website - Content Apply (FFC-EX PR) [GH] | `707-website-content-apply.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod on the `apply` job ONLY |
+| 708 | Website - Refill From Application (FFC-EX PR) [GH] | `708-website-refill-from-application.yml` | workflow_dispatch | Writes (PR only) | ✅ github-prod on the `publish` job ONLY |
 | 720 | Repo - Create GitHub Repo [Repo] | `720-create-repo.yml` | workflow_dispatch | Writes (gated) | ✅ github-prod |
 | 721 | Repo - Deploy GitHub Pages [Repo] | `721-deploy-pages.yml` | push, workflow_dispatch | (repo plumbing) | — |
 | 722 | Repo - CI Validate and Test [Repo] | `722-ci.yml` | merge_group, pull_request, push | (repo plumbing) | — |
@@ -684,6 +687,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 755 | Repo - Dependabot Advisory Deadlock Audit [Org] | `755-dependabot-advisory-deadlock-audit.yml` | schedule, workflow_dispatch | Reads | — |
 | 756 | Repo - Fleet Test and Build Rollout [Org] | `756-fleet-test-and-build-rollout.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
 | 757 | Repo - Fleet Font Source Audit [Org] | `757-fleet-font-source-audit.yml` | schedule, workflow_dispatch | Reads | — |
+| 758 | Website - Fleet SEO Audit [Org] | `758-website-fleet-seo-audit.yml` | schedule, workflow_dispatch | Reads | — |
 ### 8xx — Candid (GuideStar)
 
 | # | Workflow | File | Triggers | Safety | Approval env |

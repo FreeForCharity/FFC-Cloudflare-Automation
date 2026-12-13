@@ -283,12 +283,61 @@ def test_relative_wordpress_assets_in_a_page_are_found_for_the_static_pass():
     ], got
 
 
+def test_lazy_load_background_urls_are_found_for_the_static_pass():
+    # letsdanceactivities.org, 2026-12-12: Smush lazy-load slider slides carry
+    # data-bg-image="url('/wp-content/...')"; only the on-screen slide was fetched.
+    html = (
+        """<div class="slide lazyload" data-bg-image="url('/wp-content/uploads/2022/08/Book-1920x1080.png')"></div>"""
+        '<div data-bg="../wp-content/uploads/2023/07/science-1750x1080.png"></div>'
+        '<div data-bg-image="url(&quot;/wp-content/uploads/2023/07/money-1750x1080.png&quot;)"></div>'
+        "<div style=\"background-image:url(&#039;../wp-content/uploads/a.jpg&#039;);color:red\"></div>"
+        '<div style="color:red"></div><div data-bg-image="url(https://cdn.example/x.png)"></div>'
+    )
+    got = sorted(lib_call("m.relativeAssetPaths(a[0], a[1])", html, "/about/"))
+    assert got == [
+        "/wp-content/uploads/2022/08/Book-1920x1080.png",
+        "/wp-content/uploads/2023/07/money-1750x1080.png",
+        "/wp-content/uploads/2023/07/science-1750x1080.png",
+        "/wp-content/uploads/a.jpg",
+    ], got
+
+
 def test_gstatic_font_urls_are_rewritten_to_self_hosted_paths():
     css = "@font-face{src:url(https://fonts.gstatic.com/s/opensans/v40/a.woff2) format('woff2')}"
     got = lib_call("m.localizeGstatic(a[0])", css)
     assert got["urls"] == ["https://fonts.gstatic.com/s/opensans/v40/a.woff2"], got
     assert "url(/fonts.gstatic.com/s/opensans/v40/a.woff2)" in got["css"], got
     assert "https://" not in got["css"], got
+
+
+def test_a_gstatic_font_url_with_a_query_gets_an_uploadable_name():
+    # e2inc PR 43 (2026-12-12): /l/font?kit=... was saved with '?' in its name
+    # and upload-pages-artifact refused the build.
+    css = (
+        "@font-face{src:url(https://fonts.gstatic.com/l/font?kit=Uc&skey=c4&v=v20) format('woff2')}"
+        "@font-face{src:url(https://fonts.gstatic.com/l/font?kit=Ot&v=v20) format('woff')}"
+        "@font-face{src:url(https://fonts.gstatic.com/l/font?kit=Uc&skey=c4&v=v20) format('woff2')}"
+    )
+    got = lib_call("m.localizeGstatic(a[0])", css)
+    assert len(got["urls"]) == 2, got
+    for url, path in got["paths"].items():
+        assert not any(c in path for c in '"?:<>|*'), path
+        assert path.startswith("/fonts.gstatic.com/l/font-"), path
+        assert f"url({path})" in got["css"], got
+    assert got["paths"]["https://fonts.gstatic.com/l/font?kit=Uc&skey=c4&v=v20"].endswith(".woff2"), got
+    assert got["paths"]["https://fonts.gstatic.com/l/font?kit=Ot&v=v20"].endswith(".woff"), got
+    assert "?" not in got["css"] and "https://" not in got["css"], got
+
+
+def test_divi_split_testing_gate_is_turned_off():
+    # nj4israel.org PR 101 (2026-12-13): Divi waited for an admin-ajax POST
+    # that never succeeds on Pages, so the phone menu stayed empty.
+    page = 'var et_pb_custom = {"is_ab_testing_active":"1","is_cache_plugin_active":"yes"};'
+    got = lib_call("m.disableDiviAbTestGate(a[0])", page)
+    assert '"is_ab_testing_active":""' in got and '"1"' not in got, got
+    assert '"is_cache_plugin_active":"yes"' in got, got
+    off = 'var et_pb_custom = {"is_ab_testing_active":""};'
+    assert lib_call("m.disableDiviAbTestGate(a[0])", off) == off
 
 
 def test_httrack_redirect_stub_target_is_resolved_on_site_only():

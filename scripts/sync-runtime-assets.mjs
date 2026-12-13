@@ -39,6 +39,7 @@ import {
   ownOriginAssetPaths,
   decodeCfEmails,
   revealDiviAnimations,
+  disableDiviAbTestGate,
   stripHostAnalytics,
   googleFontRefs,
   relativeAssetPaths,
@@ -457,9 +458,9 @@ async function main() {
         if (res.status !== 400) break;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const { css, urls } = localizeGstatic(await res.text());
+      const { css, urls, paths } = localizeGstatic(await res.text());
       for (const u of urls) {
-        const fontDest = resolveWithin(dir, u.replace('https://', ''));
+        const fontDest = resolveWithin(dir, paths[u].slice(1));
         if (!fontDest || (await exists(fontDest))) continue;
         const { body } = await fetchWithRetry(u);
         await writeAsset(fontDest, Buffer.isBuffer(body) ? body : Buffer.from(body));
@@ -479,7 +480,7 @@ async function main() {
     let after = staticPaths.size ? localizeLegacy(before) : before;
     // Cloudflare Email Obfuscation only works at the old edge; decode it here.
     if (/\.html?$/i.test(f)) {
-      after = revealDiviAnimations(stripHostAnalytics(after));
+      after = disableDiviAbTestGate(revealDiviAnimations(stripHostAnalytics(after)));
       const decoded = decodeCfEmails(after);
       if (decoded !== after) emailPages++;
       after = decoded;

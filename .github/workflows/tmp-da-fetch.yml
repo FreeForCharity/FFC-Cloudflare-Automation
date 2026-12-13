@@ -1,0 +1,36 @@
+name: TEMP DirectAdmin asset fetch (delete before merge)
+on:
+  push:
+    branches: [claude/project-thread-styjnj]
+    paths: [tmp-fetch-lists/**]
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: claude/project-thread-styjnj
+      - name: Download every listed URL to tmp-fetched/<domain>/<path>
+        run: |
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'
+          for list in tmp-fetch-lists/*.txt; do
+            d=$(basename "$list" .txt)
+            while IFS=$'\t' read -r url lp; do
+              [ -n "$url" ] || continue
+              out="tmp-fetched/$d$lp"; mkdir -p "$(dirname "$out")"
+              code=$(curl -sS -L --max-time 60 -A "$UA" -o "$out" -w '%{http_code} %{content_type}' "$url" || echo ERR)
+              echo "$code $url" | tee -a "tmp-fetched/$d.log"
+              case "$code" in 200*) ;; *) rm -f "$out";; esac
+            done < "$list"
+          done
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add tmp-fetched
+          git commit -m "chore: temporary fetched assets for DirectAdmin copies (not for merge)" || exit 0
+          git pull --rebase origin claude/project-thread-styjnj && git push origin HEAD:claude/project-thread-styjnj

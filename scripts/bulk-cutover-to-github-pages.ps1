@@ -259,6 +259,12 @@ foreach ($domain in $domainList) {
         CnameDetail = ''
         DnsStatus   = 'PENDING'
         DnsDetail   = ''
+        # www problems are tracked apart from DnsStatus on purpose: a FAIL there
+        # exits the dns-flip job, which skips the Pages bind for EVERY domain in
+        # the run while their apex records already point at Pages. A www fault
+        # must leave the apex bind running; 120's Enforce step turns it into a red
+        # run and a follow-up issue (www never reaches the certificate).
+        WwwStatus   = 'OK'
     }
 
     # -------------------------------------------------------------------
@@ -555,7 +561,7 @@ foreach ($domain in $domainList) {
                         Write-Warning ("    - {0} {1} -> {2} (proxied={3})" -f $r.type, $r.name, $r.content, $r.proxied)
                     }
                     $wwwFailed = $true
-                    if (-not $DryRun) { $result.DnsStatus = 'FAIL' }
+                    $result.WwwStatus = if ($DryRun) { 'WOULD-FAIL' } else { 'FAIL' }
                     $result.DnsDetail = "$($result.DnsDetail); www BLOCKED by $($wwwBlocked.Count) non-CNAME/A/AAAA record(s), fix by hand then re-run".TrimStart('; ')
                 }
                 elseif ($wwwReplaceable.Count -gt 0) {
@@ -574,7 +580,7 @@ foreach ($domain in $domainList) {
                             catch {
                                 Write-Warning "[$domain]   www DELETE failed: $($_.Exception.Message)"
                                 $wwwFailed = $true
-                                $result.DnsStatus = 'FAIL'
+                                $result.WwwStatus = 'FAIL'
                                 $result.DnsDetail = "$($result.DnsDetail); www DELETE failed: $($_.Exception.Message)".TrimStart('; ')
                             }
                         }
@@ -605,7 +611,7 @@ foreach ($domain in $domainList) {
                         }
                         catch {
                             Write-Warning "[$domain]   www CREATE failed: $($_.Exception.Message)"
-                            $result.DnsStatus = 'FAIL'
+                            $result.WwwStatus = 'FAIL'
                             $result.DnsDetail = "$($result.DnsDetail); www CREATE failed: $($_.Exception.Message)".TrimStart('; ')
                         }
                     }
@@ -627,7 +633,7 @@ foreach ($domain in $domainList) {
 # Summary table
 # ---------------------------------------------------------------------------
 Write-Host '=== Per-domain results ==='
-$results | Format-Table Domain, CnameStatus, DnsStatus, CnameDetail, DnsDetail -AutoSize -Wrap
+$results | Format-Table Domain, CnameStatus, DnsStatus, WwwStatus, CnameDetail, DnsDetail -AutoSize -Wrap
 
 $cnameOk = @($results | Where-Object { $_.CnameStatus -eq 'OK' }).Count
 $cnameDry = @($results | Where-Object { $_.CnameStatus -eq 'DRY-RUN' }).Count
@@ -708,6 +714,11 @@ if ($env:GITHUB_STEP_SUMMARY) {
     }
 
     Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ($lines -join "`n")
+}
+
+# www faults: loud, but not a hard fail (see WwwStatus above).
+foreach ($r in ($results | Where-Object { $_.WwwStatus -ne 'OK' })) {
+    Write-Host "::warning::$($r.Domain): www record $($r.WwwStatus) -- $($r.DnsDetail). The apex bind still runs; fix www by hand (105) and re-run 120 with skip_cname."
 }
 
 # Exit 1 if any hard failures

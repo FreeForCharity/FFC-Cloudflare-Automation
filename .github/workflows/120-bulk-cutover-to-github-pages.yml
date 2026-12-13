@@ -267,6 +267,7 @@ jobs:
 
       # Key Vault is the single source of truth for credentials (#844).
       - name: Load the GitHub PAT from Key Vault
+        id: load_pat
         shell: bash
         run: |
           set -euo pipefail
@@ -311,6 +312,7 @@ jobs:
           # resource endpoint is authenticated-but-unauthorized and never "dead".
           remaining="$(awk 'tolower($1) == "x-ratelimit-remaining:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
           retry_after="$(awk 'tolower($1) == "retry-after:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          reset="$(awk 'tolower($1) == "x-ratelimit-reset:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
           rm -f "$hdrs"
           if [ "$code" = "403" ] && { [ "$remaining" = "0" ] || [ -n "$retry_after" ]; }; then
             echo "::error::wr-all-cbm-ffc-copilot-mcp-github-pat returned 403 from GET /user with x-ratelimit-remaining='$remaining' retry-after='$retry_after' -- that is a rate limit, not a credential fault. The token is live: do not remint it, re-run once the window resets."
@@ -330,11 +332,8 @@ jobs:
           # (when that is soon) instead of starting work that cannot finish.
           floor=300
           if [ -n "$remaining" ] && [ "$remaining" -lt "$floor" ]; then
-            reset="$(curl -sS -o /dev/null -D - \
-              -H "Authorization: Bearer $token" \
-              -H "Accept: application/vnd.github+json" \
-              https://api.github.com/rate_limit 2>/dev/null \
-              | awk 'tolower($1) == "x-ratelimit-reset:" { gsub(/\r/, "", $2); print $2 }' | tail -n 1 || true)"
+            # x-ratelimit-reset came with the /user probe above; no extra call.
+            case "$reset" in ''|*[!0-9]*) reset=0 ;; esac
             wait_s=$(( ${reset:-0} - $(date +%s) + 5 ))
             if [ "$wait_s" -gt 0 ] && [ "$wait_s" -le 1200 ]; then
               echo "::warning::GitHub API budget low ($remaining left, floor $floor). Waiting ${wait_s}s for the hourly window to reset."
@@ -621,7 +620,10 @@ jobs:
       # page content. A domain whose cert is not ready in time gets a warning,
       # never a silent pass.
       - name: Enforce HTTPS on each Pages site
-        if: ${{ !cancelled() }}
+        # Not when the PAT step failed (revoked, or the rate-limit floor): without a
+        # token every read here fails and the issues it opened would bury the real
+        # error under "HTTPS is NOT enforced".
+        if: ${{ !cancelled() && steps.load_pat.outcome == 'success' }}
         shell: bash
         # `domains` via env, not interpolation -- see the cname-flip job above.
         env:
@@ -652,16 +654,31 @@ jobs:
             echo "::group::Enforce HTTPS: $d"
             enforced=unknown
             cert_domains=""
+            www_ok=false
+            read_failed=false
+            d_lc="${d,,}"
             puts=0
-            deadline=$(( $(date +%s) + 600 ))   # up to 10 min per domain for the cert
+            # ENFORCE_WAIT_SECONDS exists for the tests only (sleep is shimmed there).
+            deadline=$(( $(date +%s) + ${ENFORCE_WAIT_SECONDS:-600} ))   # up to 10 min per domain for the cert
             while [ "$(date +%s)" -lt "$deadline" ]; do
               if ! cur=$(gh_get api "repos/$repo/pages" --jq '"\(.https_enforced) \(.https_certificate.state // "none") \((.https_certificate.domains // []) | join(","))"'); then
                 echo "::warning::Could not read Pages settings for $repo"
+                read_failed=true
                 break
               fi
               read -r enforced cert cert_domains <<< "$cur"
               echo "https_enforced=$enforced cert=$cert domains=${cert_domains:-none}"
-              [ "$enforced" = "true" ] && break
+              # #1990 item 4: a cert "approved" for the apex only still leaves
+              # https://www.<domain> with a certificate error, so done means
+              # enforced AND www on the cert. Keep waiting for www until the
+              # deadline: the bind step's pages/health call may still be adding it.
+              www_ok=false
+              case ",${cert_domains,,}," in *",www.${d_lc},"*) www_ok=true ;; esac
+              [ "$enforced" = "true" ] && [ "$www_ok" = "true" ] && break
+              if [ "$enforced" = "true" ]; then
+                sleep 30
+                continue
+              fi
               case "$cert" in
                 approved|issued)
                   # At most 3 PUTs per domain: a PUT that "succeeds" without
@@ -687,15 +704,12 @@ jobs:
               esac
               sleep 30
             done
-            # #1990 item 4: a cert that is "approved" for the apex only still leaves
-            # https://www.<domain> with a certificate error. Done means enforced AND
-            # the cert lists www too.
-            www_ok=false
-            case ",${cert_domains:-}," in *",www.${d},"*) www_ok=true ;; esac
             if [ "$enforced" = "true" ] && [ "$www_ok" = "true" ]; then
               echo "✓ $d: HTTPS enforced, certificate covers $d and www.$d"
             else
-              if [ "$enforced" = "true" ]; then
+              if [ "$read_failed" = "true" ] && [ "$enforced" = "unknown" ]; then
+                why="the run could not read the Pages settings (API error), so the HTTPS state is unknown"
+              elif [ "$enforced" = "true" ]; then
                 why="HTTPS is enforced but the certificate does not list www.$d yet (domains: ${cert_domains:-none})"
               else
                 why="HTTPS is NOT enforced (last read: ${cur:-none})"
@@ -725,7 +739,7 @@ jobs:
             body="Workflow 120 run ${run_url} flipped ${d} to GitHub Pages, but: ${why}.
 
           Follow the \`pages-custom-domain-https\` skill in FreeForCharity/FFC-Cloudflare-Automation (.claude/skills/pages-custom-domain-https/SKILL.md). Close this issue when https://${d} and https://www.${d} both load and Enforce HTTPS is on."
-            if existing=$(gh_get issue list --repo "$repo" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty') && [ -n "$existing" ]; then
+            if existing=$(gh_get issue list --repo "$repo" --state open --limit 200 --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty") && [ -n "$existing" ]; then
               if gh issue comment "$existing" --repo "$repo" --body "$body" >/dev/null 2>&1; then
                 echo "Updated $repo#$existing"
               else

@@ -99,12 +99,16 @@ Since the 120 fix for issue 1990, a cutover run handles these itself. Use the ch
 run goes red or a site was bound some other way.
 
 - An unexpected `www` CNAME/A/AAAA record is **replaced** with the standard DNS-only CNAME in the
-  same gated run. Any other record type at `www` fails the domain instead of passing quietly.
+  same gated run. Any other record type at `www` is left alone and flagged (`WwwStatus`), but it
+  does not fail the DNS job: that would skip the Pages bind for every apex in the run. The Enforce
+  step then goes red for that domain, because `www` never reaches the certificate.
 - After the bind it dispatches a fresh **Deploy to GitHub Pages** run (Actions-built sites), so the
   apex does not sit on a 404.
 - It calls `GET /pages/health` for every domain after the bind. It does not re-bind on
   `dns_changed`; a re-bind is only for `none` or `errored`.
-- "Done" means `https_enforced: true` **and** `https_certificate.domains` lists `www.<domain>`.
+- "Done" means `https_enforced: true` **and** `https_certificate.domains` lists `www.<domain>`. It
+  keeps polling for `www` until the 10-minute deadline rather than failing on the first read, and it
+  is skipped when the PAT step failed, so a token or quota problem is not reported as "not enforced".
 - A domain that is not done after the 10-minute wait gets a follow-up issue on its FFC-EX repo
   (reused on re-runs) and the step fails, so the run is red.
 - Below 300 calls left on the shared PAT it waits for the hourly reset (up to 20 minutes) before the

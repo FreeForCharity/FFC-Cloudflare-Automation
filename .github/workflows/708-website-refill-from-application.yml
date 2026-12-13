@@ -1,0 +1,295 @@
+name: '708. Website - Refill From Application (FFC-EX PR) [GH]'
+run-name:
+  "708: refill client ${{ inputs.client_id }} -> ${{ inputs.target_repo || '(application domain)' }}
+  (dry_run=${{ inputs.dry_run }})"
+
+# Fills an ALREADY-BUILT charity site from the charity's WHMCS application and
+# opens a pull request on its FFC-EX repo. Clarke, 2026-12-12: "We need to
+# actually create paths to fix and update the sites not just tell them to
+# review something we already reviewed and know is wrong."
+#
+# It changes only what the site still holds from Free For Charity, a build
+# default, or an "awaiting information" placeholder -- never what the charity
+# has put there (scripts/Update-CharitySiteFromApplication.ps1): the team,
+# contact details and links, tagline, descriptions, keywords, programs (adding
+# the Our Programs section to older sites), the brand colour (only when white
+# text on it meets WCAG AA), and FFC's logo, photos and icons, which become
+# neutral placeholders. The PR body lists what changed and what it left alone.
+#
+# JOBS
+#   read     whmcs-prod-read (ungated, READ-scoped credential, as 234): reads
+#            the application and writes the refill request. Only content the
+#            application collects for publication on the website.
+#   build    no environment, no credential: anonymous clone of the (public)
+#            target, runs the refill, commits on a local branch and packages
+#            that one commit as a git bundle.
+#   publish  github-prod (gated): re-checks the bundle against the target's
+#            default branch (one commit on top of it, nothing under .github/,
+#            no CNAME change), pushes refill/<run_id> and opens the PR. Never
+#            pushes the default branch; merging stays a reviewed step.
+#            Skipped on dry_run or when the build found nothing to change.
+
+on:
+  workflow_dispatch:
+    inputs:
+      client_id:
+        description: 'WHMCS client id (digits) of the charity whose application fills the site'
+        required: true
+        type: string
+      target_repo:
+        description: >-
+          Optional: FFC-EX-<domain> repo name. Blank = FFC-EX-<the domain in the application>.
+        required: false
+        type: string
+        default: ''
+      dry_run:
+        description: 'Plan only: build and show the changes, open no PR (no approval needed)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 708-website-refill-${{ inputs.client_id }}
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: windows-latest
+    environment: whmcs-prod-read
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      target_repo: ${{ steps.request.outputs.target_repo }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      # Fail on a malformed input BEFORE the credential is fetched.
+      - name: Validate inputs
+        shell: pwsh
+        env:
+          CLIENT_ID: ${{ inputs.client_id }}
+          TARGET_REPO: ${{ inputs.target_repo }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:CLIENT_ID) -or $env:CLIENT_ID -notmatch '^[1-9][0-9]{0,9}$') {
+            Write-Output "::error::client_id must be digits (got '$($env:CLIENT_ID)')."
+            exit 1
+          }
+          if ($env:TARGET_REPO -and $env:TARGET_REPO -cnotmatch '^FFC-EX-[a-z0-9][a-z0-9.-]{1,98}$') {
+            Write-Output "::error::target_repo must be FFC-EX-<domain> in lowercase (got '$($env:TARGET_REPO)')."
+            exit 1
+          }
+
+      # `scope: read` AND the READ_ALL_* identity, exactly as 234.
+      - uses: ./.github/actions/whmcs-secrets-from-kv
+        with:
+          scope: read
+          azure-client-id: ${{ vars.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.READ_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Read the application
+        id: request
+        shell: pwsh
+        env:
+          WHMCS_API_URL: 'https://apim-ffc-gateway-prod.azure-api.net/whmcs/api.php'
+          CLIENT_ID: ${{ inputs.client_id }}
+          TARGET_REPO: ${{ inputs.target_repo }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = 'artifacts/refill/refill-request.json'
+          & .\scripts\whmcs-application-refill-request.ps1 -ClientId $env:CLIENT_ID -WhmcsApiUrl $env:WHMCS_API_URL -RequestFile $file
+          if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $request = Get-Content -Raw -LiteralPath $file | ConvertFrom-Json
+          $target = if ($env:TARGET_REPO) { $env:TARGET_REPO } elseif ($request.domain) { "FFC-EX-$(([string]$request.domain).ToLowerInvariant())" } else { '' }
+          if (-not $target -or $target -cnotmatch '^FFC-EX-[a-z0-9][a-z0-9.-]{1,98}$') {
+            Write-Output "::error::No target repo: the application has no usable domain and target_repo is blank."
+            exit 1
+          }
+          "target_repo=$target" | Out-File -Append -FilePath $env:GITHUB_OUTPUT -Encoding utf8
+          # Public by design: website content the applicant gave for publication.
+          Write-Host "## Refill request -> $target"
+          Write-Host ((Get-Content -Raw -LiteralPath $file).TrimEnd())
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: refill-request
+          retention-days: 7
+          path: artifacts/refill/refill-request.json
+          if-no-files-found: error
+
+  build:
+    needs: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      changed: ${{ steps.refill.outputs.changed }}
+      base_sha: ${{ steps.refill.outputs.base_sha }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          path: automation
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: refill-request
+          path: request
+
+      - name: Fill the site from the application
+        id: refill
+        shell: pwsh
+        env:
+          TARGET_REPO: ${{ needs.read.outputs.target_repo }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = $env:TARGET_REPO
+          if ($repo -cnotmatch '^FFC-EX-[a-z0-9][a-z0-9.-]{1,98}$') { throw "Unexpected target '$repo'." }
+          $site = Join-Path $env:RUNNER_TEMP 'site'
+          $env:GIT_LFS_SKIP_SMUDGE = '1'
+          git clone --quiet --depth 1 "https://github.com/FreeForCharity/$repo.git" $site
+          if ($LASTEXITCODE -ne 0) { throw "Could not clone FreeForCharity/$repo (does it exist and is it public?)." }
+          $base = (git -C $site rev-parse HEAD).Trim()
+
+          $request = Get-Content -Raw -LiteralPath request/refill-request.json | ConvertFrom-Json
+          $inputsFile = Join-Path $env:RUNNER_TEMP 'refill-inputs.json'
+          $request.inputs | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $inputsFile -Encoding utf8
+          $summaryFile = Join-Path $env:RUNNER_TEMP 'refill-summary.json'
+          & ./automation/scripts/Update-CharitySiteFromApplication.ps1 -RepoPath $site -InputsPath $inputsFile -SummaryPath $summaryFile
+          $summary = Get-Content -Raw -LiteralPath $summaryFile | ConvertFrom-Json
+
+          git -C $site add -A
+          git -C $site diff --cached --quiet
+          $diffExit = $LASTEXITCODE
+          if ($diffExit -gt 1) { throw "git diff --cached failed (exit $diffExit)." }
+          $changed = $diffExit -eq 1
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+
+          $lines = @("Fills this site from the charity's application (client $($request.clientId)), changing only what still came from Free For Charity, a build default, or an ""awaiting information"" placeholder.", '', '**Filled in:**')
+          if (@($summary.changed).Count) { $lines += @($summary.changed | ForEach-Object { "- $_" }) } else { $lines += '- nothing' }
+          if (@($summary.skipped).Count) {
+            $lines += @('', '**Left as it is:**')
+            $lines += @($summary.skipped | ForEach-Object { "- $($_.item): $($_.reason)" })
+          }
+          if (@($summary.pending).Count) {
+            $lines += @('', "**Still awaiting the charity:** $(@($summary.pending) -join ', ')")
+          }
+          $lines += @('', "Made by [708. Website - Refill From Application]($($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)/actions/runs/$($env:RUN_ID)).")
+          ($lines -join "`n") | Set-Content -LiteralPath out/pr-body.md -Encoding utf8
+          Get-Content -Raw out/pr-body.md | Out-File -Append -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+          if ($changed) {
+            git -C $site -c user.name='FFC automation' -c user.email='automation@freeforcharity.org' commit --quiet -m "fix: fill the site from the charity's application" -m "Generated by workflow 708 (run $($env:RUN_ID))."
+            if ($LASTEXITCODE -ne 0) { throw "git commit failed (exit $LASTEXITCODE)." }
+            git -C $site branch refill
+            git -C $site bundle create (Join-Path (Get-Location) 'out/refill.bundle') refill "^$base"
+            if ($LASTEXITCODE -ne 0) { throw "git bundle failed (exit $LASTEXITCODE)." }
+            git -C $site --no-pager show --stat HEAD | Out-Host
+          }
+          else { Write-Host 'Nothing to change: the site already has everything the application gives.' }
+          "changed=$($changed.ToString().ToLowerInvariant())" | Out-File -Append -FilePath $env:GITHUB_OUTPUT -Encoding utf8
+          "base_sha=$base" | Out-File -Append -FilePath $env:GITHUB_OUTPUT -Encoding utf8
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: refill-change
+          retention-days: 7
+          path: out/
+          if-no-files-found: error
+
+  publish:
+    needs: [read, build]
+    if: inputs.dry_run == false && needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: github-prod
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ vars.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          tenant-id: ${{ vars.WR_ALL_FFC_AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      # Key Vault is the single source of truth for credentials (#844), as 707.
+      - name: Load the GitHub PAT from Key Vault
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="$(az keyvault secret show --vault-name kv-ffc-admin-prod-cbm --name wr-all-cbm-ffc-copilot-mcp-github-pat --query value -o tsv)"
+          if [ -z "$token" ]; then
+            echo "::error::wr-all-cbm-ffc-copilot-mcp-github-pat came back empty from Key Vault."
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          d="GHTOKEN_EOF_${RANDOM}${RANDOM}"
+          {
+            echo "GH_TOKEN<<${d}"
+            echo "$token"
+            echo "${d}"
+          } >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: refill-change
+          path: change
+
+      - name: Push the branch and open the PR
+        shell: pwsh
+        env:
+          TARGET_REPO: ${{ needs.read.outputs.target_repo }}
+          BASE_SHA: ${{ needs.build.outputs.base_sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = $env:TARGET_REPO
+          if ($repo -cnotmatch '^FFC-EX-[a-z0-9][a-z0-9.-]{1,98}$') { throw "Unexpected target '$repo'." }
+          $full = "FreeForCharity/$repo"
+          $info = gh api "repos/$full" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw "gh api repos/$full failed (exit $LASTEXITCODE)." }
+          if ([string]$info.name -cne $repo -or [string]$info.owner.login -ne 'FreeForCharity') { throw "$repo now resolves to '$($info.full_name)'; refusing." }
+          if ([bool]$info.archived) { throw "$full is archived; refusing." }
+          $default = [string]$info.default_branch
+
+          gh auth setup-git --hostname github.com
+          if ($LASTEXITCODE -ne 0) { throw "gh auth setup-git failed (exit $LASTEXITCODE)." }
+          $site = Join-Path $env:RUNNER_TEMP 'site'
+          git clone --quiet --depth 1 --branch $default "https://github.com/$full.git" $site
+          if ($LASTEXITCODE -ne 0) { throw "git clone of $full failed (exit $LASTEXITCODE)." }
+          $head = (git -C $site rev-parse HEAD).Trim()
+          if ($head -ne $env:BASE_SHA) {
+            throw "$full's $default moved since the build ($($env:BASE_SHA) -> $head). Re-run 708 so the refill is made on top of the current site."
+          }
+          git -C $site fetch --quiet (Resolve-Path change/refill.bundle).Path 'refill:refill'
+          if ($LASTEXITCODE -ne 0) { throw "Could not read the refill bundle." }
+          $count = [int](git -C $site rev-list --count "$head..refill")
+          if ($count -ne 1 -or (git -C $site rev-parse 'refill^').Trim() -ne $head) { throw "The bundle is not one commit on top of $default; refusing." }
+          $paths = @(git -C $site diff --name-only $head refill)
+          $bad = @($paths | Where-Object { $_ -match '^\.github/' -or $_ -match '(^|/)CNAME$' -or $_ -match '(^|/)\.\.(/|$)' })
+          if ($bad.Count) { throw "The refill touches paths it must never change: $($bad -join ', ')" }
+
+          $branch = "refill/$($env:RUN_ID)"
+          git -C $site push --quiet origin "refill:refs/heads/$branch"
+          if ($LASTEXITCODE -ne 0) { throw "git push failed (exit $LASTEXITCODE)." }
+          $pr = [ordered]@{
+            title = "Fill the site from the charity's application"
+            head  = $branch
+            base  = $default
+            body  = (Get-Content -Raw -LiteralPath change/pr-body.md)
+          }
+          $prFile = Join-Path $env:RUNNER_TEMP 'pr.json'
+          $pr | ConvertTo-Json | Set-Content -LiteralPath $prFile -Encoding utf8
+          $url = gh api "repos/$full/pulls" --method POST --input $prFile --jq .html_url
+          if ($LASTEXITCODE -ne 0) { throw "Opening the PR failed (exit $LASTEXITCODE); the branch $branch is pushed." }
+          "Opened $url" | Out-File -Append -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          Write-Host "Opened $url"

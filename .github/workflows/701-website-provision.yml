@@ -158,6 +158,12 @@ on:
           charity.'
         required: false
         type: string
+      site_json:
+        description:
+          'Site content from the application (optional), one JSON object: tagline, description,
+          shortDescription, keywords, programs [{title, description}], brandColor. 226 fills it.'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -214,6 +220,7 @@ jobs:
       mission: ${{ steps.parse.outputs.mission }}
       donation_url: ${{ steps.parse.outputs.donation_url }}
       volunteer_url: ${{ steps.parse.outputs.volunteer_url }}
+      site_json: ${{ steps.parse.outputs.site_json }}
       repo_name: ${{ steps.parse.outputs.repo_name }}
       repo_full: ${{ steps.parse.outputs.repo_full }}
       template_repo: ${{ steps.parse.outputs.template_repo }}
@@ -427,6 +434,7 @@ jobs:
             let mission = '';
             let donationUrl = '';
             let volunteerUrl = '';
+            let siteJson = '';
 
             const isDisallowedValue = (value) => {
               if (value === undefined || value === null) return true;
@@ -733,6 +741,21 @@ jobs:
               isManual ? manualInputs.volunteer_url : extractSection('Volunteer Page URL (optional)')
             );
             if (volunteerUrl === null) return;
+            // Optional site content (tagline, programs, brand colour ...) as one
+            // JSON object. Best-effort: a value that is not an object is dropped
+            // with a warning rather than failing the build.
+            if (isManual && manualInputs.site_json) {
+              try {
+                const parsed = JSON.parse(String(manualInputs.site_json));
+                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                  siteJson = JSON.stringify(parsed);
+                } else {
+                  core.warning('site_json is not a JSON object; ignoring it.');
+                }
+              } catch (e) {
+                core.warning(`site_json is not valid JSON; ignoring it (${e.message}).`);
+              }
+            }
 
             // Enforce non-placeholder values for required fields.
             // We cannot prevent users from typing `N/A` into a required field in GitHub Issue Forms,
@@ -1038,6 +1061,7 @@ jobs:
             core.setOutput('mission', mission);
             core.setOutput('donation_url', donationUrl);
             core.setOutput('volunteer_url', volunteerUrl);
+            core.setOutput('site_json', siteJson);
             core.setOutput('repo_name', repoName);
             core.setOutput('repo_full', repoFull);
             core.setOutput('template_repo', templateRepo);
@@ -1689,6 +1713,7 @@ jobs:
           MISSION: ${{ needs.resolve.outputs.mission }}
           DONATION_URL: ${{ needs.resolve.outputs.donation_url }}
           VOLUNTEER_URL: ${{ needs.resolve.outputs.volunteer_url }}
+          SITE_JSON: ${{ needs.resolve.outputs.site_json }}
           DRY_RUN: ${{ inputs.dry_run }}
           TEMPLATE_REPO: ${{ needs.resolve.outputs.template_repo }}
         run: |
@@ -1853,6 +1878,18 @@ jobs:
                 -IrsStatus $irsStatus `
                 -SummaryPath $summaryPath
               $contentStatus = 'applied'
+              # The rest of the application's site content (tagline, description,
+              # keywords, programs, brand colour). Best-effort: the footer and team
+              # above are already written.
+              $siteJson = [string]$env:SITE_JSON
+              if ($siteJson) {
+                try {
+                  & (Join-Path $env:GITHUB_WORKSPACE 'scripts/Update-CharitySiteFromApplication.ps1') `
+                    -RepoPath $cloneDir -SiteJson $siteJson
+                } catch {
+                  Write-Warning "Site content from the application was not applied: $_"
+                }
+              }
               if (Test-Path -LiteralPath $summaryPath) {
                 $summary = Get-Content -Raw -LiteralPath $summaryPath | ConvertFrom-Json
                 # The script's fixed PendingField vocabulary; anything else is dropped.

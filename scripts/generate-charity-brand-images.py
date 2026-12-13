@@ -19,6 +19,9 @@ What it draws (same paths and sizes as the template files it replaces):
     health, animals, youth, faith, environment, arts, sports; else a heart);
   - og-image: the same scene with the charity's name on it.
 
+--mark: a PNG of the site's own header mark (scripts/capture-header-mark.mjs);
+when given, the tab and app icons are made from it instead of the monogram.
+
 Colour: --color when it is a 6-digit hex; otherwise a colour derived from the
 name (stable across runs). Either way it is darkened until white text on it
 meets WCAG AA (4.5:1), so the monogram and share image stay readable.
@@ -212,6 +215,24 @@ def monogram(size, colour, initials, transparent=True):
     return im
 
 
+def mark_icon(mark_path, size, transparent=True):
+    """The site's own header mark, centred on a square (its own background kept)."""
+    m = Image.open(mark_path).convert('RGBA')
+    side = max(m.size)
+    sq = Image.new('RGBA', (side, side), (0, 0, 0, 0))
+    # an opaque mark (a header background was captured) fills the square with its corner colour
+    corner = m.getpixel((0, 0))
+    if corner[3] == 255:
+        sq = Image.new('RGBA', (side, side), corner)
+    sq.alpha_composite(m, ((side - m.size[0]) // 2, (side - m.size[1]) // 2))
+    im = sq.resize((size, size), Image.LANCZOS)
+    if not transparent:
+        bg = Image.new('RGBA', (size, size), (255, 255, 255, 255))
+        bg.alpha_composite(im)
+        im = bg.convert('RGB')
+    return im
+
+
 def wrap(d, text, f, width):
     words, lines, cur = text.split(), [], ''
     for w in words:
@@ -304,6 +325,16 @@ TARGETS = {
 }
 
 
+ICON_SIZES = {
+    'icon.png': (32, True),
+    'apple-icon.png': (180, False),
+    'favicon.ico': (48, True),
+    'android-chrome-192x192.png': (192, True),
+    'android-chrome-512x512.png': (512, True),
+    'web-app-manifest-512x512.png': (512, True),
+}
+
+
 def replaceable_hashes(manifest):
     ok = {}
     if manifest and os.path.exists(manifest):
@@ -326,6 +357,7 @@ def main(argv=None):
     ap.add_argument('--color', default='')
     ap.add_argument('--mission', default='')
     ap.add_argument('--initials', default='')
+    ap.add_argument('--mark', default='', help="PNG of the site's own header mark (scripts/capture-header-mark.mjs); icons are made from it")
     ap.add_argument('--manifest', default=os.path.join(PLACEHOLDER_DIR, 'manifest.json'))
     ap.add_argument('--force', action='store_true', help='replace even files the charity changed')
     a = ap.parse_args(argv)
@@ -342,7 +374,11 @@ def main(argv=None):
             with open(path, 'rb') as fh:
                 if hashlib.sha256(fh.read()).hexdigest() not in ok.get(rel, set()):
                     continue
-        im = make(colour, a.name, initials, motif)
+        if a.mark and os.path.exists(a.mark) and rel in ICON_SIZES:
+            size, transparent = ICON_SIZES[rel]
+            im = mark_icon(a.mark, size, transparent)
+        else:
+            im = make(colour, a.name, initials, motif)
         if rel.endswith('.ico'):
             im.save(path, sizes=[(16, 16), (32, 32), (48, 48)])
         elif rel.endswith('.webp'):

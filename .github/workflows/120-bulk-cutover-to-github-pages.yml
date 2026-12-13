@@ -324,6 +324,26 @@ jobs:
             echo "::error::wr-all-cbm-ffc-copilot-mcp-github-pat could not be verified: GET /user answered $code (000 means the request never completed). Refusing to continue with an unverified credential rather than failing later inside a script."
             exit 1
           fi
+          # #1990 item 6: this job shares the PAT's hourly pool with every thread and
+          # workflow that uses it. On bucktown it ran dry mid-smoke and the job died
+          # naming the smoke, not the quota. Below a floor, wait for the window to reset
+          # (when that is soon) instead of starting work that cannot finish.
+          floor=300
+          if [ -n "$remaining" ] && [ "$remaining" -lt "$floor" ]; then
+            reset="$(curl -sS -o /dev/null -D - \
+              -H "Authorization: Bearer $token" \
+              -H "Accept: application/vnd.github+json" \
+              https://api.github.com/rate_limit 2>/dev/null \
+              | awk 'tolower($1) == "x-ratelimit-reset:" { gsub(/\r/, "", $2); print $2 }' | tail -n 1 || true)"
+            wait_s=$(( ${reset:-0} - $(date +%s) + 5 ))
+            if [ "$wait_s" -gt 0 ] && [ "$wait_s" -le 1200 ]; then
+              echo "::warning::GitHub API budget low ($remaining left, floor $floor). Waiting ${wait_s}s for the hourly window to reset."
+              sleep "$wait_s"
+            else
+              echo "::error::GitHub API budget low ($remaining left, floor $floor) and the reset is not within 20 minutes (reset=$reset). Re-run this job after the window resets; DNS is already flipped."
+              exit 1
+            fi
+          fi
           d="GHTOKEN_EOF_${RANDOM}${RANDOM}"
           {
             echo "GH_TOKEN<<${d}"
@@ -370,6 +390,26 @@ jobs:
           else
             domains=$(echo "$domains_input" | tr ',' ' ')
           fi
+          # GET pages/health runs the same DNS check that opening Settings -> Pages
+          # runs. On bucktown (#1990) a cert sat in dns_changed for 7 days and moved
+          # minutes after that page was opened. The first call answers 202 and starts
+          # the check; a later call answers 200 with the result.
+          pages_health() {
+            local _ code out
+            for _ in 1 2 3 4; do
+              # gh_get, never `2>/dev/null || true` (L02): an error body must not be
+              # parsed as a status line.
+              if out=$(gh_get api -i "repos/$1/pages/health"); then
+                code=$(printf '%s\n' "$out" | awk 'NR==1 {print $2}')
+              else
+                code=""
+              fi
+              echo "pages/health -> ${code:-no answer}"
+              [ "$code" = "200" ] && return 0
+              sleep 15
+            done
+            return 1
+          }
           for d in $domains; do
             repo="FreeForCharity/FFC-EX-${d}"
             echo "::group::Bind + cert kick: $d"
@@ -401,6 +441,21 @@ jobs:
                 echo "cert state after re-bind: $state"
                 ;;
             esac
+            # Every domain gets the health check, not only stalled ones: it is a read,
+            # it is what moved dns_changed on bucktown, and a re-bind is not needed for
+            # that state (Clarke 2026-12-13: "the add and remove is not needed").
+            pages_health "$repo" || echo "::warning::pages/health for $repo did not answer 200 (the check may still be running)."
+            # #1990 item 2: after a bind the apex served GitHub's 404 for ~20 minutes
+            # until the repo's Pages deploy ran again. Dispatch a fresh deploy (a re-run
+            # of an old one fails on duplicate github-pages artifacts). Only for sites
+            # that deploy from Actions; branch-built sites rebuild on the bind.
+            if build=$(gh_get api "repos/$repo/pages" --jq '.build_type // "legacy"') && [ "$build" = "workflow" ]; then
+              if gh workflow run "Deploy to GitHub Pages" --repo "$repo" --ref main >/dev/null 2>&1; then
+                echo "Dispatched a fresh Deploy to GitHub Pages run for $repo"
+              else
+                echo "::warning::Could not dispatch Deploy to GitHub Pages in $repo. If the site answers 404, run it by hand."
+              fi
+            fi
             echo "::endgroup::"
           done
 
@@ -591,19 +646,21 @@ jobs:
             domains=$(echo "$domains_input" | tr ',' ' ')
           fi
           not_enforced=0
+          unfinished=()
           for d in $domains; do
             repo="FreeForCharity/FFC-EX-${d}"
             echo "::group::Enforce HTTPS: $d"
             enforced=unknown
+            cert_domains=""
             puts=0
             deadline=$(( $(date +%s) + 600 ))   # up to 10 min per domain for the cert
             while [ "$(date +%s)" -lt "$deadline" ]; do
-              if ! cur=$(gh_get api "repos/$repo/pages" --jq '"\(.https_enforced) \(.https_certificate.state // "none")"'); then
+              if ! cur=$(gh_get api "repos/$repo/pages" --jq '"\(.https_enforced) \(.https_certificate.state // "none") \((.https_certificate.domains // []) | join(","))"'); then
                 echo "::warning::Could not read Pages settings for $repo"
                 break
               fi
-              read -r enforced cert <<< "$cur"
-              echo "https_enforced=$enforced cert=$cert"
+              read -r enforced cert cert_domains <<< "$cur"
+              echo "https_enforced=$enforced cert=$cert domains=${cert_domains:-none}"
               [ "$enforced" = "true" ] && break
               case "$cert" in
                 approved|issued)
@@ -630,12 +687,55 @@ jobs:
               esac
               sleep 30
             done
-            if [ "$enforced" = "true" ]; then
-              echo "✓ $d: HTTPS enforced"
+            # #1990 item 4: a cert that is "approved" for the apex only still leaves
+            # https://www.<domain> with a certificate error. Done means enforced AND
+            # the cert lists www too.
+            www_ok=false
+            case ",${cert_domains:-}," in *",www.${d},"*) www_ok=true ;; esac
+            if [ "$enforced" = "true" ] && [ "$www_ok" = "true" ]; then
+              echo "✓ $d: HTTPS enforced, certificate covers $d and www.$d"
             else
-              echo "::warning::$d: HTTPS NOT enforced yet (last read: ${cur:-none}). Tick Enforce HTTPS in Settings -> Pages once the cert is issued (or re-run this workflow with skip_cname)."
+              if [ "$enforced" = "true" ]; then
+                why="HTTPS is enforced but the certificate does not list www.$d yet (domains: ${cert_domains:-none})"
+              else
+                why="HTTPS is NOT enforced (last read: ${cur:-none})"
+              fi
+              echo "::error::$d: $why"
               not_enforced=$(( not_enforced + 1 ))
+              unfinished+=("$d|$why")
             fi
             echo "::endgroup::"
           done
-          echo "$not_enforced domain(s) without HTTPS enforcement."
+          echo "$not_enforced domain(s) not finished on HTTPS."
+          [ "$not_enforced" -eq 0 ] && exit 0
+
+          # #1990 item 5: a log warning is read by nobody. Leave a durable follow-up
+          # on each site's own repo (one open issue per repo, reused on re-runs) and
+          # fail the step so the run is red. The fix-up steps are the
+          # pages-custom-domain-https skill.
+          run_url="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-FreeForCharity/FFC-Cloudflare-Automation}/actions/runs/${GITHUB_RUN_ID:-unknown}"
+          title="HTTPS not finished after the custom-domain cutover"
+          {
+            echo "### HTTPS not finished"
+            for u in "${unfinished[@]}"; do echo "- ${u%%|*}: ${u#*|}"; done
+          } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          for u in "${unfinished[@]}"; do
+            d="${u%%|*}"; why="${u#*|}"
+            repo="FreeForCharity/FFC-EX-${d}"
+            body="Workflow 120 run ${run_url} flipped ${d} to GitHub Pages, but: ${why}.
+
+          Follow the \`pages-custom-domain-https\` skill in FreeForCharity/FFC-Cloudflare-Automation (.claude/skills/pages-custom-domain-https/SKILL.md). Close this issue when https://${d} and https://www.${d} both load and Enforce HTTPS is on."
+            if existing=$(gh_get issue list --repo "$repo" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty') && [ -n "$existing" ]; then
+              if gh issue comment "$existing" --repo "$repo" --body "$body" >/dev/null 2>&1; then
+                echo "Updated $repo#$existing"
+              else
+                echo "::warning::Could not comment on $repo#$existing"
+              fi
+            elif gh issue create --repo "$repo" --title "$title" --body "$body" >/dev/null 2>&1; then
+              echo "Opened a follow-up issue in $repo"
+            else
+              echo "::warning::Could not open a follow-up issue in $repo (issues disabled?)"
+            fi
+          done
+          echo "::error::$not_enforced domain(s) are live on Pages but HTTPS is not finished. See the follow-up issue(s) above."
+          exit 1

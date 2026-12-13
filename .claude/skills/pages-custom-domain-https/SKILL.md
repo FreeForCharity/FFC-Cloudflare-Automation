@@ -93,18 +93,19 @@ Pages API (`403 path not permitted`). Use the PC's `gh` for `/pages` reads and w
 - The smoke variable `SMOKE_EXPECTED_TITLE` must match the real `<title>` text. Set it from the live
   title after cutover, or the deploy smoke stays red on a healthy site.
 
-## What the automation must do (gaps found on Bucktown)
+## What workflow 120 now does (gaps found on Bucktown, issue 1990)
 
-These are 120's gaps as of 2026-12-13. Until they are fixed in the workflow, do them by hand with
-the checks above.
+Since the 120 fix for issue 1990, a cutover run handles these itself. Use the checks above when a
+run goes red or a site was bound some other way.
 
-- Treat an unexpected `www` record as a **failure**, not a warning, or replace it with the standard
-  DNS-only CNAME in the same gated run.
-- Re-run (or trigger) the repo's Pages deploy after the bind, then check the apex is not a 404.
-- Treat `dns_changed` older than ~1 h as stalled: call the health check, then re-bind.
-- Require `https_certificate.domains` to include `www.<domain>` before reporting the certificate
-  ready.
-- When HTTPS cannot be enforced within the run, leave a durable tracker (an issue on the FFC-EX repo
-  or a scheduled re-check) instead of a log warning that nobody reads.
-- Check the shared PAT's remaining rate limit before the gated smoke, so a starved token fails fast
-  with a clear message.
+- An unexpected `www` CNAME/A/AAAA record is **replaced** with the standard DNS-only CNAME in the
+  same gated run. Any other record type at `www` fails the domain instead of passing quietly.
+- After the bind it dispatches a fresh **Deploy to GitHub Pages** run (Actions-built sites), so the
+  apex does not sit on a 404.
+- It calls `GET /pages/health` for every domain after the bind. It does not re-bind on
+  `dns_changed`; a re-bind is only for `none` or `errored`.
+- "Done" means `https_enforced: true` **and** `https_certificate.domains` lists `www.<domain>`.
+- A domain that is not done after the 10-minute wait gets a follow-up issue on its FFC-EX repo
+  (reused on re-runs) and the step fails, so the run is red.
+- Below 300 calls left on the shared PAT it waits for the hourly reset (up to 20 minutes) before the
+  smoke, or fails with a message naming the rate limit.

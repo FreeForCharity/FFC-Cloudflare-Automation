@@ -334,6 +334,54 @@ def test_no_step_in_120_swallows_a_gh_error_again():
     assert not offenders, offenders
 
 
+# ---------------------------------------------------------------------------
+# #1990: HTTPS is not "done" until it is enforced AND the cert covers www, and an
+# unfinished domain leaves a durable follow-up instead of a log warning.
+# The fake gh answers a Pages GET with TEST_PAGES_CERT_STATE verbatim, which is
+# what the step's --jq would print: "<https_enforced> <state> <domains,csv>".
+# ---------------------------------------------------------------------------
+
+ENFORCE = "Enforce HTTPS on each Pages site"
+
+
+def test_enforced_with_www_on_the_cert_passes_without_an_issue():
+    out, _err, log, rc = run_step(
+        ENFORCE,
+        {"TEST_PAGES_CERT_STATE": f"true approved {DOMAIN},www.{DOMAIN}"},
+    )
+    assert rc == 0, out
+    assert f"certificate covers {DOMAIN} and www.{DOMAIN}" in out, out
+    assert "issue create" not in log and "issue comment" not in log, log
+
+
+def test_apex_only_cert_fails_the_step_and_opens_a_follow_up_issue():
+    """The bucktown shape: approved and enforced, but www missing from the cert."""
+    out, _err, log, rc = run_step(
+        ENFORCE, {"TEST_PAGES_CERT_STATE": f"true approved {DOMAIN}"}
+    )
+    assert rc == 1, out
+    assert f"does not list www.{DOMAIN}" in out, out
+    assert f"issue create --repo FreeForCharity/FFC-EX-{DOMAIN}" in log, log
+
+
+def test_an_open_follow_up_issue_is_reused_not_duplicated():
+    out, _err, log, rc = run_step(
+        ENFORCE,
+        {"TEST_PAGES_CERT_STATE": f"true approved {DOMAIN}", "TEST_OPEN_ISSUES": "7"},
+    )
+    assert rc == 1, out
+    assert "issue comment 7" in log, log
+    assert "issue create" not in log, log
+
+
+def test_bind_runs_the_pages_health_check():
+    """dns_changed moved on bucktown only after the Pages DNS check ran."""
+    _out, _err, log, _rc = run_step(
+        "Bind Pages custom domain", {"TEST_PAGES_CERT_STATE": "approved"}
+    )
+    assert f"FFC-EX-{DOMAIN}/pages/health" in log, log
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

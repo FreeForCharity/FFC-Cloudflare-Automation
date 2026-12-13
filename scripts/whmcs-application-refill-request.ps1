@@ -18,7 +18,10 @@
     skip_dns, template, maintainer usernames, current site URL) are dropped.
 
     Source: the client's newest pid 16 / 33 / 40 onboarding service that is
-    not Cancelled / Terminated / Fraud.
+    not Cancelled / Terminated / Fraud. With -Domain instead of -ClientId, the
+    script sweeps every live onboarding service and takes the newest whose
+    application names that website domain, so a site can be refilled from its
+    repo name alone (FFC-EX-<domain>).
 
 .OUTPUTS
     -RequestFile: { clientId, pid, domain, charityName, inputs: { ... } }.
@@ -26,17 +29,20 @@
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)][string]$ClientId,
+    [Parameter()][string]$ClientId,
+    [Parameter()][string]$Domain,
     [Parameter()][string]$WhmcsApiUrl,
     [Parameter(Mandatory = $true)][string]$RequestFile
 )
 
 $ErrorActionPreference = 'Stop'
-if ($ClientId -notmatch '^[1-9][0-9]{0,9}$') { throw "ClientId must be digits (got '$ClientId')." }
+if ($ClientId -and $ClientId -notmatch '^[1-9][0-9]{0,9}$') { throw "ClientId must be digits (got '$ClientId')." }
+if (-not $ClientId -and -not $Domain) { throw 'Give -ClientId or -Domain.' }
 
 # Names chosen not to collide with the triage script's own parameters, which
 # dot-sourcing it re-declares in this scope.
 $refillClientId = $ClientId
+$refillDomain = ([string]$Domain).Trim().ToLowerInvariant()
 $refillApiUrl = $WhmcsApiUrl
 $refillRequestFile = $RequestFile
 . (Join-Path $PSScriptRoot 'whmcs-application-triage.ps1')
@@ -74,20 +80,69 @@ function ConvertTo-RefillRequest {
     }
 }
 
+function Get-RefillServiceDomain {
+    # The website domain an onboarding service's application names, or ''.
+    param([Parameter(Mandatory = $true)]$Service)
+    $fields = Get-CustomFieldNodes -Node $Service
+    $b = Get-AcceptProvisionRequest -Fields $fields -ProductPid ([int]$Service.pid) -CharityName 'refill-lookup'
+    if ($b.ok -and $b.domain) { return ([string]$b.domain).ToLowerInvariant() }
+    return (ConvertTo-AcceptDomain -Value ([string]$Service.domain))
+}
+
+function Select-RefillServiceByDomain {
+    # The newest live onboarding service whose application names $Domain. Pure
+    # apart from the domain parse.
+    param([object[]]$Services, [string]$Domain, [int[]]$ProductPids = @(16, 33, 40))
+    $want = $Domain.Trim().ToLowerInvariant()
+    if ($want.StartsWith('www.')) { $want = $want.Substring(4) }
+    $live = @($Services | Where-Object { $ProductPids -contains [int]$_.pid })
+    $hits = @($live | Where-Object { (Get-RefillServiceDomain -Service $_) -eq $want })
+    return Select-RefillService -Services $hits -ProductPids $ProductPids
+}
+
 if ($MyInvocation.InvocationName -eq '.') { return }
 
 $api = Resolve-WhmcsApiUrl -ApiUrlParam $refillApiUrl
 $creds = Resolve-WhmcsCredentials -IdentifierParam '' -SecretParam '' -CredentialsJsonParam ''
 $auth = New-WhmcsAuthBody -Creds $creds -AccessKey (Resolve-WhmcsAccessKey -AccessKeyParam '')
 
-$body = $auth.Clone()
-$body.action = 'GetClientsProducts'
-$body.clientid = $refillClientId
-$services = @(Get-ProductsFromResponse -Response (Invoke-WhmcsApi -ApiUrl $api -Body $body))
-$svc = Select-RefillService -Services $services
-if (-not $svc) {
-    Write-Output "::error::Client $refillClientId has no live onboarding application (pid 16/33/40)."
-    exit 1
+if ($refillClientId) {
+    $body = $auth.Clone()
+    $body.action = 'GetClientsProducts'
+    $body.clientid = $refillClientId
+    $services = @(Get-ProductsFromResponse -Response (Invoke-WhmcsApi -ApiUrl $api -Body $body))
+    $svc = Select-RefillService -Services $services
+    if (-not $svc) {
+        Write-Output "::error::Client $refillClientId has no live onboarding application (pid 16/33/40)."
+        exit 1
+    }
+}
+else {
+    # Sweep every onboarding service (paged, as the triage does) and match the
+    # application's website domain.
+    $all = [System.Collections.Generic.List[object]]::new()
+    foreach ($productPid in @(16, 33, 40)) {
+        $start = 0
+        while ($true) {
+            $body = $auth.Clone()
+            $body.action = 'GetClientsProducts'
+            $body.pid = $productPid
+            $body.limitstart = $start
+            $body.limitnum = 250
+            $page = @(Get-ProductsFromResponse -Response (Invoke-WhmcsApi -ApiUrl $api -Body $body))
+            if ($page.Count -le 0) { break }
+            foreach ($s in $page) { $all.Add($s) }
+            if ($page.Count -lt 250) { break }
+            $start += 250
+        }
+    }
+    $svc = Select-RefillServiceByDomain -Services $all.ToArray() -Domain $refillDomain
+    if (-not $svc) {
+        Write-Output "::error::No live onboarding application (pid 16/33/40) names the website domain '$refillDomain' ($($all.Count) services read). Run 708 with that charity's client_id instead."
+        exit 1
+    }
+    $refillClientId = [string]$svc.clientid
+    if ($refillClientId -notmatch '^[1-9][0-9]{0,9}$') { throw "Service $($svc.id) has no usable client id." }
 }
 $fields = Get-CustomFieldNodes -Node $svc
 $details = Get-WhmcsClientDetails -Api $api -Auth $auth -ClientId $refillClientId -Cache @{}

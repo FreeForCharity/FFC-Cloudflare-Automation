@@ -54,3 +54,26 @@ Describe 'ConvertTo-RefillRequest' {
         @($r.inputs.Keys) | Should -Be @('charity_name', 'footer_email', 'leadership_lines', 'site_json')
     }
 }
+
+Describe 'Select-RefillServiceByDomain' {
+    BeforeAll {
+        Mock Get-RefillServiceDomain { @{ '20' = 'riverbendpantry.org'; '21' = 'riverbendpantry.org'; '22' = 'other.org'; '23' = 'riverbendpantry.org' }[[string]$Service.id] }
+    }
+
+    It 'takes the newest live application that names the domain (www. ignored)' {
+        $svcs = @(
+            [pscustomobject]@{ id = '20'; pid = '33'; status = 'Active'; clientid = '517' },
+            [pscustomobject]@{ id = '21'; pid = '16'; status = 'Pending'; clientid = '601' },
+            [pscustomobject]@{ id = '22'; pid = '33'; status = 'Active'; clientid = '700' },
+            [pscustomobject]@{ id = '23'; pid = '33'; status = 'Cancelled'; clientid = '702' }
+        )
+        $hit = Select-RefillServiceByDomain -Services $svcs -Domain 'www.RiverbendPantry.org'
+        $hit.id | Should -Be '21'
+        $hit.clientid | Should -Be '601'
+    }
+
+    It 'returns nothing when no live application names the domain' {
+        $svcs = @([pscustomobject]@{ id = '22'; pid = '33'; status = 'Active'; clientid = '700' })
+        Select-RefillServiceByDomain -Services $svcs -Domain 'riverbendpantry.org' | Should -BeNullOrEmpty
+    }
+}

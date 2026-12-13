@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Rerun 2: after the pre-cutover fixes.
+ * Rerun 3: final check after the second pass.
  * TEMP (not for merge): feature-by-feature review of a live legacy site against its
  * BUILT static copy (out/), on desktop and on a phone. Goes past the side-by-side:
  * menus, mobile menu toggles, sliders, accordions/toggles, tabs, galleries, forms and

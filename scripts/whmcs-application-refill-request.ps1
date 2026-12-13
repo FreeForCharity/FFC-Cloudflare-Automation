@@ -169,7 +169,8 @@ function Get-RefillRequestForService {
         # No usable website domain in the application: the content is still good,
         # and 708 takes the repo from its target_repo input. Build the inputs as if
         # a domain had been given, then drop it.
-        Write-Output "::warning::Client $ForClientId's application gives no usable website domain ($($build.reason)); 708 needs target_repo."
+        # Write-Host, not Write-Output: output would join the returned request.
+        Write-Host "::warning::Client $ForClientId's application gives no usable website domain ($($build.reason)); 708 needs target_repo."
         $withDomain = @($fields) + [pscustomobject]@{ id = 'refill'; name = 'Your website domain (your current site, or the domain you want)'; value = 'no-domain.invalid' }
         $build = Get-AcceptProvisionRequest -Fields $withDomain -ProductPid ([int]$Service.pid) -CharityName $charity
         $build.domain = ''

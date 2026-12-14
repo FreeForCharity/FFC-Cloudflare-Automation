@@ -463,8 +463,14 @@ if ($brand) {
         else {
             foreach ($f in $files) {
                 $t = Get-Content -LiteralPath $f.FullName -Raw -Encoding utf8
-                $t = [regex]::Replace($t, $ffcTeal, $brand.ToUpperInvariant())
-                $t = [regex]::Replace($t, '(?i)#E4731E', (Get-ShadeHex $brand 0.35))
+                # prettier lower-cases hex colours in CSS, so write them that way
+                # there or format:check fails (btsscv, james3atheart, 2026-12-14)
+                $isCss = $f.Extension -eq '.css'
+                $hex = if ($isCss) { $brand.ToLowerInvariant() } else { $brand.ToUpperInvariant() }
+                $shadeHex = Get-ShadeHex $brand 0.35
+                if ($isCss) { $shadeHex = $shadeHex.ToLowerInvariant() }
+                $t = [regex]::Replace($t, $ffcTeal, $hex)
+                $t = [regex]::Replace($t, '(?i)#E4731E', $shadeHex)
                 Write-LfFile -Path $f.FullName -Text $t
             }
             if ($hasConfig) {

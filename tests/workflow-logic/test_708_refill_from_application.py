@@ -268,7 +268,9 @@ def test_brand_colour_only_when_white_text_stays_readable():
         dark = dict(INPUTS, site_json=json.dumps({"brandColor": "#1B4965"}))
         run(repo, dark)
         text = css.read_text(encoding="utf-8")
-        assert "#2B627B" not in text and "#2a6682" not in text and text.count("#1B4965") == 2, text
+        assert "#2B627B" not in text and "#2a6682" not in text and text.count("#1b4965") == 2, (
+            "CSS gets lower-case hex, as prettier writes it: " + text
+        )
         assert "themeColor: '#1B4965'" in read(repo, "src/lib/site.config.ts")
 
 

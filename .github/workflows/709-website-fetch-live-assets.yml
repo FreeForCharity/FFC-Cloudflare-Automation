@@ -63,7 +63,7 @@ jobs:
             [[ "$f" =~ ^fetch-requests/[A-Za-z0-9._-]+\.txt$ ]] || { echo "::error::request must be fetch-requests/<name>.txt: $f"; exit 1; }
             [ -f "$f" ] || { echo "::error::no such request file: $f"; exit 1; }
           done
-          echo "files=$(echo $files)" >> "$GITHUB_OUTPUT"
+          echo "files=${files//$'\n'/ }" >> "$GITHUB_OUTPUT"
       - name: Fetch
         if: steps.req.outputs.files != ''
         env:

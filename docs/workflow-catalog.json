@@ -301,9 +301,12 @@
       "inputs": [
         "dry_run",
         "include_www",
+        "match_all_hosts",
         "preserve_query_string",
         "proxy_source_records",
+        "replace_rule_description",
         "source_domain",
+        "static_target",
         "status_code",
         "target_domain"
       ],
@@ -996,7 +999,8 @@
         "dry_run",
         "order_id",
         "reason",
-        "release_first"
+        "release_first",
+        "send_email"
       ],
       "environments": [
         "whmcs-prod"
@@ -1487,6 +1491,7 @@
       ],
       "inputs": [
         "api_url",
+        "batch_json",
         "dry_run",
         "field",
         "force",
@@ -2330,6 +2335,11 @@
         "schedule",
         "workflow_dispatch"
       ],
+      "inputs": [
+        "days",
+        "domains",
+        "include_queries"
+      ],
       "environments": [
         "google-prod-read"
       ],
@@ -2393,6 +2403,7 @@
         "leadership_lines",
         "mission",
         "requester_github_username",
+        "site_json",
         "skip_dns",
         "social_links",
         "technical_poc_github_username",
@@ -2597,6 +2608,12 @@
       "file": "708-website-refill-from-application.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "client_id",
+        "dry_run",
+        "target_repo",
+        "target_repos"
       ],
       "environments": [
         "github-prod",
@@ -3500,6 +3517,10 @@
       "triggers": [
         "schedule",
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "domains",
+        "max_pages"
       ],
       "environments": [],
       "description": "Weekly on-page SEO audit of every FFC website, read the way a search engine reads it. For each site it fetches the home page, robots.txt, the sitemap and up to `max_pages` sitemap pages, and reports: missing/overlong titles and meta descriptions, missing h1/canonical/lang/ viewport, images without alt text, noindex, robots.txt blocking the site, missing or broken sitemaps, http not redirecting to https, duplicate titles, and missing structured data.  Fleet = the domain in every non-archived FFC-EX-<domain> repo name, plus FFC's own sites. A site that cannot be fetched is listed as unreachable, never counted as clean.  Read-only: public HTTP fetches plus GITHUB_TOKEN to list the org's repos. No external API key, no environment gate, no writes anywhere (report = job summary + artifact). Logic lives in scripts/fleet-seo-audit-lib.js (unit-tested under tests/workflow-logic/).",

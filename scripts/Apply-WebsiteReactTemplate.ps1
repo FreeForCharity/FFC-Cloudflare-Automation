@@ -1193,6 +1193,11 @@ function Invoke-RepoPrettier {
 # ---- Main ----
 $repoRoot = (Resolve-Path -LiteralPath $RepoPath).Path
 
+# FFC's logo, photos and icons are never the charity's: swap each template
+# original still in public/ for a neutral placeholder (Clarke, 2026-12-12).
+# A file the charity already supplied differs from the original and is kept.
+$null = & (Join-Path $PSScriptRoot 'Set-NeutralSitePlaceholders.ps1') -RepoPath $repoRoot
+
 $siteConfigFile = Join-Path $repoRoot 'src/lib/site.config.ts'
 if (Test-Path -LiteralPath $siteConfigFile) {
     Write-Host 'Config-driven template detected (src/lib/site.config.ts); writing siteConfig + team data.'

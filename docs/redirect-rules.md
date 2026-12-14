@@ -53,15 +53,37 @@ gh workflow run "111. DNS - Create Redirect Rule (Admin) [CF]" \
 
 Inputs:
 
-| Input                   | Required | Default | Notes                                                                                                    |
-| ----------------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------- |
-| `source_domain`         | yes      | —       | Host that will redirect: a zone apex, or a host inside a zone. The zone must exist in FFC Cloudflare.    |
-| `target_domain`         | yes      | —       | Destination host, optionally with a path prefix (always HTTPS).                                          |
-| `status_code`           | no       | `301`   | One of 301 / 302 / 307 / 308.                                                                            |
-| `include_www`           | no       | `true`  | Match `www.<source>` in addition to apex.                                                                |
-| `preserve_query_string` | no       | `true`  | Forward query string through to target.                                                                  |
-| `proxy_source_records`  | no       | `false` | Also switch the source host's (and `www.`'s) A/AAAA/CNAME records to proxied, after the rule is written. |
-| `dry_run`               | no       | `true`  | When true, only the preview job runs.                                                                    |
+| Input                      | Required | Default | Notes                                                                                                    |
+| -------------------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `source_domain`            | yes      | —       | Host that will redirect: a zone apex, or a host inside a zone. The zone must exist in FFC Cloudflare.    |
+| `target_domain`            | yes      | —       | Destination host, optionally with a path prefix (always HTTPS).                                          |
+| `status_code`              | no       | `301`   | One of 301 / 302 / 307 / 308.                                                                            |
+| `include_www`              | no       | `true`  | Match `www.<source>` in addition to apex.                                                                |
+| `preserve_query_string`    | no       | `true`  | Forward query string through to target.                                                                  |
+| `proxy_source_records`     | no       | `false` | Also switch the source host's (and `www.`'s) A/AAAA/CNAME records to proxied, after the rule is written. |
+| `static_target`            | no       | `false` | Send every request to the target URL itself (path dropped; a path target gets a trailing slash).         |
+| `match_all_hosts`          | no       | `false` | Match every host in the zone (`true`) instead of source + `www`. Source must be the zone apex.           |
+| `replace_rule_description` | no       | `''`    | Exact description of an existing rule to replace (e.g. one made in the dashboard). Fails if none has it. |
+| `dry_run`                  | no       | `true`  | When true, only the preview job runs.                                                                    |
+
+### Retiring a whole domain onto one page
+
+To send every URL on a retired domain to a single page, and take the place of a rule someone made in
+the dashboard, combine the three options. Run a dry run first: the preview prints the existing
+rules, including their descriptions.
+
+```bash
+gh workflow run "111. DNS - Create Redirect Rule (Admin) [CF]" \
+  --repo FreeForCharity/FFC-Cloudflare-Automation \
+  -f source_domain=ffchosting.org \
+  -f target_domain=freeforcharity.org/free-charity-web-hosting \
+  -f static_target=true -f match_all_hosts=true -f preserve_query_string=false \
+  -f 'replace_rule_description=Redirect to a Different Domain [Template]' \
+  -f dry_run=true
+```
+
+This writes one rule matching `true` with the static target
+`https://freeforcharity.org/free-charity-web-hosting/`, in place of the old catch-all.
 
 ### From the GitHub UI
 

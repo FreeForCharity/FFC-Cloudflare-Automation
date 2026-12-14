@@ -1,0 +1,28 @@
+{
+  "$comment": "Neutral placeholder images for a charity site built from an FFC template (Clarke, 2026-12-12: a new charity site must not carry Free For Charity's logo, photos or branding). Each key is a path under the site's public/ folder; the file of the same name in this folder replaces it ONLY when the site's copy is still byte-identical to one of the listed Free For Charity originals (sha256), so an image the charity supplied is never overwritten. Hashes are FreeForCharity/FFC-IN-FFC_Single_Page_Template@3aa8e6c. Applied by scripts/Set-NeutralSitePlaceholders.ps1 (701's content step calls it). Regenerate the images with scripts/generate-site-placeholders.py.",
+  "files": {
+    "Images/logo.webp": ["364b9fc904493378e30fa743f23e69d758fb83ed2c84b6f63d503f08e220f974"],
+    "Images/figma-hero-img.webp": [
+      "e1225bc40024d8a4cc87dc5a0ddb82a45c1ed7b6ca4f219bfc4fd8575acbcc36"
+    ],
+    "Images/Volunteer-with-Us.webp": [
+      "ddd73f152a7423165ca4df901b2a807a17d916cc7e1299a6cf8a74520915f985"
+    ],
+    "Images/support-free-for-charity.webp": [
+      "99bf2a647625b7fb2e4d845b441ba50f262eba1bcb73842f5b47eddc3f1fc6bc"
+    ],
+    "Images/og-image.png": ["05e2ae668908eccd851f0d214718806ed5d9080340203d61bfed355070ad8f82"],
+    "icon.png": ["a96d718b970558c4b08c62b20ae830eae0d4c8901b92c4e7bd12f249c4ca7c1d"],
+    "apple-icon.png": ["a39808ffb8361663a1116df72e90640cec0344678d810419e7c874d2f15d1af1"],
+    "favicon.ico": ["137d5f99cef4317d04190b5354b2539e0a6ae80b7f4e28dc2dcc2e57e7b499f3"],
+    "android-chrome-192x192.png": [
+      "71b8a308bd3e31797b8a2d623bb602e1bc39de8b4ba25aeaf742ee99f4a85e88"
+    ],
+    "android-chrome-512x512.png": [
+      "deb3838711a3f52e5ab9df1a0e7aa2789568880bf8f326f1db306036161782c2"
+    ],
+    "web-app-manifest-512x512.png": [
+      "deb3838711a3f52e5ab9df1a0e7aa2789568880bf8f326f1db306036161782c2"
+    ]
+  }
+}

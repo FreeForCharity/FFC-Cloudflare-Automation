@@ -334,6 +334,87 @@ def test_no_step_in_120_swallows_a_gh_error_again():
     assert not offenders, offenders
 
 
+# ---------------------------------------------------------------------------
+# #1990: HTTPS is not "done" until it is enforced AND the cert covers www, and an
+# unfinished domain leaves a durable follow-up instead of a log warning.
+# The fake gh answers a Pages GET with TEST_PAGES_CERT_STATE verbatim, which is
+# what the step's --jq would print: "<https_enforced> <state> <domains,csv>".
+# ---------------------------------------------------------------------------
+
+ENFORCE = "Enforce HTTPS on each Pages site"
+# sleep is shimmed, so the real 10-minute wait would spin; 2s is enough to loop.
+FAST = {"ENFORCE_WAIT_SECONDS": "2"}
+
+
+def test_enforced_with_www_on_the_cert_passes_without_an_issue():
+    out, _err, log, rc = run_step(
+        ENFORCE,
+        {**FAST, "TEST_PAGES_CERT_STATE": f"true approved {DOMAIN},www.{DOMAIN}"},
+    )
+    assert rc == 0, out
+    assert f"certificate covers {DOMAIN} and www.{DOMAIN}" in out, out
+    assert "issue create" not in log and "issue comment" not in log, log
+
+
+def test_apex_only_cert_fails_the_step_and_opens_a_follow_up_issue():
+    """The bucktown shape: approved and enforced, but www missing from the cert."""
+    out, _err, log, rc = run_step(
+        ENFORCE, {**FAST, "TEST_PAGES_CERT_STATE": f"true approved {DOMAIN}"}
+    )
+    assert rc == 1, out
+    assert f"does not list www.{DOMAIN}" in out, out
+    assert f"issue create --repo FreeForCharity/FFC-EX-{DOMAIN}" in log, log
+
+
+def test_an_open_follow_up_issue_is_reused_not_duplicated():
+    out, _err, log, rc = run_step(
+        ENFORCE,
+        {**FAST, "TEST_PAGES_CERT_STATE": f"true approved {DOMAIN}", "TEST_OPEN_ISSUES": "7"},
+    )
+    assert rc == 1, out
+    assert "issue comment 7" in log, log
+    assert "issue create" not in log, log
+
+
+def test_an_apex_only_cert_is_polled_until_the_deadline_not_failed_at_once():
+    """Review of #1998: www may join the cert minutes after pages/health runs."""
+    _out, _err, log, rc = run_step(
+        ENFORCE, {**FAST, "TEST_PAGES_CERT_STATE": f"true approved {DOMAIN}"}
+    )
+    assert rc == 1
+    reads = [ln for ln in log.splitlines() if ln.startswith("api repos/") and "/pages" in ln]
+    assert len(reads) > 1, f"expected repeated reads before giving up:\n{log}"
+    assert "-X PUT" not in log, f"an enforced site must not be PUT again:\n{log}"
+
+
+def test_an_unreadable_pages_setting_is_reported_as_unknown_not_unenforced():
+    out, _err, _log, rc = run_step(ENFORCE, {**FAST, "TEST_PAGES_GET_FAIL": "1"})
+    assert rc == 1
+    assert "HTTPS state is unknown" in out, out
+    assert "HTTPS is NOT enforced" not in out, out
+
+
+def test_mixed_case_domain_input_still_matches_the_cert():
+    out, _err, _log, rc = run_step(
+        ENFORCE,
+        {**FAST, "IN_DOMAINS": "Example.org", "TEST_PAGES_CERT_STATE": "true approved example.org,www.example.org"},
+    )
+    assert rc == 0, out
+
+
+def test_enforce_is_skipped_when_the_pat_step_failed():
+    step = find_step(load_workflow(WORKFLOW), JOB, ENFORCE)
+    assert "steps.load_pat.outcome == 'success'" in step.get("if", ""), step.get("if")
+
+
+def test_bind_runs_the_pages_health_check():
+    """dns_changed moved on bucktown only after the Pages DNS check ran."""
+    _out, _err, log, _rc = run_step(
+        "Bind Pages custom domain", {"TEST_PAGES_CERT_STATE": "approved"}
+    )
+    assert f"FFC-EX-{DOMAIN}/pages/health" in log, log
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

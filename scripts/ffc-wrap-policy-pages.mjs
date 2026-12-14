@@ -160,7 +160,8 @@ function lift(url, up) {
  * correct under a Pages basePath.
  */
 export function liftRelativeUrls(html, depth) {
-  const up = '../'.repeat(depth);
+  // A string is the prefix itself (the 404 page: the site root's path).
+  const up = typeof depth === 'string' ? depth : '../'.repeat(depth);
   if (!up) return html;
   return String(html)
     .replace(URL_ATTRS, (m, a, q, v) => `${a}${q}${lift(v, up)}${q}`)
@@ -298,18 +299,19 @@ export function wrapPolicyPages(outDir) {
 
 // The text of the site's own 404 page. Generic on purpose: the template's
 // not-found page names FFC, and the copy knows nothing else about the site.
-const NOT_FOUND_PAGE =
+const notFoundPage = (home) =>
   '<html><head><title>Page not found</title></head><body><main>' +
   '<h1>Page not found</h1><p>Sorry, that page is not on this site.</p>' +
-  '<p><a href="./">Go to the home page</a>.</p></main></body></html>';
+  `<p><a href="${home}">Go to the home page</a>.</p></main></body></html>`;
 
 /**
  * The site's 404 page. Next renders not-found in the template layout (FFC
  * header, EIN, phone and address on canadatokeywestcoastalrun.org,
  * 2026-12-14), so give it the clone's shell like a policy page. GitHub Pages
  * serves 404.html at ANY missing path, so the shell's document-relative URLs
- * cannot be lifted by a fixed depth: a <base> pointing at the site root makes
- * them resolve from wherever it is served. Returns the files changed.
+ * cannot be lifted by a fixed depth: they are made root-absolute under the
+ * Pages base path instead. Not a <base> tag, which would send in-page
+ * #anchors (skip links, menu toggles) to the home page. Returns the files changed.
  */
 export function wrapNotFoundPages(outDir, basePath = process.env.NEXT_PUBLIC_BASE_PATH || '') {
   const shellPath = join(outDir, 'index.html');
@@ -320,14 +322,14 @@ export function wrapNotFoundPages(outDir, basePath = process.env.NEXT_PUBLIC_BAS
     if (!existsSync(p)) continue;
     const page = readFileSync(p, 'utf8');
     if (page.includes(`id="${WRAP_MARKER}"`) || !isNextBuilt(page)) continue;
-    let wrapped = wrapPolicyPage(shell, NOT_FOUND_PAGE, null, 0);
+    // Root-absolute, e.g. "/FFC-EX-x.org/" on the preview and "/" on the domain.
+    const root = `/${String(basePath).replace(/^\/+|\/+$/g, '')}/`.replace(/^\/\/$/, '/');
+    let wrapped = wrapPolicyPage(shell, notFoundPage(root), null, root);
     if (!wrapped) continue;
-    const base = `${String(basePath).replace(/\/+$/, '')}/`;
-    wrapped = wrapped.replace(/<base\b[^>]*>/gi, '');
     wrapped = wrapped.replace(/<meta\b[^>]*name=["']robots["'][^>]*>/gi, '');
     wrapped = wrapped.replace(
       /<head\b[^>]*>/i,
-      (h) => `${h}<base href="${base}"><meta name="robots" content="noindex">`,
+      (h) => `${h}<meta name="robots" content="noindex">`,
     );
     writeFileSync(p, wrapped);
     done.push(p);

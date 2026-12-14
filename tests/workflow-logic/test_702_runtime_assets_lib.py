@@ -707,7 +707,8 @@ def test_the_404_page_gets_the_sites_shell_and_a_base_for_any_depth():
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         out = pathlib.Path(d)
-        (out / "index.html").write_text(SHELL.replace("Site nav", '<a href="about/">About</a>'),
+        (out / "index.html").write_text(SHELL.replace(
+            "Site nav", '<a href="#content">Skip</a><a href="about/">About</a>'),
                                         encoding="utf-8")
         ffc = ('<html><head><title>404</title></head><body><header>FFC</header>'
                '<p>EIN 46-2471893</p><script src="/_next/static/a.js"></script></body></html>')
@@ -719,9 +720,11 @@ def test_the_404_page_gets_the_sites_shell_and_a_base_for_any_depth():
         assert r.returncode == 0, r.stderr[:300]
         assert len(json.loads(r.stdout)) == 1, r.stdout
         page = (out / "404.html").read_text(encoding="utf-8")
-        assert '<base href="/FFC-EX-x.org/">' in page and 'content="noindex"' in page, page[:300]
+        assert "<base" not in page and 'content="noindex"' in page, page[:300]
         assert "46-2471893" not in page and "Page not found" in page, page
-        assert '<a href="about/">About</a>' in page and "Supported by Free For Charity" in page
+        assert '<a href="/FFC-EX-x.org/about/">About</a>' in page, page
+        assert '<a href="#content">Skip</a>' in page and 'href="/FFC-EX-x.org/">Go to' in page
+        assert "Supported by Free For Charity" in page
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]

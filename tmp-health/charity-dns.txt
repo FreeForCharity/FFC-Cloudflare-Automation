@@ -1,0 +1,51 @@
+=== amplifiedaid.org (auth dilbert.ns.cloudflare.com.)
+@ A 172.67.219.102 104.21.62.30 
+@ AAAA 2606:4700:3034::ac43:db66 2606:4700:3033::6815:3e1e 
+@ MX 20 route2.mx.cloudflare.net. 27 route1.mx.cloudflare.net. 61 route3.mx.cloudflare.net. 
+@ TXT "google-site-verification=A_y8AytVuqnME4Eu7TuEVgVi5a6XziFxm46pUOj1xNo" "v=spf1 include:_spf.mx.cloudflare.net ~all" 
+@ NS dilbert.ns.cloudflare.com. priscilla.ns.cloudflare.com. 
+www A 104.21.62.30 172.67.219.102 
+www AAAA 2606:4700:3033::6815:3e1e 2606:4700:3034::ac43:db66 
+_dmarc TXT "v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com" 
+cf2024-1._domainkey TXT "v=DKIM1; h=sha256; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAiweykoi+o48IOGuP7GR3X0MOExCUDY/BCRHoWBnh3rChl7WhdyCxW3jgq1daEjPPqoi7sJvdg5hEQVsgVRQP4DcnQDVjGMbASQtrY4WmB1VebF+RPJB2ECPsEDTpeiI5ZyUAwJaVX7r6bznU67g7LvFq35yIo4sdlmtZGV+i0H4cpYH9+3JJ78k" "m4KXwaf9xUJCWF6nxeD+qG6Fyruw1Qlbds2r85U9dkNDVAS3gioCvELryh1TxKGiVTkg4wqHTyHfWsp7KD3WQHYJn0RyfJJu6YEmL77zonn7p2SRMvTMP3ZEXibnC9gz3nnhR6wcYL8Q7zXypKTMD58bTixDSJwIDAQAB" 
+SOA dilbert.ns.cloudflare.com. dns.cloudflare.com. 2418738987 10000 2400 604800 1800
+whois NS/registrar: 
+=== cucu-il.org (auth aria.ns.cloudflare.com.)
+@ A 104.21.47.161 172.67.149.17 
+@ AAAA 2606:4700:3032::6815:2fa1 2606:4700:3037::ac43:9511 
+@ NS aria.ns.cloudflare.com. cris.ns.cloudflare.com. 
+www A 172.67.149.17 104.21.47.161 
+www AAAA 2606:4700:3032::6815:2fa1 2606:4700:3037::ac43:9511 
+staging A 172.67.149.17 104.21.47.161 
+staging AAAA 2606:4700:3037::ac43:9511 2606:4700:3032::6815:2fa1 
+SOA aria.ns.cloudflare.com. dns.cloudflare.com. 2419680730 10000 2400 604800 1800
+whois NS/registrar: 
+=== avengedfastpitch.org (auth dorthy.ns.cloudflare.com.)
+@ A 172.67.189.231 104.21.10.38 
+@ AAAA 2606:4700:3033::6815:a26 2606:4700:3031::ac43:bde7 
+@ MX 1 aspmx.l.google.com. 10 alt3.aspmx.l.google.com. 10 alt4.aspmx.l.google.com. 5 alt1.aspmx.l.google.com. 5 alt2.aspmx.l.google.com. 
+@ TXT "google-site-verification=2T66hj0zLH5E_LR36UNhuYDUjf2Y_64XjwHZ-N8J8LI" "v=spf1 include:_spf.google.com -all" 
+@ NS dorthy.ns.cloudflare.com. seth.ns.cloudflare.com. 
+www A 104.21.10.38 172.67.189.231 
+www AAAA 2606:4700:3033::6815:a26 2606:4700:3031::ac43:bde7 
+SOA dorthy.ns.cloudflare.com. dns.cloudflare.com. 2420644749 10000 2400 604800 1800
+whois NS/registrar: 
+=== greenrecon.org (auth kobe.ns.cloudflare.com.)
+@ A 172.67.191.42 104.21.65.159 
+@ AAAA 2606:4700:3035::ac43:bf2a 2606:4700:3030::6815:419f 
+@ MX 0 greenrecon-org.mail.protection.outlook.com. 
+@ TXT "MS=ms90391412" "brevo-code:03a779086d696d39a66e19ab7d150bcb" "v=spf1 include:spf.protection.outlook.com -all" 
+@ NS kobe.ns.cloudflare.com. marjory.ns.cloudflare.com. 
+autodiscover A autodiscover.outlook.com. 
+autodiscover AAAA autodiscover.outlook.com. 
+autodiscover CNAME autodiscover.outlook.com. 
+autodiscover MX autodiscover.outlook.com. 
+autodiscover TXT autodiscover.outlook.com. 
+autodiscover CAA autodiscover.outlook.com. 
+autodiscover SRV autodiscover.outlook.com. 
+autodiscover NS autodiscover.outlook.com. 
+_dmarc TXT "v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com" 
+staging A 172.67.191.42 104.21.65.159 
+staging AAAA 2606:4700:3030::6815:419f 2606:4700:3035::ac43:bf2a 
+SOA kobe.ns.cloudflare.com. dns.cloudflare.com. 2422714255 10000 2400 604800 1800
+whois NS/registrar: 

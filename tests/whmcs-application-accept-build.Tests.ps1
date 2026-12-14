@@ -13,6 +13,11 @@ BeforeAll {
     . (Join-Path $PSScriptRoot '..' 'scripts' 'whmcs-application-triage.ps1')
 
     $script:Candid = 'https://www.guidestar.org/profile/12-3456789'
+    $script:Officers = @{
+        'Board Chair / President - Full name to show on your website' = 'Jane Q. Doe'
+        'Board Secretary - Full name to show on your website'         = 'Ann Lee'
+        'Board Treasurer - Full name to show on your website'         = 'Sam O&#039;Neil'
+    }
 
     function New-AppFields {
         param([hashtable]$Override = @{}, [string[]]$Drop = @())
@@ -158,8 +163,79 @@ Describe 'Get-AcceptProvisionRequest' {
         $allowed = @('domain', 'dry_run', 'skip_dns', 'template_repo', 'charity_name', 'footer_email', 'footer_phone',
             'footer_address', 'footer_ein', 'irs_status', 'guidestar_profile_url', 'guidestar_direct_profile_url',
             'current_website_url', 'technical_poc_github_username', 'requester_github_username', 'social_links', 'mission',
-            'donation_url', 'volunteer_url')
-        $r = Get-AcceptProvisionRequest -Fields (New-AppFields) -ProductPid 33
+            'donation_url', 'volunteer_url', 'leadership_lines', 'site_json')
+        $r = Get-AcceptProvisionRequest -Fields (New-AppFields -Override $script:Officers) -ProductPid 33
         foreach ($k in $r.inputs.Keys) { $allowed | Should -Contain $k }
+    }
+
+    It 'carries tagline, description, keywords, programs and brand colour as site_json (2026-12-13)' {
+        $site = @{
+            'Site tagline'                = 'Food for every family in Riverbend'
+            'Site description'            = 'Riverbend Food Pantry hands out groceries every Saturday to families in need.'
+            'SEO keywords'                = 'food pantry, Riverbend, groceries'
+            'Program 1 - Title'           = 'Saturday Pantry'
+            'Program 1 - Description'     = 'Groceries every Saturday morning.'
+            'Program 2 - Title'           = 'School Backpacks'
+            'Brand color (hex, optional)' = '1b4965'
+        }
+        $r = Get-AcceptProvisionRequest -Fields (New-AppFields -Override $site) -ProductPid 33
+        $j = $r.inputs.site_json | ConvertFrom-Json
+        $j.tagline | Should -Be 'Food for every family in Riverbend'
+        $j.description | Should -Match '^Riverbend Food Pantry hands out'
+        @($j.keywords) | Should -Be @('food pantry', 'Riverbend', 'groceries')
+        $j.brandColor | Should -Be '#1B4965'
+        @($j.programs).Count | Should -Be 2
+        $j.programs[0].title | Should -Be 'Saturday Pantry'
+        $j.programs[1].description | Should -Be ''
+    }
+
+    It 'sends no site_json when the application has no site-content answers' {
+        $r = Get-AcceptProvisionRequest -Fields (New-AppFields) -ProductPid 33
+        $r.inputs.Contains('site_json') | Should -BeFalse
+    }
+
+    It "fills the team from the application's officer names (2026-12-12, Senior Assistance Mission)" {
+        $r = Get-AcceptProvisionRequest -Fields (New-AppFields -Override $script:Officers) -ProductPid 33
+        $r.inputs.leadership_lines -split "`n" | Should -Be @(
+            'Jane Q. Doe | Board President', 'Ann Lee | Board Secretary', "Sam O'Neil | Board Treasurer")
+    }
+
+    It 'adds the other leaders, without repeating an officer' {
+        $o = $script:Officers.Clone()
+        $o['Other leaders to show on your website (optional)'] = "Bob Smith - Executive Director`n* Jane Q. Doe, Chair`nMary-Jane Roe | Outreach`nPat Kim"
+        $r = Get-AcceptProvisionRequest -Fields (New-AppFields -Override $o) -ProductPid 33
+        $lines = $r.inputs.leadership_lines -split "`n"
+        $lines | Should -Contain 'Bob Smith | Executive Director'
+        $lines | Should -Contain 'Mary-Jane Roe | Outreach'
+        $lines | Should -Contain 'Pat Kim | Board Member'
+        @($lines | Where-Object { $_ -like 'Jane Q. Doe*' }).Count | Should -Be 1
+    }
+
+    It 'never sends an N/A leader, which would fail the whole 701 build' {
+        $o = $script:Officers.Clone()
+        $o['Board Secretary - Full name to show on your website'] = 'N/A'
+        $r = Get-AcceptProvisionRequest -Fields (New-AppFields -Override $o) -ProductPid 33
+        $r.inputs.leadership_lines | Should -Not -Match '(?i)\bn/?a\b'
+        ($r.inputs.leadership_lines -split "`n").Count | Should -Be 2
+    }
+
+    It 'sends no leadership input when the application names nobody' {
+        $r = Get-AcceptProvisionRequest -Fields (New-AppFields) -ProductPid 33
+        $r.inputs.Contains('leadership_lines') | Should -BeFalse
+    }
+
+    It "prefers the older form's Team Member names and roles, and reads 'Name- Role' (CARES, 2026-12-12)" {
+        $o = $script:Officers.Clone()
+        $o['Team Member 1 - Full Name'] = 'Jane Q. Doe'
+        $o['Team Member 1 - Role / Title'] = 'Board President and Lead Advocate'
+        $o['Team Member 4 - Full Name (optional)'] = 'Cy Doe'
+        $o['Team Member 4 - Role / Title (optional)'] = 'Volunteer Coordinator'
+        $o['Other leaders to show on your website (optional, one per line: Name - Role)'] = 'Dee Doe- Outreach Lead'
+        $r = Get-AcceptProvisionRequest -Fields (New-AppFields -Override $o) -ProductPid 33
+        $lines = $r.inputs.leadership_lines -split "`n"
+        $lines[0] | Should -Be 'Jane Q. Doe | Board President and Lead Advocate'
+        $lines | Should -Contain 'Cy Doe | Volunteer Coordinator'
+        $lines | Should -Contain 'Dee Doe | Outreach Lead'
+        @($lines | Where-Object { $_ -like 'Jane Q. Doe*' }).Count | Should -Be 1
     }
 }

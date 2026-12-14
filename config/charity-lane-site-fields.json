@@ -306,7 +306,7 @@
       "productFields": ["seo-keywords"],
       "productLabelPatterns": ["^seo keywords\\b"],
       "type": "nameList",
-      "maxLength": 40,
+      "maxLength": 80,
       "maxItems": 15,
       "clientField": "SEO keywords"
     },

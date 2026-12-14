@@ -328,3 +328,14 @@ export function revealDiviAnimations(html) {
     'animation:none!important;transform:none!important}</style>';
   return /<\/head>/i.test(s) ? s.replace(/<\/head>/i, `${style}</head>`) : style + s;
 }
+
+/**
+ * Turn off Divi's split-testing gate. With "is_ab_testing_active":"1" (and a
+ * cache plugin) in et_pb_custom, Divi waits for an admin-ajax POST before it
+ * runs et_pb_init_modules. On Pages that call never succeeds, so modules never
+ * start and the phone hamburger menu stays empty (nj4israel.org PR 101,
+ * 2026-12-13). A static copy cannot split-test anyway.
+ */
+export function disableDiviAbTestGate(html) {
+  return String(html).replace(/("is_ab_testing_active"\s*:\s*)"1"/g, '$1""');
+}

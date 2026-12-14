@@ -43,6 +43,22 @@
 .PARAMETER Description
     Override the rule description. Default: "Repoint <source> to <target>".
 
+.PARAMETER StaticTarget
+    Send every request to the target URL itself instead of appending the request path. A target
+    with a path prefix gets a trailing slash (freeforcharity.org/free-charity-web-hosting ->
+    https://freeforcharity.org/free-charity-web-hosting/). Use for a retired domain whose whole
+    site should land on one page.
+
+.PARAMETER MatchAllHosts
+    Match every host in the zone (expression `true`) instead of the source and www.<source>.
+    Only allowed when the source is the zone apex. Use to replace a zone-wide catch-all rule
+    without narrowing what it covers.
+
+.PARAMETER ReplaceDescription
+    Also remove the existing rule with this exact description (e.g. a rule made by hand in the
+    dashboard), so the new rule takes its place instead of being added after it. Fails, before
+    any write, if no rule has that description.
+
 .PARAMETER Token
     Cloudflare API token. If omitted, falls back to CLOUDFLARE_API_TOKEN / CLOUDFLARE_API_TOKEN_FFC /
     CLOUDFLARE_API_TOKEN_CM env vars (auto-detects which can access the zone).
@@ -57,6 +73,11 @@
     .\Set-CloudflareRedirectRule.ps1 -SourceDomain ffcsites.org -TargetDomain ffcadmin.org -DryRun
 
 .EXAMPLE
+    .\Set-CloudflareRedirectRule.ps1 -SourceDomain ffchosting.org `
+        -TargetDomain freeforcharity.org/free-charity-web-hosting -StaticTarget -MatchAllHosts `
+        -NoPreserveQueryString -ReplaceDescription 'Redirect to a Different Domain [Template]' -DryRun
+
+.EXAMPLE
     .\Set-CloudflareRedirectRule.ps1 -SourceDomain school.newheightseducation.org `
         -TargetDomain newheightseducation.org/school -ProxySourceRecords -DryRun
 #>
@@ -68,6 +89,9 @@ param(
     [switch]$ApexOnly,
     [switch]$NoPreserveQueryString,
     [string]$Description,
+    [switch]$StaticTarget,
+    [switch]$MatchAllHosts,
+    [string]$ReplaceDescription,
     [string]$Token,
     [switch]$ProxySourceRecords,
     [switch]$DryRun
@@ -87,6 +111,10 @@ if ($SourceDomain -notmatch '^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z
 }
 if ($TargetDomain -notmatch '^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+(?:[A-Za-z]{2,}|xn--[A-Za-z0-9-]{1,59})(?:/[A-Za-z0-9._~/-]*)?$') {
     throw "TargetDomain '$TargetDomain' must be a host with an optional path prefix (e.g. example.org or example.org/section)."
+}
+
+if ($MatchAllHosts -and $ProxySourceRecords) {
+    throw '-MatchAllHosts cannot be combined with -ProxySourceRecords: it matches every host in the zone, so there is no single source record set to proxy.'
 }
 
 if ([string]::IsNullOrWhiteSpace($Description)) {
@@ -187,6 +215,9 @@ if (-not $zoneId) {
 }
 $Headers = @{ Authorization = "Bearer $AuthToken"; 'Content-Type' = 'application/json' }
 Write-Host "  zone:    $zoneName"
+if ($MatchAllHosts -and $zoneName -ne $SourceDomain) {
+    throw "-MatchAllHosts needs the zone apex as the source ('$zoneName'), not '$SourceDomain': it would redirect every host in $zoneName."
+}
 Write-Host "  zone_id: $zoneId"
 
 # --- Source host DNS records that -ProxySourceRecords would proxy ---
@@ -237,14 +268,24 @@ $hostExpression = '(http.host eq "{0}")' -f $SourceDomain
 if ($IncludeWww) {
     $hostExpression = '(http.host eq "{0}") or (http.host eq "www.{0}")' -f $SourceDomain
 }
+if ($MatchAllHosts) { $hostExpression = 'true' }
 
-$targetExpression = 'concat("https://{0}", http.request.uri.path)' -f $TargetDomain
+if ($StaticTarget) {
+    $staticUrl = "https://$TargetDomain"
+    if ($TargetDomain.Contains('/')) { $staticUrl += '/' }
+    $targetUrl = [ordered]@{ value = $staticUrl }
+    $targetExpression = "$staticUrl (static, request path dropped)"
+}
+else {
+    $targetExpression = 'concat("https://{0}", http.request.uri.path)' -f $TargetDomain
+    $targetUrl = [ordered]@{ expression = $targetExpression }
+}
 
 $desiredRule = [ordered]@{
     action            = 'redirect'
     action_parameters = [ordered]@{
         from_value = [ordered]@{
-            target_url            = [ordered]@{ expression = $targetExpression }
+            target_url            = $targetUrl
             status_code           = $StatusCode
             preserve_query_string = $PreserveQueryString
         }
@@ -274,12 +315,27 @@ if ($existingRuleset -and $existingRuleset.rules) {
     $existingRules = @($existingRuleset.rules)
 }
 
-# Idempotency: replace any rule whose description matches ours
-$filteredRules = @($existingRules | Where-Object { $_.description -ne $Description })
+# -ReplaceDescription must name a rule that exists, or the caller's intent (take that
+# rule's place) silently becomes "add after it", and a catch-all ahead of us still wins.
+if (-not [string]::IsNullOrWhiteSpace($ReplaceDescription)) {
+    $toReplace = @($existingRules | Where-Object { $_.description -eq $ReplaceDescription })
+    if ($toReplace.Count -eq 0) {
+        $have = (@($existingRules | ForEach-Object { "'$($_.description)'" }) -join ', ')
+        if (-not $have) { $have = '(none)' }
+        throw "-ReplaceDescription: no existing rule in $zoneName has description '$ReplaceDescription'. Existing: $have"
+    }
+    Write-Host "  will replace $($toReplace.Count) existing rule(s) with description '$ReplaceDescription'."
+}
+
+# Idempotency: replace any rule whose description matches ours (or -ReplaceDescription)
+$filteredRules = @($existingRules | Where-Object { $_.description -ne $Description -and ($_.description -ne $ReplaceDescription -or [string]::IsNullOrWhiteSpace($ReplaceDescription)) })
 $replacedCount = $existingRules.Count - $filteredRules.Count
 if ($replacedCount -gt 0) {
-    Write-Host "  found $replacedCount existing rule(s) with description '$Description' — will replace."
+    Write-Host "  found $replacedCount existing rule(s) to replace."
 }
+
+# Kept rules are sent back as read; drop the read-only fields the GET adds.
+$filteredRules = @($filteredRules | ForEach-Object { $_ | Select-Object -Property * -ExcludeProperty last_updated, version })
 
 $newRules = @($filteredRules + $desiredRule)
 

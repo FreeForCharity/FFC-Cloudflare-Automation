@@ -15,6 +15,8 @@
  * the marker is returned unchanged.
  */
 
+import { MANAGE_LINK_TEXT, manageThisSiteUrl } from './manage-this-site-lib.mjs';
+
 export const FFC_FOOTER_MARKER = 'ffc-standard-footer';
 
 const POLICY_LABELS = {
@@ -26,15 +28,23 @@ const POLICY_LABELS = {
   'security-acknowledgements': 'Security Acknowledgements',
 };
 
-/** The strip's markup for the given policy routes (route slugs, in order). */
-export function ffcFooterHtml(policies) {
-  const links = policies
-    .filter((p) => POLICY_LABELS[p])
-    .map(
-      (p) =>
-        `<a href="/${p}/" style="color:inherit;text-decoration:underline;margin:0 .5em">${POLICY_LABELS[p]}</a>`,
-    )
-    .join('');
+/**
+ * The strip's markup for the given policy routes (route slugs, in order).
+ * With `repo` (the FFC-EX repository name) the nav also carries the
+ * "Manage this site" link to that repository's README section.
+ */
+export function ffcFooterHtml(policies, repo) {
+  const links =
+    policies
+      .filter((p) => POLICY_LABELS[p])
+      .map(
+        (p) =>
+          `<a href="/${p}/" style="color:inherit;text-decoration:underline;margin:0 .5em">${POLICY_LABELS[p]}</a>`,
+      )
+      .join('') +
+    (repo
+      ? `<a href="${manageThisSiteUrl(repo)}" rel="noopener" style="color:inherit;text-decoration:underline;margin:0 .5em">${MANAGE_LINK_TEXT}</a>`
+      : '');
   const year = new Date().getUTCFullYear();
   return (
     // No colours or fonts of our own: BRAND_SCRIPT copies the site's footer
@@ -105,15 +115,16 @@ export const BRAND_SCRIPT =
 
 /**
  * Append the strip just before `</body>` (or at the end when there is none).
+ * `repo` is passed to ffcFooterHtml for the "Manage this site" link.
  * Returns the page unchanged when it already has the marker, or when it is a
  * meta-refresh stub with no body content worth a footer.
  */
-export function injectFfcFooter(html, policies) {
+export function injectFfcFooter(html, policies, repo) {
   const s = String(html);
   if (s.includes(`id="${FFC_FOOTER_MARKER}"`)) return s;
   // httrack redirect stubs bounce the visitor away; a footer there is noise.
   if (/<meta[^>]+http-equiv=["']?refresh/i.test(s)) return s;
-  const strip = ffcFooterHtml(policies);
+  const strip = ffcFooterHtml(policies, repo);
   // The LAST </body>: an inline script may hold the string earlier.
   const i = s.toLowerCase().lastIndexOf('</body>');
   return i === -1 ? s + strip : s.slice(0, i) + strip + s.slice(i);

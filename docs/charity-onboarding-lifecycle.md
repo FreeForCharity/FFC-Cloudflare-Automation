@@ -176,9 +176,11 @@ and the domain is new or newly in FFC Cloudflare. Validated end to end on 2026-1
    - If the PR merges first, that deploy's own smoke check targets the `github.io` URL and fails on
      the manifest icons ("resolves outside the deployment base"). That is a timing artefact, not a
      site bug. Re-run the deploy after 120 has bound the domain.
-6. **Enforce HTTPS** in the repo's Settings → Pages once the certificate is issued (usually minutes
-   after the bind). No workflow sets `https_enforced`, and until it is on, `http://` serves 200
-   instead of redirecting.
+6. **Enforce HTTPS** once the certificate is issued and covers both the apex and `www`. 120's last
+   step tries for 10 minutes; if it is still not done it fails the run and opens a follow-up issue
+   on the FFC-EX repo. Until it is on, `http://` serves 200 instead of redirecting. Track it to the
+   end with the `pages-custom-domain-https` skill
+   (`.claude/skills/pages-custom-domain-https/SKILL.md`).
 7. **Verify**: **121** with `domains=<domain>` and `marker=<charity name>`. Then check that
    `http://` and `www` both 301 to `https://<domain>/`, that every sitemap URL returns 200, and that
    canonical / og:url are on the domain. Finally, a green deploy smoke check on `main`.

@@ -105,8 +105,14 @@ export function bodyRegion(html) {
 /** The template page's <main> inner HTML with its styling classes removed. */
 export function policyBody(policyHtml) {
   const s = String(policyHtml);
-  // Older FFC-EX repos wrap the policy text in <article> with no <main>.
-  const r = /<main(?=[\s>])[^>]*>/i.exec(s) || /<article(?=[\s>])[^>]*>/i.exec(s);
+  // Older FFC-EX repos wrap the policy text in <article> with no <main>, and
+  // older template seeds use neither: the page is one padded <div> between
+  // <Header /> and <Footer /> (class "pt-[140px] pb-[54px]"; five of the six
+  // policy pages on canadatokeywestcoastalrun.org, 2026-12-14).
+  const r =
+    /<main(?=[\s>])[^>]*>/i.exec(s) ||
+    /<article(?=[\s>])[^>]*>/i.exec(s) ||
+    /<div\b[^>]*\bclass=["']pt-\[\d+px\] pb-\[\d+px\]["'][^>]*>/i.exec(s);
   if (!r) return null;
   const end = matchingClose(s, r.index, /^<([a-z]+)/i.exec(r[0])[1].toLowerCase());
   if (end === -1) return null;
@@ -200,7 +206,10 @@ function titleOf(html) {
 export function wrapPolicyPage(shellHtml, policyHtml, route, depthOverride) {
   const shell = String(shellHtml);
   const body = policyBody(policyHtml);
-  const region = contentRegion(shell) || bodyRegion(shell);
+  // The whole-body fallback is for a shell with no site navigation (a
+  // coming-soon screen); on a real page it would replace the header and menu.
+  const region =
+    contentRegion(shell) || (/<(?:header|nav)\b/i.test(shell) ? null : bodyRegion(shell));
   const depth = depthOverride ?? (route ? String(route).split('/').filter(Boolean).length : 0);
   if (!body || !region) return null;
   const block =

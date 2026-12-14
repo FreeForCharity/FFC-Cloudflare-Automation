@@ -310,6 +310,29 @@ def test_dead_comment_forms_and_theme_credits_are_removed():
     assert got["removed"], got
 
 
+def test_wordpress_bits_removal_leaves_real_content_and_stays_fast():
+    import time
+    # A "<div" inside the form's inline script must not unbalance the count.
+    page = ('<div id="respond"><script>var t="<div class=x>";</script></div>'
+            '<main><p>KEEP</p></main></div>')
+    assert "KEEP" in strip_wp(page)["html"]
+    credit = '<p>&copy; 2024 &middot; <a href="https://x.org/wp-login.php">Log in</a></p>'
+    assert strip_wp(credit)["html"] == "<p>&copy; 2024</p>", strip_wp(credit)
+    menu = '<a href="/members/">Members | Log in</a>'
+    assert strip_wp(menu)["html"] == menu
+    start = time.time()
+    _node("import(process.argv[1]).then(m => console.log(JSON.stringify("
+          "m.stripDeadWordPressBits('<p>' + ' '.repeat(300000) + 'x</p>').removed)))")
+    assert time.time() - start < 5, "whitespace run made the Log in pattern slow"
+
+
+def test_index_html_with_a_fragment_keeps_pointing_at_that_page():
+    got = relativize('<a href="index.html#team">t</a><a href="#top">u</a>', True, 0)
+    assert 'href="./#team"' in got and 'href="#top"' in got, got
+    own = '<link rel="canonical" href="https://x.org/about/">'
+    assert "canonical" in relativize(own, True, 1, "x.org")
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

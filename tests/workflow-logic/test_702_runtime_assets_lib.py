@@ -627,6 +627,15 @@ def test_a_policy_page_with_article_and_no_main_still_yields_its_body():
     assert out == "<h1>Privacy</h1><p>Text</p>", out
 
 
+def test_an_older_template_policy_page_with_neither_main_nor_article_yields_its_body():
+    # canadatokeywestcoastalrun.org 2026-12-14: five policy pages kept the FFC look.
+    page = ('<html><body><header>FFC</header><div class="pt-[140px] pb-[54px]">'
+            '<div class="py-[27px]"><h1 class="t">Cookie Policy</h1><p>Text</p></div></div>'
+            '<footer>FFC footer</footer></body></html>')
+    out = wrap_call("m.policyBody(a[0])", page)
+    assert out == "<div><h1>Cookie Policy</h1><p>Text</p></div>", out
+
+
 def test_a_coming_soon_home_page_still_wraps_policy_pages_in_the_sites_look():
     # lifelessonslearned.us.org 2026-12-14: the CMP coming-soon shell has no
     # content region, so policy pages kept the template look and a 2nd banner.
@@ -638,6 +647,9 @@ def test_a_coming_soon_home_page_still_wraps_policy_pages_in_the_sites_look():
     assert out and "COMING SOON" not in out and "<h1>Privacy Policy</h1>" in out, out
     assert 'href="../wp-content/cmp.css"' in out and out.count("ffc-cookie-notice") == 1, out
     assert "TEMPLATE BANNER" not in out and '<body class="cmp">' in out, out
+    # A real page whose content region is not recognised keeps its menu: no wrap.
+    menu = shell.replace('<div id="background-wrapper">', '<nav>MENU</nav><div>')
+    assert wrap_call("m.wrapPolicyPage(a[0], a[1], 'privacy-policy')", menu, TEMPLATE_POLICY) is None
 
 
 def test_cloudflare_web_analytics_beacon_is_stripped():
@@ -665,9 +677,11 @@ def test_tracking_cookies_set_before_consent_are_stripped():
     page = ('<script src="../wp-content/uploads/hummingbird-assets/abc.js?ver=1"></script>'
             '<script id="wc-order-attribution-js-extra">var wc_order_attribution = {};</script>'
             '<script src="/wp-content/plugins/woocommerce/assets/js/sourcebuster/sourcebuster.min.js">'
-            '</script><script src="keep.js"></script><script>keep()</script>')
+            '</script><script src="keep.js"></script><script>keep()</script>'
+            '<script>var wc_order_attribution = {}; initSlider();</script>')
     out = lib_call("m.stripConsentlessTracking(a[0], s => s.includes('abc.js'))", page)
-    assert out == '<script src="keep.js"></script><script>keep()</script>', out
+    assert out == ('<script src="keep.js"></script><script>keep()</script>'
+                   '<script>var wc_order_attribution = {}; initSlider();</script>'), out
     assert lib_call("m.stripConsentlessTracking(a[0])", page).count("abc.js") == 1
 
 

@@ -132,11 +132,17 @@ function removeElements(html, open) {
     if (!m) break;
     const tag = /^<([a-z0-9]+)/i.exec(m[0])[1];
     const re = new RegExp(`<(/?)${tag}(?=[\\s>/])[^>]*>`, 'gi');
+    // Count tags in markup only: a "<div" inside a script, style or comment
+    // is text (wpDiscuz forms carry inline scripts). Same length, so indexes hold.
+    const masked = s.replace(
+      /<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<!--[\s\S]*?-->/gi,
+      (x) => `${x.slice(0, 7)}${' '.repeat(Math.max(0, x.length - 7))}`,
+    );
     re.lastIndex = m.index;
     let depth = 0;
     let end = -1;
     let t;
-    while ((t = re.exec(s))) {
+    while ((t = re.exec(masked))) {
       if (t[1]) {
         if (--depth === 0) {
           end = re.lastIndex;
@@ -168,7 +174,13 @@ export function stripDeadWordPressBits(html) {
     /<form\b(?=[^>]*(?:wp-comments-post|\bid=["']commentform["']|\bwpd_comm_form\b))[^>]*>/i,
   );
   s = s.replace(/<a\b[^>]*>\s*Proudly powered by WordPress\s*<\/a>/gi, '');
-  s = s.replace(/\s*(?:&middot;|·|\|)\s*Log in(?=\s*<\/)/g, '');
+  // The theme's login link, with the separator before it. Bounded whitespace
+  // keeps this linear on pages with long blank runs.
+  s = s.replace(
+    /(?:[ \t]{0,8}(?:&middot;|·|\|))?[ \t]{0,8}<a\b[^>]*wp-login\.php[^>]*>\s{0,4}Log in\s{0,4}<\/a>/gi,
+    '',
+  );
+  s = s.replace(/[ \t]{0,8}(?:&middot;|·)[ \t]{0,8}Log in(?=\s{0,4}<\/)/g, '');
   return { html: s, removed: s !== before };
 }
 
@@ -318,6 +330,13 @@ export function relativizeLinks(text, { html, depth, domain = '' }) {
   s = s.replace(WP_ONLY_LINK, (m) =>
     WP_ONLY_HREF.test(m) || /EditURI|wlwmanifest|pingback|api\.w\.org|shortlink/i.test(m) ? '' : m,
   );
+  // httrack leaves canonical as "index.html": a relative canonical names the
+  // wrong page. Drop it rather than guess the published address. This runs
+  // before the href pass, which makes an own-domain canonical relative too.
+  s = s.replace(
+    /<link\b(?=[^>]*\brel=["']canonical["'])(?![^>]*\bhref=["']https?:)[^>]*>\s*/gi,
+    '',
+  );
   // Link attributes only: content=, value=, alt= and the like are content or
   // metadata (og:url, og:image need absolute URLs) and stay as written.
   s = s.replace(
@@ -332,15 +351,11 @@ export function relativizeLinks(text, { html, depth, domain = '' }) {
       // bar no longer shows index.html (2026-12-14 reviews).
       if (name === 'href' && !/^[a-z][a-z0-9+.-]*:|^\/\//i.test(v)) {
         v = v.replace(/(^|\/)index\.html?(?=[?#]|$)/i, '$1') || './';
+        // "index.html#team" -> "./#team": a bare "#team" would mean this page.
+        if (/^[?#]/.test(v) && !/^[?#]/.test(u)) v = `./${v}`;
       }
       return `${sp}${a}=${q}${v}${q}`;
     },
-  );
-  // httrack leaves canonical as "index.html": a relative canonical names the
-  // wrong page. Drop it rather than guess the published address.
-  s = s.replace(
-    /<link\b(?=[^>]*\brel=["']canonical["'])(?![^>]*\bhref=["']https?:)[^>]*>\s*/gi,
-    '',
   );
   // srcset: candidates are separated by a comma and whitespace; a comma inside a
   // URL (Cloudinary w_300,c_fill, Jetpack ?resize=300,200) is left alone.

@@ -361,7 +361,9 @@ export function stripConsentlessTracking(html, isTrackingSrc = () => false) {
       const file = src.split(/[?#]/)[0];
       return /sourcebuster|order-attribution/i.test(file) || isTrackingSrc(src) ? '' : tag;
     }
-    return /\bwc_order_attribution\b/.test(tag) ? '' : tag;
+    // Only WordPress's own settings block for the script: an optimizer may
+    // have merged other code into a script that also names the variable.
+    return /\bid=["']wc-order-attribution-js-(?:extra|before|after)["']/i.test(open) ? '' : tag;
   });
 }
 

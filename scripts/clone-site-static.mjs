@@ -354,9 +354,17 @@ async function restSeeds(domain, ua, { budgetMs = 60_000 } = {}) {
       } catch {
         break;
       }
-      const links = restPageLinks(body, domain);
-      links.forEach((l) => out.add(l));
-      if (links.length < 100) break;
+      restPageLinks(body, domain).forEach((l) => out.add(l));
+      // Stop on the raw page size: filtering (drafts, ?page_id= links) can
+      // shorten a full page, and later pages would never be read.
+      let raw = 0;
+      try {
+        const items = JSON.parse(body);
+        raw = Array.isArray(items) ? items.length : 0;
+      } catch {
+        raw = 0;
+      }
+      if (raw < 100) break;
     }
   }
   return [...out];

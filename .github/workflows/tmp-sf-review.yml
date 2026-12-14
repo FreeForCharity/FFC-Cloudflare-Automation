@@ -1,0 +1,69 @@
+name: TEMP Southampton Friends live review (never merge)
+on:
+  push:
+    branches: [claude/project-thread-lujxae]
+    paths: [scripts/tmp-sf-review.mjs, .github/workflows/tmp-sf-review.yml, tmp-sf-copy-url.txt]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: |
+            scripts/tmp-sf-review.mjs
+            tmp-sf-copy-url.txt
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: FreeForCharity/FFC-EX-southamptonfriends.org
+          ref: clone/static-from-live-20261206140450
+          path: copy
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Build the copy exactly as deploy does
+        id: build
+        working-directory: copy
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile > ../build.log 2>&1
+          pnpm run build >> ../build.log 2>&1 && echo "dir=copy/out" >> "$GITHUB_OUTPUT" || { tail -40 ../build.log; exit 1; }
+      - name: Install Playwright
+        run: |
+          npm i --no-save playwright pngjs pixelmatch@6
+          npx playwright install --with-deps chromium
+      - name: Feature review
+        env:
+          DIR: ${{ steps.build.outputs.dir }}
+        run: |
+          URL=$(cat tmp-sf-copy-url.txt 2>/dev/null | tr -d '[:space:]' || true)
+          node scripts/tmp-sf-review.mjs --domain southamptonfriends.org --copy-dir "$DIR" ${URL:+--copy-url "$URL"} --out review-southamptonfriends.org
+          echo "copy=${URL:-local build of PR head $(git -C copy rev-parse HEAD)}" > review-southamptonfriends.org/built-from.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: review-southamptonfriends.org
+          path: review-southamptonfriends.org
+          retention-days: 7
+  commit:
+    needs: review
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: claude/project-thread-lujxae
+      - uses: actions/download-artifact@v8
+        with:
+          path: tmp-review-out
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add tmp-review-out
+          git commit -m "chore: temporary review output (not for merge)" || exit 0
+          git pull --rebase origin claude/project-thread-lujxae && git push origin HEAD:claude/project-thread-lujxae

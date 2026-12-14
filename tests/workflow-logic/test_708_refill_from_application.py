@@ -339,6 +339,8 @@ def test_application_junk_text_is_not_published():
             site_json=json.dumps(
                 {
                     "tagline": "Brains [removed] grow here",
+                    "description": "We fund clubs. Learn more at: [removed]",
+                    "shortDescription": "We help kids. To get involved, email [removed].",
                     "programs": [
                         {"title": "Reading Club", "description": "Weekly reading for kids."},
                         {"title": "To be determined", "description": "Lorem ipsum dolor sit amet."},
@@ -351,6 +353,8 @@ def test_application_junk_text_is_not_published():
         run(repo, junk)
         cfg = read(repo, "src/lib/site.config.ts")
         assert "[removed]" not in cfg and "tagline: 'Brains grow here'" in cfg, cfg
+        assert "We fund clubs." in cfg and "Learn more at" not in cfg, "a sentence that lost its link stayed"
+        assert "We help kids." in cfg and "email ." not in cfg and "email '" not in cfg, cfg
         progs = read(repo, "src/data/programs.ts") if (repo / "src/data/programs.ts").exists() else ""
         assert "Reading Club" in progs and "Lorem" not in progs and "To be determined" not in progs, progs
         assert "Program 3" not in progs, progs

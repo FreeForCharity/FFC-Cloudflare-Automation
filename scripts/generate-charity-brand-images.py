@@ -56,7 +56,7 @@ MOTIFS = [
     ('veterans', r'veteran|legion|military|service ?members?|vfw|post \d+|armed forces'),
     ('education', r'educat|research|policy|affairs|analysis|school|student|scholar|literacy|learn|tutor|pto|academ|stem|robotic'),
     ('health', r'health|clinic|medical|wellness|care ?giver|hospice|mental|cancer|brain'),
-    ('animals', r'animal|pet|dog|cat|rescue|horse|equine|wildlife|rider'),
+    ('animals', r'animal|\bpets?\b|\bdogs?\b|\bcats?\b|rescue|horse|equine|wildlife|rider'),
     ('youth', r'youth|child|kid|teen|famil|parent|baby|mother|father'),
     ('faith', r'church|ministr|faith|gospel|christ|yeshua|bible|pray|congregation'),
     ('environment', r'environment|water|planet|forest|ranch|garden|eco|climate|heritage|histor'),
@@ -115,11 +115,15 @@ def initials_for(name):
     return ''.join(w[0] for w in words[:3]).upper()
 
 
-def pick_motif(text):
-    t = (text or '').lower()
-    for motif, pat in MOTIFS:
-        if re.search(pat, t):
-            return motif
+def pick_motif(text, name=''):
+    """The symbol for the charity: its NAME decides first (an American Legion
+    post is veterans even when its page talks about fish fries), then its
+    mission text. Short words match whole only ("dedicated" is not a cat:
+    mitchellnchistory, 2026-12-14)."""
+    for t in ((name or '').lower(), (text or '').lower()):
+        for motif, pat in MOTIFS:
+            if t and re.search(pat, t):
+                return motif
     return 'heart'
 
 
@@ -444,7 +448,7 @@ def main(argv=None):
     given = a.color or (mark_colour(mark) if mark is not None else None)
     colour = brand_colour(a.name, given)
     initials = (a.initials or initials_for(a.name))[:3]
-    motif = pick_motif(f'{a.name} {a.mission}')
+    motif = pick_motif(a.mission, a.name)
     ok = replaceable_hashes(a.manifest)
     written = 0
     used = set()

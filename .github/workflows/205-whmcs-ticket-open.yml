@@ -75,7 +75,7 @@ jobs:
     environment: whmcs-prod
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       # Template mode (#1618 G3.5). Runs BEFORE the credential is minted, so a
       # refused template costs no Key Vault read. Its outputs feed the `Open

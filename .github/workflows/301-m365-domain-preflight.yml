@@ -23,7 +23,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
 
       # The runner writes a `run:` body to a script FILE in the workspace before
       # executing it, so an interpolated secret is a credential on disk - in the
@@ -104,7 +104,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
 
       # F1 refactor: CF tokens from Key Vault at runtime via OIDC. Workflow is
       # read-only (audit + preflight), so scope: read loads READ_ALL tokens.

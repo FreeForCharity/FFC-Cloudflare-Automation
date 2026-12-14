@@ -78,7 +78,7 @@ jobs:
       sha: ${{ steps.resolve.outputs.sha }}
     steps:
       - name: Check out the Zeffy gateway module
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
         with:
           repository: FreeForCharity/FFC-IN-WHMCS-Zeffy-Gateway
           ref: ${{ inputs.module_ref }}
@@ -121,7 +121,7 @@ jobs:
     environment: whmcs-prod
     steps:
       - name: Check out the exact module commit that was tested
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
         with:
           repository: FreeForCharity/FFC-IN-WHMCS-Zeffy-Gateway
           ref: ${{ needs.test_module.outputs.sha }}

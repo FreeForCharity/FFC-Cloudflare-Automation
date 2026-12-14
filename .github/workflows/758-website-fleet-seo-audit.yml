@@ -50,7 +50,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout (for the audit library)
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
 
       - name: Build the domain list
         id: domains

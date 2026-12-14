@@ -89,7 +89,7 @@ jobs:
           fi
           echo "Destination address masked for this job."
 
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/cloudflare-tokens-from-kv
         with:
@@ -167,7 +167,7 @@ jobs:
           fi
           echo "Destination address masked for this job."
 
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/cloudflare-tokens-from-kv
         with:

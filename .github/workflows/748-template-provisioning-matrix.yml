@@ -52,7 +52,7 @@ jobs:
     outputs:
       charities: ${{ steps.ids.outputs.charities }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: List the sample charities
         id: ids
@@ -80,10 +80,10 @@ jobs:
       CHARITY: ${{ matrix.charity }}
     steps:
       - name: Checkout the automation repo (script, dataset, 701 parse)
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
 
       - name: Checkout the template
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
         with:
           repository: ${{ matrix.template }}
           path: site

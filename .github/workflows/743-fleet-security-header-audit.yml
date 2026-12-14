@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout (sites list + classification library)
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
 
       - name: Select probe targets from the sites list
         id: select

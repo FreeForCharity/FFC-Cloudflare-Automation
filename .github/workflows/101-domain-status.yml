@@ -34,7 +34,7 @@ jobs:
       changes_count: ${{ steps.summary.outputs.changes_count }}
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Validate required Azure secrets
         shell: bash
@@ -207,7 +207,7 @@ jobs:
       supports_email: ${{ steps.graph.outputs.supports_email }}
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Azure login (OIDC)
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3

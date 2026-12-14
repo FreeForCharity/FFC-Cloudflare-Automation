@@ -1081,7 +1081,7 @@ jobs:
       zone_exists_ffc: ${{ steps.check.outputs.zone_exists_ffc }}
       zone_exists_cm: ${{ steps.check.outputs.zone_exists_cm }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       # F1 refactor: CF tokens from Key Vault at runtime via OIDC. zone_check
       # only does GETs (cloudflare-zone-get.ps1), so use scope: read.
@@ -1245,7 +1245,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/cloudflare-tokens-from-kv
         with:
@@ -1334,7 +1334,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       # F1 refactor: CF tokens from Key Vault at runtime via OIDC.
       - uses: ./.github/actions/cloudflare-tokens-from-kv
@@ -1406,7 +1406,7 @@ jobs:
       always() && needs.resolve.outputs.skip != 'true' && (needs.dns.result == 'success' ||
       needs.dns.result == 'skipped')
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Azure login (OIDC)
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
@@ -1603,7 +1603,7 @@ jobs:
       content_pending_rendered: ${{ steps.apply.outputs.content_pending_rendered }}
       content_pending_issue_url: ${{ steps.apply.outputs.content_pending_issue_url }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Azure login (OIDC)
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3

@@ -243,7 +243,7 @@ jobs:
       reuse_max_age_hours: ${{ steps.resolve.outputs.reuse_max_age_hours }}
       max_pdf_mb: ${{ steps.resolve.outputs.max_pdf_mb }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -735,7 +735,7 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
         with:
           path: automation
       - uses: actions/setup-node@v7
@@ -1208,7 +1208,7 @@ jobs:
       # FFC-EX fleet is public, and the day one is not, the fix is to gate this
       # job too rather than to hand it the token.
       - name: Check out the target FFC-EX repo (read-only)
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
         with:
           repository: 'FreeForCharity/${{ needs.resolve.outputs.repo }}'
           path: ffc-ex
@@ -1652,7 +1652,7 @@ jobs:
             echo "${d}"
           } >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
         with:
           path: automation
       - uses: actions/setup-node@v7
@@ -1694,7 +1694,7 @@ jobs:
           node automation/scripts/replace-forms-with-mailto.mjs --check --dir "$site"
 
       - name: Check out the target FFC-EX repo (writable)
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
         with:
           repository: 'FreeForCharity/${{ needs.resolve.outputs.repo }}'
           token: ${{ env.GH_TOKEN }}

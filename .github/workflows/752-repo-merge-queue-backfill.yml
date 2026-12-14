@@ -142,7 +142,7 @@ jobs:
       id-token: write
     steps:
       - name: Checkout (for the ruleset body)
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 

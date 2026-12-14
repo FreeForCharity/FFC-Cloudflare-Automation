@@ -65,7 +65,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout (for the classification library)
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
 
       # The lockfile verdict is npm's own words, so which npm answers has to be
       # a decision rather than whatever the image ships this month (#860).

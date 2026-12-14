@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: github-prod
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       # Untrusted/user-supplied values are passed via env (never interpolated directly
       # into the script body) so they cannot break out of the string and inject shell

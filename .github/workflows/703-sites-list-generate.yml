@@ -59,7 +59,7 @@ jobs:
       # as it stands when the data is actually generated. It also means the
       # generator script that runs is the current one rather than a week-old
       # copy, which is the same freshness argument.
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
         with:
           ref: main
 

@@ -86,7 +86,7 @@ jobs:
       count: ${{ steps.plan.outputs.count }}
     steps:
       - name: Checkout (for the planning library)
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
 
       - name: Validate inputs
         shell: bash
@@ -321,7 +321,7 @@ jobs:
     environment: github-prod
     steps:
       - name: Checkout (for the rollout scripts)
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
 
       - name: Azure login (OIDC)
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3

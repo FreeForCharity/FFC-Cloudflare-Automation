@@ -44,6 +44,10 @@
     programs, brandColor, logoUrl, foundingYear, alternateNames) as a JSON
     string. Overrides inputs.site_json.
 
+.PARAMETER MarkPath
+    Optional PNG of the site's own header mark (scripts/capture-header-mark.mjs).
+    The tab and app icons are then made from it.
+
 .PARAMETER SummaryPath
     Optional. Writes { changed: [...], skipped: [{ item, reason }], pending: [...] }.
 #>
@@ -52,7 +56,8 @@ param(
     [Parameter(Mandatory = $true)][string]$RepoPath,
     [string]$InputsPath,
     [string]$SiteJson,
-    [string]$SummaryPath
+    [string]$SummaryPath,
+    [string]$MarkPath
 )
 
 $ErrorActionPreference = 'Stop'
@@ -81,8 +86,25 @@ if ($InputsPath) {
     $raw = Get-Content -LiteralPath $InputsPath -Raw -Encoding utf8 | ConvertFrom-Json
     foreach ($p in $raw.PSObject.Properties) { $inputs[$p.Name] = [string]$p.Value }
 }
-$in = { param($k) if ($inputs.ContainsKey($k)) { ([string]$inputs[$k]).Trim() } else { '' } }
-if (-not $SiteJson) { $SiteJson = & $in 'site_json' }
+# Application text that is not real content: WHMCS swaps links it strips for
+# "[removed]", and applicants type "to be determined" or paste lorem ipsum.
+# Such a value is treated as not given (stocktonbrainboosters, 2026-12-14).
+function Get-CleanAppText {
+    param([AllowNull()][string]$Value)
+    if ($null -eq $Value) { return '' }
+    # A sentence that ENDS on "[removed]" lost its object ("email [removed].",
+    # "reach the board at: [removed]"), so the whole sentence goes; a mid-sentence
+    # "[removed]" is just dropped (stocktonbrainboosters PR 14, 2026-12-14).
+    $sentences = [regex]::Split($Value, '(?<=[.!?])\s+') | Where-Object { $_ -notmatch '\[removed\][\s.!?:;,)]*$' }
+    $v = (($sentences -join ' ') -replace '\s*\[removed\]\s*', ' ' -replace '[ \t]{2,}', ' ').Trim()
+    if ($v -match '(?i)lorem ipsum|dolor sit amet') { return '' }
+    if ($v -match '(?i)^(tbd|t\.b\.d\.?|to be determined|to be decided|n/?a|none|null|test|coming soon)[.!]?$') { return '' }
+    # "Program 2 is to be determined", "Coming soon - TBD": a placeholder sentence, not content
+    if ($v.Length -le 80 -and $v -match '(?i)\b(is|are|will be)\s+(to be determined|to be decided|tbd|coming soon|announced later)\b|\b(tbd|to be determined)[.!]?$') { return '' }
+    return $v
+}
+$in = { param($k) if ($inputs.ContainsKey($k)) { Get-CleanAppText ([string]$inputs[$k]) } else { '' } }
+if (-not $SiteJson -and $inputs.ContainsKey('site_json')) { $SiteJson = ([string]$inputs['site_json']).Trim() }  # raw JSON: cleaned per value below
 $site = $null
 if ($SiteJson) { $site = $SiteJson | ConvertFrom-Json }
 $siteValue = {
@@ -90,6 +112,7 @@ $siteValue = {
     if ($null -eq $site) { return $null }
     $prop = $site.PSObject.Properties[$k]
     if ($null -eq $prop) { return $null }
+    if ($prop.Value -is [string]) { return (Get-CleanAppText $prop.Value) }
     return $prop.Value
 }
 
@@ -150,6 +173,14 @@ function Get-ContrastWithWhite {
     return 1.05 / ($l + 0.05)
 }
 
+# A darker shade of a #RRGGBB colour (Amount 0..1 toward black).
+function Get-ShadeHex {
+    param([string]$Hex, [double]$Amount = 0.35)
+    $h = $Hex.TrimStart('#')
+    $parts = foreach ($i in 0, 2, 4) { '{0:X2}' -f [int][Math]::Round([Convert]::ToInt32($h.Substring($i, 2), 16) * (1 - $Amount)) }
+    return '#' + ($parts -join '')
+}
+
 # ---------------------------------------------------------------- siteConfig
 $configFile = Join-Path $repoRoot 'src/lib/site.config.ts'
 $hasConfig = Test-Path -LiteralPath $configFile
@@ -157,6 +188,17 @@ $pending = @()
 $teamPendingBefore = $false
 if (-not $hasConfig) {
     Add-Skip 'siteConfig' 'no src/lib/site.config.ts (not a config-driven template site)'
+}
+elseif ((ConvertFrom-TsStringLiteral (Get-ConfigRaw (Get-Content -LiteralPath $configFile -Raw -Encoding utf8) 'name')) -match $script:FfcPattern) {
+    # Still Free For Charity's own full template (its name, team, pages): filling
+    # fields would put the charity's EIN and contacts under FFC's name
+    # ("Free For Charity EIN: 33-..."), so change nothing. Rebuild it with 701.
+    Add-Skip 'site' 'it is still Free For Charity''s full template site (FFC''s name, team and pages); it needs a rebuild with 701, not a field fill'
+    if ($SummaryPath) {
+        [ordered]@{ changed = @(); skipped = $skipped.ToArray(); pending = @() } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $SummaryPath -Encoding utf8
+    }
+    Write-Host 'Not changed: the site is still Free For Charity''s full template; rebuild it with 701.'
+    return
 }
 else {
     $text = Get-Content -LiteralPath $configFile -Raw -Encoding utf8
@@ -282,7 +324,9 @@ else {
         else { Add-Skip $pair[2] 'the site already has its own' }
     }
     $socialLines = @((& $in 'social_links') -split "`r?`n" | Where-Object { $_.Trim() })
-    $socialEntries = @(Get-SocialEntries -Social $socialLines)
+    # Get-SocialEntries returns its list as ONE object (`return , $list`); unroll it,
+    # or an empty list counts as one entry and writes [{ label: '', href: '' }].
+    $socialEntries = @((Get-SocialEntries -Social $socialLines) | Where-Object { $_ -and $_.Href })
     if ($socialEntries.Count -gt 0 -and (& $needs 'social' 'social')) {
         $socialTs = "[`n" + (($socialEntries | ForEach-Object {
                     "    { label: $(ConvertTo-TsString $_.Label), href: $(ConvertTo-TsString $_.Href) },"
@@ -333,7 +377,9 @@ if ($hasConfig) {
 }
 
 # ---------------------------------------------------------------- programs
-$programs = @(& $siteValue 'programs' | Where-Object { $_ -and $_.title })
+$programs = @(& $siteValue 'programs' | Where-Object { $_ -and (Get-CleanAppText ([string]$_.title)) } | ForEach-Object {
+        [pscustomobject]@{ title = (Get-CleanAppText ([string]$_.title)); description = (Get-CleanAppText ([string]$_.description)) }
+    } | Where-Object { $_.description -or $_.title -notmatch '(?i)^program \d+$' })
 if ($programs.Count -gt 0) {
     $programsFile = Join-Path $repoRoot 'src/data/programs.ts'
     $homeFile = Join-Path $repoRoot 'src/app/home-page/index.tsx'
@@ -407,9 +453,13 @@ if ($brand) {
     if ($brand -notmatch '^#[0-9A-Fa-f]{6}$') { Add-Skip 'brand colour' "not a 6-digit hex colour ($brand)" }
     else {
         $ratio = Get-ContrastWithWhite $brand
+        # FFC's teals (the hero's base layer is #2E6F8E); the hero's orange
+        # band (#E4731E) becomes a darker shade of the brand colour, so no FFC
+        # colour is left in the hero (ritualaztecainc, 2026-12-14).
+        $ffcTeal = '(?i)#2B627B|#2A6682|#2E6F8E'
         $srcDir = Join-Path $repoRoot 'src'
         $files = @(Get-ChildItem -LiteralPath $srcDir -Recurse -File -Include '*.ts', '*.tsx', '*.css' -ErrorAction SilentlyContinue |
-                Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -match '(?i)#2B627B|#2A6682' })
+                Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -match $ffcTeal })
         if ($files.Count -eq 0) { Add-Skip 'brand colour' 'the site no longer uses FFC''s teal (its own colours are in place)' }
         elseif ($ratio -lt 4.5) {
             Add-Skip 'brand colour' ("{0} is too light for white text ({1:N1}:1, AA needs 4.5:1); FFC's teal is kept, pick a darker shade" -f $brand, $ratio)
@@ -417,7 +467,15 @@ if ($brand) {
         else {
             foreach ($f in $files) {
                 $t = Get-Content -LiteralPath $f.FullName -Raw -Encoding utf8
-                Write-LfFile -Path $f.FullName -Text ([regex]::Replace($t, '(?i)#2B627B|#2A6682', $brand.ToUpperInvariant()))
+                # prettier lower-cases hex colours in CSS, so write them that way
+                # there or format:check fails (btsscv, james3atheart, 2026-12-14)
+                $isCss = $f.Extension -eq '.css'
+                $hex = if ($isCss) { $brand.ToLowerInvariant() } else { $brand.ToUpperInvariant() }
+                $shadeHex = Get-ShadeHex $brand 0.35
+                if ($isCss) { $shadeHex = $shadeHex.ToLowerInvariant() }
+                $t = [regex]::Replace($t, $ffcTeal, $hex)
+                $t = [regex]::Replace($t, '(?i)#E4731E', $shadeHex)
+                Write-LfFile -Path $f.FullName -Text $t
             }
             if ($hasConfig) {
                 $ct = Get-Content -LiteralPath $configFile -Raw -Encoding utf8
@@ -436,7 +494,61 @@ if ($logo) { Add-Skip 'logo' "the application links a logo ($logo); it is not do
 
 # ---------------------------------------------------------------- images
 $replaced = @(& (Join-Path $PSScriptRoot 'Set-NeutralSitePlaceholders.ps1') -RepoPath $repoRoot)
-if ($replaced.Count -gt 0) { $changed.Add("neutral placeholder images in place of FFC's ($($replaced.Count) files)") }
+
+# The charity's own clean images in place of the neutral ones (Clarke,
+# 2026-12-13: "a very clean replacement for each site and they can also relate
+# to the charity"): a monogram + name logo in its colour, icons from its own
+# header mark when -MarkPath gives one, and section images themed on its
+# mission. Only files still FFC's or still the neutral placeholders change.
+$branded = 0
+$brandNote = ''
+$cfgText = if (Test-Path -LiteralPath $configFile) { Get-Content -LiteralPath $configFile -Raw -Encoding utf8 } else { '' }
+$charityName = if ($cfgText) { ConvertFrom-TsStringLiteral (Get-ConfigRaw $cfgText 'name') } else { $null }
+# A site whose config has no name (or no config: Footer-only and copied sites)
+# is named by its own live header: capture-header-mark.mjs writes the logo's
+# alt text or the page title beside the mark (legioninthewoods,
+# mitchellnchistory, freedomrisingusa, 2026-12-14).
+$markInfo = $null
+if ($MarkPath -and (Test-Path -LiteralPath "$MarkPath.json")) {
+    try { $markInfo = Get-Content -LiteralPath "$MarkPath.json" -Raw -Encoding utf8 | ConvertFrom-Json } catch { $markInfo = $null }
+}
+$nameFromHeader = $false
+if ((-not $charityName -or $charityName -match $script:FfcPattern) -and $markInfo -and $markInfo.name -and [string]$markInfo.name -notmatch $script:FfcPattern) {
+    $charityName = [string]$markInfo.name
+    $nameFromHeader = $true
+}
+if (-not $charityName -or $charityName -match $script:FfcPattern) {
+    Add-Skip 'branded images' 'the site config does not hold the charity''s name yet, so the neutral placeholders are used'
+}
+elseif (-not (Get-Command python3 -ErrorAction SilentlyContinue) -and -not (Get-Command python -ErrorAction SilentlyContinue)) {
+    Add-Skip 'branded images' 'Python is not available here to draw them; the neutral placeholders are used'
+}
+else {
+    $py = if (Get-Command python3 -ErrorAction SilentlyContinue) { 'python3' } else { 'python' }
+    $missionText = if ($cfgText) { ConvertFrom-TsStringLiteral (Get-ConfigRaw $cfgText 'mission') } else { '' }
+    if (-not $missionText -and $markInfo -and $markInfo.description) { $missionText = [string]$markInfo.description }
+    $colour = [string](& $siteValue 'brandColor')
+    if ($colour -notmatch '^#[0-9A-Fa-f]{6}$' -and $cfgText) {
+        $theme = ConvertFrom-TsStringLiteral (Get-ConfigRaw $cfgText 'themeColor')
+        $colour = if ($theme -match '^#[0-9A-Fa-f]{6}$' -and $theme -notmatch '(?i)^#(ffffff|2B627B|2A6682)$') { $theme } else { '' }
+    }
+    if ($colour -notmatch '^#[0-9A-Fa-f]{6}$') { $colour = '' }  # the generator then takes it from the header mark, or the name
+    $genArgs = @((Join-Path $PSScriptRoot 'generate-charity-brand-images.py'), '--public', (Join-Path $repoRoot 'public'),
+        '--name', $charityName, '--color', $colour, '--mission', [string]$missionText)
+    if ($MarkPath -and (Test-Path -LiteralPath $MarkPath)) { $genArgs += @('--mark', $MarkPath) }
+    $genOut = @(& $py @genArgs 2>&1)
+    if ($LASTEXITCODE -ne 0) {
+        Add-Skip 'branded images' ("drawing them failed: {0}" -f (($genOut | Select-Object -Last 1) -join ''))
+    }
+    else {
+        $m = [regex]::Match(($genOut -join "`n"), '(?m)^(\d+) file\(s\) written')
+        if ($m.Success) { $branded = [int]$m.Groups[1].Value }
+        $first = $genOut | Where-Object { $_ -match '^\S+: .+ \((#[0-9A-F]{6}), (\w+), ' } | Select-Object -First 1
+        if ($first -and $first -match '\((#[0-9A-F]{6}), (\w+), ') { $brandNote = " (colour $($Matches[1]), $($Matches[2]) symbol$(if ($genOut -match '^icons: header mark') { ', icons from its header mark' })$(if ($genOut -match '^logo: header mark') { ', logo from its header' })$(if ($nameFromHeader) { ", name '$charityName' from its header" }))" }
+    }
+}
+if ($branded -gt 0) { $changed.Add("the charity's own logo, icons and images in place of FFC's$brandNote ($branded files)") }
+elseif ($replaced.Count -gt 0) { $changed.Add("neutral placeholder images in place of FFC's ($($replaced.Count) files)") }
 
 # ---------------------------------------------------------------- tidy up
 if ($changed.Count -gt 0) {
@@ -445,7 +557,7 @@ if ($changed.Count -gt 0) {
         'src/components/header/index.tsx', 'src/components/footer/index.tsx', 'src/components/home-page/Hero/index.tsx',
         '__tests__/components/nav-visibility.test.tsx', '__tests__/components/home-page/Hero.test.tsx') |
         Where-Object { Test-Path -LiteralPath (Join-Path $repoRoot $_) }
-    Invoke-RepoPrettier -RepoRoot $repoRoot -Paths @($formatPaths)
+    if (@($formatPaths).Count -gt 0) { Invoke-RepoPrettier -RepoRoot $repoRoot -Paths @($formatPaths) }  # a copied static site has none
 
     # public/site-profile.json is generated from site.config at build time and
     # committed; until it is regenerated it still names Free For Charity.

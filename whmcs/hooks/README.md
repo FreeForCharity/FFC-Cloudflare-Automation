@@ -36,6 +36,30 @@ id 3 and on pid 33 it is id 106, but the hook looks the id up at runtime via a `
 `tblcustomfields` (`relid = <pid>`, `fieldname LIKE '%legal status%'`) and caches it per pid, so it
 keeps working if the fields are ever renumbered.
 
+### `ffc_cart_item_ids.php`
+
+**Rule.** Each top-level item in the session cart lists (products, addons, domains, renewals,
+upgrades) that has no `item_id` gets one stored.
+
+**Why.** The WHMCS 9 Nexus Cart view-cart and checkout page talks to `/api/v2/cart`. Items added by
+the classic route (`cart.php?a=add&pid=N`, which every FFC link and store button uses) are stored
+without an `item_id`. On WHMCS 9.1.2 the cart API then invents a new random id on each read and
+`POST /api/v2/cart/<id>/checkout` returns HTTP 500 ("Internal error. Try again later."), with
+`Undefined array key "item_id"` in `Cart/CartValidation.php` in the WHMCS error log. Items added
+through the API already carry an id and are left alone.
+
+**Second rule (same file).** A product item whose billing cycle is empty gets `free` stored, only
+when the product's payment type is `free`. The classic route stores the two charity applications
+(free products) with an empty cycle, the cart API stores `free`, and checkout returns the same HTTP
+500 on the empty one (proven in preview 2026-12-13: `cart.php?a=add&pid=33` fails,
+`cart.php?a=add&pid=33&billingcycle=free` passes). Paid products and items that already carry a
+cycle are never touched.
+
+The action point is `ClientAreaPageCart`, which fires on every `cart.php` page before it renders.
+The hook only adds a missing id; it never changes or removes anything else, and the classic Standard
+Cart ignores the extra key. Remove it once WHMCS fixes this upstream
+([#1897](https://github.com/FreeForCharity/FFC-Cloudflare-Automation/issues/1897)).
+
 ### `ffc_promote_charity_record.php`
 
 **Rule.** WHMCS is FFC's charity CRM: each charity's reusable profile lives once at the **client**
@@ -107,6 +131,26 @@ Manual test: register a new account with Company Name blank → refused with the
 accepted. Check out as an existing client whose Company Name is blank → refused with the "add it
 under Your Profile" hint.
 
+### `ffc_cart_field_help.php`
+
+**Rule.** On `cart.php` pages only, the help text under each order-form field
+(`<span class="field-help-text">`) is shown in dark grey at 14px, and each address in it becomes a
+link that opens in a new tab. The words in front of an address decide how it looks:
+
+- `Help: <address>` becomes an **Open the guide for this question** button on its own line;
+- `e.g.` or `for example <address>` is shown in a dashed box with an **Example** tag (the samples in
+  the field text are Free For Charity's real pages);
+- any other address is an ordinary underlined link.
+
+**Why.** The order form prints the field descriptions at 12px, weight 300, in light grey
+(`#9ca3af`), about 2.5:1 contrast, the guide links were plain text, and nothing separated a real
+guide link from a sample address. The applications have about 70 fields that each point at a section
+of the help page.
+
+It adds a style block through `ClientAreaHeadOutput` and a script through `ClientAreaFooterOutput`.
+The script builds elements with `createElement` and `textContent`, never by writing HTML. No data,
+no template and no field text is changed.
+
 ## Deploy (FTPS)
 
 The hooks are deployed to the production WHMCS hooks directory:
@@ -115,6 +159,8 @@ The hooks are deployed to the production WHMCS hooks directory:
 public_html/hub/includes/hooks/ffc_status_product_match.php
 public_html/hub/includes/hooks/ffc_promote_charity_record.php
 public_html/hub/includes/hooks/ffc_require_company.php
+public_html/hub/includes/hooks/ffc_cart_item_ids.php
+public_html/hub/includes/hooks/ffc_cart_field_help.php
 ```
 
 Edit the file **here**, get it reviewed via PR, run `php -l` on it, then upload it over FTPS to that
@@ -129,6 +175,8 @@ Delete the deployed file (per hook):
 public_html/hub/includes/hooks/ffc_status_product_match.php
 public_html/hub/includes/hooks/ffc_promote_charity_record.php
 public_html/hub/includes/hooks/ffc_require_company.php
+public_html/hub/includes/hooks/ffc_cart_item_ids.php
+public_html/hub/includes/hooks/ffc_cart_field_help.php
 ```
 
 Removing a file removes that behavior instantly — no config change, no restart. (The canonical

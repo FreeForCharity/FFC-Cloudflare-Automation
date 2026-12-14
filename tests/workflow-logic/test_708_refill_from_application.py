@@ -268,8 +268,24 @@ def test_brand_colour_only_when_white_text_stays_readable():
         dark = dict(INPUTS, site_json=json.dumps({"brandColor": "#1B4965"}))
         run(repo, dark)
         text = css.read_text(encoding="utf-8")
-        assert "#2B627B" not in text and "#2a6682" not in text and text.count("#1B4965") == 2, text
+        assert "#2B627B" not in text and "#2a6682" not in text and text.count("#1b4965") == 2, (
+            "CSS gets lower-case hex, as prettier writes it: " + text
+        )
         assert "themeColor: '#1B4965'" in read(repo, "src/lib/site.config.ts")
+
+
+def test_brand_colour_also_replaces_the_hero_teal_and_orange():
+    """Live review 2026-12-14 (ritualaztecainc): the hero keeps FFC's teal
+    #2E6F8E and orange #E4731E after the brand colour is set."""
+    with tempfile.TemporaryDirectory() as td:
+        repo = make_site(pathlib.Path(td))
+        hero = repo / "src/components/home-page/Hero/index.tsx"
+        hero.parent.mkdir(parents=True)
+        hero.write_text('<div className="bg-[#2E6F8E]" /><div className="bg-[#E4731E]" /><p className="text-[#2B627B]" />\n', encoding="utf-8")
+        run(repo, dict(INPUTS, site_json=json.dumps({"brandColor": "#1D6358"})))
+        text = hero.read_text(encoding="utf-8")
+        assert "#2E6F8E" not in text and "#E4731E" not in text and text.count("#1D6358") == 2, text
+        assert "#134039" in text, f"the orange band is not a shade of the brand: {text}"
 
 
 def test_708_writes_only_behind_the_gate_and_701_runs_the_refill():
@@ -287,10 +303,137 @@ def test_708_writes_only_behind_the_gate_and_701_runs_the_refill():
     assert "SITE_JSON: ${{ needs.resolve.outputs.site_json }}" in text_701
 
 
+def test_a_site_with_no_application_changes_nothing_but_ffc_images():
+    """Clarke, 2026-12-13 ("One batch run, images too"): a listed site that no
+    application names is refilled with EMPTY inputs. That must leave every
+    word and setting alone; only Free For Charity's images may change."""
+    with tempfile.TemporaryDirectory() as td:
+        repo = make_site(pathlib.Path(td))
+        before = snapshot(repo)
+        _proc, summary = run(repo, {})
+        assert snapshot(repo) == before, "empty inputs changed the site"
+        assert not [c for c in summary.get("changed", []) if "placeholder" not in c], summary
+
+
+def test_708_takes_a_list_in_one_read_with_one_pr_per_site():
+    wf = yaml.safe_load(WF_708.read_text(encoding="utf-8"))
+    on = wf.get("on") or wf.get(True)
+    assert "target_repos" in on["workflow_dispatch"]["inputs"]
+    jobs = wf["jobs"]
+    read_run = "\n".join(str(s.get("run", "")) for s in jobs["read"]["steps"])
+    assert "-Domains $domains" in read_run and "-RequestDir" in read_run, "the list must be read in ONE sweep"
+    build_run = "\n".join(str(s.get("run", "")) for s in jobs["build"]["steps"])
+    assert "Get-ChildItem -LiteralPath request" in build_run and "out/plan.json" in build_run
+    publish_run = "\n".join(str(s.get("run", "")) for s in jobs["publish"]["steps"])
+    assert "change/plan.json" in publish_run and "the charity's own" in publish_run and "Superseded by" in publish_run
+
+
+def test_application_junk_text_is_not_published():
+    """Live review 2026-12-14 (stocktonbrainboosters PR 12): WHMCS swaps the
+    links it strips for "[removed]", and applicants type "to be determined" or
+    paste lorem ipsum. None of that may reach the site."""
+    with tempfile.TemporaryDirectory() as td:
+        repo = make_site(pathlib.Path(td))
+        junk = dict(
+            INPUTS,
+            site_json=json.dumps(
+                {
+                    "tagline": "Brains [removed] grow here",
+                    "description": "We fund clubs. Learn more at: [removed]",
+                    "shortDescription": "We help kids. To get involved, email [removed].",
+                    "programs": [
+                        {"title": "Reading Club", "description": "Weekly reading for kids."},
+                        {"title": "To be determined", "description": "Lorem ipsum dolor sit amet."},
+                        {"title": "Program 3", "description": "TBD"},
+                        {"title": "Program 2 is to be determined", "description": ""},
+                    ],
+                }
+            ),
+        )
+        run(repo, junk)
+        cfg = read(repo, "src/lib/site.config.ts")
+        assert "[removed]" not in cfg and "tagline: 'Brains grow here'" in cfg, cfg
+        assert "We fund clubs." in cfg and "Learn more at" not in cfg, "a sentence that lost its link stayed"
+        assert "We help kids." in cfg and "email ." not in cfg and "email '" not in cfg, cfg
+        progs = read(repo, "src/data/programs.ts") if (repo / "src/data/programs.ts").exists() else ""
+        assert "Reading Club" in progs and "Lorem" not in progs and "To be determined" not in progs, progs
+        assert "Program 3" not in progs, progs
+        assert "Program 2" not in progs, "a placeholder sentence became a program card (stocktonbrainboosters)"
+
+
+def test_a_full_ffc_template_site_is_left_for_a_rebuild():
+    """Live review 2026-12-14 (cvrs-us, harmonycenterfoundation, minoritywealthgap,
+    youngfatherscare): a site still named Free For Charity is FFC's whole
+    template. Filling fields put the charity's EIN under "Free For Charity EIN",
+    so nothing may change; it needs a 701 rebuild."""
+    with tempfile.TemporaryDirectory() as td:
+        repo = make_site(pathlib.Path(td))
+        cfg = repo / "src/lib/site.config.ts"
+        cfg.write_text(SITE_CONFIG.replace("name: 'Riverbend Food Pantry'", "name: 'Free For Charity'"), encoding="utf-8", newline="\n")
+        before = snapshot(repo)
+        _proc, summary = run(repo, INPUTS)
+        assert snapshot(repo) == before, "a full FFC template site was changed"
+        assert not summary["changed"] and any(s["item"] == "site" and "701" in s["reason"] for s in summary["skipped"]), summary
+
+
+def test_no_social_links_leaves_social_alone():
+    """Live review 2026-12-14: 40 PRs turned social: [] into [{ label: '', href: '' }]
+    and dropped 'social' from pending when the application gave no links."""
+    with tempfile.TemporaryDirectory() as td:
+        repo = make_site(pathlib.Path(td))
+        cfg = repo / "src/lib/site.config.ts"
+        cfg.write_text(SITE_CONFIG.replace("'guidestar', 'team']", "'guidestar', 'team', 'social']"), encoding="utf-8", newline="\n")
+        run(repo, dict(INPUTS, social_links=""))
+        text = read(repo, "src/lib/site.config.ts")
+        assert "social: []" in text and "label: ''" not in text, text
+        assert "'social'" in text, "social was dropped from pending"
+
+
+
+def test_a_site_without_a_config_name_is_named_by_its_header():
+    """Live review 2026-12-14 (legioninthewoods, mitchellnchistory,
+    freedomrisingusa): a copied or Footer-only site has no site.config name,
+    so it kept grey placeholders although its live header has a clear logo.
+    The name capture-header-mark.mjs writes beside the mark is used instead."""
+    import importlib.util
+
+    if importlib.util.find_spec("PIL") is None:
+        print("    (Pillow not installed; drawing skipped)")
+        return
+    from PIL import Image
+
+    with tempfile.TemporaryDirectory() as td:
+        td = pathlib.Path(td)
+        repo = td / "site"
+        (repo / "public" / "Images").mkdir(parents=True)
+        placeholders = ROOT / "assets" / "site-placeholders"
+        for rel in ("Images/support-free-for-charity.webp", "apple-icon.png"):
+            shutil.copyfile(placeholders / rel, repo / "public" / rel)
+        mark = td / "mark.png"
+        Image.new("RGBA", (60, 60), (150, 30, 40, 255)).save(mark)
+        (td / "mark.png.json").write_text(json.dumps({"name": "Legion in the Woods", "description": "American Legion post"}), encoding="utf-8")
+        summary_file = td / "summary.json"
+        inputs_file = td / "inputs.json"
+        inputs_file.write_text("{}", encoding="utf-8")
+        proc = subprocess.run(
+            ["pwsh", "-NoProfile", "-NonInteractive", "-File", str(SCRIPT), "-RepoPath", str(repo),
+             "-InputsPath", str(inputs_file), "-SummaryPath", str(summary_file), "-MarkPath", str(mark)],
+            capture_output=True, text=True, encoding="utf-8", env=child_env(), check=False, timeout=600,
+        )
+        assert proc.returncode == 0, proc.stdout[-1500:] + proc.stderr[-1500:]
+        summary = json.loads(summary_file.read_text(encoding="utf-8-sig"))
+        changed = " ".join(summary.get("changed", []))
+        assert "the charity's own logo, icons and images" in changed and "Legion in the Woods" in changed, summary
+        px = Image.open(repo / "public" / "apple-icon.png").convert("RGB").getpixel((90, 90))
+        assert px == (150, 30, 40), f"the icon is not the header mark: {px}"
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 # Every case but the workflow-shape one runs the PowerShell script.
-NEEDS_PWSH = {t.__name__ for t in TESTS} - {"test_708_writes_only_behind_the_gate_and_701_runs_the_refill"}
+NEEDS_PWSH = {t.__name__ for t in TESTS} - {
+    "test_708_writes_only_behind_the_gate_and_701_runs_the_refill",
+    "test_708_takes_a_list_in_one_read_with_one_pr_per_site",
+}
 
 if __name__ == "__main__":
     harden_report_streams()

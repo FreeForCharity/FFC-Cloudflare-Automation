@@ -259,6 +259,12 @@ foreach ($domain in $domainList) {
         CnameDetail = ''
         DnsStatus   = 'PENDING'
         DnsDetail   = ''
+        # www problems are tracked apart from DnsStatus on purpose: a FAIL there
+        # exits the dns-flip job, which skips the Pages bind for EVERY domain in
+        # the run while their apex records already point at Pages. A www fault
+        # must leave the apex bind running; 120's Enforce step turns it into a red
+        # run and a follow-up issue (www never reaches the certificate).
+        WwwStatus   = 'OK'
     }
 
     # -------------------------------------------------------------------
@@ -533,38 +539,81 @@ foreach ($domain in $domainList) {
                 $wwwRecords = @(Get-CfDnsRecords -ZoneId $zone.ZoneId -Token $zone.Token -Name $wwwName)
                 $wwwGood = @($wwwRecords | Where-Object { $_.type -eq 'CNAME' -and $_.content -eq $WwwTarget -and -not $_.proxied })
 
-                if ($wwwGood.Count -gt 0 -and $wwwRecords.Count -eq $wwwGood.Count) {
+                # Records at www that are not the standard CNAME. On a WordPress
+                # cutover this is usually a proxied `CNAME www -> apex` or an A
+                # record to the old host. Leaving it in place made bucktown's www
+                # serve a Cloudflare 526 and blocked the www certificate (#1990),
+                # while the job reported success. CNAME/A/AAAA are replaced inside
+                # this same gated run, like the apex HostPapa A records above. Any
+                # other type (TXT, MX, ...) cannot coexist with a CNAME, so it is
+                # left alone and the domain FAILS instead of passing quietly.
+                $wwwBad = @($wwwRecords | Where-Object { $wwwGood -notcontains $_ })
+                $wwwReplaceable = @($wwwBad | Where-Object { $_.type -in @('CNAME', 'A', 'AAAA') })
+                $wwwBlocked = @($wwwBad | Where-Object { $_.type -notin @('CNAME', 'A', 'AAAA') })
+                $wwwFailed = $false
+
+                if ($wwwGood.Count -gt 0 -and $wwwBad.Count -eq 0) {
                     Write-Host "[$domain]   www already correct: CNAME -> $WwwTarget (dns-only)."
                 }
-                elseif ($wwwRecords.Count -gt 0) {
-                    Write-Warning "[$domain]   www has $($wwwRecords.Count) unexpected record(s) — left untouched (fix manually or via 106):"
-                    foreach ($r in $wwwRecords) {
+                elseif ($wwwBlocked.Count -gt 0) {
+                    Write-Warning "[$domain]   www has $($wwwBlocked.Count) record(s) that cannot sit beside the Pages CNAME — left untouched:"
+                    foreach ($r in $wwwBad) {
                         Write-Warning ("    - {0} {1} -> {2} (proxied={3})" -f $r.type, $r.name, $r.content, $r.proxied)
                     }
-                    $result.DnsDetail = "$($result.DnsDetail); www UNEXPECTED ($($wwwRecords.Count) record(s) left untouched)".TrimStart('; ')
+                    $wwwFailed = $true
+                    $result.WwwStatus = if ($DryRun) { 'WOULD-FAIL' } else { 'FAIL' }
+                    $result.DnsDetail = "$($result.DnsDetail); www BLOCKED by $($wwwBlocked.Count) non-CNAME/A/AAAA record(s), fix by hand then re-run".TrimStart('; ')
                 }
-                elseif ($DryRun) {
-                    Write-Host "[$domain]   [DRY-RUN] Would CREATE CNAME $wwwName -> $WwwTarget (proxied=false)"
-                    $result.DnsDetail = "$($result.DnsDetail); would create www CNAME".TrimStart('; ')
+                elseif ($wwwReplaceable.Count -gt 0) {
+                    foreach ($r in $wwwReplaceable) {
+                        Write-Host ("[$domain]   {0}www {1} -> {2} (proxied={3}, id={4})" -f $(if ($DryRun) { '[DRY-RUN] Would DELETE ' } else { 'Deleting ' }), $r.type, $r.content, $r.proxied, $r.id)
+                    }
+                    if ($DryRun) {
+                        $result.DnsDetail = "$($result.DnsDetail); would replace $($wwwReplaceable.Count) old www record(s)".TrimStart('; ')
+                    }
+                    else {
+                        foreach ($r in $wwwReplaceable) {
+                            try {
+                                $null = Invoke-CfApi -Method DELETE -Token $zone.Token -Path "/zones/$($zone.ZoneId)/dns_records/$($r.id)"
+                                Write-Host "[$domain]   Deleted old www $($r.type) -> $($r.content)"
+                            }
+                            catch {
+                                Write-Warning "[$domain]   www DELETE failed: $($_.Exception.Message)"
+                                $wwwFailed = $true
+                                $result.WwwStatus = 'FAIL'
+                                $result.DnsDetail = "$($result.DnsDetail); www DELETE failed: $($_.Exception.Message)".TrimStart('; ')
+                            }
+                        }
+                        if (-not $wwwFailed) {
+                            $result.DnsDetail = "$($result.DnsDetail); replaced $($wwwReplaceable.Count) old www record(s)".TrimStart('; ')
+                        }
+                    }
                 }
-                else {
-                    Write-Host "[$domain]   Creating CNAME $wwwName -> $WwwTarget (proxied=false)..."
-                    $wwwBody = @{
-                        type    = 'CNAME'
-                        name    = 'www'
-                        content = $WwwTarget
-                        ttl     = 1
-                        proxied = $false
+
+                if ($wwwGood.Count -eq 0 -and -not $wwwFailed) {
+                    if ($DryRun) {
+                        Write-Host "[$domain]   [DRY-RUN] Would CREATE CNAME $wwwName -> $WwwTarget (proxied=false)"
+                        $result.DnsDetail = "$($result.DnsDetail); would create www CNAME".TrimStart('; ')
                     }
-                    try {
-                        $null = Invoke-CfApi -Method POST -Token $zone.Token -Path "/zones/$($zone.ZoneId)/dns_records" -Body $wwwBody
-                        Write-Host "[$domain]   Created www CNAME."
-                        $result.DnsDetail = "$($result.DnsDetail); created www CNAME".TrimStart('; ')
-                    }
-                    catch {
-                        Write-Warning "[$domain]   www CREATE failed: $($_.Exception.Message)"
-                        $result.DnsStatus = 'FAIL'
-                        $result.DnsDetail = "$($result.DnsDetail); www CREATE failed: $($_.Exception.Message)".TrimStart('; ')
+                    else {
+                        Write-Host "[$domain]   Creating CNAME $wwwName -> $WwwTarget (proxied=false)..."
+                        $wwwBody = @{
+                            type    = 'CNAME'
+                            name    = 'www'
+                            content = $WwwTarget
+                            ttl     = 1
+                            proxied = $false
+                        }
+                        try {
+                            $null = Invoke-CfApi -Method POST -Token $zone.Token -Path "/zones/$($zone.ZoneId)/dns_records" -Body $wwwBody
+                            Write-Host "[$domain]   Created www CNAME."
+                            $result.DnsDetail = "$($result.DnsDetail); created www CNAME".TrimStart('; ')
+                        }
+                        catch {
+                            Write-Warning "[$domain]   www CREATE failed: $($_.Exception.Message)"
+                            $result.WwwStatus = 'FAIL'
+                            $result.DnsDetail = "$($result.DnsDetail); www CREATE failed: $($_.Exception.Message)".TrimStart('; ')
+                        }
                     }
                 }
             }
@@ -584,7 +633,7 @@ foreach ($domain in $domainList) {
 # Summary table
 # ---------------------------------------------------------------------------
 Write-Host '=== Per-domain results ==='
-$results | Format-Table Domain, CnameStatus, DnsStatus, CnameDetail, DnsDetail -AutoSize -Wrap
+$results | Format-Table Domain, CnameStatus, DnsStatus, WwwStatus, CnameDetail, DnsDetail -AutoSize -Wrap
 
 $cnameOk = @($results | Where-Object { $_.CnameStatus -eq 'OK' }).Count
 $cnameDry = @($results | Where-Object { $_.CnameStatus -eq 'DRY-RUN' }).Count
@@ -665,6 +714,11 @@ if ($env:GITHUB_STEP_SUMMARY) {
     }
 
     Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ($lines -join "`n")
+}
+
+# www faults: loud, but not a hard fail (see WwwStatus above).
+foreach ($r in ($results | Where-Object { $_.WwwStatus -ne 'OK' })) {
+    Write-Host "::warning::$($r.Domain): www record $($r.WwwStatus) -- $($r.DnsDetail). The apex bind still runs; fix www by hand (105) and re-run 120 with skip_cname."
 }
 
 # Exit 1 if any hard failures

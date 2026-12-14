@@ -123,6 +123,67 @@ export function cloneArtifactReason(rel, html) {
   return null;
 }
 
+/** Remove each element whose opening tag matches `open`, with its balanced contents. */
+function removeElements(html, open) {
+  let s = html;
+  for (let guard = 0; guard < 200; guard++) {
+    const m = open.exec(s);
+    open.lastIndex = 0;
+    if (!m) break;
+    const tag = /^<([a-z0-9]+)/i.exec(m[0])[1];
+    const re = new RegExp(`<(/?)${tag}(?=[\\s>/])[^>]*>`, 'gi');
+    // Count tags in markup only: a "<div" inside a script, style or comment
+    // is text (wpDiscuz forms carry inline scripts). Same length, so indexes hold.
+    const masked = s.replace(
+      /<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<!--[\s\S]*?-->/gi,
+      (x) => `${x.slice(0, 7)}${' '.repeat(Math.max(0, x.length - 7))}`,
+    );
+    re.lastIndex = m.index;
+    let depth = 0;
+    let end = -1;
+    let t;
+    while ((t = re.exec(masked))) {
+      if (t[1]) {
+        if (--depth === 0) {
+          end = re.lastIndex;
+          break;
+        }
+      } else if (!t[0].endsWith('/>')) depth++;
+    }
+    if (end === -1) break;
+    s = s.slice(0, m.index) + s.slice(end);
+  }
+  return s;
+}
+
+/**
+ * WordPress parts that cannot work on a static copy and fail silently there
+ * (2026-12-14 reviews of the Hostinger copies): comment forms, which post to
+ * wp-comments-post.php or admin-ajax (wpDiscuz), and the theme credit
+ * ("Proudly powered by WordPress", "· Log in"). Contact, donation and pledge
+ * forms are left for the per-site review: they need a replacement, not removal.
+ * Returns { html, removed }.
+ */
+export function stripDeadWordPressBits(html) {
+  let s = String(html);
+  const before = s;
+  s = removeElements(s, /<div\b[^>]*\bid=["']respond["'][^>]*>/i);
+  s = removeElements(s, /<div\b[^>]*\bid=["']wpdcom["'][^>]*>/i);
+  s = removeElements(
+    s,
+    /<form\b(?=[^>]*(?:wp-comments-post|\bid=["']commentform["']|\bwpd_comm_form\b))[^>]*>/i,
+  );
+  s = s.replace(/<a\b[^>]*>\s*Proudly powered by WordPress\s*<\/a>/gi, '');
+  // The theme's login link, with the separator before it. Bounded whitespace
+  // keeps this linear on pages with long blank runs.
+  s = s.replace(
+    /(?:[ \t]{0,8}(?:&middot;|·|\|))?[ \t]{0,8}<a\b[^>]*wp-login\.php[^>]*>\s{0,4}Log in\s{0,4}<\/a>/gi,
+    '',
+  );
+  s = s.replace(/[ \t]{0,8}(?:&middot;|·)[ \t]{0,8}Log in(?=\s{0,4}<\/)/g, '');
+  return { html: s, removed: s !== before };
+}
+
 /**
  * Walk public/ once: drop artifact pages, decode obfuscated emails in the rest.
  * Returns { removed: [{ path, reason }], emailsDecoded, pagesWithEmails }.
@@ -131,6 +192,7 @@ export function applyCloneCleanup(publicDir) {
   const removed = [];
   let emailsDecoded = 0;
   let pagesWithEmails = 0;
+  let wordPressBitsPages = 0;
   const walk = (dir) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = join(dir, e.name);
@@ -149,7 +211,12 @@ export function applyCloneCleanup(publicDir) {
         removed.push({ path: rel, reason });
         continue;
       }
-      const { html: fixed, decoded } = decodeCloneEmails(html);
+      const stripped = stripDeadWordPressBits(html);
+      const { html: fixed, decoded } = decodeCloneEmails(stripped.html);
+      if (stripped.removed) {
+        wordPressBitsPages++;
+        if (!decoded) writeFileSync(p, fixed);
+      }
       if (decoded) {
         writeFileSync(p, fixed);
         emailsDecoded += decoded;
@@ -158,7 +225,7 @@ export function applyCloneCleanup(publicDir) {
     }
   };
   walk(publicDir);
-  return { removed, emailsDecoded, pagesWithEmails };
+  return { removed, emailsDecoded, pagesWithEmails, wordPressBitsPages };
 }
 
 /** The text a visitor reads on a page: no scripts, styles or tags. */
@@ -211,4 +278,145 @@ export function readRoutablePages(publicDir) {
   };
   walk(publicDir);
   return out;
+}
+
+// Next-built or template-owned folders already carry basePath.
+const RELATIVIZE_SKIP_DIRS = new Set(['_next', '_ffc-assets']);
+const WP_ONLY_LINK =
+  /<link\b[^>]*\brel=["'](?:alternate|EditURI|wlwmanifest|pingback|https:\/\/api\.w\.org\/|shortlink)["'][^>]*>\s*/gi;
+const WP_ONLY_HREF = /href=["'][^"']*(?:\/feed\/|wp-json|xmlrpc\.php|oembed)[^"']*["']/i;
+
+/** "/x" seen from a page `prefix` ("./" or "../../") -> prefix + "x"; "//cdn" stays. */
+const relativeTo = (url, prefix) =>
+  !url.startsWith('/') || url.startsWith('//') ? url : prefix + url.slice(1);
+
+/**
+ * Make one HTML or CSS file's root-absolute links ("/x") document-relative,
+ * so the copy works both on the github.io project path (/FFC-EX-<domain>/),
+ * where "/x" 404s, and on the custom domain after cutover. Absolute links to
+ * the site's own domain become relative too, and WordPress-only <link> tags
+ * (feeds, wp-json, xmlrpc, oEmbed, EditURI, wlwmanifest, pingback, shortlink)
+ * are dropped, since a static host cannot serve them. `depth` is the file's
+ * folder depth under public/. Pure; returns { text, refs }. Ported from the
+ * Hostinger thread's scripts/relativize-static-links.mjs (FFC-EX-nochaos.org
+ * PR 26), run by hand on seven copies on 2026-12-13.
+ */
+export function relativizeLinks(text, { html, depth, domain = '' }) {
+  const prefix = depth ? '../'.repeat(depth) : './';
+  let refs = 0;
+  const own = domain
+    ? new RegExp(
+        `^https?://(?:www\\.)?${domain
+          .replace(/^www\./i, '')
+          .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[/?#]|$)/?`,
+        'i',
+      )
+    : null;
+  // One link: own-domain absolute -> root-absolute -> document-relative.
+  const rel = (u) => {
+    const local = own && own.test(u) ? u.replace(own, '/') : u;
+    const r = relativeTo(local, prefix);
+    if (r !== u) refs++;
+    return r;
+  };
+  // url() in CSS: a stylesheet, a <style> block or a style attribute only.
+  const css = (t) =>
+    t.replace(/url\(\s*(&quot;|["']?)([^)"'\s]+?)\1\s*\)/gi, (m, q, u) => `url(${q}${rel(u)}${q})`);
+  if (!html) return { text: css(text), refs };
+  let s = String(text);
+  // A <base href> changes what every relative link means; such a page is left
+  // as it is rather than rewritten against the wrong base.
+  if (/<base\b[^>]*\bhref=/i.test(s)) return { text: s, refs };
+  s = s.replace(WP_ONLY_LINK, (m) =>
+    WP_ONLY_HREF.test(m) || /EditURI|wlwmanifest|pingback|api\.w\.org|shortlink/i.test(m) ? '' : m,
+  );
+  // httrack leaves canonical as "index.html": a relative canonical names the
+  // wrong page. Drop it rather than guess the published address. This runs
+  // before the href pass, which makes an own-domain canonical relative too.
+  s = s.replace(
+    /<link\b(?=[^>]*\brel=["']canonical["'])(?![^>]*\bhref=["']https?:)[^>]*>\s*/gi,
+    '',
+  );
+  // Link attributes only: content=, value=, alt= and the like are content or
+  // metadata (og:url, og:image need absolute URLs) and stay as written.
+  s = s.replace(
+    /(\s)(href|src|action|poster|data-src|data-bg|data-href)=(["'])([^"']*)\3/gi,
+    (m, sp, a, q, u) => {
+      let v = rel(u);
+      const name = a.toLowerCase();
+      // httrack turns protocol-relative embeds (//cdn.embedly.com/...) into
+      // http://, which an https page blocks as mixed content (canadatokeywest).
+      if (name === 'src' && /^http:\/\//i.test(v)) v = `https://${v.slice(7)}`;
+      // "about/index.html" -> "about/": Pages serves the folder, and the address
+      // bar no longer shows index.html (2026-12-14 reviews).
+      if (name === 'href' && !/^[a-z][a-z0-9+.-]*:|^\/\//i.test(v)) {
+        v = v.replace(/(^|\/)index\.html?(?=[?#]|$)/i, '$1') || './';
+        // "index.html#team" -> "./#team": a bare "#team" would mean this page.
+        if (/^[?#]/.test(v) && !/^[?#]/.test(u)) v = `./${v}`;
+      }
+      return `${sp}${a}=${q}${v}${q}`;
+    },
+  );
+  // srcset: candidates are separated by a comma and whitespace; a comma inside a
+  // URL (Cloudinary w_300,c_fill, Jetpack ?resize=300,200) is left alone.
+  s = s.replace(/(\s)(srcset|data-srcset)=(["'])([^"']*)\3/gi, (m, sp, a, q, v) => {
+    if (/data:/i.test(v)) return m;
+    const out = v
+      .split(/(,\s+)/)
+      .map((part, k) => (k % 2 ? part : part.replace(/^(\s*)(\S+)/, (x, lead, u) => lead + rel(u))))
+      .join('');
+    return `${sp}${a}=${q}${out}${q}`;
+  });
+  // A meta-refresh redirect stub ("Page has moved") points at its target here.
+  s = s.replace(
+    /(<meta\b[^>]*\bcontent=(["'])\s*\d+\s*;\s*url\s*=\s*)([^"']+)(\2)/gi,
+    (m, lead, q, u, tail) => lead + rel(u.trim()) + tail,
+  );
+  // Inline scripts that load an upload by its root path (a background video's
+  // src: '/wp-content/uploads/...', lifelessonslearned.us.org 2026-12-14).
+  // Only quoted /wp-content/ and /wp-includes/ strings, plain or JSON-escaped;
+  // JSON-LD and scripts with a src are left alone.
+  s = s.replace(/(<script\b([^>]*)>)([\s\S]*?)(<\/script>)/gi, (m, open, attrs, body, close) => {
+    if (/\bsrc=|application\/ld\+json/i.test(attrs)) return m;
+    const out = body.replace(
+      /(["'])(\\?\/)(wp-content|wp-includes)(\\?\/)/g,
+      (x, q, slash, dir, slash2) => {
+        refs++;
+        const up = slash === '/' ? prefix : prefix.replace(/\//g, '\\/');
+        return `${q}${up}${dir}${slash2}`;
+      },
+    );
+    return open + out + close;
+  });
+  s = s.replace(/(\sstyle=(["']))([^"']*)\2/gi, (m, lead, q, v) => `${lead}${css(v)}${q}`);
+  s = s.replace(
+    /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,
+    (m, open, body, close) => open + css(body) + close,
+  );
+  return { text: s, refs };
+}
+
+/** Apply relativizeLinks to every HTML and CSS file under public/. Returns { files, refs }. */
+export function relativizeStaticLinks(publicDir, domain = '') {
+  let files = 0;
+  let refs = 0;
+  const walk = (dir, depth) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) {
+        if (!RELATIVIZE_SKIP_DIRS.has(e.name)) walk(p, depth + 1);
+        continue;
+      }
+      if (!/\.(html?|css)$/i.test(e.name)) continue;
+      const before = readFileSync(p, 'utf8');
+      const out = relativizeLinks(before, { html: /\.html?$/i.test(e.name), depth, domain });
+      if (out.text !== before) {
+        writeFileSync(p, out.text);
+        files++;
+        refs += out.refs;
+      }
+    }
+  };
+  walk(publicDir, 0);
+  return { files, refs };
 }

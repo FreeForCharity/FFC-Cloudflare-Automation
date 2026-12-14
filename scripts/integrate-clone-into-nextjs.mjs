@@ -24,7 +24,13 @@
  *   node scripts/integrate-clone-into-nextjs.mjs --self-test
  */
 import { injectFfcFooter } from './ffc-footer-lib.mjs';
-import { applyCloneCleanup, readRoutablePages, uniformPagesFinding } from './clone-cleanup-lib.mjs';
+import { defaultRepoName, ensureManageThisSiteReadme } from './manage-this-site-lib.mjs';
+import {
+  applyCloneCleanup,
+  readRoutablePages,
+  relativizeStaticLinks,
+  uniformPagesFinding,
+} from './clone-cleanup-lib.mjs';
 import {
   cpSync,
   rmSync,
@@ -401,6 +407,9 @@ export function cloneSiteName(html, domain) {
     // or "Home - Site". Never name a charity "Home" or "Who We Are".
     const parts = decodeEntities(title[1])
       .split(/\s+[-|:\u00b7\u00bb\u2022]\s+/)
+      // A title that starts or ends with a separator ("| Facing Giants") keeps
+      // it on the edge part; trim it so the separator is never the name.
+      .map((x) => x.replace(/^[\s\-|:\u00b7\u00bb\u2022]+|[\s\-|:\u00b7\u00bb\u2022]+$/g, ''))
       .map((x) => x.replace(/^welcome to (the )?/i, (m, the) => (the ? 'The ' : '')).trim())
       .filter((x) => x && !GENERIC_PAGE_NAME.test(x));
     // The part the domain spells out wins (Education and Empowerment for
@@ -574,6 +583,28 @@ export function publishedOrigin(repo, host, cname) {
     if (m) path = m[1];
   }
   return { origin: PAGES_ORIGIN, path };
+}
+
+/**
+ * A Footer-Only template child's scripts/check-drift.mjs keeps the template's
+ * own GITHUB_PAGES_PROJECT_PATH ('/FFC-IN-Footer_Only_Template'). Without a
+ * CNAME the drift check then wants url and security.txt under the template's
+ * path, and Test and Build fails (Hostinger copies, 2026-12-13). Point it at
+ * the copy's own repo. Returns the path written, or null when nothing changed.
+ */
+export function alignDriftProjectPath(repo, repoName) {
+  if (!/^FFC-EX-[A-Za-z0-9._-]+$/.test(String(repoName || ''))) return null;
+  const fp = join(repo, 'scripts', 'check-drift.mjs');
+  if (!existsSync(fp)) return null;
+  const src = readFileSync(fp, 'utf8');
+  const re = /(GITHUB_PAGES_PROJECT_PATH\s*=\s*)(['"])\/FFC-IN-[A-Za-z0-9._-]+\2/;
+  if (!re.test(src)) return null;
+  const want = `/${repoName}`;
+  writeFileSync(
+    fp,
+    src.replace(re, (m, lead, q) => `${lead}${q}${want}${q}`),
+  );
+  return want;
 }
 
 /** Rewrite security.txt's Canonical/Policy/Acknowledgments for where the site is served. */
@@ -1096,7 +1127,7 @@ export function stripRedesignChrome(appDir) {
  * Add the FFC footer strip and cookie notice to every cloned page, linking the
  * policy routes the Next app still builds. Returns the number of pages changed.
  */
-export function addFfcFooterToClone(publicDir, appDir) {
+export function addFfcFooterToClone(publicDir, appDir, repoName) {
   const policies = KEPT_POLICY_ROUTES.filter((r) => {
     const d = join(appDir, r);
     return existsSync(d) && readdirSync(d).some((f) => /^page\.(t|j)sx?$/.test(f));
@@ -1109,7 +1140,7 @@ export function addFfcFooterToClone(publicDir, appDir) {
       // Search-console verification files must keep their exact bytes.
       else if (/\.html?$/i.test(e.name) && !/^google[0-9a-f]+\.html$/i.test(e.name)) {
         const before = readFileSync(p, 'utf8');
-        const after = injectFfcFooter(before, policies);
+        const after = injectFfcFooter(before, policies, repoName);
         if (after !== before) {
           writeFileSync(p, after);
           changed++;
@@ -1371,7 +1402,13 @@ const POLICY_WRAP_SOURCE = join(
   'ffc-wrap-policy-pages.mjs',
 );
 
-function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
+function integrate({
+  clone,
+  repo,
+  domain,
+  repoName = defaultRepoName(domain),
+  assetsDir = ASSETS_DIR,
+}) {
   cleanCloneCruft(clone);
 
   // Replace public/ with the clone, carrying the template's own files across.
@@ -1403,7 +1440,9 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   const removedSentinels = removeDeadSentinel(appDir, backupDir);
   const movedRoutes = disableTemplatePages(appDir, backupDir, publicDir);
   const strippedChrome = stripRedesignChrome(appDir);
-  const footerPages = addFfcFooterToClone(publicDir, appDir);
+  const footerPages = addFfcFooterToClone(publicDir, appDir, repoName);
+  // The footer's "Manage this site" link lands on this README section.
+  const manageSection = ensureManageThisSiteReadme(join(repo, 'README.md'), repoName);
   // Order-independent of the two lines above, deliberately: the sitemap this
   // installs reads `public/` at build time and never looks at `src/app`, and
   // `disableTemplatePages` moves only `page.*` files, so neither step can see
@@ -1417,6 +1456,12 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
   // After parking: the generated spec opens '/' too and must not be parked.
   const smokeSpec = writeCloneSmokeSpec(repo, publicDir, domain);
   const policyWrap = installPolicyWrap(repo);
+  // Last of the public/ edits (the footer writes "/privacy-policy/"): root-absolute
+  // links 404 on the github.io preview (/FFC-EX-<domain>/) that the side-by-side
+  // review uses, so make them document-relative (Hostinger copies, 2026-12-13).
+  const relativized = relativizeStaticLinks(publicDir, domain);
+  // Before retireTemplateIdentity, which reads this path for url and security.txt.
+  const driftProjectPath = alignDriftProjectPath(repo, repoName);
 
   // Keep the CNAME the repo already published; otherwise write none. Workflow
   // 120 writes it at cutover. A CNAME makes the build drop the
@@ -1442,6 +1487,9 @@ function integrate({ clone, repo, domain, assetsDir = ASSETS_DIR }) {
     disabledTemplateRoutes: movedRoutes,
     strippedRedesignChrome: strippedChrome,
     ffcFooterPages: footerPages,
+    relativized,
+    driftProjectPath,
+    manageThisSiteReadmeAdded: manageSection,
     removedArtifactPages: cleanup.removed,
     decodedCloudflareEmails: cleanup.emailsDecoded,
     uniformPages: uniform,
@@ -1820,6 +1868,8 @@ function selfTest() {
         'd',
       ) === 'Team Wrangell' &&
         cloneSiteName('<html></html>', 'x.org') === 'x.org' &&
+        cloneSiteName('<title>| Facing Giants</title>', 'facinggiantsnc.org') === 'Facing Giants' &&
+        cloneSiteName('<title>Facing Giants -</title>', 'facinggiantsnc.org') === 'Facing Giants' &&
         cloneSiteName(`<meta property="og:site_name" content="St. Mary's Shelter">`, 'd') ===
           "St. Mary's Shelter" &&
         cloneSiteName('<title>Tom &#038; Jerry Fund</title>', 'd') === 'Tom & Jerry Fund' &&
@@ -1869,6 +1919,22 @@ function selfTest() {
         '"^https://freeforcharity\\\\.github\\\\.io/.*"',
       ),
     );
+    {
+      const fo = join(root, 'footer-only-child');
+      mkdirSync(join(fo, 'scripts'), { recursive: true });
+      writeFileSync(
+        join(fo, 'scripts', 'check-drift.mjs'),
+        "const GITHUB_PAGES_PROJECT_PATH = '/FFC-IN-Footer_Only_Template'\n",
+      );
+      const wrote = alignDriftProjectPath(fo, 'FFC-EX-nochaos.org');
+      check(
+        "a Footer-Only child's drift check gets the copy's own project path, once",
+        wrote === '/FFC-EX-nochaos.org' &&
+          publishedOrigin(fo, 'nochaos.org', '').path === '/FFC-EX-nochaos.org' &&
+          alignDriftProjectPath(fo, 'FFC-EX-nochaos.org') === null &&
+          alignDriftProjectPath(pre, 'FFC-EX-pre.example') === null,
+      );
+    }
     check(
       'with no drift check to read, the project path is FFC-EX-<domain>',
       publishedOrigin(join(root, 'no-such-repo'), 'x.org', '').path === '/FFC-EX-x.org' &&
@@ -2052,6 +2118,13 @@ function selfTest() {
         ),
     );
     check('report.appRoutesRemaining counts the kept policy route', r.appRoutesRemaining === 1);
+    const deep = readFileSync(join(pr, 'public', 'cookie-policy', 'index.html'), 'utf8');
+    check(
+      "the footer's policy links are document-relative, so the github.io preview finds them",
+      deep.includes('href="../privacy-policy/"') &&
+        !/\b(?:href|src)="\/(?!\/)/.test(deep) &&
+        r.relativized.files >= 1,
+    );
   }
   // 702 passes --repo as a RELATIVE path. Run 47604918844 parked nothing because
   // a relative appDir never prefixed the absolute paths resolve() returns.
@@ -2620,8 +2693,12 @@ if (process.argv.includes('--self-test')) selfTest();
 const clone = arg('clone');
 const repo = arg('repo');
 const domain = arg('domain');
+// The GitHub repository name, for the footer's "Manage this site" link.
+const repoName = arg('repo-name') || (domain ? defaultRepoName(domain) : undefined);
 if (!clone || !repo || !domain) {
-  console.error('Usage: --clone <cloneSiteRoot> --repo <nextRepoDir> --domain <apexDomain>');
+  console.error(
+    'Usage: --clone <cloneSiteRoot> --repo <nextRepoDir> --domain <apexDomain> [--repo-name <FFC-EX-name>]',
+  );
   process.exit(2);
 }
 if (!existsSync(join(clone, 'index.html'))) {
@@ -2629,4 +2706,6 @@ if (!existsSync(join(clone, 'index.html'))) {
   process.exit(1);
 }
 
-console.error('[integrate] ' + JSON.stringify(integrate({ clone, repo, domain }), null, 2));
+console.error(
+  '[integrate] ' + JSON.stringify(integrate({ clone, repo, domain, repoName }), null, 2),
+);

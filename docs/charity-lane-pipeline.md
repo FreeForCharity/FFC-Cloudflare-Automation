@@ -126,6 +126,27 @@ flowchart TD
    content half of §5b (does the current website describe the same organization, mission and leaders
    as the application) is a judgment, so the conductor does it before every accept (routine step 2).
 
+   **Officer LinkedIn check, by web search only (Clarke, 2026-12-13).** The completeness review only
+   proves each officer link is a well-formed `/in/` profile URL. Whether the profile is real and
+   belongs to the named officer is part of the §5b judgment, and it is checked through public web
+   search, never by opening LinkedIn. LinkedIn's User Agreement (section 8.2) bans bots, scrapers
+   and browser add-ons on its site, so no workflow, script or agent fetches, crawls or drives a
+   browser to a LinkedIn profile, including in Clarke's signed-in browser. For each officer:
+   1. Search the web for `"<officer name>" site:linkedin.com/in`, and again with the organization
+      name or city added.
+   2. **MATCH:** the application's exact profile URL appears in the results under the same name.
+      Note it and move on. A headline that names the charity or its field is a bonus, not a
+      requirement.
+   3. **NOT INDEXED:** no result for that URL. Many profiles are private or unindexed, so this alone
+      never blocks or declines. List the officer and link for Clarke to open himself.
+   4. **MISMATCH:** the URL is indexed under a different name, or one person appears under several
+      officer names. Escalate to Clarke. It is never a decline on its own (see the "never decline"
+      rule).
+
+   Record the result in the private review thread, not in this public repo. Write officer names and
+   profile links only there. A sign-in based "Verify with LinkedIn" link for officers (the Verified
+   on LinkedIn API) is planned as the stronger check; nothing is built for it yet.
+
 2. **Decide:**
    - **ACCEPT:** `226` in `approve` mode with exactly that one order id, through the gate script
      (rule `226-approve-one`). `226 approve` sends WHMCS's acceptance email. At most three accepts

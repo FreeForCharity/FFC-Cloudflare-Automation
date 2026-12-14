@@ -212,3 +212,104 @@ export function readRoutablePages(publicDir) {
   walk(publicDir);
   return out;
 }
+
+// Next-built or template-owned folders already carry basePath.
+const RELATIVIZE_SKIP_DIRS = new Set(['_next', '_ffc-assets']);
+const WP_ONLY_LINK =
+  /<link\b[^>]*\brel=["'](?:alternate|EditURI|wlwmanifest|pingback|https:\/\/api\.w\.org\/|shortlink)["'][^>]*>\s*/gi;
+const WP_ONLY_HREF = /href=["'][^"']*(?:\/feed\/|wp-json|xmlrpc\.php|oembed)[^"']*["']/i;
+
+/** "/x" seen from a page `prefix` ("./" or "../../") -> prefix + "x"; "//cdn" stays. */
+const relativeTo = (url, prefix) =>
+  !url.startsWith('/') || url.startsWith('//') ? url : prefix + url.slice(1);
+
+/**
+ * Make one HTML or CSS file's root-absolute links ("/x") document-relative,
+ * so the copy works both on the github.io project path (/FFC-EX-<domain>/),
+ * where "/x" 404s, and on the custom domain after cutover. Absolute links to
+ * the site's own domain become relative too, and WordPress-only <link> tags
+ * (feeds, wp-json, xmlrpc, oEmbed, EditURI, wlwmanifest, pingback, shortlink)
+ * are dropped, since a static host cannot serve them. `depth` is the file's
+ * folder depth under public/. Pure; returns { text, refs }. Ported from the
+ * Hostinger thread's scripts/relativize-static-links.mjs (FFC-EX-nochaos.org
+ * PR 26), run by hand on seven copies on 2026-12-13.
+ */
+export function relativizeLinks(text, { html, depth, domain = '' }) {
+  const prefix = depth ? '../'.repeat(depth) : './';
+  let refs = 0;
+  const rel = (u) => {
+    const r = relativeTo(u, prefix);
+    if (r !== u) refs++;
+    return r;
+  };
+  let s = String(text);
+  // Only inside attribute values, url() and srcset entries: a visible
+  // "https://example.org" in a paragraph is content and stays as written.
+  const own = domain
+    ? `https?:(?:\\\\?/){2}(?:www\\.)?${domain
+        .replace(/^www\./i, '')
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[/"'\\s)?#,]|$)`
+    : '';
+  if (own) {
+    s = s.replace(
+      new RegExp(`(=\\s*["']|url\\(\\s*(?:&quot;|["'])?)${own}(/?)`, 'gi'),
+      (m, lead, slash) => `${lead}/`,
+    );
+  }
+  if (html) {
+    s = s.replace(WP_ONLY_LINK, (m) =>
+      WP_ONLY_HREF.test(m) || /EditURI|wlwmanifest|pingback|api\.w\.org|shortlink/i.test(m)
+        ? ''
+        : m,
+    );
+    s = s.replace(
+      /\b(href|src|action|poster|data-src|data-bg|data-href|content)=(["'])(\/[^"']*)\2/gi,
+      (m, a, q, u) =>
+        a.toLowerCase() === 'content' && !/\.(png|jpe?g|webp|gif|svg|ico)(\?|$)/i.test(u)
+          ? m
+          : `${a}=${q}${rel(u)}${q}`,
+    );
+    s = s.replace(/\b(srcset|data-srcset)=(["'])([^"']*)\2/gi, (m, a, q, v) => {
+      if (/data:/i.test(v)) return m;
+      const out = v
+        .split(',')
+        .map((part) => {
+          const [u, ...d] = part.trim().split(/\s+/);
+          const local = own ? u.replace(new RegExp(`^${own}/?`, 'i'), '/') : u;
+          return [rel(local), ...d].join(' ');
+        })
+        .join(', ');
+      return `${a}=${q}${out}${q}`;
+    });
+  }
+  s = s.replace(
+    /url\(\s*(&quot;|["']?)(\/[^)"']*?)\1\s*\)/gi,
+    (m, q, u) => `url(${q}${rel(u)}${q})`,
+  );
+  return { text: s, refs };
+}
+
+/** Apply relativizeLinks to every HTML and CSS file under public/. Returns { files, refs }. */
+export function relativizeStaticLinks(publicDir, domain = '') {
+  let files = 0;
+  let refs = 0;
+  const walk = (dir, depth) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) {
+        if (!RELATIVIZE_SKIP_DIRS.has(e.name)) walk(p, depth + 1);
+        continue;
+      }
+      if (!/\.(html?|css)$/i.test(e.name)) continue;
+      const before = readFileSync(p, 'utf8');
+      const out = relativizeLinks(before, { html: /\.html?$/i.test(e.name), depth, domain });
+      if (out.text !== before) {
+        writeFileSync(p, out.text);
+        files++;
+        refs += out.refs;
+      }
+    }
+  };
+  walk(publicDir, 0);
+  return { files, refs };
+}

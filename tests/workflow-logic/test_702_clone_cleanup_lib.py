@@ -173,6 +173,52 @@ def test_the_coming_soon_plugin_variable_page_is_an_artifact():
     assert reason("portfolio/mentoring/ajaxWpUrl.html") == "name came from inline JS"
 
 
+def relativize(text: str, html: bool, depth: int, domain: str = ""):
+    code = (
+        "import(process.argv[1]).then(m => { const a = process.argv.slice(2);"
+        " console.log(JSON.stringify(m.relativizeLinks(a[0], {html: a[1] === '1',"
+        " depth: Number(a[2]), domain: a[3]}))); })"
+    )
+    return _node(code, text, "1" if html else "0", str(depth), domain)["text"]
+
+
+def test_root_absolute_links_become_relative_for_the_github_io_preview():
+    # Hostinger copies 2026-12-13: "/privacy-policy/" and "/wp-content/..." 404 on
+    # https://freeforcharity.github.io/FFC-EX-<domain>/.
+    page = (
+        '<a href="/privacy-policy/">p</a><a href="/">h</a>'
+        '<img srcset="/wp-content/a.jpg 1x, https://www.x.org/wp-content/b.jpg 2x" src="//cdn.y/z.png">'
+        '<a href="https://x.org/about/">a</a><a href="https://x.org.evil.com/">e</a>'
+        '<div style="background:url(&quot;/i.jpg&quot;)"></div>'
+    )
+    got = relativize(page, True, 2, "x.org")
+    assert 'href="../../privacy-policy/"' in got and 'href="../../"' in got, got
+    assert 'srcset="../../wp-content/a.jpg 1x, ../../wp-content/b.jpg 2x"' in got, got
+    assert 'src="//cdn.y/z.png"' in got, got
+    assert 'href="../../about/"' in got and "https://x.org.evil.com/" in got, got
+    assert "url(&quot;../../i.jpg&quot;)" in got, got
+    assert relativize(page, True, 0).count('href="./privacy-policy/"') == 1
+
+
+def test_font_css_urls_become_relative_and_visible_text_is_left_alone():
+    css = "@font-face{src:url(/fonts.gstatic.com/l/font-ab.woff2) format('woff2')}"
+    assert "url(../fonts.gstatic.com/l/font-ab.woff2)" in relativize(css, False, 1)
+    prose = "<p>Visit https://x.org/donate today</p>"
+    assert relativize(prose, True, 1, "x.org") == prose
+
+
+def test_wordpress_only_link_tags_are_dropped():
+    head = (
+        '<link rel="alternate" type="application/rss+xml" href="https://x.org/feed/">'
+        '<link rel="https://api.w.org/" href="/wp-json/">'
+        '<link rel="EditURI" href="/xmlrpc.php?rsd">'
+        '<link rel="stylesheet" href="/wp-content/a.css">'
+    )
+    got = relativize(head, True, 0, "x.org")
+    assert "feed" not in got and "wp-json" not in got and "xmlrpc" not in got, got
+    assert 'href="./wp-content/a.css"' in got, got
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

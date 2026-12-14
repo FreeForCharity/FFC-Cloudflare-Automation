@@ -1,24 +1,25 @@
 == resolver 1.1.1.1
-NS greenrecon.org: kobe.ns.cloudflare.com. marjory.ns.cloudflare.com. 
+NS greenrecon.org: ns1.freeforcharity.org. ns2.freeforcharity.org. 
 MX greenrecon.org: 0 greenrecon-org.mail.protection.outlook.com. 
 TXT greenrecon.org: "MS=ms90391412" "brevo-code:03a779086d696d39a66e19ab7d150bcb" "v=spf1 include:spf.protection.outlook.com -all" 
 CNAME autodiscover.greenrecon.org: autodiscover.outlook.com. 
 TXT _dmarc.greenrecon.org: "v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com" 
-A greenrecon.org: 104.21.65.159 172.67.191.42 
+A greenrecon.org: 
 A www.greenrecon.org: 
 == resolver 8.8.8.8
-NS greenrecon.org: kobe.ns.cloudflare.com. marjory.ns.cloudflare.com. 
+NS greenrecon.org: ns2.freeforcharity.org. ns1.freeforcharity.org. 
 MX greenrecon.org: 0 greenrecon-org.mail.protection.outlook.com. 
-TXT greenrecon.org: "MS=ms90391412" "v=spf1 include:spf.protection.outlook.com -all" "brevo-code:03a779086d696d39a66e19ab7d150bcb" 
+TXT greenrecon.org: "brevo-code:03a779086d696d39a66e19ab7d150bcb" "v=spf1 include:spf.protection.outlook.com -all" "MS=ms90391412" 
 CNAME autodiscover.greenrecon.org: autodiscover.outlook.com. 
 TXT _dmarc.greenrecon.org: "v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com" 
-A greenrecon.org: 104.21.65.159 172.67.191.42 
+A greenrecon.org: 
 A www.greenrecon.org: 
 == auth ns1.freeforcharity.org
 NS greenrecon.org: ns1.freeforcharity.org. ns2.freeforcharity.org. 
 MX greenrecon.org: 0 greenrecon-org.mail.protection.outlook.com. 
 TXT greenrecon.org: "MS=ms90391412" "brevo-code:03a779086d696d39a66e19ab7d150bcb" "v=spf1 include:spf.protection.outlook.com -all" 
 CNAME autodiscover.greenrecon.org: autodiscover.outlook.com. 
-TLD NS:  ;; flags: qr; QUERY: 1, ANSWER: 0, AUTHORITY: 2, ADDITIONAL: 1  ;; OPT PSEUDOSECTION: ; EDNS: version: 0, flags:; udp: 1232 -- ;; AUTHORITY SECTION: greenrecon.org.		3600	IN	NS	kobe.ns.cloudflare.com. greenrecon.org.		3600	IN	NS	marjory.ns.cloudflare.com.  
-http: 403
-Mon Dec 14 07:08:49 UTC 2026
+TLD NS:  ;; flags: qr; QUERY: 1, ANSWER: 0, AUTHORITY: 2, ADDITIONAL: 5  ;; OPT PSEUDOSECTION: ; EDNS: version: 0, flags:; udp: 1232 -- ;; AUTHORITY SECTION: greenrecon.org.		3600	IN	NS	ns2.freeforcharity.org. greenrecon.org.		3600	IN	NS	ns1.freeforcharity.org.  
+http: 000
+Mon Dec 14 08:12:03 UTC 2026
+rerun

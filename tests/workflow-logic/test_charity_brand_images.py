@@ -114,6 +114,58 @@ def test_icons_come_from_the_header_mark():
         assert px == (200, 154, 59), f"apple icon is not the mark: {px}"
 
 
+def test_a_wide_wordmark_becomes_the_logo_but_not_the_icons():
+    """Live review 2026-12-14 (hclwellness 277x44, shawspousesclub 1280x320): a
+    wordmark or banner squashed into a tab icon is unreadable. It becomes the
+    logo; the icons are a monogram in the mark's own colour."""
+    if not HAVE_PIL:
+        print("    (Pillow not installed; drawing skipped)")
+        return
+    from PIL import Image, ImageDraw
+
+    with tempfile.TemporaryDirectory() as td:
+        pub = public_with_placeholders(pathlib.Path(td))
+        mark = pathlib.Path(td) / "mark.png"
+        im = Image.new("RGBA", (300, 60), (0, 0, 0, 0))
+        ImageDraw.Draw(im).rectangle([0, 10, 299, 50], fill=(20, 110, 50, 255))
+        im.save(mark)
+        r = subprocess.run(
+            [sys.executable, "-X", "utf8", str(GEN), "--public", str(pub), "--name", "Wide Mark Health", "--mark", str(mark)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        assert r.returncode == 0, r.stderr
+        assert "logo: header mark" in r.stdout and "icons: header mark" not in r.stdout, r.stdout
+        # the mark's green (darkened to AA), not a colour hashed from the name
+        assert "(#107030," in r.stdout, r.stdout
+        logo = Image.open(pub / "Images" / "logo.webp").convert("RGBA")
+        assert logo.getpixel((logo.size[0] // 2, logo.size[1] // 2))[1] > 90, "the logo is not the wordmark"
+        icon = Image.open(pub / "apple-icon.png").convert("RGB")
+        # a monogram disc fills the top of the icon; the flat wordmark would leave it white
+        assert icon.getpixel((90, 30)) != (255, 255, 255), "the icon is the squashed wordmark"
+
+
+def test_the_hero_is_round_to_fit_its_round_frame():
+    if not HAVE_PIL:
+        print("    (Pillow not installed; drawing skipped)")
+        return
+    from PIL import Image
+
+    with tempfile.TemporaryDirectory() as td:
+        pub = public_with_placeholders(pathlib.Path(td))
+        r = subprocess.run(
+            [sys.executable, "-X", "utf8", str(GEN), "--public", str(pub), "--name", "Round Hero Fund"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        assert r.returncode == 0, r.stderr
+        hero = Image.open(pub / "Images" / "figma-hero-img.webp").convert("RGBA")
+        assert hero.getpixel((3, 3))[3] == 0, "the hero's corner is not transparent"
+        assert hero.getpixel((hero.size[0] // 2, hero.size[1] // 2))[3] == 255
+
+
 def test_refill_and_708_use_it():
     text = UPDATE.read_text(encoding="utf-8")
     assert "generate-charity-brand-images.py" in text and "[string]$MarkPath" in text

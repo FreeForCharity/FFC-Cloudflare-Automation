@@ -259,7 +259,7 @@ jobs:
               Push-Location automation
               try {
                 $markOut = & node scripts/capture-header-mark.mjs --site $liveUrl --out $markFile --manifest assets/site-placeholders/manifest.json 2>&1
-                if ($LASTEXITCODE -ne 0) { Remove-Item -LiteralPath $markFile -ErrorAction SilentlyContinue }
+                if ($LASTEXITCODE -ne 0) { Remove-Item -LiteralPath $markFile, "$markFile.json" -ErrorAction SilentlyContinue }
                 Write-Host "header mark ($liveUrl): $(($markOut | Select-Object -Last 1) -join '')"
               }
               finally { Pop-Location }

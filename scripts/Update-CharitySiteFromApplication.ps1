@@ -95,6 +95,8 @@ function Get-CleanAppText {
     $v = ($Value -replace '\s*\[removed\]\s*', ' ' -replace '[ \t]{2,}', ' ').Trim()
     if ($v -match '(?i)lorem ipsum|dolor sit amet') { return '' }
     if ($v -match '(?i)^(tbd|t\.b\.d\.?|to be determined|to be decided|n/?a|none|null|test|coming soon)[.!]?$') { return '' }
+    # "Program 2 is to be determined", "Coming soon - TBD": a placeholder sentence, not content
+    if ($v.Length -le 80 -and $v -match '(?i)\b(is|are|will be)\s+(to be determined|to be decided|tbd|coming soon|announced later)\b|\b(tbd|to be determined)[.!]?$') { return '' }
     return $v
 }
 $in = { param($k) if ($inputs.ContainsKey($k)) { Get-CleanAppText ([string]$inputs[$k]) } else { '' } }
@@ -165,6 +167,14 @@ function Get-ContrastWithWhite {
     }
     $l = 0.2126 * $lin[0] + 0.7152 * $lin[1] + 0.0722 * $lin[2]
     return 1.05 / ($l + 0.05)
+}
+
+# A darker shade of a #RRGGBB colour (Amount 0..1 toward black).
+function Get-ShadeHex {
+    param([string]$Hex, [double]$Amount = 0.35)
+    $h = $Hex.TrimStart('#')
+    $parts = foreach ($i in 0, 2, 4) { '{0:X2}' -f [int][Math]::Round([Convert]::ToInt32($h.Substring($i, 2), 16) * (1 - $Amount)) }
+    return '#' + ($parts -join '')
 }
 
 # ---------------------------------------------------------------- siteConfig
@@ -439,9 +449,13 @@ if ($brand) {
     if ($brand -notmatch '^#[0-9A-Fa-f]{6}$') { Add-Skip 'brand colour' "not a 6-digit hex colour ($brand)" }
     else {
         $ratio = Get-ContrastWithWhite $brand
+        # FFC's teals (the hero's base layer is #2E6F8E); the hero's orange
+        # band (#E4731E) becomes a darker shade of the brand colour, so no FFC
+        # colour is left in the hero (ritualaztecainc, 2026-12-14).
+        $ffcTeal = '(?i)#2B627B|#2A6682|#2E6F8E'
         $srcDir = Join-Path $repoRoot 'src'
         $files = @(Get-ChildItem -LiteralPath $srcDir -Recurse -File -Include '*.ts', '*.tsx', '*.css' -ErrorAction SilentlyContinue |
-                Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -match '(?i)#2B627B|#2A6682' })
+                Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -match $ffcTeal })
         if ($files.Count -eq 0) { Add-Skip 'brand colour' 'the site no longer uses FFC''s teal (its own colours are in place)' }
         elseif ($ratio -lt 4.5) {
             Add-Skip 'brand colour' ("{0} is too light for white text ({1:N1}:1, AA needs 4.5:1); FFC's teal is kept, pick a darker shade" -f $brand, $ratio)
@@ -449,7 +463,9 @@ if ($brand) {
         else {
             foreach ($f in $files) {
                 $t = Get-Content -LiteralPath $f.FullName -Raw -Encoding utf8
-                Write-LfFile -Path $f.FullName -Text ([regex]::Replace($t, '(?i)#2B627B|#2A6682', $brand.ToUpperInvariant()))
+                $t = [regex]::Replace($t, $ffcTeal, $brand.ToUpperInvariant())
+                $t = [regex]::Replace($t, '(?i)#E4731E', (Get-ShadeHex $brand 0.35))
+                Write-LfFile -Path $f.FullName -Text $t
             }
             if ($hasConfig) {
                 $ct = Get-Content -LiteralPath $configFile -Raw -Encoding utf8
@@ -478,6 +494,19 @@ $branded = 0
 $brandNote = ''
 $cfgText = if (Test-Path -LiteralPath $configFile) { Get-Content -LiteralPath $configFile -Raw -Encoding utf8 } else { '' }
 $charityName = if ($cfgText) { ConvertFrom-TsStringLiteral (Get-ConfigRaw $cfgText 'name') } else { $null }
+# A site whose config has no name (or no config: Footer-only and copied sites)
+# is named by its own live header: capture-header-mark.mjs writes the logo's
+# alt text or the page title beside the mark (legioninthewoods,
+# mitchellnchistory, freedomrisingusa, 2026-12-14).
+$markInfo = $null
+if ($MarkPath -and (Test-Path -LiteralPath "$MarkPath.json")) {
+    try { $markInfo = Get-Content -LiteralPath "$MarkPath.json" -Raw -Encoding utf8 | ConvertFrom-Json } catch { $markInfo = $null }
+}
+$nameFromHeader = $false
+if ((-not $charityName -or $charityName -match $script:FfcPattern) -and $markInfo -and $markInfo.name -and [string]$markInfo.name -notmatch $script:FfcPattern) {
+    $charityName = [string]$markInfo.name
+    $nameFromHeader = $true
+}
 if (-not $charityName -or $charityName -match $script:FfcPattern) {
     Add-Skip 'branded images' 'the site config does not hold the charity''s name yet, so the neutral placeholders are used'
 }
@@ -486,12 +515,14 @@ elseif (-not (Get-Command python3 -ErrorAction SilentlyContinue) -and -not (Get-
 }
 else {
     $py = if (Get-Command python3 -ErrorAction SilentlyContinue) { 'python3' } else { 'python' }
-    $missionText = ConvertFrom-TsStringLiteral (Get-ConfigRaw $cfgText 'mission')
+    $missionText = if ($cfgText) { ConvertFrom-TsStringLiteral (Get-ConfigRaw $cfgText 'mission') } else { '' }
+    if (-not $missionText -and $markInfo -and $markInfo.description) { $missionText = [string]$markInfo.description }
     $colour = [string](& $siteValue 'brandColor')
-    if ($colour -notmatch '^#[0-9A-Fa-f]{6}$') {
+    if ($colour -notmatch '^#[0-9A-Fa-f]{6}$' -and $cfgText) {
         $theme = ConvertFrom-TsStringLiteral (Get-ConfigRaw $cfgText 'themeColor')
         $colour = if ($theme -match '^#[0-9A-Fa-f]{6}$' -and $theme -notmatch '(?i)^#(ffffff|2B627B|2A6682)$') { $theme } else { '' }
     }
+    if ($colour -notmatch '^#[0-9A-Fa-f]{6}$') { $colour = '' }  # the generator then takes it from the header mark, or the name
     $genArgs = @((Join-Path $PSScriptRoot 'generate-charity-brand-images.py'), '--public', (Join-Path $repoRoot 'public'),
         '--name', $charityName, '--color', $colour, '--mission', [string]$missionText)
     if ($MarkPath -and (Test-Path -LiteralPath $MarkPath)) { $genArgs += @('--mark', $MarkPath) }
@@ -503,7 +534,7 @@ else {
         $m = [regex]::Match(($genOut -join "`n"), '(?m)^(\d+) file\(s\) written')
         if ($m.Success) { $branded = [int]$m.Groups[1].Value }
         $first = $genOut | Where-Object { $_ -match '^\S+: .+ \((#[0-9A-F]{6}), (\w+), ' } | Select-Object -First 1
-        if ($first -and $first -match '\((#[0-9A-F]{6}), (\w+), ') { $brandNote = " (colour $($Matches[1]), $($Matches[2]) symbol$(if ($MarkPath -and (Test-Path -LiteralPath $MarkPath)) { ', icons from its header mark' }))" }
+        if ($first -and $first -match '\((#[0-9A-F]{6}), (\w+), ') { $brandNote = " (colour $($Matches[1]), $($Matches[2]) symbol$(if ($genOut -match '^icons: header mark') { ', icons from its header mark' })$(if ($genOut -match '^logo: header mark') { ', logo from its header' })$(if ($nameFromHeader) { ", name '$charityName' from its header" }))" }
     }
 }
 if ($branded -gt 0) { $changed.Add("the charity's own logo, icons and images in place of FFC's$brandNote ($branded files)") }
@@ -516,7 +547,7 @@ if ($changed.Count -gt 0) {
         'src/components/header/index.tsx', 'src/components/footer/index.tsx', 'src/components/home-page/Hero/index.tsx',
         '__tests__/components/nav-visibility.test.tsx', '__tests__/components/home-page/Hero.test.tsx') |
         Where-Object { Test-Path -LiteralPath (Join-Path $repoRoot $_) }
-    Invoke-RepoPrettier -RepoRoot $repoRoot -Paths @($formatPaths)
+    if (@($formatPaths).Count -gt 0) { Invoke-RepoPrettier -RepoRoot $repoRoot -Paths @($formatPaths) }  # a copied static site has none
 
     # public/site-profile.json is generated from site.config at build time and
     # committed; until it is regenerated it still names Free For Charity.

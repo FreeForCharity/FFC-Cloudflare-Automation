@@ -1,0 +1,67 @@
+== dig
+172.67.191.42
+104.21.65.159
+172.67.191.42
+104.21.65.159
+kobe.ns.cloudflare.com.
+marjory.ns.cloudflare.com.
+== origin http://greenrecon.org
+HTTP/1.1 200 OK
+Connection: Keep-Alive
+Keep-Alive: timeout=5, max=100
+Content-Type: text/html; charset=UTF-8
+Link: <http://greenrecon.org/wp-json/>; rel="https://api.w.org/"
+Cache-Control: public, max-age=0
+Expires: Mon, 14 Dec 2026 04:16:57 GMT
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 04:16:57 GMT
+Server: LiteSpeed
+Vary: User-Agent
+
+== origin http://www.greenrecon.org
+HTTP/1.1 301 Moved Permanently
+Connection: Keep-Alive
+Keep-Alive: timeout=5, max=100
+Content-Type: text/html; charset=UTF-8
+X-Redirect-By: WordPress
+Location: http://greenrecon.org/
+Cache-Control: public, max-age=0
+Expires: Mon, 14 Dec 2026 04:16:58 GMT
+Content-Length: 0
+Date: Mon, 14 Dec 2026 04:16:58 GMT
+Server: LiteSpeed
+Vary: User-Agent
+
+== origin https://greenrecon.org
+HTTP/2 200 
+content-type: text/html; charset=UTF-8
+link: <https://greenrecon.org/wp-json/>; rel="https://api.w.org/"
+cache-control: public, max-age=0
+expires: Mon, 14 Dec 2026 04:16:58 GMT
+date: Mon, 14 Dec 2026 04:16:58 GMT
+server: LiteSpeed
+vary: User-Agent
+alt-svc: h3=":443"; ma=2592000, h3-29=":443"; ma=2592000
+
+== origin https://www.greenrecon.org
+HTTP/2 301 
+content-type: text/html; charset=UTF-8
+x-redirect-by: WordPress
+location: https://greenrecon.org/
+cache-control: public, max-age=0
+expires: Mon, 14 Dec 2026 04:16:58 GMT
+content-length: 0
+date: Mon, 14 Dec 2026 04:16:58 GMT
+server: LiteSpeed
+vary: User-Agent
+alt-svc: h3=":443"; ma=2592000, h3-29=":443"; ma=2592000
+
+== origin cert
+subject=CN=greenrecon.org
+issuer=C=AT, O=ZeroSSL GmbH, CN=ZeroSSL ECC DV SSL CA 2
+notBefore=Oct 19 00:00:00 2026 GMT
+notAfter=Jan 17 23:59:59 2027 GMT
+X509v3 Subject Alternative Name: 
+    DNS:greenrecon.org, DNS:www.greenrecon.org
+== public
+403

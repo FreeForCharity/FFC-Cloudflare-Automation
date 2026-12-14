@@ -1,0 +1,269 @@
+{
+ "domain": "greenrecon.org",
+ "ip": "192.64.86.202",
+ "meta": {
+  "sitemapLog": [
+   "/wp-sitemap.xml 403",
+   "/sitemap.xml 403",
+   "/sitemap_index.xml 403",
+   "/page-sitemap.xml 403",
+   "/post-sitemap.xml 403"
+  ],
+  "rest": {
+   "pages": 403,
+   "posts": 403
+  },
+  "robots": "ERR apiRequestContext.get: Timeout 30000ms exceeded.\n",
+  "homeStatus": 403,
+  "generator": [],
+  "themes": [],
+  "plugins": [],
+  "notFound": 403
+ },
+ "pages": [
+  {
+   "path": "/",
+   "console": [],
+   "failed": [],
+   "outside": [
+    ""
+   ],
+   "status": 200,
+   "finalUrl": "https://greenrecon.org/",
+   "title": "Green Recon - David Green",
+   "h1": [
+    "Blog"
+   ],
+   "words": 52,
+   "text": "Skip to content\n\nGreen Recon – David Green\n\nSample Page\nBlog\nHello world!\n\nWelcome to WordPress. This is your first post. Edit or delete it, then start writing!\n\nJanuary 30, 2025\nGreen Recon – David Green\n\nMy WordPress Blog\n\nBlog\nAbout\nFAQs\nAuthors\nEvents\nShop\nPatterns\nThemes\n\nTwenty Twenty-Five\n\nDesigned with WordPress",
+   "nav": [
+    "Green Recon – David Green -> https://greenrecon.org",
+    "Sample Page -> https://greenrecon.org/sample-page/",
+    "Blog -> #",
+    "About -> #",
+    "FAQs -> #",
+    "Authors -> #",
+    "Events -> #",
+    "Shop -> #",
+    "Patterns -> #",
+    "Themes -> #"
+   ],
+   "forms": [],
+   "iframes": [],
+   "brokenImgs": [],
+   "imgs": 0,
+   "scripts": [
+    "https://greenrecon.org/wp-includes/js/wp-emoji-release.min.js",
+    "https://greenrecon.org/wp-includes/js/dist/script-modules/block-library/navigation/view.min.js"
+   ],
+   "inlineTrackers": null,
+   "canonical": "https://greenrecon.org/",
+   "desc": "My WordPress Blog",
+   "overflowX": false,
+   "donate": [],
+   "mailtel": [],
+   "cfEmail": 0,
+   "phoneOverflowX": false,
+   "phoneMenu": "no toggle found"
+  },
+  {
+   "path": "/sample-page/",
+   "console": [],
+   "failed": [],
+   "outside": [
+    ""
+   ],
+   "status": 200,
+   "finalUrl": "https://greenrecon.org/sample-page/",
+   "title": "Sample Page - Green Recon - David Green",
+   "h1": [
+    "Sample Page"
+   ],
+   "words": 188,
+   "text": "Skip to content\n\nGreen Recon – David Green\n\nSample Page\nSample Page\n\nThis is an example page. It’s different from a blog post because it will stay in one place and will show up in your site navigation (in most themes). Most people start with an About page that introduces them to potential site visitors. It might say something like this:\n\nHi there! I’m a bike messenger by day, aspiring actor by night, and this is my website. I live in Los Angeles, have a great dog named Jack, and I like piña coladas. (And gettin’ caught in the rain.)\n\n…or something like this:\n\nThe XYZ Doohickey Company was founded in 1971, and has been providing quality doohickeys to the public ever since. Located in Gotham City, XYZ employs over 2,000 people and does all kinds of awesome things for the Gotham community.\n\nAs a new WordPress user, you should go to your dashboard to delete this page and create new pages for your content. Have fun!\n\nGreen Recon – David Green\n\nMy WordPress Blog\n\nBlog\nAbout\nFAQs\nAuthors\nEvents\nShop\nPatterns\nThemes\n\nTwenty Twenty-Five\n\nDesigned with WordPress",
+   "nav": [
+    "Green Recon – David Green -> https://greenrecon.org",
+    "Sample Page -> https://greenrecon.org/sample-page/",
+    "Blog -> #",
+    "About -> #",
+    "FAQs -> #",
+    "Authors -> #",
+    "Events -> #",
+    "Shop -> #",
+    "Patterns -> #",
+    "Themes -> #"
+   ],
+   "forms": [],
+   "iframes": [],
+   "brokenImgs": [],
+   "imgs": 0,
+   "scripts": [
+    "https://greenrecon.org/wp-includes/js/wp-emoji-release.min.js",
+    "https://greenrecon.org/wp-includes/js/dist/script-modules/block-library/navigation/view.min.js"
+   ],
+   "inlineTrackers": null,
+   "canonical": "https://greenrecon.org/sample-page/",
+   "desc": "This is an example page. It’s different from a blog post because it will stay in one place and will show up in your site navigation (in most themes). Most people start with an About page that introduces them to potential site visitors. It might say something like this: Hi there! I’m a bike messenger […]",
+   "overflowX": false,
+   "donate": [],
+   "mailtel": [],
+   "cfEmail": 0
+  },
+  {
+   "path": "/2025/01/30/hello-world/",
+   "console": [],
+   "failed": [],
+   "outside": [
+    ""
+   ],
+   "status": 200,
+   "finalUrl": "https://greenrecon.org/2025/01/30/hello-world/",
+   "title": "Hello world! - Green Recon - David Green",
+   "h1": [
+    "Hello world!"
+   ],
+   "words": 98,
+   "text": "Skip to content\n\nGreen Recon – David Green\n\nSample Page\nHello world!\n\nWritten by\n\ngreenrecon\n\nin\n\nUncategorized\n\nWelcome to WordPress. This is your first post. Edit or delete it, then start writing!\n\nComments\nLeave a Reply\n\nYour email address will not be published. Required fields are marked *\n\nComment *\n\nName *\n\nEmail *\n\nWebsite\n\nSave my name, email, and website in this browser for the next time I comment.\n\nMORE POSTS\nHello world!\nJanuary 30, 2025\nGreen Recon – David Green\n\nMy WordPress Blog\n\nBlog\nAbout\nFAQs\nAuthors\nEvents\nShop\nPatterns\nThemes\n\nTwenty Twenty-Five\n\nDesigned with WordPress",
+   "nav": [
+    "Green Recon – David Green -> https://greenrecon.org",
+    "Sample Page -> https://greenrecon.org/sample-page/",
+    "Blog -> #",
+    "About -> #",
+    "FAQs -> #",
+    "Authors -> #",
+    "Events -> #",
+    "Shop -> #",
+    "Patterns -> #",
+    "Themes -> #"
+   ],
+   "forms": [
+    {
+     "action": "https://greenrecon.org/wp-comments-post.php",
+     "method": "post",
+     "id": "commentform",
+     "cls": "comment-form",
+     "fields": [
+      "comment",
+      "author",
+      "email",
+      "url",
+      "wp-comment-cookies-consent",
+      "submit",
+      "comment_post_ID",
+      "comment_parent",
+      "ak_hp_textarea",
+      "ak_js"
+     ]
+    }
+   ],
+   "iframes": [],
+   "brokenImgs": [],
+   "imgs": 0,
+   "scripts": [
+    "https://greenrecon.org/wp-includes/js/wp-emoji-release.min.js",
+    "https://greenrecon.org/wp-includes/js/dist/script-modules/block-library/navigation/view.min.js",
+    "https://greenrecon.org/wp-includes/js/comment-reply.min.js"
+   ],
+   "inlineTrackers": null,
+   "canonical": "https://greenrecon.org/2025/01/30/hello-world/",
+   "desc": "Welcome to WordPress. This is your first post. Edit or delete it, then start writing!",
+   "overflowX": false,
+   "donate": [],
+   "mailtel": [],
+   "cfEmail": 0
+  },
+  {
+   "path": "/author/greenrecon/",
+   "console": [],
+   "failed": [],
+   "outside": [
+    ""
+   ],
+   "status": 200,
+   "finalUrl": "https://greenrecon.org/author/greenrecon/",
+   "title": "greenrecon - Green Recon - David Green",
+   "h1": [
+    "Author: greenrecon"
+   ],
+   "words": 53,
+   "text": "Skip to content\n\nGreen Recon – David Green\n\nSample Page\nAuthor: greenrecon\nHello world!\n\nWelcome to WordPress. This is your first post. Edit or delete it, then start writing!\n\nJanuary 30, 2025\nGreen Recon – David Green\n\nMy WordPress Blog\n\nBlog\nAbout\nFAQs\nAuthors\nEvents\nShop\nPatterns\nThemes\n\nTwenty Twenty-Five\n\nDesigned with WordPress",
+   "nav": [
+    "Green Recon – David Green -> https://greenrecon.org",
+    "Sample Page -> https://greenrecon.org/sample-page/",
+    "Blog -> #",
+    "About -> #",
+    "FAQs -> #",
+    "Authors -> #",
+    "Events -> #",
+    "Shop -> #",
+    "Patterns -> #",
+    "Themes -> #"
+   ],
+   "forms": [],
+   "iframes": [],
+   "brokenImgs": [],
+   "imgs": 0,
+   "scripts": [
+    "https://greenrecon.org/wp-includes/js/wp-emoji-release.min.js",
+    "https://greenrecon.org/wp-includes/js/dist/script-modules/block-library/navigation/view.min.js"
+   ],
+   "inlineTrackers": null,
+   "canonical": "https://greenrecon.org/author/greenrecon/",
+   "overflowX": false,
+   "donate": [],
+   "mailtel": [],
+   "cfEmail": 0
+  },
+  {
+   "path": "/category/uncategorized/",
+   "console": [],
+   "failed": [],
+   "outside": [
+    ""
+   ],
+   "status": 200,
+   "finalUrl": "https://greenrecon.org/category/uncategorized/",
+   "title": "Uncategorized – Green Recon – David Green",
+   "h1": [
+    "Category: Uncategorized"
+   ],
+   "words": 53,
+   "text": "Skip to content\n\nGreen Recon – David Green\n\nSample Page\nCategory: Uncategorized\nHello world!\n\nWelcome to WordPress. This is your first post. Edit or delete it, then start writing!\n\nJanuary 30, 2025\nGreen Recon – David Green\n\nMy WordPress Blog\n\nBlog\nAbout\nFAQs\nAuthors\nEvents\nShop\nPatterns\nThemes\n\nTwenty Twenty-Five\n\nDesigned with WordPress",
+   "nav": [
+    "Green Recon – David Green -> https://greenrecon.org",
+    "Sample Page -> https://greenrecon.org/sample-page/",
+    "Blog -> #",
+    "About -> #",
+    "FAQs -> #",
+    "Authors -> #",
+    "Events -> #",
+    "Shop -> #",
+    "Patterns -> #",
+    "Themes -> #"
+   ],
+   "forms": [],
+   "iframes": [],
+   "brokenImgs": [],
+   "imgs": 0,
+   "scripts": [
+    "https://greenrecon.org/wp-includes/js/wp-emoji-release.min.js",
+    "https://greenrecon.org/wp-includes/js/dist/script-modules/block-library/navigation/view.min.js"
+   ],
+   "inlineTrackers": null,
+   "canonical": "https://greenrecon.org/category/uncategorized/",
+   "overflowX": false,
+   "donate": [],
+   "mailtel": [],
+   "cfEmail": 0
+  }
+ ],
+ "linkStatus": {
+  "https://greenrecon.org/": 403,
+  "https://greenrecon.org/sample-page/": 403,
+  "https://greenrecon.org/2025/01/30/hello-world/": 403,
+  "https://wordpress.org/": 200,
+  "http://greenrecon.org/wp-admin/": 403,
+  "https://greenrecon.org/author/greenrecon/": 403,
+  "https://greenrecon.org/category/uncategorized/": 403
+ }
+}

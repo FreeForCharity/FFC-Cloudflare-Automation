@@ -171,6 +171,11 @@ site (**702 faithful clone**, not an existing scaffold repo), parity review with
 cutover and cancel. **A workflow-121 READY verdict is plumbing only and never proves a site is a
 faithful copy.**
 
+After **any custom-domain bind or cutover** (workflow 120, a www fix, "Enforce HTTPS is greyed out",
+a Pages certificate stuck in `dns_changed`) — use the **`pages-custom-domain-https` skill**
+(`.claude/skills/pages-custom-domain-https/SKILL.md`): the four live URLs that must pass, the
+certificate states and what to do in each, and why a green 120 run is not a finished cutover.
+
 If the task is to **refresh the Sites Master List** ("update the sites list", "the sites list is
 stale", "approve the sites list gate") — use the **`sites-list-refresh` skill**
 (`.claude/skills/sites-list-refresh/SKILL.md`): find the waiting 703 run, approve its `github-prod`

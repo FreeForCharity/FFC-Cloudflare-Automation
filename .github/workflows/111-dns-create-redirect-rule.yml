@@ -39,6 +39,24 @@ on:
           run. Set after the rule is written.'
         type: boolean
         default: false
+      static_target:
+        description:
+          'Send every request to the target URL itself (request path dropped). For a retired domain
+          whose whole site should land on one page.'
+        type: boolean
+        default: false
+      match_all_hosts:
+        description:
+          'Match every host in the zone (expression true), not just source and www. Source must be
+          the zone apex.'
+        type: boolean
+        default: false
+      replace_rule_description:
+        description:
+          'Optional: exact description of an existing rule (e.g. one made in the dashboard) that
+          this rule replaces. Fails if no rule has it.'
+        type: string
+        default: ''
       dry_run:
         description: 'Dry Run (preview the rule payload, no changes applied)'
         type: boolean
@@ -75,6 +93,9 @@ jobs:
           INPUT_INCLUDE_WWW: ${{ inputs.include_www }}
           INPUT_PRESERVE_QS: ${{ inputs.preserve_query_string }}
           INPUT_PROXY_SOURCE: ${{ inputs.proxy_source_records }}
+          INPUT_STATIC_TARGET: ${{ inputs.static_target }}
+          INPUT_MATCH_ALL: ${{ inputs.match_all_hosts }}
+          INPUT_REPLACE_DESC: ${{ inputs.replace_rule_description }}
         run: |
           # Fail closed on an empty mapping (#1150, ledger L214). The inputs below are
           # `required: true`, so a real dispatch cannot blank them -- a deleted or
@@ -100,6 +121,11 @@ jobs:
           if ($env:INPUT_INCLUDE_WWW -ne 'true') { $args += '-ApexOnly' }
           if ($env:INPUT_PRESERVE_QS  -ne 'true') { $args += '-NoPreserveQueryString' }
           if ($env:INPUT_PROXY_SOURCE -eq 'true') { $args += '-ProxySourceRecords' }
+          if ($env:INPUT_STATIC_TARGET -eq 'true') { $args += '-StaticTarget' }
+          if ($env:INPUT_MATCH_ALL -eq 'true') { $args += '-MatchAllHosts' }
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_REPLACE_DESC)) {
+            $args += @('-ReplaceDescription', $env:INPUT_REPLACE_DESC)
+          }
           pwsh -NoProfile -File scripts/Set-CloudflareRedirectRule.ps1 @args
 
   apply:
@@ -125,6 +151,9 @@ jobs:
           INPUT_INCLUDE_WWW: ${{ inputs.include_www }}
           INPUT_PRESERVE_QS: ${{ inputs.preserve_query_string }}
           INPUT_PROXY_SOURCE: ${{ inputs.proxy_source_records }}
+          INPUT_STATIC_TARGET: ${{ inputs.static_target }}
+          INPUT_MATCH_ALL: ${{ inputs.match_all_hosts }}
+          INPUT_REPLACE_DESC: ${{ inputs.replace_rule_description }}
         run: |
           # Fail closed on an empty mapping (#1150, ledger L214). The inputs below are
           # `required: true`, so a real dispatch cannot blank them -- a deleted or
@@ -149,6 +178,11 @@ jobs:
           if ($env:INPUT_INCLUDE_WWW -ne 'true') { $args += '-ApexOnly' }
           if ($env:INPUT_PRESERVE_QS  -ne 'true') { $args += '-NoPreserveQueryString' }
           if ($env:INPUT_PROXY_SOURCE -eq 'true') { $args += '-ProxySourceRecords' }
+          if ($env:INPUT_STATIC_TARGET -eq 'true') { $args += '-StaticTarget' }
+          if ($env:INPUT_MATCH_ALL -eq 'true') { $args += '-MatchAllHosts' }
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_REPLACE_DESC)) {
+            $args += @('-ReplaceDescription', $env:INPUT_REPLACE_DESC)
+          }
           pwsh -NoProfile -File scripts/Set-CloudflareRedirectRule.ps1 @args
 
       - name: Smoke test

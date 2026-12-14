@@ -961,6 +961,10 @@ const args = [
   '-A50000000', // per-file size cap (50 MB)
   '--robots=0',
   '--disable-security-limits',
+  // IPv4 only. GitHub's Ubuntu runners have no IPv6 route; Node's fetch falls
+  // back to IPv4, but httrack kept dialling a host's AAAA address and timed out
+  // with nothing captured (ghcd.onlineimpacts.org on Hostinger, 2026-12-13).
+  '-@i4',
   '-F',
   UA,
   '-%v', // verbose progress
@@ -1072,6 +1076,7 @@ if (!onlyPaths.length) {
       '-A50000000',
       '--robots=0',
       '--disable-security-limits',
+      '-@i4',
       '-F',
       UA,
       ...filters,

@@ -1,0 +1,204 @@
+[
+ {
+  "url": "https://open.spotify.com/artist/10VIvZM8SRi7nljw8k5Poo",
+  "status": 200,
+  "final": "https://open.spotify.com/artist/10VIvZM8SRi7nljw8k5Poo",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://www.pandora.com/artist/amplified-aid/ARqzhhglJl5kknK?part=ug-desktop&corr=217361362",
+  "status": 200,
+  "final": "https://www.pandora.com/artist/amplified-aid/ARqzhhglJl5kknK?part=ug-desktop&corr=217361362",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://music.apple.com/us/artist/amplified-aid/1808046787",
+  "status": 200,
+  "final": "https://music.apple.com/us/artist/amplified-aid/1808046787",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://music.youtube.com/channel/UCpKUAF8Hnjwu0LA4gldTH6w?si=UQbDyzKuPBV7y9qa",
+  "status": 200,
+  "final": "https://music.youtube.com/channel/UCpKUAF8Hnjwu0LA4gldTH6w?si=UQbDyzKuPBV7y9qa",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://music.amazon.com/identity/who-is-listening",
+  "status": 200,
+  "final": "https://music.amazon.com/identity/who-is-listening",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://link.deezer.com/s/33ulwj2AQ8ux4X5Y0nyIc",
+  "status": 200,
+  "final": "https://www.deezer.com/us/artist/317803551?host=1559202926&utm_campaign=clipboard-generic&utm_source=user_sharing&utm_content=artist-317803551&deferredFl=1",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://tidal.com/artist/56627815/u",
+  "status": 200,
+  "final": "https://tidal.com/artist/56627815/u",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://www.iheart.com/artist/amplified-aid-46481656",
+  "status": 200,
+  "final": "https://www.iheart.com/artist/amplified-aid-46481656/",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://www.boomplay.com/artists/112344228?from=search&srModel=COPYLINK&srList=WEB&share_content=artist&share_channel=copylink&share_platform=web",
+  "status": 403,
+  "final": "https://www.boomplay.com/artists/112344228?from=search&srModel=COPYLINK&srList=WEB&share_content=artist&share_channel=copylink&share_platform=web",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://www.wfp.org/",
+  "status": 200,
+  "final": "https://www.wfp.org/",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://www.mercycorps.org/",
+  "status": 200,
+  "final": "https://www.prosperglobal.org/",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://www.care.org/",
+  "status": 200,
+  "final": "https://www.care.org/",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://www.actionagainsthunger.org/",
+  "status": 200,
+  "final": "https://www.actionagainsthunger.org/",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://www.thp.org/",
+  "status": 403,
+  "final": "https://www.thp.org/",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://www.unwomen.org/en",
+  "status": 200,
+  "final": "https://www.unwomen.org/en",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://wck.org/",
+  "status": 200,
+  "final": "https://wck.org/",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://www.oxfamamerica.org/",
+  "status": 200,
+  "final": "https://www.oxfamamerica.org/",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://linktr.ee/amplifiedaid",
+  "status": 200,
+  "final": "https://linktr.ee/amplifiedaid",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://www.interserver.net/",
+  "status": 200,
+  "final": "https://www.interserver.net/",
+  "pages": [
+   "/"
+  ]
+ },
+ {
+  "url": "https://embed.music.apple.com/us/song/dear-future-self-v1-urban-vibes/1822300890",
+  "status": 200,
+  "final": "https://embed.music.apple.com/us/song/dear-future-self-v1-urban-vibes/1822300890",
+  "pages": [
+   "/ (iframe)"
+  ]
+ },
+ {
+  "url": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+  "status": 200,
+  "final": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+  "pages": [
+   "/wp-json/wp/v2/pages?per_page=100",
+   "/wp-json/",
+   "/sitemap.xml",
+   "/wp-sitemap.xml",
+   "/feed/",
+   "/policies/",
+   "/articles/",
+   "/about/",
+   "/zero-hunger-zone/",
+   "/waow/",
+   "/this-page-does-not-exist/",
+   "/privacy-policy/",
+   "/donate/",
+   "/contact/"
+  ]
+ },
+ {
+  "url": "https://www.cloudflare.com/privacypolicy/",
+  "status": 200,
+  "final": "https://www.cloudflare.com/privacypolicy/",
+  "pages": [
+   "/wp-json/wp/v2/pages?per_page=100",
+   "/wp-json/",
+   "/sitemap.xml",
+   "/wp-sitemap.xml",
+   "/feed/",
+   "/policies/",
+   "/articles/",
+   "/about/",
+   "/zero-hunger-zone/",
+   "/waow/",
+   "/this-page-does-not-exist/",
+   "/privacy-policy/",
+   "/donate/",
+   "/contact/"
+  ]
+ }
+]

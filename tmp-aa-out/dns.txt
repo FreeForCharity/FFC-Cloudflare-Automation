@@ -1,0 +1,10 @@
+27 route1.mx.cloudflare.net.
+61 route3.mx.cloudflare.net.
+20 route2.mx.cloudflare.net.
+"google-site-verification=A_y8AytVuqnME4Eu7TuEVgVi5a6XziFxm46pUOj1xNo"
+"v=spf1 include:_spf.mx.cloudflare.net ~all"
+dilbert.ns.cloudflare.com.
+priscilla.ns.cloudflare.com.
+104.21.62.30
+172.67.219.102
+"v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com"

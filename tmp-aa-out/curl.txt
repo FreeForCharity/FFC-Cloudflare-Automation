@@ -1,0 +1,7 @@
+/ 403 text/html; charset=UTF-8
+/about/ 403 text/html; charset=UTF-8
+/robots.txt 200 text/plain; charset=utf-8
+/sitemap.xml 403 text/html; charset=UTF-8
+/wp-login.php 403 text/html; charset=UTF-8
+/wp-json/ 403 text/html; charset=UTF-8
+/.well-known/security.txt 404 text/html

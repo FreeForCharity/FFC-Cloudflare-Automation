@@ -1,0 +1,1095 @@
+{
+ "/": {
+  "path": "/",
+  "console": [],
+  "failed": [],
+  "bad": [],
+  "status": 200,
+  "finalUrl": "https://amplifiedaid.org/",
+  "title": "Amplified Aid | Music + Awareness = Impact",
+  "links": [
+   {
+    "href": "https://amplifiedaid.org/#main",
+    "text": "Skip to main content",
+    "target": ""
+   },
+   {
+    "href": "https://amplifiedaid.org/",
+    "text": "Amplified Aid home",
+    "target": ""
+   },
+   {
+    "href": "https://amplifiedaid.org/about/",
+    "text": "ABOUT US",
+    "target": ""
+   },
+   {
+    "href": "https://amplifiedaid.org/zero-hunger-zone/",
+    "text": "ZERO HUNGER ZONE",
+    "target": ""
+   },
+   {
+    "href": "https://amplifiedaid.org/waow/",
+    "text": "WAOW",
+    "target": ""
+   },
+   {
+    "href": "https://amplifiedaid.org/articles/",
+    "text": "ARTICLES",
+    "target": ""
+   },
+   {
+    "href": "https://amplifiedaid.org/about/",
+    "text": "About Us",
+    "target": ""
+   },
+   {
+    "href": "https://amplifiedaid.org/zero-hunger-zone/",
+    "text": "Zero Hunger Zone",
+    "target": ""
+   },
+   {
+    "href": "https://amplifiedaid.org/waow/",
+    "text": "WAOW",
+    "target": ""
+   },
+   {
+    "href": "https://amplifiedaid.org/articles/",
+    "text": "Articles",
+    "target": ""
+   },
+   {
+    "href": "https://amplifiedaid.org/zero-hunger-zone/",
+    "text": "EXPLORE THE ZERO HUNGER ZONE",
+    "target": ""
+   },
+   {
+    "href": "https://open.spotify.com/artist/10VIvZM8SRi7nljw8k5Poo",
+    "text": "",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.pandora.com/artist/amplified-aid/ARqzhhglJl5kknK?part=ug-desktop&corr=217361362",
+    "text": "",
+    "target": "_blank"
+   },
+   {
+    "href": "https://music.apple.com/us/artist/amplified-aid/1808046787",
+    "text": "",
+    "target": "_blank"
+   },
+   {
+    "href": "https://music.youtube.com/channel/UCpKUAF8Hnjwu0LA4gldTH6w?si=UQbDyzKuPBV7y9qa",
+    "text": "",
+    "target": "_blank"
+   },
+   {
+    "href": "https://music.amazon.com/identity/who-is-listening",
+    "text": "",
+    "target": "_blank"
+   },
+   {
+    "href": "https://link.deezer.com/s/33ulwj2AQ8ux4X5Y0nyIc",
+    "text": "",
+    "target": "_blank"
+   },
+   {
+    "href": "https://tidal.com/artist/56627815/u",
+    "text": "",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.iheart.com/artist/amplified-aid-46481656",
+    "text": "",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.boomplay.com/artists/112344228?from=search&srModel=COPYLINK&srList=WEB&share_content=artist&share_channel=copylink&share_platform=web",
+    "text": "",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.wfp.org/",
+    "text": "World Food Programme",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.mercycorps.org/",
+    "text": "Mercy Corps",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.care.org/",
+    "text": "CARE",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.actionagainsthunger.org/",
+    "text": "Action Against Hunger",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.thp.org/",
+    "text": "The Hunger Project",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.unwomen.org/en",
+    "text": "UN Women",
+    "target": "_blank"
+   },
+   {
+    "href": "https://wck.org/",
+    "text": "World Central Kitchen",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.oxfamamerica.org/",
+    "text": "OXFAM",
+    "target": "_blank"
+   },
+   {
+    "href": "https://linktr.ee/amplifiedaid",
+    "text": "JOIN THE MOVEMENT",
+    "target": "_blank"
+   },
+   {
+    "href": "mailto:support@amplifiedaid.org",
+    "text": "CONTACT US",
+    "target": ""
+   },
+   {
+    "href": "https://amplifiedaid.org/",
+    "text": "Amplified Aid home",
+    "target": ""
+   },
+   {
+    "href": "https://amplifiedaid.org/about/",
+    "text": "ABOUT US",
+    "target": ""
+   },
+   {
+    "href": "https://amplifiedaid.org/zero-hunger-zone/",
+    "text": "ZERO HUNGER ZONE",
+    "target": ""
+   },
+   {
+    "href": "https://amplifiedaid.org/waow/",
+    "text": "WAOW",
+    "target": ""
+   },
+   {
+    "href": "https://amplifiedaid.org/policies/",
+    "text": "POLICIES",
+    "target": ""
+   },
+   {
+    "href": "https://www.interserver.net/",
+    "text": "Powered by InterServer.",
+    "target": "_blank"
+   }
+  ],
+  "iframes": [
+   "https://embed.music.apple.com/us/song/dear-future-self-v1-urban-vibes/1822300890",
+   ""
+  ],
+  "forms": [],
+  "imgs": [
+   {
+    "src": "https://amplifiedaid.org/assets/images/amplified-aid.png",
+    "ok": true,
+    "alt": "Amplified Aid"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/music/spotify-full-logo.png",
+    "ok": true,
+    "alt": "Spotify"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/music/pandora-logo.png",
+    "ok": true,
+    "alt": "Pandora"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/music/apple-music-full-logo.png",
+    "ok": true,
+    "alt": "Apple Music"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/music/youtube-music-full-logo.png",
+    "ok": true,
+    "alt": "YouTube Music"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/music/amazon-music-square-logo.png",
+    "ok": true,
+    "alt": "Amazon Music"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/music/deezer-horizontal-logo.png",
+    "ok": true,
+    "alt": "Deezer"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/music/tidal-full-logo.png",
+    "ok": true,
+    "alt": "Tidal"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/music/iheart-radio-full-red-logo.png",
+    "ok": true,
+    "alt": "iHeart Radio"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/music/boomplay-full-logo.png",
+    "ok": true,
+    "alt": "Boomplay"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/hero/wfp-logo.png",
+    "ok": true,
+    "alt": "World Food Programme"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/hero/mercy-corps-logo.png",
+    "ok": true,
+    "alt": "Mercy Corps"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/hero/care-logo.png",
+    "ok": true,
+    "alt": "CARE"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/hero/action-against-hunger-logo.png",
+    "ok": true,
+    "alt": "Action Against Hunger"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/hero/thp-logo.png",
+    "ok": true,
+    "alt": "The Hunger Project"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/hero/unwomen-logo.png",
+    "ok": true,
+    "alt": "UN Women"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/hero/world-central-kitchen-logo.png",
+    "ok": true,
+    "alt": "World Central Kitchen"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/hero/oxfam-logo.png",
+    "ok": true,
+    "alt": "OXFAM"
+   },
+   {
+    "src": "https://amplifiedaid.org/assets/images/amplified-aid.png",
+    "ok": true,
+    "alt": "Amplified Aid logo"
+   }
+  ],
+  "videos": [],
+  "scripts": [
+   "https://www.googletagmanager.com/gtag/js?id=GT-MK5D7QPF&gtg_health=1",
+   "https://amplifiedaid.org/metrics/",
+   "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+  ],
+  "h1": [
+   "LET'S TURN MUSIC\nINTO MEALS",
+   "From Observation Came An Idea: Amplified Aid",
+   "Hunger IS SOLVABLE",
+   "We Have Pop, Vocal, And Instrumental Tracks 🎶 🎧 On All The Platforms",
+   "We Stand Behind The Real Famine Fighters",
+   "Are You Ready To Change Lives?"
+  ],
+  "textLen": 2027,
+  "height": 5060,
+  "phoneOverflow": false,
+  "phoneMenu": {
+   "hidden": false,
+   "items": [
+    "ABOUT US",
+    "ZERO HUNGER ZONE",
+    "WAOW",
+    "ARTICLES"
+   ]
+  }
+ },
+ "/wp-json/wp/v2/pages?per_page=100": {
+  "path": "/wp-json/wp/v2/pages?per_page=100",
+  "console": [
+   "Failed to load resource: the server responded with a status of 403 ()",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%o font-size:0;color:transparent {}",
+   "%c%o font-size:0;color:transparent {}"
+  ],
+  "failed": [
+   "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a69a6ff70e8fd4a8/Cg5kSl8N_8xN8kiwfshTTQXFDCJzEgChvadF8Kxzqb1JPtr0zfJIoVrLBr1PDqDnq7RpVaHzWGBSgytwpUyk4dnRjhX_XyO_KmA83Hg7kkxSC97KI94ojRoz8nCN_e77dw net::ERR_NAME_NOT_RESOLVED"
+  ],
+  "bad": [
+   "403 https://amplifiedaid.org/wp-json/wp/v2/pages?per_page=100",
+   "401 https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a69a6ff70e8fd4a8/1797222250490/0f32ce46e2ee11239d259cf7185da87da46fdcbab530950661d6cd9200422ae9/CqLT09pcnlC9ozXMrDuM0x5LpBpTv9hb45jnVoON4-qzQyKjwM6WmTHkMywUZeTnRv1dvAnTkq6rIc3uqkBQoI81PMBTBzw6ckJLGmH3NicwAIHcIpo9qBFlTaXhKr0Y6BPa2M_mQnIBMVC8k2EHgY9jc8sgKKcYGwxKMuuwCFPnzT3glbjaGcaKByVR_MHrWxwQEznylDBjOUgv19siYL8eMI24n1sCN9i_vJSn326TfJJOwVIsQ5e1UYQF91YeeTqJmxRKgn0qf0rv_5GMdc0k2556dsaVjwmtvahpffYbQ95g5FhqqQN3iQreIPaGiejtKsd8ppGd7yLeRXvCP08EkUjSIEe3mK-juLmJC_D4yrlOsVe6onqUYWaEV8BGL_W2p32xYHkiRAqGQTYPTQ1r5LihqlXZpzmco7GeSdkDsULG0nSSV7pHOlnDdjjzc0sZkUDDueokkmv2ur3_A6DfovsegdZEVFrym-dhJn1tCSMtNF4iGeyp-XW1_6Z5VaXxsYUzUS8kHL-XXTroWkR-QbQ7GQijjoTT59NmrKucBtX1JoCyHqfRBTADA8qqMo8bKGgggwdBIqxsw-ZvkOJJB0Q86ux_uOBAyPw4lks8ZHbcnz-bX5Yx86phLCuzq8N7NRMbMQGDE5yfmPe0-w"
+  ],
+  "err": "TimeoutError: page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://amplifiedaid.org/wp-json/wp/v2/pages?per_page=100\", waiting until \"networkidle\"\n",
+  "finalUrl": "https://amplifiedaid.org/wp-json/wp/v2/pages?per_page=100",
+  "title": "Just a moment...",
+  "links": [
+   {
+    "href": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+    "text": "Cloudflare",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.cloudflare.com/privacypolicy/",
+    "text": "Privacy",
+    "target": "_blank"
+   }
+  ],
+  "iframes": [],
+  "forms": [],
+  "imgs": [
+   {
+    "src": "https://amplifiedaid.org/favicon.ico",
+    "ok": true,
+    "alt": "Icon for amplifiedaid.org"
+   }
+  ],
+  "videos": [],
+  "scripts": [
+   "https://amplifiedaid.org/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=a69a6ff54e507f72",
+   "https://challenges.cloudflare.com/turnstile/v0/b/9bc446e81c12/api.js?onload=_143d3d4caf0a0ade1a7e0efb&render=explicit"
+  ],
+  "h1": [
+   "amplifiedaid.org",
+   "Performing security verification",
+   "Verification successful. Waiting for amplifiedaid.org to respond"
+  ],
+  "textLen": 264,
+  "height": 900,
+  "phoneOverflow": false,
+  "phoneMenu": "no toggle"
+ },
+ "/wp-json/": {
+  "path": "/wp-json/",
+  "console": [
+   "Failed to load resource: the server responded with a status of 403 ()",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%o font-size:0;color:transparent {}",
+   "%c%o font-size:0;color:transparent {}"
+  ],
+  "failed": [
+   "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a69a71985b66c944/Cr4Kjoi-I6WC61ACtxczpHBlcPw7WppaD5MJmp7t1MKF-eTxydtGev3jLcu1sJt4GEP0I_qLf3BCrAt7dIcvA1UctqQT4hdgDnVz0etW9cspIfd6YZGHsIAax0XeJB4v_w net::ERR_NAME_NOT_RESOLVED",
+   "https://ca2.cloudflarecaptcha.com/ net::ERR_CERT_AUTHORITY_INVALID",
+   "https://ca1.cloudflarecaptcha.com/ net::ERR_CERT_AUTHORITY_INVALID"
+  ],
+  "bad": [
+   "403 https://amplifiedaid.org/wp-json/",
+   "401 https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a69a71985b66c944/1797222317178/96f69fbf632b0f1cb0842ae52f2628f6d8e3eff7aebeb1873c62feeb3cf0f03f/Cql0qKXhN6XW0M_h17hUQjBTzzYKbOTUZFhebVrlHGeHaY_nfzpaUuLYUwMGbR8qc0hwvjgDv7umSD2p4UPWj1wTrI4D9LOyZIioZXokMkNk7R99xeGP3YDA7nlXLnLmoSYhXAeJa1CVDiFy6kwfwJUkHCqWz58kspwTNIQQ7vXnKXfpNiuWzYBrMK_9vg9cYQquRNP_zyM2tACqYs5KYmeZmO28qZ7acBn4tTQYuoOLdcpRorNxRSGiOqY-CNxO0gmChjCSGlSvE6bp305RQwkFZ2svAc9X_Hp7b0k17gHClrfDFvKPu84Qy9uDmDYFA2UyzDDDdi9ZPf7AToeGUdtYgd45PeDWZqz57YiS6J4dTrWVjJZJlHU-wCUpQTp_g6_YQr4Pm3oHB40ErLrP4IKZnlZ8YSQFKXWsI4FJzwU5eeE17Wsm2h1k59nTY5IJWbRqFgEjiWDAJVeGk6I1J_OW5Qt14CYXuUpCPg3NvpD-bdT_T17UMGHqutwOM-ReSg106K3Tn-yKRXODJV3yV5fTWDy_mIKAs_eI7WSnI66njzwAHqqMqtIOC5_t-cGL1v1QUhS2jkaHBHI_dyI7ROKvDFza7Cd2eAxMcDZVb4PwXkJsTJ9ktRpWRo1r4jSoOYu6U9fCuoL_yq964ZZE"
+  ],
+  "err": "TimeoutError: page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://amplifiedaid.org/wp-json/\", waiting until \"networkidle\"\n",
+  "finalUrl": "https://amplifiedaid.org/wp-json/",
+  "title": "Just a moment...",
+  "links": [
+   {
+    "href": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+    "text": "Cloudflare",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.cloudflare.com/privacypolicy/",
+    "text": "Privacy",
+    "target": "_blank"
+   }
+  ],
+  "iframes": [],
+  "forms": [],
+  "imgs": [
+   {
+    "src": "https://amplifiedaid.org/favicon.ico",
+    "ok": true,
+    "alt": "Icon for amplifiedaid.org"
+   }
+  ],
+  "videos": [],
+  "scripts": [
+   "https://amplifiedaid.org/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=a69a71967bb37f72",
+   "https://challenges.cloudflare.com/turnstile/v0/b/9bc446e81c12/api.js?onload=_3ba901ea45a8a5a3de3d2f12&render=explicit"
+  ],
+  "h1": [
+   "amplifiedaid.org",
+   "Performing security verification",
+   "Verification successful. Waiting for amplifiedaid.org to respond"
+  ],
+  "textLen": 264,
+  "height": 900,
+  "phoneOverflow": false,
+  "phoneMenu": "no toggle"
+ },
+ "/sitemap.xml": {
+  "path": "/sitemap.xml",
+  "console": [
+   "Failed to load resource: the server responded with a status of 403 ()",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%o font-size:0;color:transparent {}",
+   "%c%o font-size:0;color:transparent {}"
+  ],
+  "failed": [
+   "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a69a73395efa50c4/Cj5E4MkPkiWxkk_UYO1X2hqB0LnFIyb6uSIDi_D0-KV3vmhTjpUqmqLVwRE3Imuh_dOxYlPIjKNZ-a2UtEpfAOlGRdLtcAB1IGtDdCcuDt89HgJK3KVBwaHcfur05guzaQ net::ERR_NAME_NOT_RESOLVED"
+  ],
+  "bad": [
+   "403 https://amplifiedaid.org/sitemap.xml",
+   "401 https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a69a73395efa50c4/1797222384039/bf8be11de3d7892d942579ccf368dea923cce785a3cd930336506f9e1165b9ba/CpUR6DGHfkbX10kag7w4wbSJ1x1tK6dJe5i6YCf00rM4z_SkdP1NAw8Ueb7luxyd5gHupNS6FtUWiJIzS8s_768bGVIQOgMytgRrnlfrLKsyU8o0qt5t-lNpfrHc2_hhW7KBG6eFBV0U6nupPD0UuHNUbrDutwlfh_OB338odKlvzrsvaZ1nbM8ORvsPxSb0IeRZENIZcFPsicL9ccAmaIR2utiLsr0DI7c5qw1ZDK3xbzLDs_U8n2T8u6-Ybn22aKUROxBj5YdvwgIqXicMl6l2ZcXXbHvPyMZTiJacw1X6wCA8k095TJo8u2bG1cHe4uXmufOiseUOcUrLx0K0ReUzn6l8wX1dZKLUKODIhdoPYk4jqXRu7y-_UmRh3QWjW900lWsrXpFMZa_YtTTSSpS0lHHMCXcSNoxa6TGiqvDMofUDxlEcisrsTs1TNdRyZF7Bv3qwxPA3r2UifI8zPSzWFzQiIMH5qkU95c8n8BD0STX-RMDkEfRueAJicDgUT3ux4dj-Iwxl92KjZ5QohSfJIFQXHAjk2vTmZRt4m89ZfOznXwr6kDTrL-Dv9kiyTXdcrN35488qxH_42vqLWlX1H_6QJ9SFuBaqD-sNUTpwnNw7gYwJa1yurz9lNobs6B1SFxOpIO1o5xDvas9qkg"
+  ],
+  "err": "TimeoutError: page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://amplifiedaid.org/sitemap.xml\", waiting until \"networkidle\"\n",
+  "finalUrl": "https://amplifiedaid.org/sitemap.xml",
+  "title": "Just a moment...",
+  "links": [
+   {
+    "href": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+    "text": "Cloudflare",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.cloudflare.com/privacypolicy/",
+    "text": "Privacy",
+    "target": "_blank"
+   }
+  ],
+  "iframes": [],
+  "forms": [],
+  "imgs": [
+   {
+    "src": "https://amplifiedaid.org/favicon.ico",
+    "ok": true,
+    "alt": "Icon for amplifiedaid.org"
+   }
+  ],
+  "videos": [],
+  "scripts": [
+   "https://amplifiedaid.org/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=a69a7337ac6b7f72",
+   "https://challenges.cloudflare.com/turnstile/v0/b/9bc446e81c12/api.js?onload=_fb62c514426604743fcc7fd0&render=explicit"
+  ],
+  "h1": [
+   "amplifiedaid.org",
+   "Performing security verification",
+   "Verification successful. Waiting for amplifiedaid.org to respond"
+  ],
+  "textLen": 264,
+  "height": 900,
+  "phoneOverflow": false,
+  "phoneMenu": "no toggle"
+ },
+ "/wp-sitemap.xml": {
+  "path": "/wp-sitemap.xml",
+  "console": [
+   "Failed to load resource: the server responded with a status of 403 ()",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%o font-size:0;color:transparent {}",
+   "%c%o font-size:0;color:transparent {}"
+  ],
+  "failed": [
+   "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a69a74da88a9822c/Cg2VI1yI1rOVjn9TT6v01nodvgYFFN_DqJxcvq5IABSGkw7JC3f20-qKUBih6MT9VzBhFEaVRLgy1IQXr8cfdSN6SDgDPG59CqR1e9L8Lvq4kIIalb5rKhvBeH2X1-WXsw net::ERR_NAME_NOT_RESOLVED"
+  ],
+  "bad": [
+   "403 https://amplifiedaid.org/wp-sitemap.xml",
+   "401 https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a69a74da88a9822c/1797222450823/b5f1a6e1c49a4004a3fae70dbc2e2da3f54eecb4e1474785e084c1f34b8b7c68/CtmGzMJ7F6GJGYmepRA1R89MZIRwGURNxF8neRR8zBsigMiUAKJhbQq38wTogVYZRIoHF_ytHEyOItYIf6FWGibP0pN57KIENwiU09IOfM1MaH89eleI3oPTu7mNPJMgGBPzSJepRn0ypQt26YZYwWNPLe9_d4YxjfgDjwo56ph-9zd2AH-xzYx_M4E0cHR5lLgP-8oo6eKAPkVbxupeLrLalvX2Ovq2FU-2D_4ny29fN3vDhRkzc44dorda1WK9V6varLrmlbJG01UIkq1S3b07pb2ByEms_oOi17cHqeZ4ll2Mk1_-7_hTpt6U-q7yCU8wv9MQ7cgd5rw-VP_2i6WJJ8hytu0BhM4ZZgUuwo5wJjEDb-DUkVNCrjnMRjhmZMfAEZyaG-KiH5bMLVRUV-IY8dwaqPfKT_GTG1ez-tiPo1-LSdOVQfQ2Pv_XD-kfMDc_fVBNUrNejv2wq5dyxEcLSyTChIx1p1e5dKJFpsC0pqQTzGhGdO9PVaesF9whiLP2XVcg8MksLa3PARuaERK6bZDxIEcKVKVMcZzKC_kkmU0R8Ef8Z6hBTzBtHvlkDVNZWk-cQPgX2LEjRik6w1ofiIMp4kIUZLGnrp7_rr1NOJnWg6lgfQZ_YaWTFoasPui8recJzK9ekiHmlC8MZg"
+  ],
+  "err": "TimeoutError: page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://amplifiedaid.org/wp-sitemap.xml\", waiting until \"networkidle\"\n",
+  "finalUrl": "https://amplifiedaid.org/wp-sitemap.xml",
+  "title": "Just a moment...",
+  "links": [
+   {
+    "href": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+    "text": "Cloudflare",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.cloudflare.com/privacypolicy/",
+    "text": "Privacy",
+    "target": "_blank"
+   }
+  ],
+  "iframes": [],
+  "forms": [],
+  "imgs": [
+   {
+    "src": "https://amplifiedaid.org/favicon.ico",
+    "ok": true,
+    "alt": "Icon for amplifiedaid.org"
+   }
+  ],
+  "videos": [],
+  "scripts": [
+   "https://amplifiedaid.org/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=a69a74d8d9d37f72",
+   "https://challenges.cloudflare.com/turnstile/v0/b/9bc446e81c12/api.js?onload=_7d75cb2e546bbd73fdd9156d&render=explicit"
+  ],
+  "h1": [
+   "amplifiedaid.org",
+   "Performing security verification",
+   "Verification successful. Waiting for amplifiedaid.org to respond"
+  ],
+  "textLen": 264,
+  "height": 900,
+  "phoneOverflow": false,
+  "phoneMenu": "no toggle"
+ },
+ "/feed/": {
+  "path": "/feed/",
+  "console": [
+   "Failed to load resource: the server responded with a status of 403 ()",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%o font-size:0;color:transparent {}",
+   "%c%o font-size:0;color:transparent {}"
+  ],
+  "failed": [
+   "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a69a767c3beb0891/ChKadIG3DH2VgRaYQwFZXiASBGBkCUywiLmSNFTv9yBBZqDQnhF7y1yEX5RsFDUabHoKjcwSGaXyXbR-Wg_deFX-VzsK3h4GE0Qnh7xTLmujbK-SHbmhcO-G5OcM_vDPBg net::ERR_NAME_NOT_RESOLVED"
+  ],
+  "bad": [
+   "403 https://amplifiedaid.org/feed/",
+   "401 https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a69a767c3beb0891/1797222517493/6f81d1cde745d60b429dd926628e0c9f40eaa092c34763f6297b0fb18abfd8dd/CiNUBKXxSXg3Dwu6Ntyw-0VB2aHFqZUDEyOXk2khDULtaVBLzBCIUQZyDqdIsSKW4eDU3X5yoF2i1ZTQiZopSuKxAj6qxlkS33lXJhjOfZ2c2Ix_8KwJKk0ubo0pRvlYtRMLkTmdzyuKZvhxjHWNq3ywinEXZ7D7BPuIXWk4RNoOaQxXJmN2T-q0GvtzwyQhfVkSOhVsr3nQB-5n1pm9cx-5S1Rlt1S0OHeN3d17WEV1ZXekldeZxfeHVef717fsI_m4ezbwHndI8Pws9LD6k7psIi9FpXgo2ZgJ8BNxKVVuV2CVxmMpEy6oPgTbtc82sGwu_CnEDfh4rhaTQZDo1mM6fVCQtIAJ9vw-vBkuLIEmJ6E2gmasJ55bazqTLiClilBnAOX-6DIkzbwI_qlmQqgw-E_V5W-FdnuxV3OROWfJChhl2hbQRGSMNBPOCB28hBdN9jmLdLnDojKwynNbooGgaUfrszsqMqwGbF-thv931bWocnxbbuuLrPTTXGOnYq6KS8EaJ_ntU87vzOOVggAoHPRSlru432pDev56x3Ob8lcQWx1mrLSRqpS1Nutev0GjNg8w_C0Y3-kTq84rSb86UojDrXSb8ej4ZTtykXge7uWNBfk5hhucjGfU7E85_cqiH3M5sLIW-mKJpXksAH_o"
+  ],
+  "err": "TimeoutError: page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://amplifiedaid.org/feed/\", waiting until \"networkidle\"\n",
+  "finalUrl": "https://amplifiedaid.org/feed/",
+  "title": "Just a moment...",
+  "links": [
+   {
+    "href": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+    "text": "Cloudflare",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.cloudflare.com/privacypolicy/",
+    "text": "Privacy",
+    "target": "_blank"
+   }
+  ],
+  "iframes": [],
+  "forms": [],
+  "imgs": [
+   {
+    "src": "https://amplifiedaid.org/favicon.ico",
+    "ok": true,
+    "alt": "Icon for amplifiedaid.org"
+   }
+  ],
+  "videos": [],
+  "scripts": [
+   "https://amplifiedaid.org/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=a69a767a4e9b7f72",
+   "https://challenges.cloudflare.com/turnstile/v0/b/9bc446e81c12/api.js?onload=_83bcbde0ea175bed760b118d&render=explicit"
+  ],
+  "h1": [
+   "amplifiedaid.org",
+   "Performing security verification",
+   "Verification successful. Waiting for amplifiedaid.org to respond"
+  ],
+  "textLen": 264,
+  "height": 900,
+  "phoneOverflow": false,
+  "phoneMenu": "no toggle"
+ },
+ "/policies/": {
+  "path": "/policies/",
+  "console": [
+   "Failed to load resource: the server responded with a status of 403 ()",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%o font-size:0;color:transparent {}",
+   "%c%o font-size:0;color:transparent {}"
+  ],
+  "failed": [
+   "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a69a781d69583c60/CgWZC1ICfn9FwxOhAr41im_pXPVw-vZUTscU2kYuJYQm0FeEx_SB7YkEA_BowkmfLlEm4fU0SqQmFqH0RNHqRlI3-sam_JL_M68hlSZRLhLtm0KsxoKsEN8yywSCn6YKJg net::ERR_NAME_NOT_RESOLVED"
+  ],
+  "bad": [
+   "403 https://amplifiedaid.org/policies/",
+   "401 https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a69a781d69583c60/1797222584066/1fc3919fd54234222524b1529c6f131aa7235b9ebe437dbd825d271e6ca40d30/CiPbYkLvyCXgriTGZpCJd1Kd1q7Su0t8WDZKMS0l79BM418tvm_1Jyf8V8TzKNRgJNkvhS2E1jykugmJuqLsd6yRe7PCJGwF6dvinkTWZKXeIwbYjXRvKGsFRAdaRPafm40WhIyz6S7ZdmhzeJ9FA7hBgKM0BtBaEMX3g9miTxIdKMFGq6C0vI38gokYSmV4FoU7exSq_XoF_imlHlXvcApB6xtspYk3S0NHQpsAhfoo2WYA_hXu33WSD5qKH6Q54bT3lPxumBOW-7c1BfHMIbSJqpqgTjTqPGuWEUMbfQLa0u7DAJc9H54ENvnEgnZRxasqaLbFfzVB5v5sa1fkB4Vu0L-rOP_eVHxxPc_DFeDKep-eOAJj9x6b3GQZqrEnoWWFRohSIK9JSXshqcL8jEYEVWmqEYjGlEuJF3Eqv2gL33yoRnqM3h7YE7njigDdWBBmOK7WRQyP6CbL6WoUM_hsyumOPHv0m-znX1n-2SS3F5gNNu_NE8TfnnWPNcA69VTq-ZXOjbRlQLQhMvnn9CQt2dAMQy1qk-cLTVk9Tn7TIXill07lg05bfiRz5z18JzMkzmkm0Xi9qBTCvnAWi6AABkIw_k1tkzQ2GkH750qL9H9RxL4YVzJRy6bL34ZyZW3o7vWTU8ZTXmgejbVU"
+  ],
+  "err": "TimeoutError: page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://amplifiedaid.org/policies/\", waiting until \"networkidle\"\n",
+  "finalUrl": "https://amplifiedaid.org/policies/",
+  "title": "Just a moment...",
+  "links": [
+   {
+    "href": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+    "text": "Cloudflare",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.cloudflare.com/privacypolicy/",
+    "text": "Privacy",
+    "target": "_blank"
+   }
+  ],
+  "iframes": [],
+  "forms": [],
+  "imgs": [
+   {
+    "src": "https://amplifiedaid.org/favicon.ico",
+    "ok": true,
+    "alt": "Icon for amplifiedaid.org"
+   }
+  ],
+  "videos": [],
+  "scripts": [
+   "https://amplifiedaid.org/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=a69a781bba7a7f72",
+   "https://challenges.cloudflare.com/turnstile/v0/b/9bc446e81c12/api.js?onload=_14b8ccca6849a121baaf534f&render=explicit"
+  ],
+  "h1": [
+   "amplifiedaid.org",
+   "Performing security verification",
+   "Verification successful. Waiting for amplifiedaid.org to respond"
+  ],
+  "textLen": 264,
+  "height": 900,
+  "phoneOverflow": false,
+  "phoneMenu": "no toggle"
+ },
+ "/articles/": {
+  "path": "/articles/",
+  "console": [
+   "Failed to load resource: the server responded with a status of 403 ()",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%o font-size:0;color:transparent {}",
+   "%c%o font-size:0;color:transparent {}"
+  ],
+  "failed": [
+   "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a69a79bebb87b9cf/CpmHmKWjS_dVuIrrCd3rM4VCcLtbzwAeBfMfXQ6pveBtLJaeZ08ocoh1U63VHWUqN0qnRQr08K7uPNET8mm92fLPCmGNqpZc0Bs3Ibpaoe22-CENB7HoyE7RosqmqAhJnQ net::ERR_NAME_NOT_RESOLVED"
+  ],
+  "bad": [
+   "403 https://amplifiedaid.org/articles/",
+   "401 https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a69a79bebb87b9cf/1797222651007/c8033b8c07f1aa4c80daeea360babaf68ae4d2958571c6b8bcf3e0cbfb03e9ed/Cm329KlUdD1-g8N_3zbqhaRWR54Nnx4jxa3jOa_XlCt0sdouUQrfKI0cUUW17V5vavGOEFcfW-7mEOI99L1FRgzCnXurjy03INO6rxllHzZeJhOtmGcEeV8msJo2UHoxV9A9RTG2fawpgWrl1_zsA9V4s9rmxl9hClyTF4Tj_8-TcRtsYKJjVe3J5kXqKlUA7Y1yCwaTsWA4NfraNlT67w1KAYqil2YOWpyTu1LrLzweAAlLZDbBGdU8KxRW1GRAfZd7AGNJX7WP86KOHIXuPArsR-vZq7HUxQZZcdcojmsCPE0qx_1uCPB2cmbdzvuQhxrZy6_V7gkoI5IMcyxwM7IE49GnjVnpwihFOIhER6sH77YivfRXQTA3SX1Z4fB2Uw5Xl-VBgYWJo7bAaJ6HTjhYQtHpjRzOX_X2N47x79s4XIjpK9QZ89Ax0gBb_0NSdUtaKnPw3gbhQvj7BtcWU_XbsvJnKDtqHUtFobAEUGQIihTSVb9BstXuIFihf2gLHMDWwLJWRPTJu5zwniTe1FwyHbz8sAornJCi8pAFvrPbM4qwd13LmoncCweZG9JpRXZxN7D5R1ZgL41ydarmdFJfBgJjSkqb7lGH3bhKo1n3e82Ru1y1KAGBuX4lH0wqb30vWiyukminAfZ5ETU"
+  ],
+  "err": "TimeoutError: page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://amplifiedaid.org/articles/\", waiting until \"networkidle\"\n",
+  "finalUrl": "https://amplifiedaid.org/articles/",
+  "title": "Just a moment...",
+  "links": [
+   {
+    "href": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+    "text": "Cloudflare",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.cloudflare.com/privacypolicy/",
+    "text": "Privacy",
+    "target": "_blank"
+   }
+  ],
+  "iframes": [],
+  "forms": [],
+  "imgs": [
+   {
+    "src": "https://amplifiedaid.org/favicon.ico",
+    "ok": true,
+    "alt": "Icon for amplifiedaid.org"
+   }
+  ],
+  "videos": [],
+  "scripts": [
+   "https://amplifiedaid.org/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=a69a79bcf8c27f72",
+   "https://challenges.cloudflare.com/turnstile/v0/b/9bc446e81c12/api.js?onload=_801b067fa6635c3fb784f4cf&render=explicit"
+  ],
+  "h1": [
+   "amplifiedaid.org",
+   "Performing security verification",
+   "Verification successful. Waiting for amplifiedaid.org to respond"
+  ],
+  "textLen": 264,
+  "height": 900,
+  "phoneOverflow": false,
+  "phoneMenu": "no toggle"
+ },
+ "/about/": {
+  "path": "/about/",
+  "console": [
+   "Failed to load resource: the server responded with a status of 403 ()",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%o font-size:0;color:transparent {}",
+   "%c%o font-size:0;color:transparent {}"
+  ],
+  "failed": [
+   "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a69a7b600985fe29/CjOecaJAZgmOvoY0C_9Oyjy0bG4Vqk9spgDajKLbM4PFC49ygpNWGwQZIiIZwNu-v9oDHUIN03oS_WgPtZ4eWfl9hJvQKqbFhndpK9uaNXaKk4Cjb7brsOKC1FMnkJbr7g net::ERR_NAME_NOT_RESOLVED"
+  ],
+  "bad": [
+   "403 https://amplifiedaid.org/about/",
+   "401 https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a69a7b600985fe29/1797222717622/71f9de7275cc43ebba3ad614b42f4b48909ee8052f55e66ee59c5904a43949ff/Cnglz8FOpk3LbwTumILaYAvddSCfHUNPcmDzrLweZU0LhQ3LTh33HBF6WdKH3wMJ87NoXRx0bHKZmLtBbQp3lPDm6OrxsVRSys50QxOwBSzszPA_1VjrEXkAg7QmyicX9rosBHLCXutyeS83uc06VIXWQZ4fh2uAbfyZgysk-Pj06-aq4FbzTCY0tQs6qHmvdaCoeKu2i5tTnVK_6P8AlySJMsI9vBNZxMz1P-ZpM8UeoJueZzFUkjSINY_LeH4OCHtG6e-eQPckMdorcNt1XIfat3yKoDGK3Aku4Os1JiaAuU6X8DyyHFBiN3EHyH_X1c-brBAAjoK_eb2IlGdh4jSPGYzhZF1opPMbfm76gcNqjJOQx2JhiyJjozvM2VX-cdw_BKaGe01rsO5AhXDEEuT52hn5qEpq-zTqX2cdBg7NrbqhkmraBbz0Ci4egDNS7VlSED1kmO75XSzmrWz24QtKcf4wWasKrO29P1cqvpHKmH3FbRrMHktGHW-qWxltyHIvxolZ4F_PIBew2UV0rClpH4UuBsNlVz_pUX6R9t3IaCrZiyhTm8p9zxLcOMK7-A9KfboCN6rqdV_S4XM5WV7HJAxzrIIVAESebQmGRIKwbz5ZyljQ21a8GRh_aYgpv5QCM2GtbAum0mGL0ds"
+  ],
+  "err": "TimeoutError: page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://amplifiedaid.org/about/\", waiting until \"networkidle\"\n",
+  "finalUrl": "https://amplifiedaid.org/about/",
+  "title": "Just a moment...",
+  "links": [
+   {
+    "href": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+    "text": "Cloudflare",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.cloudflare.com/privacypolicy/",
+    "text": "Privacy",
+    "target": "_blank"
+   }
+  ],
+  "iframes": [],
+  "forms": [],
+  "imgs": [
+   {
+    "src": "https://amplifiedaid.org/favicon.ico",
+    "ok": true,
+    "alt": "Icon for amplifiedaid.org"
+   }
+  ],
+  "videos": [],
+  "scripts": [
+   "https://amplifiedaid.org/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=a69a7b5e3c117f72",
+   "https://challenges.cloudflare.com/turnstile/v0/b/9bc446e81c12/api.js?onload=_042a00a4d6363c7604846390&render=explicit"
+  ],
+  "h1": [
+   "amplifiedaid.org",
+   "Performing security verification",
+   "Verification successful. Waiting for amplifiedaid.org to respond"
+  ],
+  "textLen": 264,
+  "height": 900,
+  "phoneOverflow": false,
+  "phoneMenu": "no toggle"
+ },
+ "/zero-hunger-zone/": {
+  "path": "/zero-hunger-zone/",
+  "console": [
+   "Failed to load resource: the server responded with a status of 403 ()",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%o font-size:0;color:transparent {}",
+   "%c%o font-size:0;color:transparent {}"
+  ],
+  "failed": [
+   "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a69a7d01888c64fb/Ct-hSxSpiZA3BUQRHycN7joxsrpxhSK_1mtKtUfe7vqHtCAwqTUNLvmaPo3Yulm7nYNfuVA0IWBs8sGSB8T79ZgiJFnOofTKX_kUKEKdy7LTtSBirY6fuRwTHb_HThyvFg net::ERR_NAME_NOT_RESOLVED"
+  ],
+  "bad": [
+   "403 https://amplifiedaid.org/zero-hunger-zone/",
+   "401 https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a69a7d01888c64fb/1797222784574/4e5f568de04334cd550b4deea99300b3044e189f86a66490c449a1224eeb8ec9/CpKo6m-pQCJCGdvk9AtLwXtfukV509mzXLGv-NER_qsGxkBulJHZZINldha3UA3tc_1w01OcEOkp5PFP9kLFjMT5cGvjD2mTBT3VQuB_iCMqUjP5bZBhDwZ8mNbTraFrwsb6PpaIthlBU33EvcsAHPFOvo0qRuIW56MRGA-u5mbmF4w_KFYcpDbSznGcfM82QQ2xXKAPiVUWO7ST-5vZx8KOPhJnDU7sNGDKg69phU_xMrlT_5W_R8Ev_TUmLIKJ33d4IiT13c4jPZSQTe0b2UCUowKN4VsLdJiDdZbcS8vomWl0jJaZBOXeJs0JTJXUSIYn-I6WUhaKefybdjmp5YdW_JBzLlawXTrd9LST6v6RzdaL_f7EcD-rsWSUBT-5mcbfWkktdw3XzSswk-37xFJBAjz0CYI0tEPVG47pU3tBeMZjT-of6mLeLcyEgWtSculiPPbOIAzA9XGf2sv_rA9uQ8fTcJXJIeP6Av1cloOhzNbK71Swe9TAPuoLVvIFgV0t3TlpMwyW5HH6bS5HGI4SuUPYNnxfAcOImJETn8RvBi5zNY0yYPJNENJelC9Us3lC2y9QqG7oXMFegzKhbnkbjpM-LKGhtcOPNLmBJmtR2p31wFNyXWnUDNRYKZ0udw5iqXORRZFGK0GCoDVtvttX"
+  ],
+  "err": "TimeoutError: page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://amplifiedaid.org/zero-hunger-zone/\", waiting until \"networkidle\"\n",
+  "finalUrl": "https://amplifiedaid.org/zero-hunger-zone/",
+  "title": "Just a moment...",
+  "links": [
+   {
+    "href": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+    "text": "Cloudflare",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.cloudflare.com/privacypolicy/",
+    "text": "Privacy",
+    "target": "_blank"
+   }
+  ],
+  "iframes": [],
+  "forms": [],
+  "imgs": [
+   {
+    "src": "https://amplifiedaid.org/favicon.ico",
+    "ok": true,
+    "alt": "Icon for amplifiedaid.org"
+   }
+  ],
+  "videos": [],
+  "scripts": [
+   "https://amplifiedaid.org/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=a69a7cff9d597f72",
+   "https://challenges.cloudflare.com/turnstile/v0/b/9bc446e81c12/api.js?onload=_122a43e044c0eb7590a875e2&render=explicit"
+  ],
+  "h1": [
+   "amplifiedaid.org",
+   "Performing security verification",
+   "Verification successful. Waiting for amplifiedaid.org to respond"
+  ],
+  "textLen": 264,
+  "height": 900,
+  "phoneOverflow": false,
+  "phoneMenu": "no toggle"
+ },
+ "/waow/": {
+  "path": "/waow/",
+  "console": [
+   "Failed to load resource: the server responded with a status of 403 ()",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%o font-size:0;color:transparent {}",
+   "%c%o font-size:0;color:transparent {}"
+  ],
+  "failed": [
+   "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a69a7ea2af20fbc5/CjEblzZe9qQ5QZE39F3M69knGWNVFCtisB2veJ1VmBPMultidIC87WdQtqQVy4RG0HWKEtF3H9CUChG9aTHD05uDVHfP_tsabsWLHcHTKTfSAMs-SV6ilsMuvljA-ryCBA net::ERR_NAME_NOT_RESOLVED"
+  ],
+  "bad": [
+   "403 https://amplifiedaid.org/waow/",
+   "401 https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a69a7ea2af20fbc5/1797222851366/03d4e36f54f451a9aee165432f97c639db079efce0a9fd8d4947472034664ecc/CpBaBFpPFhkr4bxGLMOOsgaKb4OohsVHcdx36KDT9hm09vCO_w2lWZnFRrjche6dydEZK9xDhhfZqGMp5e9aUQI4vn6eP8SFS37_r0onQ068nPG4EsWJq2Vjj3bABFcF0s2yeRms67TecRnnLfkGd-ualNJrRZdOIMrf7cRYP97bW7LF53xitCX_puTUHeL3-K6I5NS7N6uHdRKyNu-myouoXpoJ9TrMFyRLuBEFj1C0n9ttAw1dog18zwMGBWpqZM86KoBu65bIy5IbEDojT3rfJJcurA2t9OKqHK1Z7X08yoivjj8rvwnYA3_SC_hxIGyZhovzMJYKaNUR-YDIr_x8KG5ThnsFHGlFb-dFoX2Z2mYrkDfTWEGogtrxTd_TGl3XqFIDSjujnuyALrNc86ZW-oWIwujE2YYXap5XYRa9Elek7LlgFCdywfd7MFYmaFYeun4MD7iY2208bdlPMRj0WF9AtnUcjYtpvZH_ubgN9B8g1e_GyPYXGJzSEUOJKSIJ6U0wJzn85OBQn76yKmu5KUuTPRPvq9Q70GA6-bRMcu411UeBlulHIDEo_wIYdSnGVOONvoHe3sE57COf8apGBn4j_cFyywG9RzIpATbFzrhdf1dVeRUXNP_r6SkHTSnLw7J3N11uHvRWCw"
+  ],
+  "err": "TimeoutError: page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://amplifiedaid.org/waow/\", waiting until \"networkidle\"\n",
+  "finalUrl": "https://amplifiedaid.org/waow/",
+  "title": "Just a moment...",
+  "links": [
+   {
+    "href": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+    "text": "Cloudflare",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.cloudflare.com/privacypolicy/",
+    "text": "Privacy",
+    "target": "_blank"
+   }
+  ],
+  "iframes": [],
+  "forms": [],
+  "imgs": [
+   {
+    "src": "https://amplifiedaid.org/favicon.ico",
+    "ok": true,
+    "alt": "Icon for amplifiedaid.org"
+   }
+  ],
+  "videos": [],
+  "scripts": [
+   "https://amplifiedaid.org/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=a69a7ea0fae07f72",
+   "https://challenges.cloudflare.com/turnstile/v0/b/9bc446e81c12/api.js?onload=_09f4f9043a46b05204958388&render=explicit"
+  ],
+  "h1": [
+   "amplifiedaid.org",
+   "Performing security verification",
+   "Verification successful. Waiting for amplifiedaid.org to respond"
+  ],
+  "textLen": 264,
+  "height": 900,
+  "phoneOverflow": false,
+  "phoneMenu": "no toggle"
+ },
+ "/this-page-does-not-exist/": {
+  "path": "/this-page-does-not-exist/",
+  "console": [
+   "Failed to load resource: the server responded with a status of 403 ()",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%o font-size:0;color:transparent {}",
+   "%c%o font-size:0;color:transparent {}"
+  ],
+  "failed": [
+   "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a69a80441c6a1342/CmaRz5Q4BpuI8yQUMVYowyXe8hQgAyAsxOaWG03tRYj1JI-KgPxqFX8Dz6VhBjzsV2xs0P6n-OF4B2pBNW99pPuywL0iasUhfX-Pqewy0lq1eMdu7cZ6tn5WYsHLADcgtA net::ERR_NAME_NOT_RESOLVED"
+  ],
+  "bad": [
+   "403 https://amplifiedaid.org/this-page-does-not-exist/",
+   "401 https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a69a80441c6a1342/1797222918274/572b31382b6f2fc35c6067bfbc48d2df6efe2c718edcd9707e1b0500c9bbade9/CuS5lWYIQ-R9rd4_gsUP0WxUt38Sq5FkJc2u9GmUFONnYAVzej8O9axmoNsj5BWtRixzb-WxLH0fhxsppIN7C7Axs4wfLDODliu-P9b7l-MV-SXgOMEQbxRehuy5ZM-65_3rOvJveSRRm_axFeqeO1SlUrYpoNQPd9RMtmMbVANpthz3W6o7fLlGpOmM9r85kXuTpLeu_VO_AKabWLPc_EYldT7uO-FRaF7W9pGmbMKmkTsgycuqi6kMkCcheOO14jKNBOiDO__iK2HSDUVWxUSPPG_cQldAn8DkCHuinM-X06WGHLEp2BeQwgYcm1gOF93JODEVEzuoRRiTN17XA2P9bPkUp0LOJCEdzFA8ZDvVHA4G5BExNy4MPZGbKpDZV3UIgSWn-Wef5BZaDL4bOr3DfKS0b6Ypk8G8K-UfPTxE2yMz4CYK2e8EpZKQs6qZ1ZtOcNOPxs4KIFJ9KtQcUUR-HM35l10deqEEb0q7Z_YDJpTwTw1_U4reOyd6hEr9THcMcOOTrfTDGWxJApj7br1gXBQiMldGWk0Raap2ETcWtBy9OrsCvDbDROVqLVq9SPxPOWxVX8Yo-Gf3PMemzao9l3-qlHKUsNjAgKRRWq3u-dm0c3LAWznHKTzucgTVuT-D_7tfcnM7TmnN6Do"
+  ],
+  "err": "TimeoutError: page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://amplifiedaid.org/this-page-does-not-exist/\", waiting until \"networkidle\"\n",
+  "finalUrl": "https://amplifiedaid.org/this-page-does-not-exist/",
+  "title": "Just a moment...",
+  "links": [
+   {
+    "href": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+    "text": "Cloudflare",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.cloudflare.com/privacypolicy/",
+    "text": "Privacy",
+    "target": "_blank"
+   }
+  ],
+  "iframes": [],
+  "forms": [],
+  "imgs": [
+   {
+    "src": "https://amplifiedaid.org/favicon.ico",
+    "ok": true,
+    "alt": "Icon for amplifiedaid.org"
+   }
+  ],
+  "videos": [],
+  "scripts": [
+   "https://amplifiedaid.org/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=a69a80427c2a7f72",
+   "https://challenges.cloudflare.com/turnstile/v0/b/9bc446e81c12/api.js?onload=_a15a1b84891ef751fe70055a&render=explicit"
+  ],
+  "h1": [
+   "amplifiedaid.org",
+   "Performing security verification",
+   "Verification successful. Waiting for amplifiedaid.org to respond"
+  ],
+  "textLen": 264,
+  "height": 900,
+  "phoneOverflow": false,
+  "phoneMenu": "no toggle"
+ },
+ "/privacy-policy/": {
+  "path": "/privacy-policy/",
+  "console": [
+   "Failed to load resource: the server responded with a status of 403 ()",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%o font-size:0;color:transparent {}",
+   "%c%o font-size:0;color:transparent {}"
+  ],
+  "failed": [
+   "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a69a81e54cbbe614/Cltwd14dm2a0AusJrrkLuC7CjNPTNlEaXiBXLbOCW7wrr7YCqCTZDxHrJVYsoV4qckmhPpg-eYsKeeHGATFRV062uKgXRuka4C3qU_csKm6xp_ZUQtfjBaeAkBYteUlfoA net::ERR_NAME_NOT_RESOLVED",
+   "https://ca2.cloudflarecaptcha.com/ net::ERR_CERT_AUTHORITY_INVALID",
+   "https://ca1.cloudflarecaptcha.com/ net::ERR_CERT_AUTHORITY_INVALID"
+  ],
+  "bad": [
+   "403 https://amplifiedaid.org/privacy-policy/",
+   "401 https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a69a81e54cbbe614/1797222984863/6004a60dc07e6bd439abca0d8cfa5accecb2b16ce5767eed9ec6b62b07841b78/Cncc0thgpWpsZkYSkvg8K8ozNHP9vXUid-pZzIiFmelX46KcrqeqPymphHFWfoar1QQ3D4vVY37fOmZRIrDp_IWtLsLOq1rKUocSwMiLLthO3_Oz6wg9pUFdDiuyT4_KMCBxQci28zZNWPG2vQMvkQCOjeplSz0SXYHnMXGKG6RD7-Kiv42VcXH4HbbvcIoj5SQJm42Xm-gdNhf3uXwray6VnOwr8-YYIwm4NB6E9q9WjW0OtKgWvysvx0w3JvYqzvPC5CnhWuvH9i46ilDWJcY2xqohrMTGTwRwDKlmynaHsvxoM_ssen50WNm0qV_1B8O2vJduL1e1zYR4AaelyGcqbjPSWDgaFNkXVopnFWmD3LA7_NMeYiXFd3H5vM4tsCOeJykZK39trHJ56rbkJfN6_O48iq0kMwfWrsomCAp-uYtGim0IfZ_yfZCw2kX0SWV8nSHc-5GD0CQ35C4_nyKGb0ITbOX0YddDTB31a2ZPX7N7H-mg2BZoM0mloNKJotLYCOf2EHlHbFYUdgtN1smwjIJ_gGrErRiFcN_RIKqMcsVgHNj0Dwe9mqiJ_4gdJmntlf90v7E8aPLhZ0Exl_Mja25BolIMcYRzKtVXvCxdgAeEe9A2G_JAZnIvmHj6iln_Q1FF3By_KZ6LEUOj"
+  ],
+  "err": "TimeoutError: page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://amplifiedaid.org/privacy-policy/\", waiting until \"networkidle\"\n",
+  "finalUrl": "https://amplifiedaid.org/privacy-policy/",
+  "title": "Just a moment...",
+  "links": [
+   {
+    "href": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+    "text": "Cloudflare",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.cloudflare.com/privacypolicy/",
+    "text": "Privacy",
+    "target": "_blank"
+   }
+  ],
+  "iframes": [],
+  "forms": [],
+  "imgs": [
+   {
+    "src": "https://amplifiedaid.org/favicon.ico",
+    "ok": true,
+    "alt": "Icon for amplifiedaid.org"
+   }
+  ],
+  "videos": [],
+  "scripts": [
+   "https://amplifiedaid.org/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=a69a81e3cc657f72",
+   "https://challenges.cloudflare.com/turnstile/v0/b/9bc446e81c12/api.js?onload=_86206fad45388c7b33330e2d&render=explicit"
+  ],
+  "h1": [
+   "amplifiedaid.org",
+   "Performing security verification",
+   "Verification successful. Waiting for amplifiedaid.org to respond"
+  ],
+  "textLen": 264,
+  "height": 900,
+  "phoneOverflow": false,
+  "phoneMenu": "no toggle"
+ },
+ "/donate/": {
+  "path": "/donate/",
+  "console": [
+   "Failed to load resource: the server responded with a status of 403 ()",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%o font-size:0;color:transparent {}",
+   "%c%o font-size:0;color:transparent {}"
+  ],
+  "failed": [
+   "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a69a8386ecc65328/CuI55Ar9tnVPXJ2G8MFCc2iZWQjvkYa8X__EU8n9eGZnyEyEw0yrfSNMyfAz1Nz8A6ajIBMhPTaFyPVGu7DHJxSv3BjUDMjtoMhHmvxe5el3AzzKrbYHl2wiZgKH7HWZwQ net::ERR_NAME_NOT_RESOLVED"
+  ],
+  "bad": [
+   "403 https://amplifiedaid.org/donate/",
+   "401 https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a69a8386ecc65328/1797223051735/bddb90a9de35a54833c806e95c7d2cf56dac16cc26c234069a6f91daee0c985f/CnoKktYP1Kar_vJPwF8fbmFgJcP9hYsOGYV7Ce9Wm_zxUa8ybPJAQ4CtutvfjqgBC_oq5Sa6PS5DDYVs0akAtSEOEu0xaYi9j2BeXj1Rfk96W2MobQ5Rso2p5BMCeb46JCAkVEItdwA13HIUwRvNhldszmQLR-RONQRL_G3RpGROoY0w44MSZP0ijg6XsPCykqAXKQLtxKrQy_izYmzXiz8is65NC-h7PEqBy2dmsZe7u3Q8hAEB67nIcbP-XrxpwhWvliTPaE5qkmgrL95EzQTJxTosJxmBzgZkg8nHovwzMDPZK-GrHaqKCHellldukXlXBWhBj5XQuJJaLsqjsQgU_48EczrRPRDiz-hsLf-RG1OGtT4c9nBXb-fq2uA37-HfRCvY9ell9U1dNHsle4V1tdANQkZibOw_g9hCblCMw357dDSfyk2dS1H3j8M6XO3N1gZBw1DJUvqURceCIEOTnfEimMI2CBalEdGVpYk7J4QL0mCiSK9iJ-ppu3-eRNAG4PTlXJj3sML5Q0uYP3MR5vOPnXl3aYErSLheHSM4dyS-v6oGI1zU-Tetk7LcOZZZQxzbBUka0NPGQDQZlangyjfnBYxX1_uiDaSueZdDgQIgtsdBBXaXnOxV8hREvmK7m3FA2xOxy34o"
+  ],
+  "err": "TimeoutError: page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://amplifiedaid.org/donate/\", waiting until \"networkidle\"\n",
+  "finalUrl": "https://amplifiedaid.org/donate/",
+  "title": "Just a moment...",
+  "links": [
+   {
+    "href": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+    "text": "Cloudflare",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.cloudflare.com/privacypolicy/",
+    "text": "Privacy",
+    "target": "_blank"
+   }
+  ],
+  "iframes": [],
+  "forms": [],
+  "imgs": [
+   {
+    "src": "https://amplifiedaid.org/favicon.ico",
+    "ok": true,
+    "alt": "Icon for amplifiedaid.org"
+   }
+  ],
+  "videos": [],
+  "scripts": [
+   "https://amplifiedaid.org/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=a69a83853fe97f72",
+   "https://challenges.cloudflare.com/turnstile/v0/b/9bc446e81c12/api.js?onload=_cc150da20d9a42ced1669aa2&render=explicit"
+  ],
+  "h1": [
+   "amplifiedaid.org",
+   "Performing security verification",
+   "Verification successful. Waiting for amplifiedaid.org to respond"
+  ],
+  "textLen": 264,
+  "height": 900,
+  "phoneOverflow": false,
+  "phoneMenu": "no toggle"
+ },
+ "/contact/": {
+  "path": "/contact/",
+  "console": [
+   "Failed to load resource: the server responded with a status of 403 ()",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%d font-size:0;color:transparent NaN",
+   "%c%o font-size:0;color:transparent {}",
+   "%c%o font-size:0;color:transparent {}"
+  ],
+  "failed": [
+   "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a69a852858ff7fb8/CrAJvql4QUu9-X_Ab99HpjmOp9T04OVbHwjNY5MCydhCgxyDHF1ySVQ0emt0yCUNy1JCGbIrqNaDjHliUER9Yg_V3-_r64GNGfm2I6hkDGTgo_0lImHsvmDdyil8GJKiTQ net::ERR_NAME_NOT_RESOLVED"
+  ],
+  "bad": [
+   "403 https://amplifiedaid.org/contact/",
+   "401 https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a69a852858ff7fb8/1797223118815/33b278047b8dffed21918ec1e3ac8125d7a53b01f4e5c4e0fa2a1a8748c97c94/Cg_CvgE-1JGZznpWHcpyFWThQ19qohMxbxH1x8eZ-0m2i77N-6vzotqI1jRN7adjng5etIIs5mHCuEq8oc1_lhrlhagnGQiOC2k7rLfbVzNognC3OyvkGptGfBSQ7KpuQooJLYmaEN-H45J0a13pCgmCywNBBSFabcDKmZWxZo7Gz4-1O17hLIueSocPJsghBsyn7XdMwcTI-oroKzG4raC-SjlG3aybmSfUWBhvuDbQSIgMggGJ5n9WsYuue-FlOLseMo572ZRlBGNAKkWkKHYcsc6i_fD-ygvjgMVwM8b_mxM9KA6Fi9CZO8BRCBhCODdGHXtKkIqffpaxSqvakY_j_dRn5OiD0xEJOViz5uGzSkhfjHL1kJC-Z7OrF-j8Kx-Q2akUAcIKqxXQJ92ciPXRJpgB0BZwz6roTA7E7N6V0GOFgpHUcMYJyZZoo8TZWspFQDKN49y6npwAS9wdP8TaGOLv_10ujlCPxg03Q4F97jE8vxRF2L9VaRQZCmE0yBptNGCJtjGs1Cem_s4C0Gf-fYQJv2XTyqJkcsV6pmWrzCBDCkW8hMXUjM2hdldpSyKQfBExqiedBrcVjCif9ehgLKAjDQxjyNxr_LodxNZPUR8Yf3dqZrOmA5bNrZbTakKVZSBjepW5kcz1Wiag"
+  ],
+  "err": "TimeoutError: page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://amplifiedaid.org/contact/\", waiting until \"networkidle\"\n",
+  "finalUrl": "https://amplifiedaid.org/contact/",
+  "title": "Just a moment...",
+  "links": [
+   {
+    "href": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+    "text": "Cloudflare",
+    "target": "_blank"
+   },
+   {
+    "href": "https://www.cloudflare.com/privacypolicy/",
+    "text": "Privacy",
+    "target": "_blank"
+   }
+  ],
+  "iframes": [],
+  "forms": [],
+  "imgs": [
+   {
+    "src": "https://amplifiedaid.org/favicon.ico",
+    "ok": true,
+    "alt": "Icon for amplifiedaid.org"
+   }
+  ],
+  "videos": [],
+  "scripts": [
+   "https://amplifiedaid.org/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=a69a8526aef87f72",
+   "https://challenges.cloudflare.com/turnstile/v0/b/9bc446e81c12/api.js?onload=_a5e53d09444b576d730ce3ae&render=explicit"
+  ],
+  "h1": [
+   "amplifiedaid.org",
+   "Performing security verification",
+   "Verification successful. Waiting for amplifiedaid.org to respond"
+  ],
+  "textLen": 264,
+  "height": 900,
+  "phoneOverflow": false,
+  "phoneMenu": "no toggle"
+ }
+}

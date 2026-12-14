@@ -81,7 +81,10 @@ function Get-EinCheckIrsLabel {
     [OutputType([string])]
     param($Status)
     if (-not $Status -or -not $Status.Checked) { return 'not checked' }
-    if ($Status.Revoked) { return 'revoked' }
+    # The revocation list keeps some reinstated orgs with a blank reinstatement
+    # date; one that is back in Pub 78 is eligible today (Hollywood-Sunset Free
+    # Clinic, Friends of the Mar Vista Library, 2026-12-14).
+    if ($Status.Revoked -and -not $Status.InPub78) { return 'revoked' }
     if ($Status.InPub78) { return 'pub78' }
     return 'not listed'
 }
@@ -290,7 +293,7 @@ try {
             org_name       = [string]$org.Name
             has_ein        = [bool]$hasEin
             irs            = $irsLabel
-            irs_revoked_on = if ($irs -and $irs.Revoked) { [string]$irs.RevocationDate } else { '' }
+            irs_revoked_on = if ($irsLabel -eq 'revoked') { [string]$irs.RevocationDate } else { '' }
             irs_name       = $irsName
             bmf            = if ($hasEin) { Get-BmfLabel -Row $bmfRow -Loaded $bmf.Loaded } else { '' }
             bmf_name       = if ($bmfRow) { [string]$bmfRow.Name } else { '' }

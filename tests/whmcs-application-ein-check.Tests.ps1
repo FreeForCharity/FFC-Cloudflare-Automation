@@ -73,6 +73,13 @@ Describe 'ConvertFrom-IrsBmfLine' {
     }
 }
 
+Describe 'Get-EinCheckIrsLabel reinstatement' {
+    It 'reads a revoked EIN that is back in Pub 78 as pub78' {
+        Get-EinCheckIrsLabel -Status ([pscustomobject]@{ Checked = $true; Revoked = $true; InPub78 = $true }) | Should -Be 'pub78'
+        Get-EinCheckIrsLabel -Status ([pscustomobject]@{ Checked = $true; Revoked = $true; InPub78 = $false }) | Should -Be 'revoked'
+    }
+}
+
 Describe 'Get-BmfLabel' {
     It 'tells not checked, not in BMF and a listed EIN apart' {
         Get-BmfLabel -Row $null -Loaded $false | Should -Be 'not checked'

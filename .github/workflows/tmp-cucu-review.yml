@@ -1,0 +1,23 @@
+name: 'TMP cucu-il.org live review (thread branch only, never merge)'
+on:
+  push:
+    branches: [claude/project-thread-ttfruy]
+    paths: ['tmp-cucu/review.mjs', '.github/workflows/tmp-cucu-review.yml']
+permissions:
+  contents: write
+concurrency: { group: tmp-cucu-review, cancel-in-progress: true }
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1 && npx playwright install --with-deps chromium
+      - run: node tmp-cucu/review.mjs
+        env: { NODE_PATH: /tmp/pw/node_modules }
+      - name: Commit results to the thread branch
+        run: |
+          git config user.name 'github-actions[bot]'; git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add tmp-cucu/out && git commit -m 'chore: tmp cucu review output [skip ci]' && git push origin HEAD:claude/project-thread-ttfruy

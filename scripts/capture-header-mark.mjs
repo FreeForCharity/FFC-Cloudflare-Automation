@@ -11,13 +11,19 @@
  * looking for a logo file.
  *
  * Usage:
- *   node scripts/capture-header-mark.mjs --site <static export dir or URL> --out mark.png
+ *   node scripts/capture-header-mark.mjs --site <static export dir or URL> --out mark.png \
+ *     [--manifest assets/site-placeholders/manifest.json]
+ *
+ * With --manifest, a header image that is still Free For Charity's logo (or a
+ * neutral placeholder) is not the charity's mark: exit 3, like no mark.
  *
  * Exit 0 with mark.png written; exit 3 when the header has no mark separate
  * from its text (the caller then falls back to a monogram); exit 2 on usage.
  * Prints a JSON line: {"found":true,"kind":"img|svg|shape","width":..,"height":..}.
  */
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -144,6 +150,47 @@ async function main() {
     link.style.color = 'transparent';
   });
   const el = page.locator('[data-ffc-mark="1"]').first();
+  if (found.kind === 'img' && arg('manifest') && existsSync(arg('manifest'))) {
+    const manifestFile = arg('manifest');
+    const known = new Set();
+    const m = JSON.parse(await readFile(manifestFile, 'utf8'));
+    for (const list of Object.values(m.files || {})) for (const h of list) known.add(h);
+    for (const rel of Object.keys(m.files || {})) {
+      const p = path.join(path.dirname(manifestFile), rel);
+      if (existsSync(p))
+        known.add(
+          createHash('sha256')
+            .update(await readFile(p))
+            .digest('hex'),
+        );
+    }
+    const src = await el.evaluate((e) =>
+      e.tagName === 'IMG' ? e.currentSrc || e.src : e.querySelector('img')?.currentSrc || '',
+    );
+    if (src) {
+      try {
+        const r = await page.request.get(src);
+        if (
+          r.ok() &&
+          known.has(
+            createHash('sha256')
+              .update(await r.body())
+              .digest('hex'),
+          )
+        ) {
+          console.log(
+            JSON.stringify({
+              found: false,
+              reason: "the header logo is still FFC's or a placeholder",
+            }),
+          );
+          await browser.close();
+          server?.close();
+          process.exit(3);
+        }
+      } catch {}
+    }
+  }
   // Pad a little so rotated shapes (a diamond) are not clipped at their corners.
   const box = await el.boundingBox();
   const pad = Math.max(box.width, box.height) * 0.25;

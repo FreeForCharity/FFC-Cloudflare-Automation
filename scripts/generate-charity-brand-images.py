@@ -48,6 +48,7 @@ FONT = os.path.join(HERE, '..', 'assets', 'site-placeholders', 'fonts', 'Inter-B
 PLACEHOLDER_DIR = os.path.join(HERE, '..', 'assets', 'site-placeholders')
 
 MOTIFS = [
+    ('heart', r'senior|elder|aging|older adult|grandparent'),
     ('food', r'food|pantry|meal|hunger|kitchen|nutrition|feed'),
     ('veterans', r'veteran|legion|military|service ?members?|vfw|post \d+|armed forces'),
     ('education', r'educat|research|policy|affairs|analysis|school|student|scholar|literacy|learn|tutor|pto|academ|stem|robotic'),

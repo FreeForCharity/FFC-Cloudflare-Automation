@@ -309,7 +309,7 @@ def test_708_takes_a_list_in_one_read_with_one_pr_per_site():
     build_run = "\n".join(str(s.get("run", "")) for s in jobs["build"]["steps"])
     assert "Get-ChildItem -LiteralPath request" in build_run and "out/plan.json" in build_run
     publish_run = "\n".join(str(s.get("run", "")) for s in jobs["publish"]["steps"])
-    assert "change/plan.json" in publish_run and "neutral placeholders" in publish_run
+    assert "change/plan.json" in publish_run and "the charity's own" in publish_run and "Superseded by" in publish_run
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]

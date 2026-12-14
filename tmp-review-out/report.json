@@ -1,6 +1,6 @@
 {
  "domain": "southamptonfriends.org",
- "generatedAt": "2026-12-14T05:37:42.526Z",
+ "generatedAt": "2026-12-14T07:20:58.920Z",
  "copyDir": "/home/runner/work/FFC-Cloudflare-Automation/FFC-Cloudflare-Automation/copy/out",
  "pages": 33,
  "site": {
@@ -290,8 +290,8 @@
      "maps.googleapis.com",
      "maps.gstatic.com",
      "places.googleapis.com",
-     "scontent-ord5-1.xx.fbcdn.net",
-     "scontent-ord5-2.xx.fbcdn.net",
+     "scontent-atl3-1.xx.fbcdn.net",
+     "scontent-atl3-2.xx.fbcdn.net",
      "southamptonfriends.org",
      "static.cloudflareinsights.com",
      "static.xx.fbcdn.net",
@@ -594,8 +594,8 @@
      "maps.googleapis.com",
      "maps.gstatic.com",
      "places.googleapis.com",
-     "scontent-ord5-1.xx.fbcdn.net",
-     "scontent-ord5-2.xx.fbcdn.net",
+     "scontent-atl3-1.xx.fbcdn.net",
+     "scontent-atl3-2.xx.fbcdn.net",
      "staging.southamptonfriends.org",
      "static.xx.fbcdn.net",
      "www.facebook.com",
@@ -853,8 +853,8 @@
      "fonts.gstatic.com",
      "maps.googleapis.com",
      "maps.gstatic.com",
-     "scontent-ord5-1.xx.fbcdn.net",
-     "scontent-ord5-2.xx.fbcdn.net",
+     "scontent-atl3-1.xx.fbcdn.net",
+     "scontent-atl3-2.xx.fbcdn.net",
      "southamptonfriends.org",
      "static.cloudflareinsights.com",
      "static.xx.fbcdn.net",
@@ -1148,15 +1148,15 @@
     "hosts": [
      "maps.googleapis.com",
      "maps.gstatic.com",
-     "scontent-ord5-1.xx.fbcdn.net",
-     "scontent-ord5-2.xx.fbcdn.net",
+     "scontent-atl3-1.xx.fbcdn.net",
+     "scontent-atl3-2.xx.fbcdn.net",
      "staging.southamptonfriends.org",
      "static.xx.fbcdn.net",
      "www.facebook.com",
      "www.google.com"
     ]
    },
-   "mobile_diffPct": 16.3
+   "mobile_diffPct": 32
   },
   {
    "path": "/2020-appeal/",
@@ -3051,7 +3051,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 8.6
+   "mobile_diffPct": 8.5
   },
   {
    "path": "/404/",
@@ -3292,7 +3292,7 @@
    },
    "desktop_copy": {
     "url": "https://staging.southamptonfriends.org/404/",
-    "status": 404,
+    "status": 200,
     "error": null,
     "facts": {
      "title": "Page Not Found | Southampton Friends Meeting",
@@ -3529,14 +3529,10 @@
      "toggle": "none",
      "tabs": "none"
     },
-    "consoleErrors": [
-     "Failed to load resource: the server responded with a status of 404 ()"
-    ],
+    "consoleErrors": [],
     "pageErrors": [],
     "failed": [],
-    "bad": [
-     "404 https://staging.southamptonfriends.org/404/"
-    ],
+    "bad": [],
     "hosts": [
      "staging.southamptonfriends.org"
     ]
@@ -3772,7 +3768,7 @@
    },
    "mobile_copy": {
     "url": "https://staging.southamptonfriends.org/404/",
-    "status": 404,
+    "status": 200,
     "error": null,
     "facts": {
      "title": "Page Not Found | Southampton Friends Meeting",
@@ -4002,14 +3998,10 @@
       "after": 7
      }
     },
-    "consoleErrors": [
-     "Failed to load resource: the server responded with a status of 404 ()"
-    ],
+    "consoleErrors": [],
     "pageErrors": [],
     "failed": [],
-    "bad": [
-     "404 https://staging.southamptonfriends.org/404/"
-    ],
+    "bad": [],
     "hosts": [
      "staging.southamptonfriends.org"
     ]
@@ -4255,7 +4247,7 @@
    },
    "desktop_copy": {
     "url": "https://staging.southamptonfriends.org/_not-found/",
-    "status": 404,
+    "status": 200,
     "error": null,
     "facts": {
      "title": "Page Not Found | Southampton Friends Meeting",
@@ -4492,14 +4484,10 @@
      "toggle": "none",
      "tabs": "none"
     },
-    "consoleErrors": [
-     "Failed to load resource: the server responded with a status of 404 ()"
-    ],
+    "consoleErrors": [],
     "pageErrors": [],
     "failed": [],
-    "bad": [
-     "404 https://staging.southamptonfriends.org/_not-found/"
-    ],
+    "bad": [],
     "hosts": [
      "staging.southamptonfriends.org"
     ]
@@ -4735,7 +4723,7 @@
    },
    "mobile_copy": {
     "url": "https://staging.southamptonfriends.org/_not-found/",
-    "status": 404,
+    "status": 200,
     "error": null,
     "facts": {
      "title": "Page Not Found | Southampton Friends Meeting",
@@ -4965,14 +4953,10 @@
       "after": 7
      }
     },
-    "consoleErrors": [
-     "Failed to load resource: the server responded with a status of 404 ()"
-    ],
+    "consoleErrors": [],
     "pageErrors": [],
     "failed": [],
-    "bad": [
-     "404 https://staging.southamptonfriends.org/_not-found/"
-    ],
+    "bad": [],
     "hosts": [
      "staging.southamptonfriends.org"
     ]
@@ -5946,7 +5930,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 14.4
+   "mobile_diffPct": 14.9
   },
   {
    "path": "/author/globaladmin/",
@@ -6939,7 +6923,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 9.7
+   "mobile_diffPct": 5.5
   },
   {
    "path": "/author/stephenmoyer/",
@@ -8016,7 +8000,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 4.3
+   "mobile_diffPct": 3.2
   },
   {
    "path": "/author/stephenmoyer/page/2/",
@@ -9107,7 +9091,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 17.3
+   "mobile_diffPct": 13.4
   },
   {
    "path": "/author/stephenmoyer/page/3/",
@@ -11317,7 +11301,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 3.5
+   "mobile_diffPct": 4.5
   },
   {
    "path": "/category/uncategorized/page/2/",
@@ -12426,7 +12410,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 5.5
+   "mobile_diffPct": 13.9
   },
   {
    "path": "/category/uncategorized/page/3/",
@@ -13535,7 +13519,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 23.3
+   "mobile_diffPct": 8.9
   },
   {
    "path": "/category/uncategorized/page/4/",
@@ -14580,7 +14564,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 5.5
+   "mobile_diffPct": 3.3
   },
   {
    "path": "/celebration-of-peace-and-light-12-2021/",
@@ -16731,20 +16715,20 @@
    },
    "desktop_copy": {
     "url": "https://staging.southamptonfriends.org/cookie-policy/",
-    "status": 404,
+    "status": 200,
     "error": null,
     "facts": {
-     "title": "Page Not Found | Southampton Friends Meeting",
+     "title": "Cookie Policy | Southampton Friends Meeting",
      "description": "",
      "ogImage": "/wp-content/uploads/2020/07/worship-900x720-1.jpg",
-     "canonical": "",
+     "canonical": "https://staging.southamptonfriends.org/cookie-policy/",
      "favicon": "https://staging.southamptonfriends.org/wp-content/themes/navigation-pro/images/favicon.ico",
      "lang": "en-US",
      "h1": [
-      "We couldn't find that page."
+      "Cookie Policy"
      ],
-     "textLength": 849,
-     "textSample": "Skip to primary navigation Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends Home About Us Contact Us Philadelphia Yearly Meeting Bucks Quarterly Meeting Show Search 404 We couldn't find that page. The link may be old, or the page may have moved. Try heading back to our home page. Back to home Footer Southampton Monthly Meeting of Friends 710 Gravel Hill Road Southampto",
+     "textLength": 2000,
+     "textSample": "Skip to primary navigation Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends Home About Us Contact Us Philadelphia Yearly Meeting Bucks Quarterly Meeting Show Search Site Information Cookie Policy Effective date: December 2026 What cookies are Cookies are small text files a website asks your browser to keep. Some are needed for a site to work; others are used to measure",
      "words": [
       "skip",
       "primary",
@@ -16765,27 +16749,97 @@
       "quarterly",
       "show",
       "search",
-      "couldn",
-      "find",
-      "that",
+      "site",
+      "information",
+      "cookie",
+      "policy",
+      "effective",
+      "date",
+      "december",
+      "what",
+      "cookies",
+      "small",
+      "text",
+      "files",
+      "website",
+      "asks",
+      "your",
+      "browser",
+      "keep",
+      "some",
+      "needed",
+      "work",
+      "others",
+      "used",
+      "measure",
+      "visits",
+      "from",
+      "other",
+      "services",
+      "this",
+      "sets",
+      "named",
+      "consent",
+      "remembers",
+      "whether",
+      "chose",
+      "accept",
+      "decline",
+      "notice",
+      "does",
+      "appear",
+      "every",
       "page",
-      "link",
-      "have",
-      "moved",
-      "heading",
+      "lasts",
+      "year",
+      "never",
+      "leaves",
+      "except",
+      "when",
+      "sends",
       "back",
-      "footer",
-      "monthly",
+      "analytics",
+      "advertising",
+      "tracking",
+      "embedded",
+      "shows",
+      "google",
+      "meetinghouse",
+      "facebook",
+      "those",
+      "load",
+      "their",
+      "under",
+      "privacy",
+      "policies",
+      "avoid",
+      "them",
+      "visiting",
+      "blocking",
+      "third",
+      "party",
+      "changing",
+      "choice",
+      "settings",
+      "link",
+      "bottom",
+      "again",
+      "change",
+      "also",
+      "delete",
+      "time",
+      "questions",
+      "directed",
       "gravel",
       "hill",
       "road",
+      "footer",
+      "monthly",
       "copyright",
       "genesis",
       "framework",
       "wordpress",
-      "keep",
       "touch",
-      "privacy",
       "policycookie",
       "policyterms",
       "servicedonation",
@@ -16795,22 +16849,14 @@
       "supported",
       "free",
       "charity",
-      "cookie",
-      "settings",
       "manage",
-      "this",
-      "site",
       "uses",
-      "cookies",
       "needs",
-      "work",
       "with",
-      "your",
-      "consent",
+      "that",
       "help",
       "understand",
       "visitors",
-      "policy",
       "acceptdecline"
      ],
      "fontInfo": {
@@ -16926,7 +16972,6 @@
       "/index.html",
       "/about-us/index.html",
       "/contact-us/index.html",
-      "/",
       "/privacy-policy",
       "/cookie-policy",
       "/terms-of-service",
@@ -16951,7 +16996,7 @@
      "donate": [],
      "iframes": [],
      "overflowX": 0,
-     "height": 1042,
+     "height": 1978,
      "supportedBy": true,
      "projectOf": false,
      "cookieBanner": true,
@@ -16968,19 +17013,15 @@
      "toggle": "none",
      "tabs": "none"
     },
-    "consoleErrors": [
-     "Failed to load resource: the server responded with a status of 404 ()"
-    ],
+    "consoleErrors": [],
     "pageErrors": [],
     "failed": [],
-    "bad": [
-     "404 https://staging.southamptonfriends.org/cookie-policy/"
-    ],
+    "bad": [],
     "hosts": [
      "staging.southamptonfriends.org"
     ]
    },
-   "desktop_diffPct": 25.2,
+   "desktop_diffPct": 12.5,
    "mobile_live": {
     "url": "https://southamptonfriends.org/cookie-policy/",
     "status": 404,
@@ -17211,20 +17252,20 @@
    },
    "mobile_copy": {
     "url": "https://staging.southamptonfriends.org/cookie-policy/",
-    "status": 404,
+    "status": 200,
     "error": null,
     "facts": {
-     "title": "Page Not Found | Southampton Friends Meeting",
+     "title": "Cookie Policy | Southampton Friends Meeting",
      "description": "",
      "ogImage": "/wp-content/uploads/2020/07/worship-900x720-1.jpg",
-     "canonical": "",
+     "canonical": "https://staging.southamptonfriends.org/cookie-policy/",
      "favicon": "https://staging.southamptonfriends.org/wp-content/themes/navigation-pro/images/favicon.ico",
      "lang": "en-US",
      "h1": [
-      "We couldn't find that page."
+      "Cookie Policy"
      ],
-     "textLength": 738,
-     "textSample": "Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends MENU 404 We couldn't find that page. The link may be old, or the page may have moved. Try heading back to our home page. Back to home Footer Southampton Monthly Meeting of Friends 710 Gravel Hill Road Southampton PA 18966 Copyright © 2026 · Navigation Pro on Genesis Framework · WordPress Keep In Touch ABOUT US CONTACT US",
+     "textLength": 1889,
+     "textSample": "Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends MENU Site Information Cookie Policy Effective date: December 2026 What cookies are Cookies are small text files a website asks your browser to keep. Some are needed for a site to work; others are used to measure visits or to show content from other services. Cookies this site sets This site sets one cookie of its own, na",
      "words": [
       "skip",
       "main",
@@ -17235,31 +17276,102 @@
       "religious",
       "society",
       "menu",
-      "couldn",
-      "find",
-      "that",
+      "site",
+      "information",
+      "cookie",
+      "policy",
+      "effective",
+      "date",
+      "december",
+      "what",
+      "cookies",
+      "small",
+      "text",
+      "files",
+      "website",
+      "asks",
+      "your",
+      "browser",
+      "keep",
+      "some",
+      "needed",
+      "work",
+      "others",
+      "used",
+      "measure",
+      "visits",
+      "show",
+      "from",
+      "other",
+      "services",
+      "this",
+      "sets",
+      "named",
+      "consent",
+      "remembers",
+      "whether",
+      "chose",
+      "accept",
+      "decline",
+      "notice",
+      "does",
+      "appear",
+      "every",
       "page",
-      "link",
-      "have",
-      "moved",
-      "heading",
+      "lasts",
+      "year",
+      "never",
+      "leaves",
+      "except",
+      "when",
+      "sends",
       "back",
+      "analytics",
+      "advertising",
+      "tracking",
+      "embedded",
       "home",
-      "footer",
-      "monthly",
+      "shows",
+      "google",
+      "meetinghouse",
+      "facebook",
+      "those",
+      "load",
+      "their",
+      "under",
+      "privacy",
+      "policies",
+      "avoid",
+      "them",
+      "visiting",
+      "blocking",
+      "third",
+      "party",
+      "changing",
+      "choice",
+      "settings",
+      "link",
+      "bottom",
+      "again",
+      "change",
+      "also",
+      "delete",
+      "time",
+      "contact",
+      "questions",
+      "about",
+      "directed",
       "gravel",
       "hill",
       "road",
+      "footer",
+      "monthly",
       "copyright",
       "navigation",
       "genesis",
       "framework",
       "wordpress",
-      "keep",
       "touch",
-      "about",
-      "contact",
-      "privacy",
       "policycookie",
       "policyterms",
       "servicedonation",
@@ -17269,22 +17381,14 @@
       "supported",
       "free",
       "charity",
-      "cookie",
-      "settings",
       "manage",
-      "this",
-      "site",
       "uses",
-      "cookies",
       "needs",
-      "work",
       "with",
-      "your",
-      "consent",
+      "that",
       "help",
       "understand",
       "visitors",
-      "policy",
       "acceptdecline"
      ],
      "fontInfo": {
@@ -17394,7 +17498,6 @@
       "/index.html",
       "/about-us/index.html",
       "/contact-us/index.html",
-      "/",
       "/privacy-policy",
       "/cookie-policy",
       "/terms-of-service",
@@ -17419,7 +17522,7 @@
      "donate": [],
      "iframes": [],
      "overflowX": 0,
-     "height": 1270,
+     "height": 2841,
      "supportedBy": true,
      "projectOf": false,
      "cookieBanner": true,
@@ -17437,23 +17540,19 @@
      "tabs": "none",
      "mobileMenu": {
       "verdict": "opens",
-      "before": 3,
+      "before": 2,
       "after": 7
      }
     },
-    "consoleErrors": [
-     "Failed to load resource: the server responded with a status of 404 ()"
-    ],
+    "consoleErrors": [],
     "pageErrors": [],
     "failed": [],
-    "bad": [
-     "404 https://staging.southamptonfriends.org/cookie-policy/"
-    ],
+    "bad": [],
     "hosts": [
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 4.8
+   "mobile_diffPct": 5.4
   },
   {
    "path": "/donation-policy/",
@@ -17694,20 +17793,20 @@
    },
    "desktop_copy": {
     "url": "https://staging.southamptonfriends.org/donation-policy/",
-    "status": 404,
+    "status": 200,
     "error": null,
     "facts": {
-     "title": "Page Not Found | Southampton Friends Meeting",
+     "title": "Donation Policy | Southampton Friends Meeting",
      "description": "",
      "ogImage": "/wp-content/uploads/2020/07/worship-900x720-1.jpg",
-     "canonical": "",
+     "canonical": "https://staging.southamptonfriends.org/donation-policy/",
      "favicon": "https://staging.southamptonfriends.org/wp-content/themes/navigation-pro/images/favicon.ico",
      "lang": "en-US",
      "h1": [
-      "We couldn't find that page."
+      "Donation Policy"
      ],
-     "textLength": 849,
-     "textSample": "Skip to primary navigation Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends Home About Us Contact Us Philadelphia Yearly Meeting Bucks Quarterly Meeting Show Search 404 We couldn't find that page. The link may be old, or the page may have moved. Try heading back to our home page. Back to home Footer Southampton Monthly Meeting of Friends 710 Gravel Hill Road Southampto",
+     "textLength": 1732,
+     "textSample": "Skip to primary navigation Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends Home About Us Contact Us Philadelphia Yearly Meeting Bucks Quarterly Meeting Show Search Site Information Donation Policy Effective date: December 2026 How donations are made Gifts to Southampton Monthly Meeting made through this website are processed by PayPal on PayPal's own donation page. Th",
      "words": [
       "skip",
       "primary",
@@ -17728,20 +17827,66 @@
       "quarterly",
       "show",
       "search",
-      "couldn",
-      "find",
-      "that",
-      "page",
-      "link",
-      "have",
-      "moved",
-      "heading",
-      "back",
-      "footer",
+      "site",
+      "information",
+      "donation",
+      "policy",
+      "effective",
+      "date",
+      "december",
+      "donations",
+      "made",
+      "gifts",
       "monthly",
+      "through",
+      "this",
+      "website",
+      "processed",
+      "paypal",
+      "page",
+      "does",
+      "collect",
+      "store",
+      "payment",
+      "details",
+      "receives",
+      "your",
+      "gift",
+      "directly",
+      "support",
+      "meetinghouse",
+      "work",
+      "community",
+      "free",
+      "charity",
+      "which",
+      "hosts",
+      "cost",
+      "receive",
+      "handle",
+      "these",
+      "receipts",
+      "questions",
+      "emails",
+      "receipt",
+      "every",
+      "acknowledgment",
+      "letter",
+      "with",
+      "whether",
+      "deductible",
+      "please",
+      "refunds",
+      "error",
+      "soon",
+      "possible",
+      "will",
+      "resolve",
+      "directed",
       "gravel",
       "hill",
       "road",
+      "footer",
       "copyright",
       "genesis",
       "framework",
@@ -17756,24 +17901,17 @@
       "disclosuresecurity",
       "acknowledgements",
       "supported",
-      "free",
-      "charity",
       "cookie",
       "settings",
       "manage",
-      "this",
-      "site",
       "uses",
       "cookies",
       "needs",
-      "work",
-      "with",
-      "your",
       "consent",
+      "that",
       "help",
       "understand",
       "visitors",
-      "policy",
       "acceptdecline"
      ],
      "fontInfo": {
@@ -17889,7 +18027,6 @@
       "/index.html",
       "/about-us/index.html",
       "/contact-us/index.html",
-      "/",
       "/privacy-policy",
       "/cookie-policy",
       "/terms-of-service",
@@ -17914,7 +18051,7 @@
      "donate": [],
      "iframes": [],
      "overflowX": 0,
-     "height": 1042,
+     "height": 1808,
      "supportedBy": true,
      "projectOf": false,
      "cookieBanner": true,
@@ -17931,19 +18068,15 @@
      "toggle": "none",
      "tabs": "none"
     },
-    "consoleErrors": [
-     "Failed to load resource: the server responded with a status of 404 ()"
-    ],
+    "consoleErrors": [],
     "pageErrors": [],
     "failed": [],
-    "bad": [
-     "404 https://staging.southamptonfriends.org/donation-policy/"
-    ],
+    "bad": [],
     "hosts": [
      "staging.southamptonfriends.org"
     ]
    },
-   "desktop_diffPct": 25.2,
+   "desktop_diffPct": 12.5,
    "mobile_live": {
     "url": "https://southamptonfriends.org/donation-policy/",
     "status": 404,
@@ -18174,20 +18307,20 @@
    },
    "mobile_copy": {
     "url": "https://staging.southamptonfriends.org/donation-policy/",
-    "status": 404,
+    "status": 200,
     "error": null,
     "facts": {
-     "title": "Page Not Found | Southampton Friends Meeting",
+     "title": "Donation Policy | Southampton Friends Meeting",
      "description": "",
      "ogImage": "/wp-content/uploads/2020/07/worship-900x720-1.jpg",
-     "canonical": "",
+     "canonical": "https://staging.southamptonfriends.org/donation-policy/",
      "favicon": "https://staging.southamptonfriends.org/wp-content/themes/navigation-pro/images/favicon.ico",
      "lang": "en-US",
      "h1": [
-      "We couldn't find that page."
+      "Donation Policy"
      ],
-     "textLength": 738,
-     "textSample": "Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends MENU 404 We couldn't find that page. The link may be old, or the page may have moved. Try heading back to our home page. Back to home Footer Southampton Monthly Meeting of Friends 710 Gravel Hill Road Southampton PA 18966 Copyright © 2026 · Navigation Pro on Genesis Framework · WordPress Keep In Touch ABOUT US CONTACT US",
+     "textLength": 1621,
+     "textSample": "Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends MENU Site Information Donation Policy Effective date: December 2026 How donations are made Gifts to Southampton Monthly Meeting made through this website are processed by PayPal on PayPal's own donation page. This site does not collect or store any payment details. Who receives your gift Donations go directly to Southamp",
      "words": [
       "skip",
       "main",
@@ -18198,21 +18331,68 @@
       "religious",
       "society",
       "menu",
-      "couldn",
-      "find",
-      "that",
-      "page",
-      "link",
-      "have",
-      "moved",
-      "heading",
-      "back",
-      "home",
-      "footer",
+      "site",
+      "information",
+      "donation",
+      "policy",
+      "effective",
+      "date",
+      "december",
+      "donations",
+      "made",
+      "gifts",
       "monthly",
+      "through",
+      "this",
+      "website",
+      "processed",
+      "paypal",
+      "page",
+      "does",
+      "collect",
+      "store",
+      "payment",
+      "details",
+      "receives",
+      "your",
+      "gift",
+      "directly",
+      "support",
+      "meetinghouse",
+      "work",
+      "community",
+      "free",
+      "charity",
+      "which",
+      "hosts",
+      "cost",
+      "receive",
+      "handle",
+      "these",
+      "receipts",
+      "questions",
+      "emails",
+      "receipt",
+      "every",
+      "acknowledgment",
+      "letter",
+      "with",
+      "about",
+      "whether",
+      "deductible",
+      "please",
+      "contact",
+      "refunds",
+      "error",
+      "soon",
+      "possible",
+      "will",
+      "resolve",
+      "directed",
       "gravel",
       "hill",
       "road",
+      "footer",
       "copyright",
       "navigation",
       "genesis",
@@ -18220,8 +18400,6 @@
       "wordpress",
       "keep",
       "touch",
-      "about",
-      "contact",
       "privacy",
       "policycookie",
       "policyterms",
@@ -18230,24 +18408,17 @@
       "disclosuresecurity",
       "acknowledgements",
       "supported",
-      "free",
-      "charity",
       "cookie",
       "settings",
       "manage",
-      "this",
-      "site",
       "uses",
       "cookies",
       "needs",
-      "work",
-      "with",
-      "your",
       "consent",
+      "that",
       "help",
       "understand",
       "visitors",
-      "policy",
       "acceptdecline"
      ],
      "fontInfo": {
@@ -18357,7 +18528,6 @@
       "/index.html",
       "/about-us/index.html",
       "/contact-us/index.html",
-      "/",
       "/privacy-policy",
       "/cookie-policy",
       "/terms-of-service",
@@ -18382,7 +18552,7 @@
      "donate": [],
      "iframes": [],
      "overflowX": 0,
-     "height": 1270,
+     "height": 2564,
      "supportedBy": true,
      "projectOf": false,
      "cookieBanner": true,
@@ -18400,23 +18570,19 @@
      "tabs": "none",
      "mobileMenu": {
       "verdict": "opens",
-      "before": 3,
+      "before": 2,
       "after": 7
      }
     },
-    "consoleErrors": [
-     "Failed to load resource: the server responded with a status of 404 ()"
-    ],
+    "consoleErrors": [],
     "pageErrors": [],
     "failed": [],
-    "bad": [
-     "404 https://staging.southamptonfriends.org/donation-policy/"
-    ],
+    "bad": [],
     "hosts": [
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 4.8
+   "mobile_diffPct": 5.5
   },
   {
    "path": "/election-night-meeting-for-worship/",
@@ -19589,7 +19755,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 17.1
+   "mobile_diffPct": 14.7
   },
   {
    "path": "/eqat-earth-quaker-action-team/",
@@ -21162,7 +21328,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 13.8
+   "mobile_diffPct": 14.4
   },
   {
    "path": "/equat-action-update/",
@@ -22209,7 +22375,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 3.3
+   "mobile_diffPct": 3.5
   },
   {
    "path": "/meeting-for-worship-is-back-sort-of-2/",
@@ -23350,7 +23516,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 15.3
+   "mobile_diffPct": 15.2
   },
   {
    "path": "/please-donate/",
@@ -23474,7 +23640,7 @@
      "tel": [],
      "donate": [],
      "iframes": [
-      "https://geo.ddc.paypal.com/captcha/?initialCid=AHrlqAAAAAMAA3HAat9OeD8AgoP3JQ%3D%3D&hash=C992DCAFEE25FA95C6492C61EB3328&cid=2wkl8HoxtOLCydpM"
+      "https://geo.ddc.paypal.com/captcha/?initialCid=AHrlqAAAAAMASJDpx4XBbAgArLjRsg%3D%3D&hash=C992DCAFEE25FA95C6492C61EB3328&cid=xysqe3ZQegapk_2F"
      ],
      "overflowX": 0,
      "height": 916,
@@ -23491,14 +23657,14 @@
     "consoleErrors": [
      "Failed to load resource: the server responded with a status of 403 ()",
      "Can't find input[id=\"input_other\"]",
-     "Access to fetch at 'https://t.paypal.com/ts?event_name=block_page_loaded&tenant_name=paypal&component=datadome&client_event_key=39667a05-9292-4f2d-6229-a081f8be5b4f&client_session_key=AHrlqAAAAAMAA3HA",
+     "Access to fetch at 'https://t.paypal.com/ts?event_name=block_page_loaded&tenant_name=paypal&component=datadome&client_event_key=a0bbec57-236c-4125-65db-ebb78a4713f2&client_session_key=AHrlqAAAAAMASJDp",
      "Failed to load resource: net::ERR_FAILED"
     ],
     "pageErrors": [
      "Failed to fetch"
     ],
     "failed": [
-     "net::ERR_FAILED https://t.paypal.com/ts?event_name=block_page_loaded&tenant_name=paypal&component=datadome&client_event_key=39667a05-9292-4f2d-6229-a081f8be5b4f&clien"
+     "net::ERR_FAILED https://t.paypal.com/ts?event_name=block_page_loaded&tenant_name=paypal&component=datadome&client_event_key=a0bbec57-236c-4125-65db-ebb78a4713f2&clien"
     ],
     "bad": [
      "403 https://www.paypal.com/donate/?hosted_button_id=NH3CRAR87F748&source=url"
@@ -23632,7 +23798,7 @@
      "tel": [],
      "donate": [],
      "iframes": [
-      "https://geo.ddc.paypal.com/captcha/?initialCid=AHrlqAAAAAMABctrf3XVBTIAgoP3JQ%3D%3D&hash=C992DCAFEE25FA95C6492C61EB3328&cid=nTrW1CPoJ~Njo4ge"
+      "https://geo.ddc.paypal.com/captcha/?initialCid=AHrlqAAAAAMASvW4MJzgIxQArLjRsg%3D%3D&hash=C992DCAFEE25FA95C6492C61EB3328&cid=bB_oPK0lSOcRhTa3"
      ],
      "overflowX": 0,
      "height": 916,
@@ -23649,14 +23815,14 @@
     "consoleErrors": [
      "Failed to load resource: the server responded with a status of 403 ()",
      "Can't find input[id=\"input_other\"]",
-     "Access to fetch at 'https://t.paypal.com/ts?event_name=block_page_loaded&tenant_name=paypal&component=datadome&client_event_key=dd61275d-4904-cb49-2918-ec28c3326c47&client_session_key=AHrlqAAAAAMABctr",
+     "Access to fetch at 'https://t.paypal.com/ts?event_name=block_page_loaded&tenant_name=paypal&component=datadome&client_event_key=f6145ed0-1f24-3d34-9ea5-79554295e67c&client_session_key=AHrlqAAAAAMASvW4",
      "Failed to load resource: net::ERR_FAILED"
     ],
     "pageErrors": [
      "Failed to fetch"
     ],
     "failed": [
-     "net::ERR_FAILED https://t.paypal.com/ts?event_name=block_page_loaded&tenant_name=paypal&component=datadome&client_event_key=dd61275d-4904-cb49-2918-ec28c3326c47&clien"
+     "net::ERR_FAILED https://t.paypal.com/ts?event_name=block_page_loaded&tenant_name=paypal&component=datadome&client_event_key=f6145ed0-1f24-3d34-9ea5-79554295e67c&clien"
     ],
     "bad": [
      "403 https://www.paypal.com/donate/?hosted_button_id=NH3CRAR87F748&source=url"
@@ -23791,7 +23957,7 @@
      "tel": [],
      "donate": [],
      "iframes": [
-      "https://geo.ddc.paypal.com/captcha/?initialCid=AHrlqAAAAAMAXshwX1zbbVgAgoP3JQ%3D%3D&hash=C992DCAFEE25FA95C6492C61EB3328&cid=93s~dgSqZVVsHoIi"
+      "https://geo.ddc.paypal.com/captcha/?initialCid=AHrlqAAAAAMAFHfRJ7wp0xgArLjRsg%3D%3D&hash=C992DCAFEE25FA95C6492C61EB3328&cid=y95wW1o9DixSnzmt"
      ],
      "overflowX": 0,
      "height": 680,
@@ -23811,14 +23977,14 @@
     },
     "consoleErrors": [
      "Failed to load resource: the server responded with a status of 403 ()",
-     "Access to fetch at 'https://t.paypal.com/ts?event_name=slider_loaded&tenant_name=paypal&component=datadome&client_event_key=48dcacf2-0fd2-44b5-2293-72174c9fd7a2&client_session_key=AHrlqAAAAAMAXshwX1zb",
+     "Access to fetch at 'https://t.paypal.com/ts?event_name=slider_loaded&tenant_name=paypal&component=datadome&client_event_key=a61a5a9f-8892-1eaa-eb02-d9fae24d6310&client_session_key=AHrlqAAAAAMAFHfRJ7wp",
      "Failed to load resource: net::ERR_FAILED"
     ],
     "pageErrors": [
      "Failed to fetch"
     ],
     "failed": [
-     "net::ERR_FAILED https://t.paypal.com/ts?event_name=slider_loaded&tenant_name=paypal&component=datadome&client_event_key=48dcacf2-0fd2-44b5-2293-72174c9fd7a2&client_se"
+     "net::ERR_FAILED https://t.paypal.com/ts?event_name=slider_loaded&tenant_name=paypal&component=datadome&client_event_key=a61a5a9f-8892-1eaa-eb02-d9fae24d6310&client_se"
     ],
     "bad": [
      "403 https://www.paypal.com/donate/?hosted_button_id=NH3CRAR87F748&source=url"
@@ -23954,7 +24120,7 @@
      "tel": [],
      "donate": [],
      "iframes": [
-      "https://geo.ddc.paypal.com/captcha/?initialCid=AHrlqAAAAAMAx5JKtQdaARIAgoP3JQ%3D%3D&hash=C992DCAFEE25FA95C6492C61EB3328&cid=3Pz89rBuBGRV_8XX"
+      "https://geo.ddc.paypal.com/captcha/?initialCid=AHrlqAAAAAMAcoIlEXYK8lkArLjRsg%3D%3D&hash=C992DCAFEE25FA95C6492C61EB3328&cid=sjziDweB7~5GtRSv"
      ],
      "overflowX": 0,
      "height": 680,
@@ -23974,14 +24140,14 @@
     },
     "consoleErrors": [
      "Failed to load resource: the server responded with a status of 403 ()",
-     "Access to fetch at 'https://t.paypal.com/ts?event_name=slider_loaded&tenant_name=paypal&component=datadome&client_event_key=f69907b7-3882-c828-064f-b49eafb8b82f&client_session_key=AHrlqAAAAAMAx5JKtQda",
+     "Access to fetch at 'https://t.paypal.com/ts?event_name=slider_loaded&tenant_name=paypal&component=datadome&client_event_key=3ba9df63-21c8-a999-7d04-0c8c2dd2f612&client_session_key=AHrlqAAAAAMAcoIlEXYK",
      "Failed to load resource: net::ERR_FAILED"
     ],
     "pageErrors": [
      "Failed to fetch"
     ],
     "failed": [
-     "net::ERR_FAILED https://t.paypal.com/ts?event_name=slider_loaded&tenant_name=paypal&component=datadome&client_event_key=f69907b7-3882-c828-064f-b49eafb8b82f&client_se"
+     "net::ERR_FAILED https://t.paypal.com/ts?event_name=slider_loaded&tenant_name=paypal&component=datadome&client_event_key=3ba9df63-21c8-a999-7d04-0c8c2dd2f612&client_se"
     ],
     "bad": [
      "403 https://www.paypal.com/donate/?hosted_button_id=NH3CRAR87F748&source=url"
@@ -25074,7 +25240,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 4
+   "mobile_diffPct": 7.6
   },
   {
    "path": "/privacy-policy/",
@@ -25315,20 +25481,20 @@
    },
    "desktop_copy": {
     "url": "https://staging.southamptonfriends.org/privacy-policy/",
-    "status": 404,
+    "status": 200,
     "error": null,
     "facts": {
-     "title": "Page Not Found | Southampton Friends Meeting",
+     "title": "Privacy Policy | Southampton Friends Meeting",
      "description": "",
      "ogImage": "/wp-content/uploads/2020/07/worship-900x720-1.jpg",
-     "canonical": "",
+     "canonical": "https://staging.southamptonfriends.org/privacy-policy/",
      "favicon": "https://staging.southamptonfriends.org/wp-content/themes/navigation-pro/images/favicon.ico",
      "lang": "en-US",
      "h1": [
-      "We couldn't find that page."
+      "Privacy Policy"
      ],
-     "textLength": 849,
-     "textSample": "Skip to primary navigation Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends Home About Us Contact Us Philadelphia Yearly Meeting Bucks Quarterly Meeting Show Search 404 We couldn't find that page. The link may be old, or the page may have moved. Try heading back to our home page. Back to home Footer Southampton Monthly Meeting of Friends 710 Gravel Hill Road Southampto",
+     "textLength": 2027,
+     "textSample": "Skip to primary navigation Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends Home About Us Contact Us Philadelphia Yearly Meeting Bucks Quarterly Meeting Show Search Site Information Privacy Policy Effective date: January 2026 What we collect The Southampton Friends Meeting website (southamptonfriends.org) is a static information site. We do not run accounts, comments, ",
      "words": [
       "skip",
       "primary",
@@ -25349,27 +25515,97 @@
       "quarterly",
       "show",
       "search",
-      "couldn",
-      "find",
+      "site",
+      "information",
+      "privacy",
+      "policy",
+      "effective",
+      "date",
+      "january",
+      "what",
+      "collect",
+      "website",
+      "southamptonfriends",
+      "static",
+      "accounts",
+      "comments",
+      "commerce",
+      "newsletters",
+      "tracking",
+      "analytics",
+      "this",
+      "knowingly",
+      "personal",
+      "from",
+      "visitors",
+      "hosting",
+      "server",
+      "logs",
+      "hosted",
+      "github",
+      "pages",
+      "behalf",
+      "free",
+      "charity",
+      "nonprofit",
       "that",
-      "page",
-      "link",
+      "provides",
+      "organizations",
+      "provider",
+      "keep",
+      "standard",
+      "address",
+      "browser",
+      "time",
+      "request",
+      "purpose",
+      "security",
+      "abuse",
+      "prevention",
+      "does",
+      "access",
+      "retain",
+      "those",
+      "cookies",
+      "your",
+      "store",
+      "small",
+      "amount",
+      "used",
+      "itself",
+      "example",
+      "remembering",
+      "whether",
       "have",
-      "moved",
-      "heading",
-      "back",
-      "footer",
-      "monthly",
+      "closed",
+      "menu",
+      "none",
+      "leaves",
+      "links",
+      "other",
+      "sites",
+      "link",
+      "quaker",
+      "community",
+      "general",
+      "conference",
+      "facebook",
+      "others",
+      "their",
+      "practices",
+      "responsible",
+      "questions",
+      "directed",
       "gravel",
       "hill",
       "road",
+      "footer",
+      "monthly",
       "copyright",
       "genesis",
       "framework",
       "wordpress",
-      "keep",
       "touch",
-      "privacy",
       "policycookie",
       "policyterms",
       "servicedonation",
@@ -25377,24 +25613,16 @@
       "disclosuresecurity",
       "acknowledgements",
       "supported",
-      "free",
-      "charity",
       "cookie",
       "settings",
       "manage",
-      "this",
-      "site",
       "uses",
-      "cookies",
       "needs",
       "work",
       "with",
-      "your",
       "consent",
       "help",
       "understand",
-      "visitors",
-      "policy",
       "acceptdecline"
      ],
      "fontInfo": {
@@ -25510,7 +25738,6 @@
       "/index.html",
       "/about-us/index.html",
       "/contact-us/index.html",
-      "/",
       "/privacy-policy",
       "/cookie-policy",
       "/terms-of-service",
@@ -25535,7 +25762,7 @@
      "donate": [],
      "iframes": [],
      "overflowX": 0,
-     "height": 1042,
+     "height": 1930,
      "supportedBy": true,
      "projectOf": false,
      "cookieBanner": true,
@@ -25552,19 +25779,15 @@
      "toggle": "none",
      "tabs": "none"
     },
-    "consoleErrors": [
-     "Failed to load resource: the server responded with a status of 404 ()"
-    ],
+    "consoleErrors": [],
     "pageErrors": [],
     "failed": [],
-    "bad": [
-     "404 https://staging.southamptonfriends.org/privacy-policy/"
-    ],
+    "bad": [],
     "hosts": [
      "staging.southamptonfriends.org"
     ]
    },
-   "desktop_diffPct": 25.2,
+   "desktop_diffPct": 12.9,
    "mobile_live": {
     "url": "https://southamptonfriends.org/privacy-policy/",
     "status": 404,
@@ -25795,20 +26018,20 @@
    },
    "mobile_copy": {
     "url": "https://staging.southamptonfriends.org/privacy-policy/",
-    "status": 404,
+    "status": 200,
     "error": null,
     "facts": {
-     "title": "Page Not Found | Southampton Friends Meeting",
+     "title": "Privacy Policy | Southampton Friends Meeting",
      "description": "",
      "ogImage": "/wp-content/uploads/2020/07/worship-900x720-1.jpg",
-     "canonical": "",
+     "canonical": "https://staging.southamptonfriends.org/privacy-policy/",
      "favicon": "https://staging.southamptonfriends.org/wp-content/themes/navigation-pro/images/favicon.ico",
      "lang": "en-US",
      "h1": [
-      "We couldn't find that page."
+      "Privacy Policy"
      ],
-     "textLength": 738,
-     "textSample": "Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends MENU 404 We couldn't find that page. The link may be old, or the page may have moved. Try heading back to our home page. Back to home Footer Southampton Monthly Meeting of Friends 710 Gravel Hill Road Southampton PA 18966 Copyright © 2026 · Navigation Pro on Genesis Framework · WordPress Keep In Touch ABOUT US CONTACT US",
+     "textLength": 1916,
+     "textSample": "Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends MENU Site Information Privacy Policy Effective date: January 2026 What we collect The Southampton Friends Meeting website (southamptonfriends.org) is a static information site. We do not run accounts, comments, e-commerce, newsletters, or tracking analytics on this site. We do not knowingly collect personal information f",
      "words": [
       "skip",
       "main",
@@ -25819,31 +26042,103 @@
       "religious",
       "society",
       "menu",
-      "couldn",
-      "find",
+      "site",
+      "information",
+      "privacy",
+      "policy",
+      "effective",
+      "date",
+      "january",
+      "what",
+      "collect",
+      "website",
+      "southamptonfriends",
+      "static",
+      "accounts",
+      "comments",
+      "commerce",
+      "newsletters",
+      "tracking",
+      "analytics",
+      "this",
+      "knowingly",
+      "personal",
+      "from",
+      "visitors",
+      "hosting",
+      "server",
+      "logs",
+      "hosted",
+      "github",
+      "pages",
+      "behalf",
+      "free",
+      "charity",
+      "nonprofit",
       "that",
-      "page",
-      "link",
+      "provides",
+      "organizations",
+      "provider",
+      "keep",
+      "standard",
+      "address",
+      "browser",
+      "time",
+      "request",
+      "purpose",
+      "security",
+      "abuse",
+      "prevention",
+      "does",
+      "access",
+      "retain",
+      "those",
+      "cookies",
+      "your",
+      "store",
+      "small",
+      "amount",
+      "used",
+      "itself",
+      "example",
+      "remembering",
+      "whether",
       "have",
-      "moved",
-      "heading",
-      "back",
-      "home",
-      "footer",
-      "monthly",
+      "closed",
+      "none",
+      "leaves",
+      "links",
+      "other",
+      "sites",
+      "link",
+      "quaker",
+      "community",
+      "philadelphia",
+      "yearly",
+      "bucks",
+      "quarterly",
+      "general",
+      "conference",
+      "facebook",
+      "others",
+      "their",
+      "practices",
+      "responsible",
+      "contact",
+      "questions",
+      "about",
+      "directed",
       "gravel",
       "hill",
       "road",
+      "footer",
+      "monthly",
       "copyright",
       "navigation",
       "genesis",
       "framework",
       "wordpress",
-      "keep",
       "touch",
-      "about",
-      "contact",
-      "privacy",
       "policycookie",
       "policyterms",
       "servicedonation",
@@ -25851,24 +26146,16 @@
       "disclosuresecurity",
       "acknowledgements",
       "supported",
-      "free",
-      "charity",
       "cookie",
       "settings",
       "manage",
-      "this",
-      "site",
       "uses",
-      "cookies",
       "needs",
       "work",
       "with",
-      "your",
       "consent",
       "help",
       "understand",
-      "visitors",
-      "policy",
       "acceptdecline"
      ],
      "fontInfo": {
@@ -25978,7 +26265,6 @@
       "/index.html",
       "/about-us/index.html",
       "/contact-us/index.html",
-      "/",
       "/privacy-policy",
       "/cookie-policy",
       "/terms-of-service",
@@ -26003,7 +26289,7 @@
      "donate": [],
      "iframes": [],
      "overflowX": 0,
-     "height": 1270,
+     "height": 2867,
      "supportedBy": true,
      "projectOf": false,
      "cookieBanner": true,
@@ -26021,23 +26307,19 @@
      "tabs": "none",
      "mobileMenu": {
       "verdict": "opens",
-      "before": 3,
+      "before": 2,
       "after": 7
      }
     },
-    "consoleErrors": [
-     "Failed to load resource: the server responded with a status of 404 ()"
-    ],
+    "consoleErrors": [],
     "pageErrors": [],
     "failed": [],
-    "bad": [
-     "404 https://staging.southamptonfriends.org/privacy-policy/"
-    ],
+    "bad": [],
     "hosts": [
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 4.8
+   "mobile_diffPct": 5.4
   },
   {
    "path": "/security-acknowledgements/",
@@ -26278,20 +26560,20 @@
    },
    "desktop_copy": {
     "url": "https://staging.southamptonfriends.org/security-acknowledgements/",
-    "status": 404,
+    "status": 200,
     "error": null,
     "facts": {
-     "title": "Page Not Found | Southampton Friends Meeting",
+     "title": "Security Acknowledgements | Southampton Friends Meeting",
      "description": "",
      "ogImage": "/wp-content/uploads/2020/07/worship-900x720-1.jpg",
-     "canonical": "",
+     "canonical": "https://staging.southamptonfriends.org/security-acknowledgements/",
      "favicon": "https://staging.southamptonfriends.org/wp-content/themes/navigation-pro/images/favicon.ico",
      "lang": "en-US",
      "h1": [
-      "We couldn't find that page."
+      "Security Acknowledgements"
      ],
-     "textLength": 849,
-     "textSample": "Skip to primary navigation Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends Home About Us Contact Us Philadelphia Yearly Meeting Bucks Quarterly Meeting Show Search 404 We couldn't find that page. The link may be old, or the page may have moved. Try heading back to our home page. Back to home Footer Southampton Monthly Meeting of Friends 710 Gravel Hill Road Southampto",
+     "textLength": 958,
+     "textSample": "Skip to primary navigation Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends Home About Us Contact Us Philadelphia Yearly Meeting Bucks Quarterly Meeting Show Search Site Information Security Acknowledgements Effective date: December 2026 Thank you We thank everyone who reports security problems responsibly under our Vulnerability Disclosure Policy. Acknowledgements No ",
      "words": [
       "skip",
       "primary",
@@ -26312,15 +26594,25 @@
       "quarterly",
       "show",
       "search",
-      "couldn",
-      "find",
-      "that",
-      "page",
-      "link",
+      "site",
+      "information",
+      "security",
+      "acknowledgements",
+      "effective",
+      "date",
+      "december",
+      "thank",
+      "everyone",
+      "reports",
+      "problems",
+      "responsibly",
+      "under",
+      "vulnerability",
+      "disclosure",
+      "policy",
       "have",
-      "moved",
-      "heading",
-      "back",
+      "been",
+      "received",
       "footer",
       "monthly",
       "gravel",
@@ -26338,7 +26630,6 @@
       "servicedonation",
       "policyvulnerability",
       "disclosuresecurity",
-      "acknowledgements",
       "supported",
       "free",
       "charity",
@@ -26346,7 +26637,6 @@
       "settings",
       "manage",
       "this",
-      "site",
       "uses",
       "cookies",
       "needs",
@@ -26354,10 +26644,10 @@
       "with",
       "your",
       "consent",
+      "that",
       "help",
       "understand",
       "visitors",
-      "policy",
       "acceptdecline"
      ],
      "fontInfo": {
@@ -26473,7 +26763,6 @@
       "/index.html",
       "/about-us/index.html",
       "/contact-us/index.html",
-      "/",
       "/privacy-policy",
       "/cookie-policy",
       "/terms-of-service",
@@ -26498,7 +26787,7 @@
      "donate": [],
      "iframes": [],
      "overflowX": 0,
-     "height": 1042,
+     "height": 1147,
      "supportedBy": true,
      "projectOf": false,
      "cookieBanner": true,
@@ -26515,19 +26804,15 @@
      "toggle": "none",
      "tabs": "none"
     },
-    "consoleErrors": [
-     "Failed to load resource: the server responded with a status of 404 ()"
-    ],
+    "consoleErrors": [],
     "pageErrors": [],
     "failed": [],
-    "bad": [
-     "404 https://staging.southamptonfriends.org/security-acknowledgements/"
-    ],
+    "bad": [],
     "hosts": [
      "staging.southamptonfriends.org"
     ]
    },
-   "desktop_diffPct": 25.2,
+   "desktop_diffPct": 11,
    "mobile_live": {
     "url": "https://southamptonfriends.org/security-acknowledgements/",
     "status": 404,
@@ -26758,20 +27043,20 @@
    },
    "mobile_copy": {
     "url": "https://staging.southamptonfriends.org/security-acknowledgements/",
-    "status": 404,
+    "status": 200,
     "error": null,
     "facts": {
-     "title": "Page Not Found | Southampton Friends Meeting",
+     "title": "Security Acknowledgements | Southampton Friends Meeting",
      "description": "",
      "ogImage": "/wp-content/uploads/2020/07/worship-900x720-1.jpg",
-     "canonical": "",
+     "canonical": "https://staging.southamptonfriends.org/security-acknowledgements/",
      "favicon": "https://staging.southamptonfriends.org/wp-content/themes/navigation-pro/images/favicon.ico",
      "lang": "en-US",
      "h1": [
-      "We couldn't find that page."
+      "Security Acknowledgements"
      ],
-     "textLength": 738,
-     "textSample": "Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends MENU 404 We couldn't find that page. The link may be old, or the page may have moved. Try heading back to our home page. Back to home Footer Southampton Monthly Meeting of Friends 710 Gravel Hill Road Southampton PA 18966 Copyright © 2026 · Navigation Pro on Genesis Framework · WordPress Keep In Touch ABOUT US CONTACT US",
+     "textLength": 847,
+     "textSample": "Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends MENU Site Information Security Acknowledgements Effective date: December 2026 Thank you We thank everyone who reports security problems responsibly under our Vulnerability Disclosure Policy. Acknowledgements No reports have been received yet. Footer Southampton Monthly Meeting of Friends 710 Gravel Hill Road Southampton ",
      "words": [
       "skip",
       "main",
@@ -26782,16 +27067,25 @@
       "religious",
       "society",
       "menu",
-      "couldn",
-      "find",
-      "that",
-      "page",
-      "link",
+      "site",
+      "information",
+      "security",
+      "acknowledgements",
+      "effective",
+      "date",
+      "december",
+      "thank",
+      "everyone",
+      "reports",
+      "problems",
+      "responsibly",
+      "under",
+      "vulnerability",
+      "disclosure",
+      "policy",
       "have",
-      "moved",
-      "heading",
-      "back",
-      "home",
+      "been",
+      "received",
       "footer",
       "monthly",
       "gravel",
@@ -26812,7 +27106,6 @@
       "servicedonation",
       "policyvulnerability",
       "disclosuresecurity",
-      "acknowledgements",
       "supported",
       "free",
       "charity",
@@ -26820,7 +27113,6 @@
       "settings",
       "manage",
       "this",
-      "site",
       "uses",
       "cookies",
       "needs",
@@ -26828,10 +27120,10 @@
       "with",
       "your",
       "consent",
+      "that",
       "help",
       "understand",
       "visitors",
-      "policy",
       "acceptdecline"
      ],
      "fontInfo": {
@@ -26941,7 +27233,6 @@
       "/index.html",
       "/about-us/index.html",
       "/contact-us/index.html",
-      "/",
       "/privacy-policy",
       "/cookie-policy",
       "/terms-of-service",
@@ -26966,7 +27257,7 @@
      "donate": [],
      "iframes": [],
      "overflowX": 0,
-     "height": 1270,
+     "height": 1563,
      "supportedBy": true,
      "projectOf": false,
      "cookieBanner": true,
@@ -26984,23 +27275,19 @@
      "tabs": "none",
      "mobileMenu": {
       "verdict": "opens",
-      "before": 3,
+      "before": 2,
       "after": 7
      }
     },
-    "consoleErrors": [
-     "Failed to load resource: the server responded with a status of 404 ()"
-    ],
+    "consoleErrors": [],
     "pageErrors": [],
     "failed": [],
-    "bad": [
-     "404 https://staging.southamptonfriends.org/security-acknowledgements/"
-    ],
+    "bad": [],
     "hosts": [
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 4.8
+   "mobile_diffPct": 5.2
   },
   {
    "path": "/southampton-friends-meeting-christmas-candlelight-celebration/",
@@ -28619,7 +28906,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 13.1
+   "mobile_diffPct": 12.9
   },
   {
    "path": "/southampton-friends-meeting-statement-on-capital-punishment/",
@@ -30146,7 +30433,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 12.6
+   "mobile_diffPct": 12.4
   },
   {
    "path": "/southampton-friends-raisin-the-roof/",
@@ -30709,7 +30996,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "desktop_diffPct": 0.3,
+   "desktop_diffPct": 7.2,
    "mobile_live": {
     "url": "https://southamptonfriends.org/southampton-friends-raisin-the-roof/",
     "status": 200,
@@ -31253,7 +31540,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 12.3
+   "mobile_diffPct": 9.8
   },
   {
    "path": "/southampton-friends-vigil-in-the-news/",
@@ -32348,7 +32635,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 20.1
+   "mobile_diffPct": 20
   },
   {
    "path": "/terms-of-service/",
@@ -32589,20 +32876,20 @@
    },
    "desktop_copy": {
     "url": "https://staging.southamptonfriends.org/terms-of-service/",
-    "status": 404,
+    "status": 200,
     "error": null,
     "facts": {
-     "title": "Page Not Found | Southampton Friends Meeting",
+     "title": "Terms of Service | Southampton Friends Meeting",
      "description": "",
      "ogImage": "/wp-content/uploads/2020/07/worship-900x720-1.jpg",
-     "canonical": "",
+     "canonical": "https://staging.southamptonfriends.org/terms-of-service/",
      "favicon": "https://staging.southamptonfriends.org/wp-content/themes/navigation-pro/images/favicon.ico",
      "lang": "en-US",
      "h1": [
-      "We couldn't find that page."
+      "Terms of Service"
      ],
-     "textLength": 849,
-     "textSample": "Skip to primary navigation Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends Home About Us Contact Us Philadelphia Yearly Meeting Bucks Quarterly Meeting Show Search 404 We couldn't find that page. The link may be old, or the page may have moved. Try heading back to our home page. Back to home Footer Southampton Monthly Meeting of Friends 710 Gravel Hill Road Southampto",
+     "textLength": 1736,
+     "textSample": "Skip to primary navigation Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends Home About Us Contact Us Philadelphia Yearly Meeting Bucks Quarterly Meeting Show Search Site Information Terms of Service Effective date: January 2026 About this site This is the website of Southampton Monthly Meeting of the Religious Society of Friends. We publish information about Sunday wor",
      "words": [
       "skip",
       "primary",
@@ -32623,20 +32910,71 @@
       "quarterly",
       "show",
       "search",
-      "couldn",
-      "find",
-      "that",
-      "page",
-      "link",
-      "have",
-      "moved",
-      "heading",
-      "back",
-      "footer",
+      "site",
+      "information",
+      "terms",
+      "service",
+      "effective",
+      "date",
+      "january",
+      "this",
+      "website",
       "monthly",
+      "publish",
+      "sunday",
+      "worship",
+      "meetinghouse",
+      "resources",
+      "visitors",
+      "inquirers",
+      "provided",
+      "good",
+      "faith",
+      "with",
+      "warranty",
+      "kind",
+      "acceptable",
+      "welcome",
+      "read",
+      "link",
+      "share",
+      "material",
+      "please",
+      "attempt",
+      "disrupt",
+      "misrepresent",
+      "name",
+      "that",
+      "implies",
+      "endorsement",
+      "have",
+      "given",
+      "external",
+      "links",
+      "contains",
+      "outside",
+      "organizations",
+      "including",
+      "general",
+      "conference",
+      "facebook",
+      "responsible",
+      "those",
+      "sites",
+      "changes",
+      "revise",
+      "these",
+      "from",
+      "time",
+      "current",
+      "version",
+      "always",
+      "posted",
+      "page",
       "gravel",
       "hill",
       "road",
+      "footer",
       "copyright",
       "genesis",
       "framework",
@@ -32656,18 +32994,14 @@
       "cookie",
       "settings",
       "manage",
-      "this",
-      "site",
       "uses",
       "cookies",
       "needs",
       "work",
-      "with",
       "your",
       "consent",
       "help",
       "understand",
-      "visitors",
       "policy",
       "acceptdecline"
      ],
@@ -32784,7 +33118,6 @@
       "/index.html",
       "/about-us/index.html",
       "/contact-us/index.html",
-      "/",
       "/privacy-policy",
       "/cookie-policy",
       "/terms-of-service",
@@ -32809,7 +33142,7 @@
      "donate": [],
      "iframes": [],
      "overflowX": 0,
-     "height": 1042,
+     "height": 1808,
      "supportedBy": true,
      "projectOf": false,
      "cookieBanner": true,
@@ -32826,19 +33159,15 @@
      "toggle": "none",
      "tabs": "none"
     },
-    "consoleErrors": [
-     "Failed to load resource: the server responded with a status of 404 ()"
-    ],
+    "consoleErrors": [],
     "pageErrors": [],
     "failed": [],
-    "bad": [
-     "404 https://staging.southamptonfriends.org/terms-of-service/"
-    ],
+    "bad": [],
     "hosts": [
      "staging.southamptonfriends.org"
     ]
    },
-   "desktop_diffPct": 25.2,
+   "desktop_diffPct": 12.6,
    "mobile_live": {
     "url": "https://southamptonfriends.org/terms-of-service/",
     "status": 404,
@@ -33069,20 +33398,20 @@
    },
    "mobile_copy": {
     "url": "https://staging.southamptonfriends.org/terms-of-service/",
-    "status": 404,
+    "status": 200,
     "error": null,
     "facts": {
-     "title": "Page Not Found | Southampton Friends Meeting",
+     "title": "Terms of Service | Southampton Friends Meeting",
      "description": "",
      "ogImage": "/wp-content/uploads/2020/07/worship-900x720-1.jpg",
-     "canonical": "",
+     "canonical": "https://staging.southamptonfriends.org/terms-of-service/",
      "favicon": "https://staging.southamptonfriends.org/wp-content/themes/navigation-pro/images/favicon.ico",
      "lang": "en-US",
      "h1": [
-      "We couldn't find that page."
+      "Terms of Service"
      ],
-     "textLength": 738,
-     "textSample": "Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends MENU 404 We couldn't find that page. The link may be old, or the page may have moved. Try heading back to our home page. Back to home Footer Southampton Monthly Meeting of Friends 710 Gravel Hill Road Southampton PA 18966 Copyright © 2026 · Navigation Pro on Genesis Framework · WordPress Keep In Touch ABOUT US CONTACT US",
+     "textLength": 1625,
+     "textSample": "Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends MENU Site Information Terms of Service Effective date: January 2026 About this site This is the website of Southampton Monthly Meeting of the Religious Society of Friends. We publish information about Sunday worship, our meetinghouse, and resources for visitors and inquirers. The information is provided in good faith and",
      "words": [
       "skip",
       "main",
@@ -33093,21 +33422,77 @@
       "religious",
       "society",
       "menu",
-      "couldn",
-      "find",
-      "that",
-      "page",
-      "link",
-      "have",
-      "moved",
-      "heading",
-      "back",
-      "home",
-      "footer",
+      "site",
+      "information",
+      "terms",
+      "service",
+      "effective",
+      "date",
+      "january",
+      "about",
+      "this",
+      "website",
       "monthly",
+      "publish",
+      "sunday",
+      "worship",
+      "meetinghouse",
+      "resources",
+      "visitors",
+      "inquirers",
+      "provided",
+      "good",
+      "faith",
+      "with",
+      "warranty",
+      "kind",
+      "acceptable",
+      "welcome",
+      "read",
+      "link",
+      "share",
+      "material",
+      "please",
+      "attempt",
+      "disrupt",
+      "misrepresent",
+      "name",
+      "that",
+      "implies",
+      "endorsement",
+      "have",
+      "given",
+      "external",
+      "links",
+      "contains",
+      "outside",
+      "organizations",
+      "including",
+      "philadelphia",
+      "yearly",
+      "bucks",
+      "quarterly",
+      "general",
+      "conference",
+      "facebook",
+      "responsible",
+      "those",
+      "sites",
+      "changes",
+      "revise",
+      "these",
+      "from",
+      "time",
+      "current",
+      "version",
+      "always",
+      "posted",
+      "page",
+      "contact",
       "gravel",
       "hill",
       "road",
+      "footer",
       "copyright",
       "navigation",
       "genesis",
@@ -33115,8 +33500,6 @@
       "wordpress",
       "keep",
       "touch",
-      "about",
-      "contact",
       "privacy",
       "policycookie",
       "policyterms",
@@ -33130,18 +33513,14 @@
       "cookie",
       "settings",
       "manage",
-      "this",
-      "site",
       "uses",
       "cookies",
       "needs",
       "work",
-      "with",
       "your",
       "consent",
       "help",
       "understand",
-      "visitors",
       "policy",
       "acceptdecline"
      ],
@@ -33252,7 +33631,6 @@
       "/index.html",
       "/about-us/index.html",
       "/contact-us/index.html",
-      "/",
       "/privacy-policy",
       "/cookie-policy",
       "/terms-of-service",
@@ -33277,7 +33655,7 @@
      "donate": [],
      "iframes": [],
      "overflowX": 0,
-     "height": 1270,
+     "height": 2560,
      "supportedBy": true,
      "projectOf": false,
      "cookieBanner": true,
@@ -33295,23 +33673,19 @@
      "tabs": "none",
      "mobileMenu": {
       "verdict": "opens",
-      "before": 3,
+      "before": 2,
       "after": 7
      }
     },
-    "consoleErrors": [
-     "Failed to load resource: the server responded with a status of 404 ()"
-    ],
+    "consoleErrors": [],
     "pageErrors": [],
     "failed": [],
-    "bad": [
-     "404 https://staging.southamptonfriends.org/terms-of-service/"
-    ],
+    "bad": [],
     "hosts": [
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 4.8
+   "mobile_diffPct": 5.4
   },
   {
    "path": "/vigil-for-racial-justice-2/",
@@ -34818,7 +35192,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 5.2
+   "mobile_diffPct": 6.9
   },
   {
    "path": "/vigil-for-racial-justice/",
@@ -35963,7 +36337,7 @@
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 21.1
+   "mobile_diffPct": 19.4
   },
   {
    "path": "/vulnerability-disclosure-policy/",
@@ -36204,20 +36578,20 @@
    },
    "desktop_copy": {
     "url": "https://staging.southamptonfriends.org/vulnerability-disclosure-policy/",
-    "status": 404,
+    "status": 200,
     "error": null,
     "facts": {
-     "title": "Page Not Found | Southampton Friends Meeting",
+     "title": "Vulnerability Disclosure Policy | Southampton Friends Meeting",
      "description": "",
      "ogImage": "/wp-content/uploads/2020/07/worship-900x720-1.jpg",
-     "canonical": "",
+     "canonical": "https://staging.southamptonfriends.org/vulnerability-disclosure-policy/",
      "favicon": "https://staging.southamptonfriends.org/wp-content/themes/navigation-pro/images/favicon.ico",
      "lang": "en-US",
      "h1": [
-      "We couldn't find that page."
+      "Vulnerability Disclosure Policy"
      ],
-     "textLength": 849,
-     "textSample": "Skip to primary navigation Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends Home About Us Contact Us Philadelphia Yearly Meeting Bucks Quarterly Meeting Show Search 404 We couldn't find that page. The link may be old, or the page may have moved. Try heading back to our home page. Back to home Footer Southampton Monthly Meeting of Friends 710 Gravel Hill Road Southampto",
+     "textLength": 1741,
+     "textSample": "Skip to primary navigation Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends Home About Us Contact Us Philadelphia Yearly Meeting Bucks Quarterly Meeting Show Search Site Information Vulnerability Disclosure Policy Effective date: December 2026 Reporting a problem If you believe you have found a security problem with this website, please tell us. This site is hosted for",
      "words": [
       "skip",
       "primary",
@@ -36238,15 +36612,84 @@
       "quarterly",
       "show",
       "search",
-      "couldn",
-      "find",
-      "that",
-      "page",
-      "link",
+      "site",
+      "information",
+      "vulnerability",
+      "disclosure",
+      "policy",
+      "effective",
+      "date",
+      "december",
+      "reporting",
+      "problem",
+      "believe",
       "have",
-      "moved",
-      "heading",
-      "back",
+      "found",
+      "security",
+      "with",
+      "this",
+      "website",
+      "please",
+      "tell",
+      "hosted",
+      "free",
+      "charity",
+      "which",
+      "handles",
+      "reports",
+      "email",
+      "clarkemoyer",
+      "freeforcharity",
+      "subject",
+      "line",
+      "report",
+      "description",
+      "reproduce",
+      "give",
+      "reasonable",
+      "time",
+      "before",
+      "telling",
+      "anyone",
+      "else",
+      "access",
+      "change",
+      "delete",
+      "that",
+      "yours",
+      "tests",
+      "could",
+      "disrupt",
+      "other",
+      "visitors",
+      "what",
+      "will",
+      "acknowledge",
+      "your",
+      "look",
+      "into",
+      "know",
+      "find",
+      "permission",
+      "thank",
+      "acknowledgements",
+      "page",
+      "once",
+      "fixed",
+      "scope",
+      "covers",
+      "southamptonfriends",
+      "services",
+      "link",
+      "such",
+      "paypal",
+      "facebook",
+      "google",
+      "maps",
+      "quaker",
+      "websites",
+      "their",
+      "programs",
       "footer",
       "monthly",
       "gravel",
@@ -36264,26 +36707,17 @@
       "servicedonation",
       "policyvulnerability",
       "disclosuresecurity",
-      "acknowledgements",
       "supported",
-      "free",
-      "charity",
       "cookie",
       "settings",
       "manage",
-      "this",
-      "site",
       "uses",
       "cookies",
       "needs",
       "work",
-      "with",
-      "your",
       "consent",
       "help",
       "understand",
-      "visitors",
-      "policy",
       "acceptdecline"
      ],
      "fontInfo": {
@@ -36399,7 +36833,6 @@
       "/index.html",
       "/about-us/index.html",
       "/contact-us/index.html",
-      "/",
       "/privacy-policy",
       "/cookie-policy",
       "/terms-of-service",
@@ -36424,7 +36857,7 @@
      "donate": [],
      "iframes": [],
      "overflowX": 0,
-     "height": 1042,
+     "height": 1669,
      "supportedBy": true,
      "projectOf": false,
      "cookieBanner": true,
@@ -36441,19 +36874,15 @@
      "toggle": "none",
      "tabs": "none"
     },
-    "consoleErrors": [
-     "Failed to load resource: the server responded with a status of 404 ()"
-    ],
+    "consoleErrors": [],
     "pageErrors": [],
     "failed": [],
-    "bad": [
-     "404 https://staging.southamptonfriends.org/vulnerability-disclosure-policy/"
-    ],
+    "bad": [],
     "hosts": [
      "staging.southamptonfriends.org"
     ]
    },
-   "desktop_diffPct": 25.2,
+   "desktop_diffPct": 12.9,
    "mobile_live": {
     "url": "https://southamptonfriends.org/vulnerability-disclosure-policy/",
     "status": 404,
@@ -36684,20 +37113,20 @@
    },
    "mobile_copy": {
     "url": "https://staging.southamptonfriends.org/vulnerability-disclosure-policy/",
-    "status": 404,
+    "status": 200,
     "error": null,
     "facts": {
-     "title": "Page Not Found | Southampton Friends Meeting",
+     "title": "Vulnerability Disclosure Policy | Southampton Friends Meeting",
      "description": "",
      "ogImage": "/wp-content/uploads/2020/07/worship-900x720-1.jpg",
-     "canonical": "",
+     "canonical": "https://staging.southamptonfriends.org/vulnerability-disclosure-policy/",
      "favicon": "https://staging.southamptonfriends.org/wp-content/themes/navigation-pro/images/favicon.ico",
      "lang": "en-US",
      "h1": [
-      "We couldn't find that page."
+      "Vulnerability Disclosure Policy"
      ],
-     "textLength": 738,
-     "textSample": "Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends MENU 404 We couldn't find that page. The link may be old, or the page may have moved. Try heading back to our home page. Back to home Footer Southampton Monthly Meeting of Friends 710 Gravel Hill Road Southampton PA 18966 Copyright © 2026 · Navigation Pro on Genesis Framework · WordPress Keep In Touch ABOUT US CONTACT US",
+     "textLength": 1630,
+     "textSample": "Skip to main content SOUTHAMPTON FRIENDS MEETING Religious Society of Friends MENU Site Information Vulnerability Disclosure Policy Effective date: December 2026 Reporting a problem If you believe you have found a security problem with this website, please tell us. This site is hosted for the meeting by Free For Charity, which handles security reports. Email clarkemoyer@freeforcharity.org with the",
      "words": [
       "skip",
       "main",
@@ -36708,16 +37137,85 @@
       "religious",
       "society",
       "menu",
-      "couldn",
-      "find",
-      "that",
-      "page",
-      "link",
+      "site",
+      "information",
+      "vulnerability",
+      "disclosure",
+      "policy",
+      "effective",
+      "date",
+      "december",
+      "reporting",
+      "problem",
+      "believe",
       "have",
-      "moved",
-      "heading",
-      "back",
-      "home",
+      "found",
+      "security",
+      "with",
+      "this",
+      "website",
+      "please",
+      "tell",
+      "hosted",
+      "free",
+      "charity",
+      "which",
+      "handles",
+      "reports",
+      "email",
+      "clarkemoyer",
+      "freeforcharity",
+      "subject",
+      "line",
+      "report",
+      "description",
+      "reproduce",
+      "give",
+      "reasonable",
+      "time",
+      "before",
+      "telling",
+      "anyone",
+      "else",
+      "about",
+      "access",
+      "change",
+      "delete",
+      "that",
+      "yours",
+      "tests",
+      "could",
+      "disrupt",
+      "other",
+      "visitors",
+      "what",
+      "will",
+      "acknowledge",
+      "your",
+      "look",
+      "into",
+      "know",
+      "find",
+      "permission",
+      "thank",
+      "acknowledgements",
+      "page",
+      "once",
+      "fixed",
+      "scope",
+      "covers",
+      "southamptonfriends",
+      "services",
+      "link",
+      "such",
+      "paypal",
+      "facebook",
+      "google",
+      "maps",
+      "quaker",
+      "websites",
+      "their",
+      "programs",
       "footer",
       "monthly",
       "gravel",
@@ -36730,7 +37228,6 @@
       "wordpress",
       "keep",
       "touch",
-      "about",
       "contact",
       "privacy",
       "policycookie",
@@ -36738,26 +37235,17 @@
       "servicedonation",
       "policyvulnerability",
       "disclosuresecurity",
-      "acknowledgements",
       "supported",
-      "free",
-      "charity",
       "cookie",
       "settings",
       "manage",
-      "this",
-      "site",
       "uses",
       "cookies",
       "needs",
       "work",
-      "with",
-      "your",
       "consent",
       "help",
       "understand",
-      "visitors",
-      "policy",
       "acceptdecline"
      ],
      "fontInfo": {
@@ -36867,7 +37355,6 @@
       "/index.html",
       "/about-us/index.html",
       "/contact-us/index.html",
-      "/",
       "/privacy-policy",
       "/cookie-policy",
       "/terms-of-service",
@@ -36892,7 +37379,7 @@
      "donate": [],
      "iframes": [],
      "overflowX": 0,
-     "height": 1270,
+     "height": 2476,
      "supportedBy": true,
      "projectOf": false,
      "cookieBanner": true,
@@ -36910,23 +37397,19 @@
      "tabs": "none",
      "mobileMenu": {
       "verdict": "opens",
-      "before": 3,
+      "before": 2,
       "after": 7
      }
     },
-    "consoleErrors": [
-     "Failed to load resource: the server responded with a status of 404 ()"
-    ],
+    "consoleErrors": [],
     "pageErrors": [],
     "failed": [],
-    "bad": [
-     "404 https://staging.southamptonfriends.org/vulnerability-disclosure-policy/"
-    ],
+    "bad": [],
     "hosts": [
      "staging.southamptonfriends.org"
     ]
    },
-   "mobile_diffPct": 4.8
+   "mobile_diffPct": 5.3
   }
  ]
 }

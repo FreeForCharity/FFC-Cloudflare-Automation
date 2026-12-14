@@ -18,10 +18,12 @@
  * On cart.php pages only, it adds:
  *   - a small style block: help text in dark grey (#374151, about 10:1 on
  *     white), 14px, normal weight; links in blue and underlined;
- *   - a small script that turns each freeforcharity.org / ffcadmin.org address
- *     inside the help text into a link that opens in a new tab, so the
- *     applicant keeps the form. Example addresses on other sites (such as
- *     facebook.com/yourcharity) stay plain text.
+ *   - a small script that tells the two kinds of address in the help text
+ *     apart. A freeforcharity.org / ffcadmin.org address becomes an "Open the
+ *     guide for this question" button on its own line that opens in a new tab,
+ *     so the applicant keeps the form. Any other address is a made-up sample
+ *     (such as facebook.com/yourcharity): it is shown in a dashed box with an
+ *     "Example" label and is never a link.
  *
  * It changes no data, no template file and no field text. It applies to every
  * order form (Standard Cart and the ffc_cart child) because both print the
@@ -66,6 +68,50 @@ if (!function_exists('ffc_cart_field_help_style')) {
 .field-help-text a:focus {
     color: #083f78 !important;
 }
+/* A live link to the FFC guide: its own line, looks like a button. */
+.field-help-text a.ffc-guide-link {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 4px 12px;
+    border: 1px solid #0b5cad;
+    border-radius: 999px;
+    background: #eef5fc;
+    text-decoration: none !important;
+}
+.field-help-text a.ffc-guide-link:hover,
+.field-help-text a.ffc-guide-link:focus {
+    background: #0b5cad;
+    color: #ffffff !important;
+}
+.field-help-text .ffc-guide-row {
+    display: block;
+}
+/* A made-up sample address: labelled, monospace, not a link. */
+.field-help-text .ffc-example {
+    display: inline-block;
+    padding: 1px 8px 1px 0;
+    border: 1px dashed #6b7280;
+    border-radius: 4px;
+    background: #f3f4f6;
+    color: #1f2937;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    word-break: break-all;
+}
+.field-help-text .ffc-example::before {
+    content: "Example";
+    display: inline-block;
+    margin-right: 8px;
+    padding: 1px 6px;
+    border-radius: 3px 0 0 3px;
+    background: #4b5563;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
 </style>
 HTML;
     }
@@ -102,19 +148,34 @@ if (!function_exists('ffc_cart_field_help_script')) {
                 var url = match[0];
                 // Sentence punctuation after an address is not part of it.
                 var trimmed = url.replace(/[.,;:!?)\]]+$/, '');
-                // Only FFC's own help pages become links. The descriptions also
-                // hold made-up example addresses (facebook.com/yourcharity),
-                // which must stay plain text so nobody clicks into a dead page.
-                if (!/^https?:\/\/(www\.)?(freeforcharity\.org|ffcadmin\.org)(\/|$)/i.test(trimmed)) {
-                    continue;
+                var before = text.slice(last, match.index);
+                var isGuide = /^https?:\/\/(www\.)?(freeforcharity\.org|ffcadmin\.org)(\/|$)/i.test(trimmed);
+                if (isGuide) {
+                    // The button says what it is, so a leading "Help:" is noise.
+                    before = before.replace(/\s*Help:\s*$/i, '');
                 }
-                frag.appendChild(document.createTextNode(text.slice(last, match.index)));
-                var a = document.createElement('a');
-                a.href = trimmed;
-                a.textContent = trimmed;
-                a.target = '_blank';
-                a.rel = 'noopener noreferrer';
-                frag.appendChild(a);
+                frag.appendChild(document.createTextNode(before));
+                if (isGuide) {
+                    // FFC's own guide: a live link on its own line.
+                    var row = document.createElement('span');
+                    row.className = 'ffc-guide-row';
+                    var a = document.createElement('a');
+                    a.className = 'ffc-guide-link';
+                    a.href = trimmed;
+                    a.textContent = 'Open the guide for this question \u2197';
+                    a.title = trimmed;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    row.appendChild(a);
+                    frag.appendChild(row);
+                } else {
+                    // Any other address is a made-up sample: labelled, never a
+                    // link, so nobody clicks into a dead page.
+                    var ex = document.createElement('span');
+                    ex.className = 'ffc-example';
+                    ex.textContent = trimmed;
+                    frag.appendChild(ex);
+                }
                 last = match.index + trimmed.length;
             }
             if (last === 0) {

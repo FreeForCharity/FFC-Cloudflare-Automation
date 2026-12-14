@@ -134,17 +134,22 @@ under Your Profile" hint.
 ### `ffc_cart_field_help.php`
 
 **Rule.** On `cart.php` pages only, the help text under each order-form field
-(`<span class="field-help-text">`) is shown in dark grey at 14px, and each `freeforcharity.org` or
-`ffcadmin.org` address in it becomes a link that opens in a new tab.
+(`<span class="field-help-text">`) is shown in dark grey at 14px, and the two kinds of address in it
+are told apart:
+
+- a `freeforcharity.org` or `ffcadmin.org` address becomes an **Open the guide for this question**
+  button on its own line that opens in a new tab;
+- any other address is a made-up sample (such as `facebook.com/yourcharity`): it is shown in a
+  dashed box with an **Example** label and is never a link.
 
 **Why.** The order form prints the field descriptions at 12px, weight 300, in light grey
-(`#9ca3af`), about 2.5:1 contrast, and the help links were plain text. The applications have about
-70 fields that each point at a section of the help page. Example addresses on other sites (such as
-`facebook.com/yourcharity`) are left as plain text on purpose.
+(`#9ca3af`), about 2.5:1 contrast, the guide links were plain text, and nothing separated a real
+guide link from a sample address. The applications have about 70 fields that each point at a section
+of the help page.
 
 It adds a style block through `ClientAreaHeadOutput` and a script through `ClientAreaFooterOutput`.
-The script builds links with `createElement` and `textContent`, never by writing HTML. No data, no
-template and no field text is changed.
+The script builds elements with `createElement` and `textContent`, never by writing HTML. No data,
+no template and no field text is changed.
 
 ## Deploy (FTPS)
 

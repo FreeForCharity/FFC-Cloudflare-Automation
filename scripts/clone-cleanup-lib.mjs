@@ -212,3 +212,107 @@ export function readRoutablePages(publicDir) {
   walk(publicDir);
   return out;
 }
+
+// Next-built or template-owned folders already carry basePath.
+const RELATIVIZE_SKIP_DIRS = new Set(['_next', '_ffc-assets']);
+const WP_ONLY_LINK =
+  /<link\b[^>]*\brel=["'](?:alternate|EditURI|wlwmanifest|pingback|https:\/\/api\.w\.org\/|shortlink)["'][^>]*>\s*/gi;
+const WP_ONLY_HREF = /href=["'][^"']*(?:\/feed\/|wp-json|xmlrpc\.php|oembed)[^"']*["']/i;
+
+/** "/x" seen from a page `prefix` ("./" or "../../") -> prefix + "x"; "//cdn" stays. */
+const relativeTo = (url, prefix) =>
+  !url.startsWith('/') || url.startsWith('//') ? url : prefix + url.slice(1);
+
+/**
+ * Make one HTML or CSS file's root-absolute links ("/x") document-relative,
+ * so the copy works both on the github.io project path (/FFC-EX-<domain>/),
+ * where "/x" 404s, and on the custom domain after cutover. Absolute links to
+ * the site's own domain become relative too, and WordPress-only <link> tags
+ * (feeds, wp-json, xmlrpc, oEmbed, EditURI, wlwmanifest, pingback, shortlink)
+ * are dropped, since a static host cannot serve them. `depth` is the file's
+ * folder depth under public/. Pure; returns { text, refs }. Ported from the
+ * Hostinger thread's scripts/relativize-static-links.mjs (FFC-EX-nochaos.org
+ * PR 26), run by hand on seven copies on 2026-12-13.
+ */
+export function relativizeLinks(text, { html, depth, domain = '' }) {
+  const prefix = depth ? '../'.repeat(depth) : './';
+  let refs = 0;
+  const own = domain
+    ? new RegExp(
+        `^https?://(?:www\\.)?${domain
+          .replace(/^www\./i, '')
+          .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[/?#]|$)/?`,
+        'i',
+      )
+    : null;
+  // One link: own-domain absolute -> root-absolute -> document-relative.
+  const rel = (u) => {
+    const local = own && own.test(u) ? u.replace(own, '/') : u;
+    const r = relativeTo(local, prefix);
+    if (r !== u) refs++;
+    return r;
+  };
+  // url() in CSS: a stylesheet, a <style> block or a style attribute only.
+  const css = (t) =>
+    t.replace(/url\(\s*(&quot;|["']?)([^)"'\s]+?)\1\s*\)/gi, (m, q, u) => `url(${q}${rel(u)}${q})`);
+  if (!html) return { text: css(text), refs };
+  let s = String(text);
+  // A <base href> changes what every relative link means; such a page is left
+  // as it is rather than rewritten against the wrong base.
+  if (/<base\b[^>]*\bhref=/i.test(s)) return { text: s, refs };
+  s = s.replace(WP_ONLY_LINK, (m) =>
+    WP_ONLY_HREF.test(m) || /EditURI|wlwmanifest|pingback|api\.w\.org|shortlink/i.test(m) ? '' : m,
+  );
+  // Link attributes only: content=, value=, alt= and the like are content or
+  // metadata (og:url, og:image need absolute URLs) and stay as written.
+  s = s.replace(
+    /(\s)(href|src|action|poster|data-src|data-bg|data-href)=(["'])([^"']*)\3/gi,
+    (m, sp, a, q, u) => `${sp}${a}=${q}${rel(u)}${q}`,
+  );
+  // srcset: candidates are separated by a comma and whitespace; a comma inside a
+  // URL (Cloudinary w_300,c_fill, Jetpack ?resize=300,200) is left alone.
+  s = s.replace(/(\s)(srcset|data-srcset)=(["'])([^"']*)\3/gi, (m, sp, a, q, v) => {
+    if (/data:/i.test(v)) return m;
+    const out = v
+      .split(/(,\s+)/)
+      .map((part, k) => (k % 2 ? part : part.replace(/^(\s*)(\S+)/, (x, lead, u) => lead + rel(u))))
+      .join('');
+    return `${sp}${a}=${q}${out}${q}`;
+  });
+  // A meta-refresh redirect stub ("Page has moved") points at its target here.
+  s = s.replace(
+    /(<meta\b[^>]*\bcontent=(["'])\s*\d+\s*;\s*url\s*=\s*)([^"']+)(\2)/gi,
+    (m, lead, q, u, tail) => lead + rel(u.trim()) + tail,
+  );
+  s = s.replace(/(\sstyle=(["']))([^"']*)\2/gi, (m, lead, q, v) => `${lead}${css(v)}${q}`);
+  s = s.replace(
+    /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,
+    (m, open, body, close) => open + css(body) + close,
+  );
+  return { text: s, refs };
+}
+
+/** Apply relativizeLinks to every HTML and CSS file under public/. Returns { files, refs }. */
+export function relativizeStaticLinks(publicDir, domain = '') {
+  let files = 0;
+  let refs = 0;
+  const walk = (dir, depth) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) {
+        if (!RELATIVIZE_SKIP_DIRS.has(e.name)) walk(p, depth + 1);
+        continue;
+      }
+      if (!/\.(html?|css)$/i.test(e.name)) continue;
+      const before = readFileSync(p, 'utf8');
+      const out = relativizeLinks(before, { html: /\.html?$/i.test(e.name), depth, domain });
+      if (out.text !== before) {
+        writeFileSync(p, out.text);
+        files++;
+        refs += out.refs;
+      }
+    }
+  };
+  walk(publicDir, 0);
+  return { files, refs };
+}

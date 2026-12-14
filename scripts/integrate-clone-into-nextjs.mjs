@@ -25,7 +25,12 @@
  */
 import { injectFfcFooter } from './ffc-footer-lib.mjs';
 import { defaultRepoName, ensureManageThisSiteReadme } from './manage-this-site-lib.mjs';
-import { applyCloneCleanup, readRoutablePages, uniformPagesFinding } from './clone-cleanup-lib.mjs';
+import {
+  applyCloneCleanup,
+  readRoutablePages,
+  relativizeStaticLinks,
+  uniformPagesFinding,
+} from './clone-cleanup-lib.mjs';
 import {
   cpSync,
   rmSync,
@@ -575,6 +580,28 @@ export function publishedOrigin(repo, host, cname) {
     if (m) path = m[1];
   }
   return { origin: PAGES_ORIGIN, path };
+}
+
+/**
+ * A Footer-Only template child's scripts/check-drift.mjs keeps the template's
+ * own GITHUB_PAGES_PROJECT_PATH ('/FFC-IN-Footer_Only_Template'). Without a
+ * CNAME the drift check then wants url and security.txt under the template's
+ * path, and Test and Build fails (Hostinger copies, 2026-12-13). Point it at
+ * the copy's own repo. Returns the path written, or null when nothing changed.
+ */
+export function alignDriftProjectPath(repo, repoName) {
+  if (!/^FFC-EX-[A-Za-z0-9._-]+$/.test(String(repoName || ''))) return null;
+  const fp = join(repo, 'scripts', 'check-drift.mjs');
+  if (!existsSync(fp)) return null;
+  const src = readFileSync(fp, 'utf8');
+  const re = /(GITHUB_PAGES_PROJECT_PATH\s*=\s*)(['"])\/FFC-IN-[A-Za-z0-9._-]+\2/;
+  if (!re.test(src)) return null;
+  const want = `/${repoName}`;
+  writeFileSync(
+    fp,
+    src.replace(re, (m, lead, q) => `${lead}${q}${want}${q}`),
+  );
+  return want;
 }
 
 /** Rewrite security.txt's Canonical/Policy/Acknowledgments for where the site is served. */
@@ -1426,6 +1453,12 @@ function integrate({
   // After parking: the generated spec opens '/' too and must not be parked.
   const smokeSpec = writeCloneSmokeSpec(repo, publicDir, domain);
   const policyWrap = installPolicyWrap(repo);
+  // Last of the public/ edits (the footer writes "/privacy-policy/"): root-absolute
+  // links 404 on the github.io preview (/FFC-EX-<domain>/) that the side-by-side
+  // review uses, so make them document-relative (Hostinger copies, 2026-12-13).
+  const relativized = relativizeStaticLinks(publicDir, domain);
+  // Before retireTemplateIdentity, which reads this path for url and security.txt.
+  const driftProjectPath = alignDriftProjectPath(repo, repoName);
 
   // Keep the CNAME the repo already published; otherwise write none. Workflow
   // 120 writes it at cutover. A CNAME makes the build drop the
@@ -1451,6 +1484,8 @@ function integrate({
     disabledTemplateRoutes: movedRoutes,
     strippedRedesignChrome: strippedChrome,
     ffcFooterPages: footerPages,
+    relativized,
+    driftProjectPath,
     manageThisSiteReadmeAdded: manageSection,
     removedArtifactPages: cleanup.removed,
     decodedCloudflareEmails: cleanup.emailsDecoded,
@@ -1879,6 +1914,22 @@ function selfTest() {
         '"^https://freeforcharity\\\\.github\\\\.io/.*"',
       ),
     );
+    {
+      const fo = join(root, 'footer-only-child');
+      mkdirSync(join(fo, 'scripts'), { recursive: true });
+      writeFileSync(
+        join(fo, 'scripts', 'check-drift.mjs'),
+        "const GITHUB_PAGES_PROJECT_PATH = '/FFC-IN-Footer_Only_Template'\n",
+      );
+      const wrote = alignDriftProjectPath(fo, 'FFC-EX-nochaos.org');
+      check(
+        "a Footer-Only child's drift check gets the copy's own project path, once",
+        wrote === '/FFC-EX-nochaos.org' &&
+          publishedOrigin(fo, 'nochaos.org', '').path === '/FFC-EX-nochaos.org' &&
+          alignDriftProjectPath(fo, 'FFC-EX-nochaos.org') === null &&
+          alignDriftProjectPath(pre, 'FFC-EX-pre.example') === null,
+      );
+    }
     check(
       'with no drift check to read, the project path is FFC-EX-<domain>',
       publishedOrigin(join(root, 'no-such-repo'), 'x.org', '').path === '/FFC-EX-x.org' &&
@@ -2062,6 +2113,13 @@ function selfTest() {
         ),
     );
     check('report.appRoutesRemaining counts the kept policy route', r.appRoutesRemaining === 1);
+    const deep = readFileSync(join(pr, 'public', 'cookie-policy', 'index.html'), 'utf8');
+    check(
+      "the footer's policy links are document-relative, so the github.io preview finds them",
+      deep.includes('href="../privacy-policy/"') &&
+        !/\b(?:href|src)="\/(?!\/)/.test(deep) &&
+        r.relativized.files >= 1,
+    );
   }
   // 702 passes --repo as a RELATIVE path. Run 47604918844 parked nothing because
   // a relative appDir never prefixed the absolute paths resolve() returns.

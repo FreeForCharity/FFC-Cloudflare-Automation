@@ -134,13 +134,13 @@ under Your Profile" hint.
 ### `ffc_cart_field_help.php`
 
 **Rule.** On `cart.php` pages only, the help text under each order-form field
-(`<span class="field-help-text">`) is shown in dark grey at 14px, and the two kinds of address in it
-are told apart:
+(`<span class="field-help-text">`) is shown in dark grey at 14px, and each address in it becomes a
+link that opens in a new tab. The words in front of an address decide how it looks:
 
-- a `freeforcharity.org` or `ffcadmin.org` address becomes an **Open the guide for this question**
-  button on its own line that opens in a new tab;
-- any other address is a made-up sample (such as `facebook.com/yourcharity`): it is shown in a
-  dashed box with an **Example** label and is never a link.
+- `Help: <address>` becomes an **Open the guide for this question** button on its own line;
+- `e.g.` or `for example <address>` is shown in a dashed box with an **Example** tag (the samples in
+  the field text are Free For Charity's real pages);
+- any other address is an ordinary underlined link.
 
 **Why.** The order form prints the field descriptions at 12px, weight 300, in light grey
 (`#9ca3af`), about 2.5:1 contrast, the guide links were plain text, and nothing separated a real

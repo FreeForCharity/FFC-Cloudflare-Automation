@@ -727,6 +727,17 @@ def test_the_404_page_gets_the_sites_shell_and_a_base_for_any_depth():
         assert "Supported by Free For Charity" in page
 
 
+def test_a_policy_page_lifts_the_importmap_paths_of_the_home_page():
+    # Krystal copies 2026-12-14: the block theme's importmap kept "./wp-content/",
+    # so on /privacy-policy/ the phone menu's module 404'd and the menu was empty.
+    html = ('<script type="importmap">{"imports":{"a":"./wp-content/p/i.js",'
+            '"b":"wp-includes\\/js/y.js"}}</script>'
+            '<script type="application/ld+json">{"u":"./wp-content/l.png"}</script>')
+    out = wrap_call("m.liftRelativeUrls(a[0], 1)", html)
+    assert '"a":"../wp-content/p/i.js"' in out and '"b":"..\\/wp-includes\\/js/y.js"' in out, out
+    assert '"u":"./wp-content/l.png"' in out, out
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

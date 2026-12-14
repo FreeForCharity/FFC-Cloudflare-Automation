@@ -163,23 +163,41 @@ export function liftRelativeUrls(html, depth) {
   // A string is the prefix itself (the 404 page: the site root's path).
   const up = typeof depth === 'string' ? depth : '../'.repeat(depth);
   if (!up) return html;
-  return String(html)
-    .replace(URL_ATTRS, (m, a, q, v) => `${a}${q}${lift(v, up)}${q}`)
-    .replace(
-      SRCSET_ATTRS,
-      (m, a, q, v) =>
-        `${a}${q}${v
-          .split(',')
-          .map((c) => c.replace(/^(\s*)(\S+)/, (x, sp, url) => sp + lift(url, up)))
-          .join(',')}${q}`,
-    )
-    .replace(
-      /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,
-      (m, a, css, z) => a + liftCssUrls(css, up) + z,
-    )
-    .replace(/(\sstyle=)(?:"([^"]*)"|'([^']*)')/gi, (m, a, dq, sq) =>
-      dq !== undefined ? `${a}"${liftCssUrls(dq, up)}"` : `${a}'${liftCssUrls(sq, up)}'`,
-    );
+  return (
+    String(html)
+      .replace(URL_ATTRS, (m, a, q, v) => `${a}${q}${lift(v, up)}${q}`)
+      .replace(
+        SRCSET_ATTRS,
+        (m, a, q, v) =>
+          `${a}${q}${v
+            .split(',')
+            .map((c) => c.replace(/^(\s*)(\S+)/, (x, sp, url) => sp + lift(url, up)))
+            .join(',')}${q}`,
+      )
+      // Inline scripts: only quoted WordPress paths. A block theme's importmap
+      // and the emoji settings name "./wp-content/..." (made relative from the
+      // home page), so on a policy page the phone menu's module never loaded
+      // (Krystal copies, 2026-12-14). JSON-LD is metadata and stays as written.
+      .replace(
+        /(<script\b(?![^>]*\bsrc=)([^>]*)>)([\s\S]*?)(<\/script>)/gi,
+        (m, open, attrs, js, z) =>
+          /application\/ld\+json/i.test(attrs)
+            ? m
+            : open +
+              js.replace(
+                /(["'])(?:\.(?:\\?\/))?(wp-(?:content|includes)(?:\\?\/))/g,
+                (x, q, path) => q + (path.includes('\\') ? up.replace(/\//g, '\\/') : up) + path,
+              ) +
+              z,
+      )
+      .replace(
+        /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,
+        (m, a, css, z) => a + liftCssUrls(css, up) + z,
+      )
+      .replace(/(\sstyle=)(?:"([^"]*)"|'([^']*)')/gi, (m, a, dq, sq) =>
+        dq !== undefined ? `${a}"${liftCssUrls(dq, up)}"` : `${a}'${liftCssUrls(sq, up)}'`,
+      )
+  );
 }
 
 /**

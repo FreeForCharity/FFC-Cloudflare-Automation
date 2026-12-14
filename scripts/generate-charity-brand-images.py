@@ -56,7 +56,7 @@ MOTIFS = [
     ('veterans', r'veteran|legion|military|service ?members?|vfw|post \d+|armed forces'),
     ('education', r'educat|research|policy|affairs|analysis|school|student|scholar|literacy|learn|tutor|pto|academ|stem|robotic'),
     ('health', r'health|clinic|medical|wellness|care ?giver|hospice|mental|cancer|brain'),
-    ('animals', r'animal|pet|dog|cat|rescue|horse|equine|wildlife|rider'),
+    ('animals', r'animal|\bpets?\b|\bdogs?\b|\bcats?\b|rescue|horse|equine|wildlife|rider'),
     ('youth', r'youth|child|kid|teen|famil|parent|baby|mother|father'),
     ('faith', r'church|ministr|faith|gospel|christ|yeshua|bible|pray|congregation'),
     ('environment', r'environment|water|planet|forest|ranch|garden|eco|climate|heritage|histor'),
@@ -115,11 +115,15 @@ def initials_for(name):
     return ''.join(w[0] for w in words[:3]).upper()
 
 
-def pick_motif(text):
-    t = (text or '').lower()
-    for motif, pat in MOTIFS:
-        if re.search(pat, t):
-            return motif
+def pick_motif(text, name=''):
+    """The symbol for the charity: its NAME decides first (an American Legion
+    post is veterans even when its page talks about fish fries), then its
+    mission text. Short words match whole only ("dedicated" is not a cat:
+    mitchellnchistory, 2026-12-14)."""
+    for t in ((name or '').lower(), (text or '').lower()):
+        for motif, pat in MOTIFS:
+            if t and re.search(pat, t):
+                return motif
     return 'heart'
 
 
@@ -219,21 +223,93 @@ def monogram(size, colour, initials, transparent=True):
     return im
 
 
-def mark_icon(mark_path, size, transparent=True):
-    """The site's own header mark, centred on a square (its own background kept)."""
+def pixels(im):
+    """An image's pixels as tuples (getdata is deprecated from Pillow 12)."""
+    get = getattr(im, 'get_flattened_data', None)
+    return list(get() if get else im.getdata())
+
+
+def load_mark(mark_path):
+    """The header mark cropped to its visible pixels, or None when it is empty."""
     m = Image.open(mark_path).convert('RGBA')
-    side = max(m.size)
-    sq = Image.new('RGBA', (side, side), (0, 0, 0, 0))
-    # an opaque mark (a header background was captured) fills the square with its corner colour
-    corner = m.getpixel((0, 0))
-    if corner[3] == 255:
-        sq = Image.new('RGBA', (side, side), corner)
+    box = m.getchannel('A').point(lambda a: 255 if a > 24 else 0).getbbox()
+    return m.crop(box) if box else None
+
+
+def is_light(m):
+    """A mark drawn mostly in white or near-white (made for a dark header)."""
+    px = [p for p in pixels(m) if p[3] > 128]
+    if not px:
+        return False
+    return sum(luminance(p[:3]) for p in px) / len(px) > 0.75
+
+
+def mark_colour(m):
+    """The mark's main saturated colour, or None (a black or grey mark)."""
+    counts = {}
+    for r, g, b, a in pixels(m.resize((64, max(1, int(64 * m.size[1] / m.size[0]))), Image.LANCZOS)):
+        if a < 200:
+            continue
+        h, l, sat = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+        if sat < 0.35 or l < 0.12 or l > 0.85:
+            continue
+        key = (r // 32, g // 32, b // 32)
+        counts[key] = counts.get(key, 0) + 1
+    if not counts or sum(counts.values()) < 20:
+        return None
+    r, g, b = max(counts, key=counts.get)
+    return '#%02X%02X%02X' % (r * 32 + 16, g * 32 + 16, b * 32 + 16)
+
+
+# A wordmark or a header banner squashed into a 32px square is unreadable
+# (hclwellness 277x44, shawspousesclub 1280x320, 2026-12-14): only a mark
+# roughly as tall as it is wide becomes the tab and app icons.
+ICON_MAX_ASPECT = 2.0
+
+
+def icon_ready(m):
+    if m is None:
+        return False
+    w, h = m.size
+    return 1 / ICON_MAX_ASPECT <= w / h <= ICON_MAX_ASPECT
+
+
+def mark_icon(m, size, colour, transparent=True):
+    """The site's own header mark, centred on a square with a little margin."""
+    side = int(max(m.size) * 1.12)
+    bg = shade(colour, 0.2) + (255,) if is_light(m) else (0, 0, 0, 0)
+    sq = Image.new('RGBA', (side, side), bg)
     sq.alpha_composite(m, ((side - m.size[0]) // 2, (side - m.size[1]) // 2))
     im = sq.resize((size, size), Image.LANCZOS)
     if not transparent:
         bg = Image.new('RGBA', (size, size), (255, 255, 255, 255))
         bg.alpha_composite(im)
         im = bg.convert('RGB')
+    return im
+
+
+def mark_logo(m, colour, w=686, h=234):
+    """The site's own header logo, fitted into the template logo's box."""
+    S = 2
+    im = Image.new('RGBA', (w * S, h * S), (0, 0, 0, 0))
+    pad = int(h * S * 0.06)
+    if is_light(m):
+        ImageDraw.Draw(im).rounded_rectangle([0, 0, w * S - 1, h * S - 1], radius=int(h * S * 0.12), fill=shade(colour, 0.2) + (255,))
+        pad = int(h * S * 0.14)
+    k = min((w * S - 2 * pad) / m.size[0], (h * S - 2 * pad) / m.size[1])
+    mm = m.resize((max(1, int(m.size[0] * k)), max(1, int(m.size[1] * k))), Image.LANCZOS)
+    im.alpha_composite(mm, ((w * S - mm.size[0]) // 2, (h * S - mm.size[1]) // 2))
+    return im.resize((w, h), Image.LANCZOS)
+
+
+def round_hero(im):
+    """The hero sits in a round white frame: a round image fits it, a square tile does not."""
+    im = im.convert('RGBA')
+    S = 4
+    w, h = im.size
+    mask = Image.new('L', (w * S, h * S), 0)
+    ImageDraw.Draw(mask).ellipse([0, 0, w * S - 1, h * S - 1], fill=255)
+    im.putalpha(mask.resize((w, h), Image.LANCZOS))
     return im
 
 
@@ -316,7 +392,7 @@ def scene(w, h, colour, motif, title=None):
 
 TARGETS = {
     'Images/logo.webp': lambda c, n, i, m: logo(c, n, i),
-    'Images/figma-hero-img.webp': lambda c, n, i, m: scene(890, 890, c, m),
+    'Images/figma-hero-img.webp': lambda c, n, i, m: round_hero(scene(890, 890, c, m)),
     'Images/Volunteer-with-Us.webp': lambda c, n, i, m: scene(1083, 607, c, m),
     'Images/support-free-for-charity.webp': lambda c, n, i, m: scene(578, 386, c, m),
     'Images/og-image.png': lambda c, n, i, m: scene(1200, 630, c, m, title=n),
@@ -368,11 +444,14 @@ def main(argv=None):
     if Image is None:
         print('Pillow is not installed (python -m pip install pillow); no images drawn.', file=sys.stderr)
         return 3
-    colour = brand_colour(a.name, a.color)
+    mark = load_mark(a.mark) if a.mark and os.path.exists(a.mark) else None
+    given = a.color or (mark_colour(mark) if mark is not None else None)
+    colour = brand_colour(a.name, given)
     initials = (a.initials or initials_for(a.name))[:3]
-    motif = pick_motif(f'{a.name} {a.mission}')
+    motif = pick_motif(a.mission, a.name)
     ok = replaceable_hashes(a.manifest)
     written = 0
+    used = set()
     for rel, make in TARGETS.items():
         path = os.path.join(a.public, rel)
         if not os.path.exists(path):
@@ -381,9 +460,13 @@ def main(argv=None):
             with open(path, 'rb') as fh:
                 if hashlib.sha256(fh.read()).hexdigest() not in ok.get(rel, set()):
                     continue
-        if a.mark and os.path.exists(a.mark) and rel in ICON_SIZES:
+        if mark is not None and rel in ICON_SIZES and icon_ready(mark):
             size, transparent = ICON_SIZES[rel]
-            im = mark_icon(a.mark, size, transparent)
+            im = mark_icon(mark, size, colour, transparent)
+            used.add('icons')
+        elif mark is not None and rel == 'Images/logo.webp':
+            im = mark_logo(mark, colour)
+            used.add('logo')
         else:
             im = make(colour, a.name, initials, motif)
         if rel.endswith('.ico'):
@@ -394,6 +477,8 @@ def main(argv=None):
             im.save(path, optimize=True)
         print(f'{rel}: {a.name} ({"#%02X%02X%02X" % colour}, {motif}, {initials})')
         written += 1
+    for what in sorted(used):
+        print(f'{what}: header mark')
     print(f'{written} file(s) written')
     return 0
 

@@ -1,0 +1,118 @@
+name: '709. Website - Fetch Live Assets to Branch [READ]'
+run-name: 'Fetch live assets: ${{ inputs.request || github.ref_name }}'
+
+# Downloads named files (images, pages) from live charity websites and commits
+# them under fetched/<request name>/ on the branch fetch-results/<branch>. Built for
+# static-copy repair: cloud sessions often cannot reach charity domains, and
+# Actions artifacts cannot be downloaded there, but a commit on the branch can
+# be read with git (git fetch origin fetch-results/<branch>).
+#
+# Two ways to run it:
+#   - push a request file fetch-requests/<name>.txt to a claude/** branch;
+#   - dispatch it with `request` naming a request file on the chosen branch.
+# Request format is documented in scripts/fetch-live-assets.py.
+#
+# Read-only against the outside world: no credentials, https GET only, an
+# honest User-Agent. The only write is a commit of the fetched files to
+# fetch-results/<branch> with the ambient GITHUB_TOKEN. It refuses to run on main.
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['fetch-requests/*.txt']
+  workflow_dispatch:
+    inputs:
+      request:
+        description: 'Request file path on the selected branch (e.g. fetch-requests/nochaos.txt)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-live-assets-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Refuse the default branch
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo "::error::709 commits its results; run it on a working branch, not main."
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Work out which request files to run
+        id: req
+        env:
+          INPUT_REQUEST: ${{ inputs.request }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ -n "${INPUT_REQUEST:-}" ]; then
+            files="$INPUT_REQUEST"
+          else
+            files=$(git diff --name-only --diff-filter=AM "${BEFORE:-HEAD~1}" HEAD -- 'fetch-requests/*.txt' 2>/dev/null || git diff --name-only HEAD~1 HEAD -- 'fetch-requests/*.txt')
+          fi
+          for f in $files; do
+            [[ "$f" =~ ^fetch-requests/[A-Za-z0-9._-]+\.txt$ ]] || { echo "::error::request must be fetch-requests/<name>.txt: $f"; exit 1; }
+            [ -f "$f" ] || { echo "::error::no such request file: $f"; exit 1; }
+          done
+          echo "files=${files//$'\n'/ }" >> "$GITHUB_OUTPUT"
+      - name: Fetch
+        if: steps.req.outputs.files != ''
+        env:
+          REQ_FILES: ${{ steps.req.outputs.files }}
+        run: |
+          set -euo pipefail
+          [ -n "${REQ_FILES:-}" ] || { echo '::error::REQ_FILES is empty'; exit 1; }
+          for f in $REQ_FILES; do
+            name=$(basename "$f" .txt)
+            python3 scripts/fetch-live-assets.py "$f" --out "fetched/$name"
+            {
+              echo "### $name"
+              echo '```'
+              cat "fetched/$name/fetch-log.tsv"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Commit results to the fetch-results branch
+        if: steps.req.outputs.files != ''
+        env:
+          REQ_FILES: ${{ steps.req.outputs.files }}
+          SRC_REF: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # Results go to fetch-results/<branch>, never to the working branch
+          # itself, so a PR from the working branch never carries the large
+          # fetched files (the hub's large-blob guard scans every commit).
+          dest="fetch-results/${SRC_REF}"
+          git check-ref-format --branch "$dest" >/dev/null
+          out="$RUNNER_TEMP/fetch-out"
+          rm -rf "$out"; mkdir -p "$out"; cd "$out"
+          git init -q
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add origin "$(git -C "$GITHUB_WORKSPACE" remote get-url origin)"
+          git -C "$GITHUB_WORKSPACE" config --get-regexp '^http\..*extraheader$' | while read -r k v; do git config "$k" "$v"; done
+          if git ls-remote --exit-code --heads origin "$dest" >/dev/null; then
+            git fetch -q --depth 1 origin "$dest" && git checkout -q -B out FETCH_HEAD
+          else
+            git checkout -q -b out
+          fi
+          cp -r "$GITHUB_WORKSPACE/fetched" .
+          git add fetched
+          if git diff --cached --quiet; then echo 'nothing new'; exit 0; fi
+          git commit -q -m "chore(709): fetched live assets for ${REQ_FILES} (from ${SRC_REF})"
+          for i in 1 2 3; do
+            if git push -q origin "HEAD:refs/heads/$dest"; then
+              echo "Results are on branch \`$dest\`" >> "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+            sleep $((i*5)); git fetch -q --depth 1 origin "$dest" && git rebase -q FETCH_HEAD
+          done
+          exit 1

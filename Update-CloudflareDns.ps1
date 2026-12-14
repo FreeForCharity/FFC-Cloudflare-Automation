@@ -15,13 +15,27 @@
     Example: "www" or "staging".
 
 .PARAMETER Type
-    DNS Record type. Supported: A, AAAA, CNAME, MX, TXT.
+    DNS Record type. Supported: A, AAAA, CNAME, MX, TXT, CAA, SRV.
+    CAA and SRV can be SET (added beside existing ones) but not removed here.
 
 .PARAMETER Content
     The content of the record (IP address, Target domain, Text value).
+    CAA: 'FLAGS TAG VALUE', e.g. '0 issue letsencrypt.org'.
+    SRV: 'PRIORITY WEIGHT PORT TARGET', e.g. '100 1 443 sipdir.online.lync.com';
+    the -Name carries the service and protocol, e.g. '_sip._tls'.
+
+.PARAMETER ZoneStatus
+    Print the zone's Cloudflare status (pending, active, ...) and stop.
 
 .PARAMETER Priority
     Priority for MX records. Defaults to 10.
+
+.PARAMETER AddValue
+    A/AAAA only. Add this address ALONGSIDE any existing records of the same
+    type at the name, instead of rewriting every one of them to it. Use it to
+    build a multi-address set such as the four apex A records of a hosted site:
+    without it, setting the second address overwrites the first. Skips when the
+    address is already present. MX and TXT are always multi-value and ignore it.
 
 .PARAMETER Ttl
     Time to Live in seconds. Default is 1 (Auto).
@@ -118,7 +132,7 @@ param(
     [Parameter(ParameterSetName = 'Set', Mandatory = $true)]
     [Parameter(ParameterSetName = 'Get')]
     [Parameter(ParameterSetName = 'Remove')]
-    [ValidateSet('A', 'AAAA', 'CNAME', 'MX', 'TXT')]
+    [ValidateSet('A', 'AAAA', 'CNAME', 'MX', 'TXT', 'CAA', 'SRV')]
     [string]$Type,
 
     [Parameter(ParameterSetName = 'Set', Mandatory = $true)]
@@ -133,6 +147,9 @@ param(
 
     [Parameter(ParameterSetName = 'Set')]
     [switch]$Proxied,
+
+    [Parameter(ParameterSetName = 'Set')]
+    [switch]$AddValue,
 
     [Parameter(ParameterSetName = 'Remove', Mandatory = $true)]
     [switch]$Remove,
@@ -182,6 +199,9 @@ param(
 
     [Parameter(ParameterSetName = 'ExportAll', Mandatory = $true)]
     [switch]$ExportAll,
+
+    [Parameter(ParameterSetName = 'Status', Mandatory = $true)]
+    [switch]$ZoneStatus,
 
     [Parameter(ParameterSetName = 'ExportAll')]
     [string]$OutputFile = 'dns_records_full.csv',
@@ -560,6 +580,138 @@ function Test-DnsContentMatch {
     return $contentMatches
 }
 
+function ConvertTo-DnsRecordData {
+    # CAA and SRV are written to Cloudflare as a structured `data` object, not
+    # as `content`. This turns the one-line text form into that object, and
+    # throws on anything it cannot read rather than sending a guess.
+    #   CAA: 'FLAGS TAG VALUE'              -> @{ flags; tag; value }
+    #   SRV: 'PRIORITY WEIGHT PORT TARGET'  -> @{ priority; weight; port; target }
+    param(
+        [Parameter(Mandatory = $true)][string]$Type,
+        [AllowNull()][AllowEmptyString()][string]$Content
+    )
+
+    $text = ([string]$Content).Trim()
+    switch ($Type) {
+        'CAA' {
+            if ($text -notmatch '^(\d{1,3})\s+([A-Za-z0-9]+)\s+(.+)$') {
+                throw "CAA content '$Content' is not 'FLAGS TAG VALUE'"
+            }
+            $flags = [int]$Matches[1]
+            $tag = $Matches[2].ToLowerInvariant()
+            $value = $Matches[3].Trim()
+            if ($value.Length -ge 2 -and $value.StartsWith('"') -and $value.EndsWith('"')) { $value = $value.Substring(1, $value.Length - 2) }
+            if ($flags -gt 255) { throw "CAA flags '$flags' must be 0-255" }
+            if ($tag -notin @('issue', 'issuewild', 'iodef')) { throw "CAA tag '$tag' is not issue, issuewild or iodef" }
+            return @{ flags = $flags; tag = $tag; value = $value }
+        }
+        'SRV' {
+            $f = $text -split '\s+'
+            # Separate variables: [ref] to an array element binds a copy in
+            # PowerShell, so TryParse into $nums[0] would leave it 0.
+            $sp = 0; $sw = 0; $sport = 0
+            if ($f.Count -ne 4 -or
+                -not [int]::TryParse($f[0], [ref]$sp) -or
+                -not [int]::TryParse($f[1], [ref]$sw) -or
+                -not [int]::TryParse($f[2], [ref]$sport) -or
+                @(@($sp, $sw, $sport) | Where-Object { $_ -lt 0 -or $_ -gt 65535 }).Count -gt 0) {
+                throw "SRV content '$Content' is not 'PRIORITY WEIGHT PORT TARGET' (numbers 0-65535)"
+            }
+            return @{ priority = $sp; weight = $sw; port = $sport; target = $f[3].TrimEnd('.').ToLowerInvariant() }
+        }
+        default { throw "ConvertTo-DnsRecordData does not handle type '$Type'" }
+    }
+}
+
+function Test-DnsRecordDataMatch {
+    # Does an existing CAA/SRV record already hold this data? Compares the
+    # fields Cloudflare returns under `data`, case- and trailing-dot-insensitive
+    # where DNS is.
+    param(
+        [Parameter(Mandatory = $true)][string]$Type,
+        [Parameter(Mandatory = $true)]$Record,
+        [Parameter(Mandatory = $true)][hashtable]$Desired
+    )
+    $d = $Record.data
+    if (-not $d) { return $false }
+    if ($Type -eq 'CAA') {
+        return ([int]$d.flags -eq [int]$Desired.flags) -and
+        ([string]$d.tag).ToLowerInvariant() -eq $Desired.tag -and
+        [string]$d.value -eq [string]$Desired.value
+    }
+    return ([int]$d.priority -eq [int]$Desired.priority) -and
+    ([int]$d.weight -eq [int]$Desired.weight) -and
+    ([int]$d.port -eq [int]$Desired.port) -and
+    ([string]$d.target).TrimEnd('.').ToLowerInvariant() -eq $Desired.target
+}
+
+function Resolve-DnsSetAction {
+    # The SET path's create / update / skip decision for a type that holds
+    # several values at one name: MX and TXT always, A and AAAA under -AddValue.
+    # Returns @{ Action = 'create' | 'update' | 'skip'; Record = <existing> }.
+    #
+    # MX: before this, a SET whose host already existed at another preference
+    # matched nothing (Test-DnsContentMatch compares the preference) and fell
+    # through to CREATE, so "set aspmx.l.google.com to 1" over a record at 10
+    # left TWO records for one host. Now that case UPDATES the record in place.
+    # The preference is only enforced when the caller chose one ($Priority not
+    # $null). A caller that did not -- workflow 105 before it had a priority
+    # input -- finds the host already present and skips, rather than either
+    # duplicating it or resetting a deliberate preference to the default 10.
+    #
+    # CAA and SRV compare their structured data and are add-only: several
+    # CAA (one per issuer) or SRV (one per target) at a name are normal.
+    #
+    # A/AAAA under -AddValue reuse Resolve-MultiValueRecordMatch, so the update
+    # candidate is only ever a record that already holds this address (wrong
+    # proxy flag). Updating any other record would drop one address of the set.
+    #
+    # A named function so the tests can reach it; see Test-DnsContentMatch.
+    param(
+        [Parameter(Mandatory = $true)][string]$Type,
+        # Untyped and nullable for the reason given on Resolve-MultiValueRecordMatch:
+        # a zone with no record at this name hands in $null.
+        [AllowNull()][AllowEmptyCollection()]$Existing,
+        [AllowNull()][AllowEmptyString()][string]$DesiredContent,
+        # $null = the caller did not choose a preference.
+        $Priority,
+        [bool]$Proxied
+    )
+
+    $Existing = @($Existing | Where-Object { $null -ne $_ -and $_.type -eq $Type })
+
+    if ($Type -eq 'MX') {
+        $sameHost = @($Existing | Where-Object {
+                Test-DnsContentMatch -Type 'MX' -Record $_ -DesiredContent $DesiredContent
+            })
+        if ($sameHost.Count -eq 0) { return [pscustomobject]@{ Action = 'create'; Record = $null } }
+        if ($null -eq $Priority) { return [pscustomobject]@{ Action = 'skip'; Record = $sameHost[0] } }
+        $exact = @($sameHost | Where-Object { [int]$_.priority -eq [int]$Priority })
+        if ($exact.Count -gt 0) { return [pscustomobject]@{ Action = 'skip'; Record = $exact[0] } }
+        return [pscustomobject]@{ Action = 'update'; Record = $sameHost[0] }
+    }
+
+    if ($Type -in @('CAA', 'SRV')) {
+        $want = ConvertTo-DnsRecordData -Type $Type -Content $DesiredContent
+        $exact = @($Existing | Where-Object { Test-DnsRecordDataMatch -Type $Type -Record $_ -Desired $want })
+        if ($exact.Count -gt 0) { return [pscustomobject]@{ Action = 'skip'; Record = $exact[0] } }
+        return [pscustomobject]@{ Action = 'create'; Record = $null }
+    }
+
+    if ($Type -eq 'TXT') {
+        $exact = @($Existing | Where-Object {
+                Test-DnsContentMatch -Type 'TXT' -Record $_ -DesiredContent $DesiredContent
+            })
+        if ($exact.Count -gt 0) { return [pscustomobject]@{ Action = 'skip'; Record = $exact[0] } }
+        return [pscustomobject]@{ Action = 'create'; Record = $null }
+    }
+
+    $m = Resolve-MultiValueRecordMatch -Candidates $Existing -DesiredContent $DesiredContent -DesiredProxied $Proxied
+    if ($m.Found) { return [pscustomobject]@{ Action = 'skip'; Record = $m.Found } }
+    if ($m.UpdateCandidate) { return [pscustomobject]@{ Action = 'update'; Record = $m.UpdateCandidate } }
+    return [pscustomobject]@{ Action = 'create'; Record = $null }
+}
+
 function Test-DnsRecordShouldRemove {
     # Should this existing record be deleted for the requested removal?
     #
@@ -617,15 +769,18 @@ function Get-DnsRecordPayload {
     )
 
     $payload = @{
-        type    = $Type
-        name    = $RecordName
-        content = if ($Type -eq 'TXT') { Quote-TxtContent -Value $Content } else { $Content }
-        ttl     = $Ttl
+        type = $Type
+        name = $RecordName
+        ttl  = $Ttl
     }
+    # CAA and SRV go as a structured `data` object; everything else as content.
+    if ($Type -in @('CAA', 'SRV')) { $payload['data'] = ConvertTo-DnsRecordData -Type $Type -Content $Content }
+    elseif ($Type -eq 'TXT') { $payload['content'] = Quote-TxtContent -Value $Content }
+    else { $payload['content'] = $Content }
 
-    # Only record types that support it carry 'proxied'; sending it for MX or
-    # TXT is rejected by the API.
-    if ($Type -notin @('MX', 'TXT')) { $payload['proxied'] = $Proxied }
+    # Only record types that support it carry 'proxied'; sending it for MX,
+    # TXT, CAA or SRV is rejected by the API.
+    if ($Type -notin @('MX', 'TXT', 'CAA', 'SRV')) { $payload['proxied'] = $Proxied }
 
     if ($Type -eq 'MX') { $payload['priority'] = $Priority }
 
@@ -1325,6 +1480,15 @@ try {
         $projected | Format-Table -AutoSize
         $projected | Export-Csv -Path $OutputFile -NoTypeInformation -Encoding utf8
         Write-Host "Exported $($projected.Count) records to $OutputFile" -ForegroundColor Green
+        return
+    }
+
+    # --- ZONE STATUS (read-only) ---
+    # Written to the output stream, so a caller can branch on it -- workflow
+    # 105's records list refuses an ACTIVE zone unless told otherwise.
+    if ($ZoneStatus) {
+        $zoneInfo = (Invoke-CfApi -Method 'GET' -Uri "/zones/$ZoneId").result
+        Write-Output ([string]$zoneInfo.status)
         return
     }
 
@@ -2171,6 +2335,9 @@ try {
 
     # --- REMOVE Operation ---
     if ($Remove) {
+        # Removal compares `content`, which CAA and SRV do not match reliably
+        # (they are written as `data`). Refuse rather than delete the wrong one.
+        if ($Type -in @('CAA', 'SRV')) { throw "Removing $Type records is not supported by this script; delete it in the Cloudflare dashboard." }
         if ($existing.Count -eq 0) {
             Write-Warning "No records found to delete for $RecordName ($Type)"
             return
@@ -2205,30 +2372,40 @@ try {
     # Check for matches (Same Type)
     $existingSameType = $existing | Where-Object { $_.type -eq $Type }
 
-    # --- LOGIC BRANCH: Multi-Value Types (MX, TXT) ---
+    # --- LOGIC BRANCH: Multi-Value Types (MX, TXT; A/AAAA under -AddValue) ---
     # These types allow multiple records with the same name.
     # Logic: Ensure ONE record exists with this content. Do not overwrite others.
-    if ($Type -in @('MX', 'TXT')) {
-        # The comparison itself lives in Test-DnsContentMatch so it is reachable
-        # by the tests -- see the note on that function. TXT matches on the
-        # logical value, not the raw stored text.
-        $exactMatch = $existingSameType | Where-Object {
-            Test-DnsContentMatch -Type $Type -Record $_ -DesiredContent $Content -Priority $Priority
-        }
+    # The decision lives in Resolve-DnsSetAction so it is reachable by the tests.
+    if ($Type -in @('MX', 'TXT', 'CAA', 'SRV') -or ($AddValue -and $Type -in @('A', 'AAAA'))) {
+        $desiredPriority = if ($Type -eq 'MX' -and $PSBoundParameters.ContainsKey('Priority')) { $Priority } else { $null }
+        $plan = Resolve-DnsSetAction -Type $Type -Existing $existingSameType -DesiredContent $Content `
+            -Priority $desiredPriority -Proxied $Proxied.IsPresent
+        $label = if ($Type -eq 'MX') { "$Type $RecordName -> $Content (priority $Priority)" } else { "$Type $RecordName -> $Content" }
 
-        if ($exactMatch) {
-            Write-Verbose "Exact match found (ID: $($exactMatch[0].id))."
-            Write-Host "  [Skip] $Type $RecordName matches desired state." -ForegroundColor DarkGray
-        }
-        else {
-            # No exact match -> CREATE (Append)
-            if ($DryRun) {
-                Write-Host "[DRY-RUN] Would CREATE new record: $Type $RecordName -> $Content" -ForegroundColor Yellow
+        switch ($plan.Action) {
+            'skip' {
+                Write-Verbose "Exact match found (ID: $($plan.Record.id))."
+                Write-Host "  [Skip] $Type $RecordName $Content matches desired state." -ForegroundColor DarkGray
             }
-            else {
-                Write-Host "Creating new record: $Type $RecordName -> $Content..." -NoNewline
-                $null = Invoke-CfApi -Method 'POST' -Uri "/zones/$ZoneId/dns_records" -Body $payload
-                Write-Host " DONE" -ForegroundColor Green
+            'update' {
+                if ($DryRun) {
+                    Write-Host "[DRY-RUN] Would UPDATE record $($plan.Record.id) to: $label" -ForegroundColor Yellow
+                }
+                else {
+                    Write-Host "Updating record $($plan.Record.id) to: $label..." -NoNewline
+                    $null = Invoke-CfApi -Method 'PUT' -Uri "/zones/$ZoneId/dns_records/$($plan.Record.id)" -Body $payload
+                    Write-Host " DONE" -ForegroundColor Green
+                }
+            }
+            default {
+                if ($DryRun) {
+                    Write-Host "[DRY-RUN] Would CREATE new record: $label" -ForegroundColor Yellow
+                }
+                else {
+                    Write-Host "Creating new record: $label..." -NoNewline
+                    $null = Invoke-CfApi -Method 'POST' -Uri "/zones/$ZoneId/dns_records" -Body $payload
+                    Write-Host " DONE" -ForegroundColor Green
+                }
             }
         }
         return

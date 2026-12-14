@@ -1,8 +1,9 @@
 name: '105. DNS - Manage Record (Manual / Issue Label) [CF]'
 run-name:
-  "${{ inputs.domain && format('Manage Record: {0} ({1} {2}) (dry_run={3})', inputs.domain,
-  inputs.record_type, inputs.record_name, inputs.dry_run) || format('Manage Record: from issue #{0}
-  (dry_run=true)', github.event.issue.number) }}"
+  "${{ inputs.records && format('Manage Records (list): {0} (dry_run={1})', inputs.domain,
+  inputs.dry_run) || inputs.domain && format('Manage Record: {0} ({1} {2}) (dry_run={3})',
+  inputs.domain, inputs.record_type, inputs.record_name, inputs.dry_run) || format('Manage Record:
+  from issue #{0} (dry_run=true)', github.event.issue.number) }}"
 on:
   workflow_dispatch:
     inputs:
@@ -41,6 +42,27 @@ on:
           - set
           - remove
         default: set
+      record_priority:
+        description:
+          'MX only: preference, 0-65535. Blank = a new MX gets 10 and an existing one keeps its own.
+          Set it to change the preference of an existing MX in place.'
+        type: string
+        default: ''
+      records:
+        description:
+          "Several records in ONE run (one approval). Replaces the single-record fields above. Short
+          form, separated by || or newlines: 'A @ 198.49.23.145 || MX @ 5 alt1.aspmx.l.google.com ||
+          TXT @ v=spf1 include:_spf.google.com ~all'. Or paste a BIND zone-file export (via the API:
+          newlines). Additive: A/AAAA are added beside existing addresses, MX priority is set in
+          place. A, AAAA, CNAME, MX, TXT; max 50; set only."
+        type: string
+        default: ''
+      allow_active_zone:
+        description:
+          'Records list only: also write to a zone that is already ACTIVE (live). Off by default, so
+          a list meant for a staged zone cannot change a live one by mistake.'
+        type: boolean
+        default: false
   issues:
     types: [labeled]
 
@@ -57,10 +79,13 @@ permissions:
 # records, or different zones, run instead of cancelling each other. A labeled
 # issue gets its own group by number, so a label on an unrelated issue no
 # longer displaces a queued dispatch either.
+#
+# A records list is keyed on the zone alone: it touches many names at once.
 concurrency:
   group: >-
-    105-manage-record-${{ inputs.domain && format('{0}-{1}-{2}', inputs.domain, inputs.record_type,
-    inputs.record_name) || format('issue-{0}', github.event.issue.number) }}
+    105-manage-record-${{ inputs.records && format('{0}-list', inputs.domain) || inputs.domain &&
+    format('{0}-{1}-{2}', inputs.domain, inputs.record_type, inputs.record_name) ||
+    format('issue-{0}', github.event.issue.number) }}
   cancel-in-progress: false
 
 jobs:
@@ -220,6 +245,24 @@ jobs:
             Write-Warning "FAILURE: Zone '$Domain' not reachable: $($_.Exception.Message)"
           }
 
+      # Read-only. Parses the records list in the ungated job, so a bad entry
+      # shows up here -- next to the approve button -- and on a dry run, instead
+      # of only after the cloudflare-prod-write gate has been approved.
+      - name: Check Records List
+        if: github.event.inputs.records != ''
+        shell: pwsh
+        env:
+          REC_DOMAIN: ${{ needs.resolve-context.outputs.domain }}
+          REC_LIST: ${{ github.event.inputs.records }}
+        run: |
+          . ./scripts/ConvertFrom-DnsRecordList.ps1
+          $list = ConvertFrom-DnsRecordList -Text $env:REC_LIST -Zone ([string]$env:REC_DOMAIN)
+          Write-Host "Records list OK: $($list.Count) record(s) would be applied:"
+          foreach ($r in $list) {
+            $p = if ($r.Type -eq 'MX') { "$($r.Priority) " } else { '' }
+            Write-Host ("  [{0}] {1} {2} {3}{4}" -f $r.Index, $r.Type, $r.Name, $p, $r.Content)
+          }
+
   add-test-record:
     needs: resolve-context
     runs-on: windows-latest
@@ -250,6 +293,9 @@ jobs:
           REC_NAME: ${{ github.event.inputs.record_name }}
           REC_CONTENT: ${{ github.event.inputs.record_content }}
           REC_ACTION: ${{ github.event.inputs.record_action }}
+          REC_PRIORITY: ${{ github.event.inputs.record_priority }}
+          REC_LIST: ${{ github.event.inputs.records }}
+          REC_ALLOW_ACTIVE: ${{ github.event.inputs.allow_active_zone }}
         run: |
           # Defaults applied here (not in the env expression) so each env line stays short and is
           # never folded across lines by the YAML formatter.
@@ -258,6 +304,62 @@ jobs:
           $Name    = if ([string]::IsNullOrWhiteSpace($env:REC_NAME)) { '@' } else { $env:REC_NAME }
           $Content = if ([string]::IsNullOrWhiteSpace($env:REC_CONTENT)) { 'v=spf1 include:spf.protection.outlook.com -all' } else { $env:REC_CONTENT }
           $Action  = if ([string]::IsNullOrWhiteSpace($env:REC_ACTION)) { 'set' } else { $env:REC_ACTION }
+
+          # --- A list of records: one run, one approval --------------------
+          # The whole list is parsed and validated BEFORE the first write, so a
+          # typo in entry 9 cannot leave entries 1-8 applied and the rest not.
+          # Every entry is then attempted even if one fails, and the step fails
+          # at the end naming each one, so a single bad record does not hide
+          # the state of the others.
+          if (-not [string]::IsNullOrWhiteSpace($env:REC_LIST)) {
+            . ./scripts/ConvertFrom-DnsRecordList.ps1
+            $list = ConvertFrom-DnsRecordList -Text $env:REC_LIST -Zone $Domain
+
+            # A list is usually a whole zone being staged before its
+            # nameservers move. Refuse a zone that is already live unless the
+            # dispatch says so, so a staging list cannot rewrite a live zone.
+            $zoneState = [string](& .\Update-CloudflareDns.ps1 -Zone $Domain -ZoneStatus | Select-Object -Last 1)
+            Write-Host "Zone $Domain status: $zoneState"
+            if ($zoneState -eq 'active' -and $env:REC_ALLOW_ACTIVE -ne 'true') {
+              throw "Zone $Domain is ACTIVE (live). Re-run with allow_active_zone=true to write this list to a live zone."
+            }
+            Write-Host "Applying $($list.Count) record(s) to zone $Domain..."
+            $failed = @()
+            foreach ($r in $list) {
+              $listParams = @{
+                Zone    = $Domain
+                Name    = $r.Name
+                Type    = $r.Type
+                Content = $r.Content
+                Ttl     = 1
+              }
+              # A/AAAA are ADDED beside existing addresses: without -AddValue
+              # the second of four apex addresses would overwrite the first.
+              if ($r.Type -in @('A', 'AAAA')) { $listParams['AddValue'] = $true }
+              if ($r.Type -eq 'MX') { $listParams['Priority'] = [int]$r.Priority }
+              Write-Host "[$($r.Index)/$($list.Count)] $($r.Type) $($r.Name) $(if ($r.Type -eq 'MX') { "$($r.Priority) " })$($r.Content)"
+              try {
+                & .\Update-CloudflareDns.ps1 @listParams
+              }
+              catch {
+                $failed += "entry $($r.Index) ($($r.Type) $($r.Name) $($r.Content)): $($_.Exception.Message)"
+                Write-Warning "entry $($r.Index) failed: $($_.Exception.Message)"
+              }
+            }
+            if ($failed.Count -gt 0) {
+              throw ("$($failed.Count) of $($list.Count) record(s) failed:`n  - " + ($failed -join "`n  - "))
+            }
+            Write-Host "SUCCESS: all $($list.Count) record(s) applied." -ForegroundColor Green
+            return
+          }
+
+          # MX preference. Blank means "not chosen": the script then leaves an
+          # existing MX's preference alone rather than resetting it to 10.
+          $prio = 0
+          $hasPriority = -not [string]::IsNullOrWhiteSpace($env:REC_PRIORITY)
+          if ($hasPriority -and (-not [int]::TryParse($env:REC_PRIORITY, [ref]$prio) -or $prio -lt 0 -or $prio -gt 65535)) {
+            throw "record_priority '$($env:REC_PRIORITY)' is not a whole number from 0 to 65535."
+          }
 
           # Each branch builds a COMPLETE parameter set under its OWN variable
           # name and makes its own call. Accumulating into one shared $params
@@ -280,6 +382,7 @@ jobs:
                 Content = $Content
                 Ttl     = 1
               }
+              if ($hasPriority -and $Type -eq 'MX') { $setParams['Priority'] = $prio }
               & .\Update-CloudflareDns.ps1 @setParams
             }
             'remove' {

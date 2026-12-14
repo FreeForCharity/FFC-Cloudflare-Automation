@@ -1,0 +1,3 @@
+https://rdap.verisign.com/com/v1/domain/teamwrangell.com rdap/teamwrangell.com.json
+https://rdap.publicinterestregistry.org/rdap/domain/e2inc.org rdap/e2inc.org.json
+https://rdap.publicinterestregistry.org/rdap/domain/nu4children.org rdap/nu4children.json

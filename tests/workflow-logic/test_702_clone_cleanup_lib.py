@@ -270,6 +270,46 @@ def test_an_inline_script_loading_an_upload_by_root_path_is_made_relative():
     assert '"/wp-admin/admin-ajax.php"' in got and '"logo":"/wp-content/l.png"' in got, got
 
 
+def test_links_to_index_html_canonicals_and_http_embeds_are_tidied():
+    # Hostinger side-by-side reviews 2026-12-14: links showed /blog/index.html,
+    # canonical tags pointed at a relative path, http embeds were blocked.
+    page = (
+        '<a href="blog/index.html">b</a><a href="index.html">h</a>'
+        '<a href="https://x.org/index.html">ext</a>'
+        '<link rel="canonical" href="../about/index.html">'
+        '<iframe src="http://player.vimeo.com/v/1"></iframe>'
+    )
+    got = relativize(page, True, 1)
+    assert 'href="blog/"' in got and 'href="./"' in got, got
+    assert 'href="https://x.org/index.html"' in got, got
+    assert "canonical" not in got, got
+    assert 'src="https://player.vimeo.com/v/1"' in got, got
+
+
+def strip_wp(html: str):
+    code = (
+        "import(process.argv[1]).then(m => console.log(JSON.stringify("
+        "m.stripDeadWordPressBits(process.argv[2]))))"
+    )
+    return _node(code, html)
+
+
+def test_dead_comment_forms_and_theme_credits_are_removed():
+    page = (
+        '<div id="respond"><div><form action="/wp-comments-post.php">x</form></div></div>'
+        '<div id="wpdcom"><div>wpdiscuz</div></div>'
+        '<form id="commentform" action="https://x.org/c">y</form>'
+        '<p>Copyright <a href="https://wordpress.org/">Proudly powered by WordPress</a></p>'
+        '<form class="contact" action="/contact/">keep me</form><p>after</p>'
+    )
+    got = strip_wp(page)
+    out = got["html"]
+    assert "respond" not in out and "wpdcom" not in out and "commentform" not in out, out
+    assert "Proudly powered" not in out and "Copyright" in out, out
+    assert "keep me" in out and "<p>after</p>" in out, out
+    assert got["removed"], got
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

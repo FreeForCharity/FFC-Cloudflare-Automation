@@ -654,6 +654,30 @@ def test_the_cookie_accept_button_cannot_be_restyled_white_on_white():
     assert '"important"' in html and "<140" in html, "brand colour applied without a contrast check"
 
 
+def test_tracking_cookies_set_before_consent_are_stripped():
+    # facinggiantsnc.org 2026-12-14: a Hummingbird bundle of sourcebuster and
+    # WooCommerce order attribution set sbjs_* cookies before the notice.
+    assert lib_call("m.isTrackingOnlyBundle(a[0])",
+                    "/**handles:sourcebuster-js,wc-order-attribution**/\nvar x") is True
+    assert lib_call("m.isTrackingOnlyBundle(a[0])",
+                    "/**handles:jquery-core,wc-order-attribution**/") is False
+    assert lib_call("m.isTrackingOnlyBundle(a[0])", "var handles = 1") is False
+    page = ('<script src="../wp-content/uploads/hummingbird-assets/abc.js?ver=1"></script>'
+            '<script id="wc-order-attribution-js-extra">var wc_order_attribution = {};</script>'
+            '<script src="/wp-content/plugins/woocommerce/assets/js/sourcebuster/sourcebuster.min.js">'
+            '</script><script src="keep.js"></script><script>keep()</script>')
+    out = lib_call("m.stripConsentlessTracking(a[0], s => s.includes('abc.js'))", page)
+    assert out == '<script src="keep.js"></script><script>keep()</script>', out
+    assert lib_call("m.stripConsentlessTracking(a[0])", page).count("abc.js") == 1
+
+
+def test_a_transparent_site_footer_takes_its_colour_from_a_full_width_child():
+    # nochaos 2026-12-14: the theme footer was transparent and its black came
+    # from an inner full-width row, so the FFC strip came out white under black.
+    html = footer_call("m.ffcFooterHtml(a[0])", ["privacy-policy"])
+    assert "function down(el)" in html and "?down(src):null" in html, html[-1500:]
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

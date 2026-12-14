@@ -113,7 +113,15 @@ export const BRAND_SCRIPT =
   'function bg(el){while(el){var c=g(el).backgroundColor;' +
   'if(c&&c!=="transparent"&&!/rgba\\([^)]*,\\s*0\\)/.test(c))return c;el=el.parentElement;}return "";}' +
   'var src=document.querySelector("#colophon,#main-footer,.site-footer,#footer,footer:not(#ffc-standard-footer)")||document.body;' +
-  'var s=g(src);f.style.background=bg(src);f.style.color=s.color;f.style.fontFamily=s.fontFamily;' +
+  // A block-theme footer (nochaos) or Astra's #colophon (facinggiants) is
+  // transparent itself and paints black on a wide child; walking up from it
+  // reaches the white <body>. Look down first, at children as wide as it.
+  'function down(el){var w=el.getBoundingClientRect().width,k=el.querySelectorAll("*");' +
+  'for(var i=0;i<k.length&&i<60;i++){var c=g(k[i]).backgroundColor;' +
+  'if(c&&c!=="transparent"&&!/rgba\\([^)]*,\\s*0\\)/.test(c)&&k[i].getBoundingClientRect().width>=w*0.9)' +
+  'return {c:c,el:k[i]};}return null;}' +
+  'var s=g(src),own=g(src).backgroundColor,d=(src!==document.body&&(!own||own==="transparent"||/rgba\\([^)]*,\\s*0\\)/.test(own)))?down(src):null;' +
+  'if(d)s=g(d.el);f.style.background=d?d.c:bg(src);f.style.color=s.color;f.style.fontFamily=s.fontFamily;' +
   'var n=document.getElementById("ffc-cookie-notice");if(n){var b=g(document.body);' +
   'n.style.fontFamily=b.fontFamily;var a=document.querySelector("main a,#content a,.entry-content a,a");' +
   // The site's link colour only when white text stays readable on it.

@@ -56,3 +56,28 @@ Describe 'Get-EinCheckVerdict' {
         Get-EinCheckVerdict -HasEin $false -Irs 'not checked' -ProPublica 'not checked' -SiteCompare 'no FFC site' -NameMismatch $false | Should -Be 'no EIN on the application'
     }
 }
+
+Describe 'ConvertFrom-IrsBmfLine' {
+    It 'reads the fields the report uses and skips the header' {
+        ConvertFrom-IrsBmfLine -Line 'EIN,NAME,ICO,STREET,CITY,STATE' | Should -BeNullOrEmpty
+        $r = ConvertFrom-IrsBmfLine -Line '462471893,FREE FOR CHARITY,,PO BOX 1,STATE COLLEGE,PA,16804,0000,03,3,1000,201404,1,15,000000000,1,01,202512,1,1,02,0,12,1,1,1,T50,'
+        $r.Ein | Should -Be '462471893'
+        $r.State | Should -Be 'PA'
+        $r.Subsection | Should -Be '03'
+        $r.TaxPeriod | Should -Be '202512'
+    }
+    It 'keeps a quoted name with a comma in one field' {
+        $r = ConvertFrom-IrsBmfLine -Line '123456789,"FRIENDS, INC",,1 MAIN,TUCSON,AZ,85701,0000,03,3,1000,201901,1,15,000000000,1,01,202312,1,1,01,0,12,1,1,1,,'
+        $r.Name | Should -Be 'FRIENDS, INC'
+        $r.State | Should -Be 'AZ'
+    }
+}
+
+Describe 'Get-BmfLabel' {
+    It 'tells not checked, not in BMF and a listed EIN apart' {
+        Get-BmfLabel -Row $null -Loaded $false | Should -Be 'not checked'
+        Get-BmfLabel -Row $null -Loaded $true | Should -Be 'not in BMF'
+        $row = [pscustomobject]@{ Subsection = '03'; Status = '01'; Ruling = '201404'; TaxPeriod = '202512'; FilingReq = '02'; Deductibility = '1'; Foundation = '15' }
+        Get-BmfLabel -Row $row -Loaded $true | Should -Be '501(c)(3), status 01, ruled 2014, last return 2025-12, filing code 02, deductibility 1, foundation 15'
+    }
+}

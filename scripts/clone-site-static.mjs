@@ -304,6 +304,73 @@ async function sitemapSeeds(
 }
 
 /**
+ * Page and post links from the WordPress REST API, published only. A page no
+ * menu or sitemap links to is otherwise never copied (educationandempowerment.org
+ * /183-2/ and /187-2/, whose sitemap.xml lists the home page alone, 2026-12-14).
+ * Pure: `json` is one /wp-json/wp/v2/<type> response body.
+ */
+export function restPageLinks(json, domain) {
+  let items;
+  try {
+    items = JSON.parse(json);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(items)) return [];
+  const bare = String(domain)
+    .replace(/^www\./i, '')
+    .toLowerCase();
+  const out = [];
+  for (const it of items) {
+    if (!it || typeof it.link !== 'string' || (it.status && it.status !== 'publish')) continue;
+    let u;
+    try {
+      u = new URL(it.link);
+    } catch {
+      continue;
+    }
+    const h = u.hostname.toLowerCase().replace(/^www\./, '');
+    if (!/^https?:$/.test(u.protocol) || h !== bare || u.search) continue;
+    u.hash = '';
+    u.hostname = domain;
+    out.push(u.href);
+  }
+  return out;
+}
+
+async function restSeeds(domain, ua, { budgetMs = 60_000 } = {}) {
+  const deadline = Date.now() + budgetMs;
+  const out = new Set();
+  for (const type of ['pages', 'posts']) {
+    for (let page = 1; page <= 10 && Date.now() < deadline; page++) {
+      let body;
+      try {
+        const r = await fetch(
+          `https://${domain}/wp-json/wp/v2/${type}?per_page=100&page=${page}&_fields=link,status`,
+          { headers: { 'user-agent': ua }, signal: AbortSignal.timeout(20_000) },
+        );
+        if (!r.ok) break;
+        body = await r.text();
+      } catch {
+        break;
+      }
+      restPageLinks(body, domain).forEach((l) => out.add(l));
+      // Stop on the raw page size: filtering (drafts, ?page_id= links) can
+      // shorten a full page, and later pages would never be read.
+      let raw = 0;
+      try {
+        const items = JSON.parse(body);
+        raw = Array.isArray(items) ? items.length : 0;
+      } catch {
+        raw = 0;
+      }
+      if (raw < 100) break;
+    }
+  }
+  return [...out];
+}
+
+/**
  * Normalize an --only list into root-relative page paths ("/", "/about-us/").
  * Throws on anything that is not a same-site path, so a typo cannot widen the copy.
  */
@@ -772,6 +839,21 @@ if (process.argv.includes('--self-test')) {
       ).sitemaps.join() === 'https://x.org/wp-sitemap-posts-page-1.xml',
     ],
     [
+      'REST API pages no menu links to are seeded; other hosts, queries and drafts are not',
+      restPageLinks(
+        JSON.stringify([
+          { link: 'https://www.x.org/183-2/', status: 'publish' },
+          { link: 'https://x.org/187-2/' },
+          { link: 'https://x.org/?page_id=9' },
+          { link: 'https://other.org/a/' },
+          { link: 'https://x.org/draft/', status: 'draft' },
+        ]),
+        'x.org',
+      ).join() === 'https://x.org/183-2/,https://x.org/187-2/' &&
+        restPageLinks('{"code":"rest_no_route"}', 'x.org').length === 0 &&
+        restPageLinks('<html>', 'x.org').length === 0,
+    ],
+    [
       'a host challenge page is recognised; a normal page is not',
       isChallengePage('<html><head><title>One moment, please...</title>') &&
         isChallengePage('<title>Just a moment...</title>') &&
@@ -929,7 +1011,9 @@ const filters = onlyPaths.length
 // Seed with the sitemap's pages (deduped against the root, which stays first).
 const excludedPrefixes = extraExcludes.map((p) => '/' + p.replace(/^\/+|\/+$/g, '') + '/');
 const seeds = (
-  onlyPaths.length ? onlyPaths.map((p) => `https://${domain}${p}`) : await sitemapSeeds(domain, UA)
+  onlyPaths.length
+    ? onlyPaths.map((p) => `https://${domain}${p}`)
+    : [...new Set([...(await sitemapSeeds(domain, UA)), ...(await restSeeds(domain, UA))])]
 ).filter((u) => {
   if (u === `https://${domain}/`) return false;
   const path = new URL(u).pathname;

@@ -1,0 +1,157 @@
+name: '128. DNS - Import Records into Zone (Admin) [CF]'
+run-name: 'Import DNS records: ${{ inputs.domain }} (dry_run=${{ inputs.dry_run }})'
+
+# Copies a BIND-style record list into an EXISTING Cloudflare zone, before the domain's
+# nameservers are moved to Cloudflare. Wraps scripts/cloudflare-dns-import.py.
+#
+# The order of a DNS move is: 110 creates the zone (pending), this workflow recreates every
+# record from the old provider in it, the records are compared side by side, and only then are
+# the nameservers changed at the registrar. Before this existed the only record writer was 105,
+# one gated run per record with no AAAA support, so a 60-record zone meant 60 approvals.
+#
+# Safety: add-only (never edits or deletes an existing record), every record DNS-only
+# (proxied=false), the whole run is refused before any write if the list conflicts with itself or
+# with the zone, and an ACTIVE zone is refused unless allow_active_zone=true. The plan is printed
+# by an ungated read-only job first, so the approver sees exactly what the gated job will add.
+
+on:
+  workflow_dispatch:
+    inputs:
+      domain:
+        description: 'Zone to import into, e.g. example.org (must already exist; see 110)'
+        required: true
+        type: string
+      records:
+        description:
+          'BIND-style record list, one record per line (name ttl IN type value). Multi-line:
+          dispatch it through the API. DNS records are public, but do not paste anything that is not
+          one.'
+        required: true
+        type: string
+      account:
+        description: 'Cloudflare account that owns the zone'
+        required: true
+        type: choice
+        options:
+          - FFC
+          - CM
+        default: FFC
+      allow_active_zone:
+        description:
+          'Allow adding records to an ACTIVE zone (they go live at once). Leave false for a zone
+          that is being staged before a nameserver move.'
+        required: false
+        type: boolean
+        default: false
+      dry_run:
+        description: 'Dry Run (print the plan, nothing is written)'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+# Serialize per zone: two imports into one zone would each plan against a record set the other is
+# changing.
+concurrency:
+  group: 128-dns-import-records-${{ inputs.domain }}
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    name: Preview (read-only, ungated) - print the records the import would add
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: cloudflare-prod-read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/cloudflare-tokens-from-kv
+        with:
+          scope: read
+          azure-client-id: ${{ secrets.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ secrets.READ_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Plan the import (always runs)
+        shell: bash
+        env:
+          IN_DOMAIN: ${{ inputs.domain }}
+          IN_RECORDS: ${{ inputs.records }}
+          IN_ACCOUNT: ${{ inputs.account }}
+        run: |
+          set -euo pipefail
+          # Fail closed on an empty mapping (#1150, ledger L214).
+          if [ -z "${IN_DOMAIN// /}" ]; then
+            echo '::error::IN_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain.'
+            exit 1
+          fi
+          if [ -z "${IN_RECORDS// /}" ]; then
+            echo '::error::IN_RECORDS is empty: nothing to import.'
+            exit 1
+          fi
+          records_file="$(mktemp "$RUNNER_TEMP/records.XXXXXX")"
+          printf '%s\n' "$IN_RECORDS" > "$records_file"
+          python3 scripts/cloudflare-dns-import.py \
+            --zone "$IN_DOMAIN" --account "$IN_ACCOUNT" --records-file "$records_file" \
+            | tee "$RUNNER_TEMP/plan.json"
+          {
+            echo "### DNS import plan ($IN_DOMAIN)"
+            echo ''
+            echo '```json'
+            cat "$RUNNER_TEMP/plan.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  apply:
+    needs: preview
+    if: inputs.dry_run != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: cloudflare-prod-write
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/cloudflare-tokens-from-kv
+        with:
+          scope: write
+          azure-client-id: ${{ secrets.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ secrets.WR_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Import records
+        shell: bash
+        env:
+          IN_DOMAIN: ${{ inputs.domain }}
+          IN_RECORDS: ${{ inputs.records }}
+          IN_ACCOUNT: ${{ inputs.account }}
+          IN_ALLOW_ACTIVE: ${{ inputs.allow_active_zone }}
+        run: |
+          set -euo pipefail
+          # Fail closed on an empty mapping (#1150, ledger L214).
+          if [ -z "${IN_DOMAIN// /}" ]; then
+            echo '::error::IN_DOMAIN is empty: the step-level env: mapping is missing or misnamed, or the dispatch supplied a blank domain.'
+            exit 1
+          fi
+          if [ -z "${IN_RECORDS// /}" ]; then
+            echo '::error::IN_RECORDS is empty: nothing to import.'
+            exit 1
+          fi
+          records_file="$(mktemp "$RUNNER_TEMP/records.XXXXXX")"
+          printf '%s\n' "$IN_RECORDS" > "$records_file"
+          args=(--zone "$IN_DOMAIN" --account "$IN_ACCOUNT" --records-file "$records_file" --apply)
+          if [ "$IN_ALLOW_ACTIVE" = 'true' ]; then args+=(--allow-active-zone); fi
+          rc=0
+          python3 scripts/cloudflare-dns-import.py "${args[@]}" > "$RUNNER_TEMP/result.json" || rc=$?
+          cat "$RUNNER_TEMP/result.json"
+          {
+            echo "### DNS import result ($IN_DOMAIN)"
+            echo ''
+            echo '```json'
+            cat "$RUNNER_TEMP/result.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::DNS import failed (exit $rc); see the result above."
+            exit "$rc"
+          fi

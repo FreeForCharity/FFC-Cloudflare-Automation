@@ -23,6 +23,13 @@
 .PARAMETER Priority
     Priority for MX records. Defaults to 10.
 
+.PARAMETER AddValue
+    A/AAAA only. Add this address ALONGSIDE any existing records of the same
+    type at the name, instead of rewriting every one of them to it. Use it to
+    build a multi-address set such as the four apex A records of a hosted site:
+    without it, setting the second address overwrites the first. Skips when the
+    address is already present. MX and TXT are always multi-value and ignore it.
+
 .PARAMETER Ttl
     Time to Live in seconds. Default is 1 (Auto).
 
@@ -133,6 +140,9 @@ param(
 
     [Parameter(ParameterSetName = 'Set')]
     [switch]$Proxied,
+
+    [Parameter(ParameterSetName = 'Set')]
+    [switch]$AddValue,
 
     [Parameter(ParameterSetName = 'Remove', Mandatory = $true)]
     [switch]$Remove,
@@ -558,6 +568,63 @@ function Test-DnsContentMatch {
         return $contentMatches -and ($Record.priority -eq $Priority)
     }
     return $contentMatches
+}
+
+function Resolve-DnsSetAction {
+    # The SET path's create / update / skip decision for a type that holds
+    # several values at one name: MX and TXT always, A and AAAA under -AddValue.
+    # Returns @{ Action = 'create' | 'update' | 'skip'; Record = <existing> }.
+    #
+    # MX: before this, a SET whose host already existed at another preference
+    # matched nothing (Test-DnsContentMatch compares the preference) and fell
+    # through to CREATE, so "set aspmx.l.google.com to 1" over a record at 10
+    # left TWO records for one host. Now that case UPDATES the record in place.
+    # The preference is only enforced when the caller chose one ($Priority not
+    # $null). A caller that did not -- workflow 105 before it had a priority
+    # input -- finds the host already present and skips, rather than either
+    # duplicating it or resetting a deliberate preference to the default 10.
+    #
+    # A/AAAA under -AddValue reuse Resolve-MultiValueRecordMatch, so the update
+    # candidate is only ever a record that already holds this address (wrong
+    # proxy flag). Updating any other record would drop one address of the set.
+    #
+    # A named function so the tests can reach it; see Test-DnsContentMatch.
+    param(
+        [Parameter(Mandatory = $true)][string]$Type,
+        # Untyped and nullable for the reason given on Resolve-MultiValueRecordMatch:
+        # a zone with no record at this name hands in $null.
+        [AllowNull()][AllowEmptyCollection()]$Existing,
+        [AllowNull()][AllowEmptyString()][string]$DesiredContent,
+        # $null = the caller did not choose a preference.
+        $Priority,
+        [bool]$Proxied
+    )
+
+    $Existing = @($Existing | Where-Object { $null -ne $_ -and $_.type -eq $Type })
+
+    if ($Type -eq 'MX') {
+        $sameHost = @($Existing | Where-Object {
+                Test-DnsContentMatch -Type 'MX' -Record $_ -DesiredContent $DesiredContent
+            })
+        if ($sameHost.Count -eq 0) { return [pscustomobject]@{ Action = 'create'; Record = $null } }
+        if ($null -eq $Priority) { return [pscustomobject]@{ Action = 'skip'; Record = $sameHost[0] } }
+        $exact = @($sameHost | Where-Object { [int]$_.priority -eq [int]$Priority })
+        if ($exact.Count -gt 0) { return [pscustomobject]@{ Action = 'skip'; Record = $exact[0] } }
+        return [pscustomobject]@{ Action = 'update'; Record = $sameHost[0] }
+    }
+
+    if ($Type -eq 'TXT') {
+        $exact = @($Existing | Where-Object {
+                Test-DnsContentMatch -Type 'TXT' -Record $_ -DesiredContent $DesiredContent
+            })
+        if ($exact.Count -gt 0) { return [pscustomobject]@{ Action = 'skip'; Record = $exact[0] } }
+        return [pscustomobject]@{ Action = 'create'; Record = $null }
+    }
+
+    $m = Resolve-MultiValueRecordMatch -Candidates $Existing -DesiredContent $DesiredContent -DesiredProxied $Proxied
+    if ($m.Found) { return [pscustomobject]@{ Action = 'skip'; Record = $m.Found } }
+    if ($m.UpdateCandidate) { return [pscustomobject]@{ Action = 'update'; Record = $m.UpdateCandidate } }
+    return [pscustomobject]@{ Action = 'create'; Record = $null }
 }
 
 function Test-DnsRecordShouldRemove {
@@ -2205,30 +2272,40 @@ try {
     # Check for matches (Same Type)
     $existingSameType = $existing | Where-Object { $_.type -eq $Type }
 
-    # --- LOGIC BRANCH: Multi-Value Types (MX, TXT) ---
+    # --- LOGIC BRANCH: Multi-Value Types (MX, TXT; A/AAAA under -AddValue) ---
     # These types allow multiple records with the same name.
     # Logic: Ensure ONE record exists with this content. Do not overwrite others.
-    if ($Type -in @('MX', 'TXT')) {
-        # The comparison itself lives in Test-DnsContentMatch so it is reachable
-        # by the tests -- see the note on that function. TXT matches on the
-        # logical value, not the raw stored text.
-        $exactMatch = $existingSameType | Where-Object {
-            Test-DnsContentMatch -Type $Type -Record $_ -DesiredContent $Content -Priority $Priority
-        }
+    # The decision lives in Resolve-DnsSetAction so it is reachable by the tests.
+    if ($Type -in @('MX', 'TXT') -or ($AddValue -and $Type -in @('A', 'AAAA'))) {
+        $desiredPriority = if ($Type -eq 'MX' -and $PSBoundParameters.ContainsKey('Priority')) { $Priority } else { $null }
+        $plan = Resolve-DnsSetAction -Type $Type -Existing $existingSameType -DesiredContent $Content `
+            -Priority $desiredPriority -Proxied $Proxied.IsPresent
+        $label = if ($Type -eq 'MX') { "$Type $RecordName -> $Content (priority $Priority)" } else { "$Type $RecordName -> $Content" }
 
-        if ($exactMatch) {
-            Write-Verbose "Exact match found (ID: $($exactMatch[0].id))."
-            Write-Host "  [Skip] $Type $RecordName matches desired state." -ForegroundColor DarkGray
-        }
-        else {
-            # No exact match -> CREATE (Append)
-            if ($DryRun) {
-                Write-Host "[DRY-RUN] Would CREATE new record: $Type $RecordName -> $Content" -ForegroundColor Yellow
+        switch ($plan.Action) {
+            'skip' {
+                Write-Verbose "Exact match found (ID: $($plan.Record.id))."
+                Write-Host "  [Skip] $Type $RecordName $Content matches desired state." -ForegroundColor DarkGray
             }
-            else {
-                Write-Host "Creating new record: $Type $RecordName -> $Content..." -NoNewline
-                $null = Invoke-CfApi -Method 'POST' -Uri "/zones/$ZoneId/dns_records" -Body $payload
-                Write-Host " DONE" -ForegroundColor Green
+            'update' {
+                if ($DryRun) {
+                    Write-Host "[DRY-RUN] Would UPDATE record $($plan.Record.id) to: $label" -ForegroundColor Yellow
+                }
+                else {
+                    Write-Host "Updating record $($plan.Record.id) to: $label..." -NoNewline
+                    $null = Invoke-CfApi -Method 'PUT' -Uri "/zones/$ZoneId/dns_records/$($plan.Record.id)" -Body $payload
+                    Write-Host " DONE" -ForegroundColor Green
+                }
+            }
+            default {
+                if ($DryRun) {
+                    Write-Host "[DRY-RUN] Would CREATE new record: $label" -ForegroundColor Yellow
+                }
+                else {
+                    Write-Host "Creating new record: $label..." -NoNewline
+                    $null = Invoke-CfApi -Method 'POST' -Uri "/zones/$ZoneId/dns_records" -Body $payload
+                    Write-Host " DONE" -ForegroundColor Green
+                }
             }
         }
         return

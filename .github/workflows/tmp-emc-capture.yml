@@ -1,0 +1,33 @@
+name: TEMP emc-professional live capture (delete, never merge)
+on:
+  push:
+    branches: [claude/project-thread-wjeofv]
+    paths: [scripts/tmp-emc-capture.cjs, .github/workflows/tmp-emc-capture.yml]
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Capture live site
+        run: |
+          P=/,/services/,/contact-2/,/faqs/,/guide/,/resources/,/documents/,/hello-world/,/category/uncategorized/,/author/globaladmin/,/privacy-policy/,/no-such-page-xyz/
+          node scripts/tmp-emc-capture.cjs https://emc-professional.com tmp-emc-review/live "$P"
+          curl -s -A 'Mozilla/5.0' "https://emc-professional.com/wp-json/wp/v2/pages?per_page=100&_fields=link,title" > tmp-emc-review/live/wp-pages.json || true
+          curl -s -A 'Mozilla/5.0' "https://emc-professional.com/wp-json/wp/v2/posts?per_page=100&_fields=link,title" > tmp-emc-review/live/wp-posts.json || true
+          for p in / /services/ /contact-2/ /faqs/ /guide/ /resources/ /documents/; do curl -s -A 'Mozilla/5.0' "https://emc-professional.com$p" > "tmp-emc-review/live/raw$(echo $p | tr / _).html" || true; done
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add tmp-emc-review
+          git commit -m "chore: temporary emc live capture (not for merge)" || exit 0
+          git pull --rebase origin claude/project-thread-wjeofv && git push origin HEAD:claude/project-thread-wjeofv

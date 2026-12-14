@@ -1,0 +1,52 @@
+name: TEMP amplifiedaid live review (delete before merge)
+on:
+  push:
+    branches: [claude/project-thread-rav6lo]
+    paths: [tmp-aa/*.js, .github/workflows/tmp-aa-review.yml]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: tmp-aa
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Crawl live site
+        run: |
+          mkdir -p out
+          cp tmp-aa/*.js .
+          node crawl.js "$PWD/out" || true
+          node linkcheck.js out/raw-crawl.json out/links.json || true
+          for p in / /about/ /robots.txt /sitemap.xml /wp-login.php /wp-json/ /.well-known/security.txt; do echo "$p $(curl -s -o /dev/null -w '%{http_code} %{content_type}' https://amplifiedaid.org$p)"; done > out/curl.txt
+          dig +short MX amplifiedaid.org > out/dns.txt; dig +short TXT amplifiedaid.org >> out/dns.txt; dig +short NS amplifiedaid.org >> out/dns.txt; dig +short A amplifiedaid.org >> out/dns.txt; dig +short TXT _dmarc.amplifiedaid.org >> out/dns.txt; dig +short CNAME www.amplifiedaid.org >> out/dns.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aa-review
+          path: out
+          retention-days: 7
+  commit:
+    needs: review
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: claude/project-thread-rav6lo
+      - uses: actions/download-artifact@v8
+        with:
+          path: tmp-aa-out
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add tmp-aa-out
+          git commit -m "chore: temporary amplifiedaid review output (not for merge)" || exit 0
+          git pull --rebase origin claude/project-thread-rav6lo && git push origin HEAD:claude/project-thread-rav6lo

@@ -1,0 +1,44 @@
+name: TEMP origin review greenrecon (delete before merge)
+on:
+  push:
+    branches: [claude/project-thread-vitk39]
+    paths: [scripts/tmp-origin-review.mjs, .github/workflows/tmp-origin-review.yml]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: claude/project-thread-vitk39
+      - name: Probe origin and public address
+        run: |
+          mkdir -p tmp-origin-out
+          {
+            echo "== dig"; dig +short greenrecon.org A; dig +short www.greenrecon.org A; dig +short greenrecon.org NS
+            for s in http https; do for h in greenrecon.org www.greenrecon.org; do
+              echo "== origin $s://$h"
+              curl -sk -m 30 -o /dev/null -D - --resolve "$h:443:192.64.86.202" --resolve "$h:80:192.64.86.202" "$s://$h/" | head -15
+            done; done
+            echo "== origin cert"
+            echo | openssl s_client -connect 192.64.86.202:443 -servername greenrecon.org 2>/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
+            echo "== public"
+            curl -s -m 30 -o /dev/null -w '%{http_code}\n' https://greenrecon.org/
+          } > tmp-origin-out/probe.txt 2>&1 || true
+          cat tmp-origin-out/probe.txt
+      - name: Playwright review via origin
+        run: |
+          npm i --no-save playwright@1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          node scripts/tmp-origin-review.mjs --domain greenrecon.org --ip 192.64.86.202 --out tmp-origin-out
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add tmp-origin-out
+          git commit -m "chore: temporary greenrecon origin review output (not for merge)" || exit 0
+          git pull --rebase origin claude/project-thread-vitk39 && git push origin HEAD:claude/project-thread-vitk39

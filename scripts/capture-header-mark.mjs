@@ -24,7 +24,7 @@
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 function arg(name, def = undefined) {
@@ -140,14 +140,51 @@ async function main() {
     server?.close();
     process.exit(3);
   }
-  // Hide the wordmark and anything else beside the mark, so the padding below
-  // cannot pick up the name's first letters.
+  // The charity's name, for a site whose config does not hold one: the logo's
+  // alt text, else the site name the page declares, else its title before " | ".
+  const info = await page.evaluate(() => {
+    const mark = document.querySelector('[data-ffc-mark="1"]');
+    const clean = (t) => (t || '').replace(/\s+/g, ' ').trim();
+    const alt = clean(
+      mark.getAttribute('alt') ||
+        mark.getAttribute('aria-label') ||
+        mark.closest('a')?.getAttribute('aria-label'),
+    );
+    const og = clean(document.querySelector('meta[property="og:site_name"]')?.content);
+    const title = clean(document.title.split(/\s+[|\u2013\u2014-]\s+/)[0]);
+    const bad = /^(logo|home|site logo|header logo|image|untitled)$/i;
+    const name =
+      [og, alt.replace(/\s+logo$/i, ''), title].find(
+        (t) => t && t.length >= 3 && t.length <= 80 && !bad.test(t),
+      ) || '';
+    const description = clean(document.querySelector('meta[name="description"]')?.content).slice(
+      0,
+      300,
+    );
+    return { name, description };
+  });
+  // Show ONLY the mark: hide every other element and clear the backgrounds of
+  // the mark's ancestors, so the screenshot below is the mark on transparency.
+  // (Padding a clip around a wide logo used to take in the header and hero
+  // behind it: hclwellness, shawspousesclub, 2026-12-14.)
   await page.evaluate(() => {
     const mark = document.querySelector('[data-ffc-mark="1"]');
-    const link = mark.closest('a');
-    for (const el of link.querySelectorAll('*'))
-      if (el !== mark && !el.contains(mark) && !mark.contains(el)) el.style.visibility = 'hidden';
-    link.style.color = 'transparent';
+    for (const el of document.body.querySelectorAll('*')) {
+      if (el === mark || mark.contains(el)) continue;
+      if (el.contains(mark)) {
+        el.style.setProperty('background', 'transparent', 'important');
+        el.style.setProperty('box-shadow', 'none', 'important');
+        el.style.setProperty('border-color', 'transparent', 'important');
+        el.style.setProperty('color', 'transparent', 'important');
+      } else el.style.setProperty('visibility', 'hidden', 'important');
+    }
+    for (const el of [document.documentElement, document.body]) {
+      el.style.setProperty('background', 'transparent', 'important');
+      el.style.setProperty('color', 'transparent', 'important');
+    }
+    const style = document.createElement('style');
+    style.textContent = '*::before,*::after{visibility:hidden!important}';
+    document.head.append(style);
   });
   const el = page.locator('[data-ffc-mark="1"]').first();
   if (found.kind === 'img' && arg('manifest') && existsSync(arg('manifest'))) {
@@ -191,9 +228,10 @@ async function main() {
       } catch {}
     }
   }
-  // Pad a little so rotated shapes (a diamond) are not clipped at their corners.
+  // Pad so rotated shapes (a diamond) are not clipped at their corners; an
+  // image or SVG needs only a hairline.
   const box = await el.boundingBox();
-  const pad = Math.max(box.width, box.height) * 0.25;
+  const pad = found.kind === 'shape' ? Math.max(box.width, box.height) * 0.25 : 2;
   await page.screenshot({
     path: out,
     omitBackground: true,
@@ -204,7 +242,8 @@ async function main() {
       height: box.height + 2 * pad,
     },
   });
-  console.log(JSON.stringify({ found: true, ...found }));
+  await writeFile(`${out}.json`, JSON.stringify({ ...found, ...info }));
+  console.log(JSON.stringify({ found: true, ...found, ...info }));
   await browser.close();
   server?.close();
 }

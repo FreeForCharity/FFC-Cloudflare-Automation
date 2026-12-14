@@ -1,0 +1,173 @@
+{
+  "description": "Application field help text: replace made-up sample addresses with Free For Charity's real pages (Clarke 2026-12-13: \"use real links\"). 24 custom fields on pid 33 and pid 16; only the description (help text) of each field changes, never its name, type or options.",
+  "changes": [
+    {
+      "action": "customfield.set",
+      "id": 103,
+      "set": {
+        "description": "Required. Please refer to the Onboarding Guide for instructions to find the proper links. Paste the public page link that anyone can open, for example Free For Charity's own: https://app.candid.org/profile/9326392/free-for-charity-46-2471893. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/501c3/#candid"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 104,
+      "set": {
+        "description": "Required. Please refer to the Onboarding Guide for instructions to find the proper links. Paste the public page link that anyone can open, for example the shareable full-profile link of Free For Charity: https://app.candid.org/profile/9326392/free-for-charity-46-2471893/?pkId=7232730a-03b5-467f-a82c-443dcd2122ed. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/501c3/#candid"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 163,
+      "set": {
+        "description": "Required. Your charity's public Facebook Page, for example Free For Charity's own: https://www.facebook.com/freeforcharity. The Page category must be Nonprofit Organization. Personal profiles do not qualify. Paste the public page link that anyone can open. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/501c3/#charity-social"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 164,
+      "set": {
+        "description": "Required. Your charity's LinkedIn organization page, for example Free For Charity's own: https://www.linkedin.com/company/freeforcharity/. It must be a company/nonprofit Page, not a personal profile. Paste the public page link that anyone can open. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/501c3/#charity-social"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 208,
+      "set": {
+        "description": "Your charity's Instagram profile. Optional. Paste the public page link that anyone can open. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/501c3/#other-social"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 209,
+      "set": {
+        "description": "Your charity's X / Twitter profile. Optional. Paste the public page link that anyone can open, for example Free For Charity's own: https://x.com/freeforcharity1. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/501c3/#other-social"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 210,
+      "set": {
+        "description": "Your charity's YouTube channel. Optional. Paste the public page link that anyone can open. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/501c3/#other-social"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 81,
+      "set": {
+        "description": "Required. A working LinkedIn profile link for this officer, for example the Free For Charity president's: https://www.linkedin.com/in/clarkemoyer/. The profile does not need much public information, but it must exist and open. Help: https://freeforcharity.org/501c3/#officer-linkedin"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 84,
+      "set": {
+        "description": "Required. A working LinkedIn profile link for this officer, for example the Free For Charity president's: https://www.linkedin.com/in/clarkemoyer/. The profile does not need much public information, but it must exist and open. Help: https://freeforcharity.org/501c3/#officer-linkedin"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 87,
+      "set": {
+        "description": "Required. A working LinkedIn profile link for this officer, for example the Free For Charity president's: https://www.linkedin.com/in/clarkemoyer/. The profile does not need much public information, but it must exist and open. Help: https://freeforcharity.org/501c3/#officer-linkedin"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 336,
+      "set": {
+        "description": "Required for 501(c)(3) charities. Zeffy is free and keeps 100% of donations for your charity. How to set it up: https://ffcadmin.org/guides/zeffy/. Then paste your donation form's public link, the one that anyone can open, for example a Free For Charity donation form: https://www.zeffy.com/donation-form/da2dd4cf-1027-4444-b602-c8656398436e. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/501c3/#donations-volunteers"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 337,
+      "set": {
+        "description": "Required for 501(c)(3) charities. Idealist is free and lists your volunteer opportunities. How to set it up: https://ffcadmin.org/guides/idealist/. Then paste your organization or opportunity page's public link, the one that anyone can open, for example the Free For Charity page: https://www.idealist.org/en/nonprofit/356bfc8e2ae64f83beea4a4e677e99d7-free-for-charity-state-college. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/501c3/#donations-volunteers"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 214,
+      "set": {
+        "description": "Optional for pre-501(c)(3). The 'shared' link from your Candid profile that opens without a login. Leave blank if you don't have one yet. Paste the public page link that anyone can open, for example the shareable full-profile link of Free For Charity: https://app.candid.org/profile/9326392/free-for-charity-46-2471893/?pkId=7232730a-03b5-467f-a82c-443dcd2122ed. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/pre501c3/#candid"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 12,
+      "set": {
+        "description": "Only if you have one. Candid (GuideStar) builds profiles from IRS 501(c)(3) records, so most pre-501(c)(3) groups do not have one yet; leave this blank if you don't. If you do, paste your profile link, for example Free For Charity's own: https://www.guidestar.org/profile/46-2471893. Paste the public page link that anyone can open. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/pre501c3/#candid"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 157,
+      "set": {
+        "description": "Required. Your charity's public Facebook Page, for example Free For Charity's own: https://www.facebook.com/freeforcharity. The Page category must be Nonprofit Organization. Personal profiles do not qualify. Paste the public page link that anyone can open. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/pre501c3/#charity-social"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 158,
+      "set": {
+        "description": "Required. Your charity's LinkedIn organization page, for example Free For Charity's own: https://www.linkedin.com/company/freeforcharity/. It must be a company/nonprofit Page, not a personal profile. Paste the public page link that anyone can open. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/pre501c3/#charity-social"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 215,
+      "set": {
+        "description": "Your charity's Instagram profile. Optional. Paste the public page link that anyone can open. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/pre501c3/#other-social"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 216,
+      "set": {
+        "description": "Your charity's X / Twitter profile. Optional. Paste the public page link that anyone can open, for example Free For Charity's own: https://x.com/freeforcharity1. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/pre501c3/#other-social"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 217,
+      "set": {
+        "description": "Your charity's YouTube channel. Optional. Paste the public page link that anyone can open. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/pre501c3/#other-social"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 383,
+      "set": {
+        "description": "Required. A working LinkedIn profile link for this officer, for example the Free For Charity president's: https://www.linkedin.com/in/clarkemoyer/. The profile does not need much public information, but it must exist and open. Help: https://freeforcharity.org/pre501c3/#officer-linkedin"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 384,
+      "set": {
+        "description": "Required. A working LinkedIn profile link for this officer, for example the Free For Charity president's: https://www.linkedin.com/in/clarkemoyer/. The profile does not need much public information, but it must exist and open. Help: https://freeforcharity.org/pre501c3/#officer-linkedin"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 385,
+      "set": {
+        "description": "Required. A working LinkedIn profile link for this officer, for example the Free For Charity president's: https://www.linkedin.com/in/clarkemoyer/. The profile does not need much public information, but it must exist and open. Help: https://freeforcharity.org/pre501c3/#officer-linkedin"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 353,
+      "set": {
+        "description": "Strongly encouraged; optional for pre-501(c)(3) groups that cannot get one yet. Zeffy is free and keeps 100% of donations. How to set it up: https://ffcadmin.org/guides/zeffy/. Then paste the public page link that anyone can open, for example a Free For Charity donation form: https://www.zeffy.com/donation-form/da2dd4cf-1027-4444-b602-c8656398436e. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/pre501c3/#donations-volunteers"
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 354,
+      "set": {
+        "description": "Strongly encouraged; optional for pre-501(c)(3) groups that cannot get one yet. Idealist is free and lists your volunteer opportunities. How to set it up: https://ffcadmin.org/guides/idealist/. Then paste the public page link that anyone can open, for example the Free For Charity page: https://www.idealist.org/en/nonprofit/356bfc8e2ae64f83beea4a4e677e99d7-free-for-charity-state-college. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/pre501c3/#donations-volunteers"
+      }
+    }
+  ]
+}

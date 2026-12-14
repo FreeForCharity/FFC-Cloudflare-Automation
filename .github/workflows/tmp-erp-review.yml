@@ -1,0 +1,76 @@
+name: TEMP Exceptional Riders live review (never merge)
+on:
+  push:
+    branches: [claude/project-thread-5trw7p]
+    paths: [scripts/tmp-feature-review.mjs, scripts/tmp-review-copy-url.txt, .github/workflows/tmp-erp-review.yml]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { domain: exceptionalridersprogram.org, ref: clone/static-from-live-20261206122237 }
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: |
+            scripts/tmp-feature-review.mjs
+            scripts/tmp-review-copy-url.txt
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: FreeForCharity/FFC-EX-${{ matrix.domain }}
+          ref: ${{ matrix.ref }}
+          path: copy
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Build the copy exactly as deploy does
+        id: build
+        working-directory: copy
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile > ../build.log 2>&1 || pnpm install >> ../build.log 2>&1
+          if pnpm run build >> ../build.log 2>&1 && [ -d out ]; then echo "dir=copy/out" >> "$GITHUB_OUTPUT"; echo "BUILD OK";
+          else echo "BUILD FAILED, falling back to public/"; tail -40 ../build.log; echo "dir=copy/public" >> "$GITHUB_OUTPUT"; fi
+      - name: Install Playwright
+        run: |
+          npm i --no-save playwright pngjs pixelmatch@6
+          npx playwright install --with-deps chromium
+      - name: Feature review
+        env:
+          DOMAIN: ${{ matrix.domain }}
+          DIR: ${{ steps.build.outputs.dir }}
+        run: |
+          CU=$(cat scripts/tmp-review-copy-url.txt 2>/dev/null | tr -d '[:space:]'); echo "copy url: ${CU:-local build}"
+          node scripts/tmp-feature-review.mjs --domain "$DOMAIN" --copy-dir "$DIR" --out "review-$DOMAIN" ${CU:+--copy-url "$CU"}
+          echo "$DIR" > "review-$DOMAIN/built-from.txt"; tail -60 build.log > "review-$DOMAIN/build-tail.txt"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: review-${{ matrix.domain }}
+          path: review-${{ matrix.domain }}
+          retention-days: 7
+  commit:
+    needs: review
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: claude/project-thread-5trw7p
+      - uses: actions/download-artifact@v8
+        with:
+          path: tmp-review-out/${{ github.run_id }}
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add tmp-review-out
+          git commit -m "chore: temporary feature review output (not for merge)" || exit 0
+          git pull --rebase origin claude/project-thread-5trw7p && git push origin HEAD:claude/project-thread-5trw7p

@@ -75,14 +75,14 @@
       "action": "customfield.set",
       "id": 336,
       "set": {
-        "description": "Required for 501(c)(3) charities. Zeffy is free and keeps 100% of donations for your charity. How to set it up: https://ffcadmin.org/guides/zeffy/ then paste your donation form link here. Paste the public page link that anyone can open, for example a Free For Charity donation form: https://www.zeffy.com/donation-form/da2dd4cf-1027-4444-b602-c8656398436e. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/501c3/#donations-volunteers"
+        "description": "Required for 501(c)(3) charities. Zeffy is free and keeps 100% of donations for your charity. How to set it up: https://ffcadmin.org/guides/zeffy/. Then paste your donation form's public link, the one that anyone can open, for example a Free For Charity donation form: https://www.zeffy.com/donation-form/da2dd4cf-1027-4444-b602-c8656398436e. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/501c3/#donations-volunteers"
       }
     },
     {
       "action": "customfield.set",
       "id": 337,
       "set": {
-        "description": "Required for 501(c)(3) charities. Idealist is free and lists your volunteer opportunities. How to set it up: https://ffcadmin.org/guides/idealist/ then paste your organization or opportunity link here. Paste the public page link that anyone can open, for example the Free For Charity page: https://www.idealist.org/en/nonprofit/356bfc8e2ae64f83beea4a4e677e99d7-free-for-charity-state-college. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/501c3/#donations-volunteers"
+        "description": "Required for 501(c)(3) charities. Idealist is free and lists your volunteer opportunities. How to set it up: https://ffcadmin.org/guides/idealist/. Then paste your organization or opportunity page's public link, the one that anyone can open, for example the Free For Charity page: https://www.idealist.org/en/nonprofit/356bfc8e2ae64f83beea4a4e677e99d7-free-for-charity-state-college. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/501c3/#donations-volunteers"
       }
     },
     {
@@ -159,14 +159,14 @@
       "action": "customfield.set",
       "id": 353,
       "set": {
-        "description": "Strongly encouraged; optional for pre-501(c)(3) groups that cannot get one yet. Zeffy is free and keeps 100% of donations. How to set it up: https://ffcadmin.org/guides/zeffy/ Paste the public page link that anyone can open, for example a Free For Charity donation form: https://www.zeffy.com/donation-form/da2dd4cf-1027-4444-b602-c8656398436e. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/pre501c3/#donations-volunteers"
+        "description": "Strongly encouraged; optional for pre-501(c)(3) groups that cannot get one yet. Zeffy is free and keeps 100% of donations. How to set it up: https://ffcadmin.org/guides/zeffy/. Then paste the public page link that anyone can open, for example a Free For Charity donation form: https://www.zeffy.com/donation-form/da2dd4cf-1027-4444-b602-c8656398436e. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/pre501c3/#donations-volunteers"
       }
     },
     {
       "action": "customfield.set",
       "id": 354,
       "set": {
-        "description": "Strongly encouraged; optional for pre-501(c)(3) groups that cannot get one yet. Idealist is free and lists your volunteer opportunities. How to set it up: https://ffcadmin.org/guides/idealist/ Paste the public page link that anyone can open, for example the Free For Charity page: https://www.idealist.org/en/nonprofit/356bfc8e2ae64f83beea4a4e677e99d7-free-for-charity-state-college. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/pre501c3/#donations-volunteers"
+        "description": "Strongly encouraged; optional for pre-501(c)(3) groups that cannot get one yet. Idealist is free and lists your volunteer opportunities. How to set it up: https://ffcadmin.org/guides/idealist/. Then paste the public page link that anyone can open, for example the Free For Charity page: https://www.idealist.org/en/nonprofit/356bfc8e2ae64f83beea4a4e677e99d7-free-for-charity-state-college. Not an admin, dashboard or edit link. Test it in a private (incognito) window before you paste it. Help: https://freeforcharity.org/pre501c3/#donations-volunteers"
       }
     }
   ]

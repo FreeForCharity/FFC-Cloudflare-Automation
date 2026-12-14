@@ -88,3 +88,11 @@ Describe 'Get-BmfLabel' {
         Get-BmfLabel -Row $row -Loaded $true | Should -Be '501(c)(3), status 01, ruled 2014, last return 2025-12, filing code 02, deductibility 1, foundation 15'
     }
 }
+
+Describe 'Get-ClientStateLabel' {
+    It 'returns only state and country, flat or nested' {
+        Get-ClientStateLabel -Details $null | Should -Be ''
+        Get-ClientStateLabel -Details ([pscustomobject]@{ state = 'Arizona'; countrycode = 'US'; address1 = '1 Main' }) | Should -Be 'Arizona, US'
+        Get-ClientStateLabel -Details ([pscustomobject]@{ client = [pscustomobject]@{ state = 'PA'; countrycode = 'US' } }) | Should -Be 'PA, US'
+    }
+}

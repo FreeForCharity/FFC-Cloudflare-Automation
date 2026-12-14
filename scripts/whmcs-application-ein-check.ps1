@@ -187,6 +187,21 @@ function Get-BmfLabel {
     return "$sub, status $($Row.Status), $ruled, $filed, filing code $($Row.FilingReq), deductibility $($Row.Deductibility), foundation $($Row.Foundation)"
 }
 
+function Get-ClientStateLabel {
+    # The client's address state and country only (never the street, city or
+    # postcode), so a state registry can be searched. Pure.
+    [OutputType([string])]
+    param($Details)
+    if (-not $Details) { return '' }
+    $node = $Details
+    if ($Details.PSObject.Properties['client'] -and $Details.client) { $node = $Details.client }
+    $st = if ($node.PSObject.Properties['state']) { ([string]$node.state).Trim() } else { '' }
+    $cc = if ($node.PSObject.Properties['countrycode']) { ([string]$node.countrycode).Trim() } elseif ($node.PSObject.Properties['country']) { ([string]$node.country).Trim() } else { '' }
+    if ($st.Length -gt 40) { $st = $st.Substring(0, 40) }
+    $st = $st -replace '[|\r\n]', ' '
+    return (@($st, $cc) | Where-Object { $_ }) -join ', '
+}
+
 if ($MyInvocation.InvocationName -eq '.') { return }
 
 try {
@@ -298,6 +313,7 @@ try {
             bmf            = if ($hasEin) { Get-BmfLabel -Row $bmfRow -Loaded $bmf.Loaded } else { '' }
             bmf_name       = if ($bmfRow) { [string]$bmfRow.Name } else { '' }
             irs_state      = if ($bmfRow) { [string]$bmfRow.State } else { '' }
+            client_state   = Get-ClientStateLabel -Details $details
             name_mismatch  = [bool]$nameMismatch
             propublica     = $ppLabel
             site_compare   = $siteCompare
@@ -326,11 +342,11 @@ try {
     $md.Add("IRS lists loaded: $([bool]$irsLists.Loaded). Pub 78 Last-Modified: $($irsLists.Pub78Modified). Revocation list Last-Modified: $($irsLists.RevocationModified). BMF Last-Modified: $($bmf.Modified).")
     $md.Add("Applications: $($rows.Count). Findings other than ok: $(@($rows | Where-Object { $_.finding -ne 'ok' }).Count).")
     $md.Add('')
-    $md.Add('| Order | Client | pid | Status | Domain | Site repo | Org (WHMCS) | IRS | IRS name | BMF | BMF name | State | ProPublica | Site vs application | Finding |')
-    $md.Add('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+    $md.Add('| Order | Client | pid | Status | Domain | Site repo | Org (WHMCS) | IRS | IRS name | BMF | BMF name | State | Client state | ProPublica | Site vs application | Finding |')
+    $md.Add('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
     foreach ($r in ($rows | Sort-Object { $order[$_.finding] }, domain)) {
         $irsCell = if ($r.irs_revoked_on) { "revoked $($r.irs_revoked_on)" } else { $r.irs }
-        $md.Add("| $($r.order_id) | $($r.client_id) | $($r.pid) | $($r.status) | $($r.domain) | $($r.site_repo) | $($r.org_name) | $irsCell | $($r.irs_name) | $($r.bmf) | $($r.bmf_name) | $($r.irs_state) | $($r.propublica) | $($r.site_compare) | $($r.finding) |")
+        $md.Add("| $($r.order_id) | $($r.client_id) | $($r.pid) | $($r.status) | $($r.domain) | $($r.site_repo) | $($r.org_name) | $irsCell | $($r.irs_name) | $($r.bmf) | $($r.bmf_name) | $($r.irs_state) | $($r.client_state) | $($r.propublica) | $($r.site_compare) | $($r.finding) |")
     }
     $md.Add('')
     $md.Add("### FFC sites with no application on their domain ($($sitesWithoutApplication.Count))")

@@ -41,7 +41,10 @@ import os
 import re
 import sys
 
-from PIL import Image, ImageDraw, ImageFont
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ImportError:  # the colour and motif helpers work without Pillow; drawing does not
+    Image = ImageDraw = ImageFont = None
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT = os.path.join(HERE, '..', 'assets', 'site-placeholders', 'fonts', 'Inter-Bold.otf')
@@ -362,6 +365,9 @@ def main(argv=None):
     ap.add_argument('--manifest', default=os.path.join(PLACEHOLDER_DIR, 'manifest.json'))
     ap.add_argument('--force', action='store_true', help='replace even files the charity changed')
     a = ap.parse_args(argv)
+    if Image is None:
+        print('Pillow is not installed (python -m pip install pillow); no images drawn.', file=sys.stderr)
+        return 3
     colour = brand_colour(a.name, a.color)
     initials = (a.initials or initials_for(a.name))[:3]
     motif = pick_motif(f'{a.name} {a.mission}')

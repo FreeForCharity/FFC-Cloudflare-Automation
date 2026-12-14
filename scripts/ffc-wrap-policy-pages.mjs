@@ -220,6 +220,27 @@ export function wrapPolicyPage(shellHtml, policyHtml, route, depthOverride) {
     liftRelativeUrls(shell.slice(0, region[0]), depth) +
     block +
     liftRelativeUrls(shell.slice(region[1]), depth);
+  // The shell's <body> says "this is the front page" (WordPress: home, blog,
+  // front-page...). Themes such as Altitude Pro then make the header
+  // transparent over a hero that is no longer there, which hid the site title
+  // and menu (canadatokeywestcoastalrun.org, 2026-12-14). Use inner-page classes.
+  out = out.replace(/<body\b[^>]*>/i, (tag) =>
+    tag.replace(/(\sclass=)(["'])([^"']*)\2/i, (m, a, q, cls) => {
+      const all = cls.split(/\s+/).filter(Boolean);
+      const kept = all.filter(
+        (c) => !/^(?:home|blog|front-page(?:-\d+)?|featured-section)$/.test(c),
+      );
+      if (kept.length === all.length) return m;
+      return `${a}${q}${['page', ...kept.filter((c) => c !== 'page')].join(' ')}${q}`;
+    }),
+  );
+  // The home page's menu marks its own Home link as the current page.
+  out = out.replace(/(<li\b[^>]*\sclass=)(["'])([^"']*)\2/gi, (m, a, q, cls) => {
+    const kept = cls
+      .split(/\s+/)
+      .filter((c) => c && !/^(?:current[-_]menu[-_]item|current_page_item)$/.test(c));
+    return `${a}${q}${kept.join(' ')}${q}`;
+  });
   const title = titleOf(policyHtml);
   if (title) out = out.replace(/<title[^>]*>[\s\S]*?<\/title>/i, () => `<title>${title}</title>`);
   // The shell is the home page: its canonical and description describe `/`.
@@ -275,10 +296,51 @@ export function wrapPolicyPages(outDir) {
   return done;
 }
 
+// The text of the site's own 404 page. Generic on purpose: the template's
+// not-found page names FFC, and the copy knows nothing else about the site.
+const NOT_FOUND_PAGE =
+  '<html><head><title>Page not found</title></head><body><main>' +
+  '<h1>Page not found</h1><p>Sorry, that page is not on this site.</p>' +
+  '<p><a href="./">Go to the home page</a>.</p></main></body></html>';
+
+/**
+ * The site's 404 page. Next renders not-found in the template layout (FFC
+ * header, EIN, phone and address on canadatokeywestcoastalrun.org,
+ * 2026-12-14), so give it the clone's shell like a policy page. GitHub Pages
+ * serves 404.html at ANY missing path, so the shell's document-relative URLs
+ * cannot be lifted by a fixed depth: a <base> pointing at the site root makes
+ * them resolve from wherever it is served. Returns the files changed.
+ */
+export function wrapNotFoundPages(outDir, basePath = process.env.NEXT_PUBLIC_BASE_PATH || '') {
+  const shellPath = join(outDir, 'index.html');
+  if (!existsSync(shellPath)) return [];
+  const shell = readFileSync(shellPath, 'utf8');
+  const done = [];
+  for (const p of [join(outDir, '404.html'), join(outDir, '404', 'index.html')]) {
+    if (!existsSync(p)) continue;
+    const page = readFileSync(p, 'utf8');
+    if (page.includes(`id="${WRAP_MARKER}"`) || !isNextBuilt(page)) continue;
+    let wrapped = wrapPolicyPage(shell, NOT_FOUND_PAGE, null, 0);
+    if (!wrapped) continue;
+    const base = `${String(basePath).replace(/\/+$/, '')}/`;
+    wrapped = wrapped.replace(/<base\b[^>]*>/gi, '');
+    wrapped = wrapped.replace(/<meta\b[^>]*name=["']robots["'][^>]*>/gi, '');
+    wrapped = wrapped.replace(
+      /<head\b[^>]*>/i,
+      (h) => `${h}<base href="${base}"><meta name="robots" content="noindex">`,
+    );
+    writeFileSync(p, wrapped);
+    done.push(p);
+  }
+  return done;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const outDir = resolve(process.argv[2] || 'out');
   const done = wrapPolicyPages(outDir);
   console.log(
     `[ffc-wrap-policy-pages] ${done.length ? done.join(', ') : 'no policy pages'} wrapped in the site's own design`,
   );
+  const nf = wrapNotFoundPages(outDir);
+  console.log(`[ffc-wrap-policy-pages] 404 page ${nf.length ? 'wrapped' : 'not wrapped'}`);
 }

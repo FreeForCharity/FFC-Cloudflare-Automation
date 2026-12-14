@@ -1,0 +1,17 @@
+status	bytes	sha256	dest	url
+200	333	1a1bfd79a94fc92206dac4eea964444d55b7ce2ec84af04dd495f8e2aa930b6d	dns/tribute-aviation.com-NS.json	https://dns.google/resolve?name=tribute-aviation.com&type=NS
+200	624	861d961c9d648d4d00ba695e4530a11c42f24c9986a165cf877e11b0e94c3948	dns/tribute-aviation.com-MX.json	https://dns.google/resolve?name=tribute-aviation.com&type=MX
+200	408	dcde605205722108f98fee1451f2a1acdb9d94b18a4d3efea51bfb422e5bf9b7	dns/nu4children.org-NS.json	https://dns.google/resolve?name=nu4children.org&type=NS
+200	301	c5afa41b1d89c6a9e0467449022563d4f1daa80d8be646a68ec1eb048e66e0b3	dns/nu4children.org-MX.json	https://dns.google/resolve?name=nu4children.org&type=MX
+200	310	a007986306a6a40ca0591392d6d62f5f23114f9532a72db6eb91b9dada3266a7	dns/scwcinc.org-NS.json	https://dns.google/resolve?name=scwcinc.org&type=NS
+200	279	97170daa80452a5b5490600506f8b0a93ee55281a0ed0cb7fa9d63a4fe9418d8	dns/scwcinc.org-MX.json	https://dns.google/resolve?name=scwcinc.org&type=MX
+200	339	3e73833370ad4f270ab83ce37e0c651110bd45d7853da9133e71002fc215f8c6	dns/movewithcompassion.org-NS.json	https://dns.google/resolve?name=movewithcompassion.org&type=NS
+200	421	cd0dfa63648c398d42b6aa57dc4bc02173b029d5c15a9df019d55107e5323baf	dns/movewithcompassion.org-MX.json	https://dns.google/resolve?name=movewithcompassion.org&type=MX
+200	333	72c7b64a03aa9519c5140229a4bf02a5385edf8c3a921ee247d296cbebaf3b17	dns/lighthouseycs.org-NS.json	https://dns.google/resolve?name=lighthouseycs.org&type=NS
+200	301	244cc8f1514d153c7674dd1740bf0db98515cbd40535a1ebf7e1553821ac6582	dns/lighthouseycs.org-MX.json	https://dns.google/resolve?name=lighthouseycs.org&type=MX
+200	346	aa79b8f2419198b5e55d02794d11144c3af8745c154ece1a4cf1ea54be46d401	dns/muckfichiganfactory.org-NS.json	https://dns.google/resolve?name=muckfichiganfactory.org&type=NS
+200	357	b0c024455dfabffdb7c4610ca9a8a8f7edbbaea479a04602bcae6c86f96f7c59	dns/muckfichiganfactory.org-MX.json	https://dns.google/resolve?name=muckfichiganfactory.org&type=MX
+200	332	3046b7b952b951c075d660ddf239a8054be9adf6f674e2cd3999b35606f97bee	dns/teamwrangell.com-NS.json	https://dns.google/resolve?name=teamwrangell.com&type=NS
+200	301	5a0f6e47488918f8638ad2764b42526afd7838db57d87a4fecc9126f9f1f26b8	dns/teamwrangell.com-MX.json	https://dns.google/resolve?name=teamwrangell.com&type=MX
+200	294	54c772c84096e023eaca5e8ee82d012d1e0ace9ce80f587153c43751ebf670b8	dns/e2inc.org-NS.json	https://dns.google/resolve?name=e2inc.org&type=NS
+200	555	8e1c6c495ea3fa0da42c2693774a3949f75cacd22697971179446c35fe26c5e9	dns/e2inc.org-MX.json	https://dns.google/resolve?name=e2inc.org&type=MX

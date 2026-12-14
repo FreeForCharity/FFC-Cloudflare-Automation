@@ -145,12 +145,15 @@
         "workflow_dispatch"
       ],
       "inputs": [
+        "allow_active_zone",
         "domain",
         "dry_run",
         "record_action",
         "record_content",
         "record_name",
-        "record_type"
+        "record_priority",
+        "record_type",
+        "records"
       ],
       "environments": [
         "cloudflare-prod-read",
@@ -739,6 +742,13 @@
       "file": "128-dns-import-records.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "account",
+        "allow_active_zone",
+        "domain",
+        "dry_run",
+        "records"
       ],
       "environments": [
         "cloudflare-prod-read",
@@ -2680,6 +2690,9 @@
       "triggers": [
         "push",
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "request"
       ],
       "environments": [],
       "description": "Downloads named files (images, pages) from live charity websites and commits them under fetched/<request name>/ on the branch fetch-results/<branch>. Built for static-copy repair: cloud sessions often cannot reach charity domains, and Actions artifacts cannot be downloaded there, but a commit on the branch can be read with git (git fetch origin fetch-results/<branch>).  Two ways to run it: - push a request file fetch-requests/<name>.txt to a claude/** branch; - dispatch it with `request` naming a request file on the chosen branch. Request format is documented in scripts/fetch-live-assets.py.  Read-only against the outside world: no credentials, https GET only, an honest User-Agent. The only write is a commit of the fetched files to fetch-results/<branch> with the ambient GITHUB_TOKEN. It refuses to run on main.",

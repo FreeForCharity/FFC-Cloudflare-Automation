@@ -41,6 +41,9 @@ import {
   revealDiviAnimations,
   disableDiviAbTestGate,
   stripHostAnalytics,
+  stripConsentlessTracking,
+  isTrackingOnlyBundle,
+  scriptSrcs,
   googleFontRefs,
   relativeAssetPaths,
   googleFontSourceUrls,
@@ -475,12 +478,46 @@ async function main() {
   }
 
   let emailPages = 0;
+  let trackingPages = 0;
+  // Local script files already read, by absolute path: tracking-only or not.
+  const trackingBundle = new Map();
+  const trackingSrcs = async (page, html) => {
+    const hits = new Set();
+    for (const src of scriptSrcs(html)) {
+      if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(src)) continue; // another host
+      let path = src.split(/[?#]/)[0];
+      try {
+        path = decodeURIComponent(path);
+      } catch {
+        continue;
+      }
+      const file = path.startsWith('/')
+        ? resolveWithin(dir, path)
+        : resolveWithin(dir, relative(resolve(dir), resolve(dirname(page), path)));
+      if (!file || !/\.js$/i.test(file)) continue;
+      if (!trackingBundle.has(file)) {
+        let only = false;
+        try {
+          only = isTrackingOnlyBundle((await readFile(file, 'utf8')).slice(0, 2000));
+        } catch {
+          only = false;
+        }
+        trackingBundle.set(file, only);
+      }
+      if (trackingBundle.get(file)) hits.add(src);
+    }
+    return hits;
+  };
   for (const f of textFiles) {
     const before = await readFile(f, 'utf8');
     let after = staticPaths.size ? localizeLegacy(before) : before;
     // Cloudflare Email Obfuscation only works at the old edge; decode it here.
     if (/\.html?$/i.test(f)) {
       after = disableDiviAbTestGate(revealDiviAnimations(stripHostAnalytics(after)));
+      const hits = await trackingSrcs(f, after);
+      const untracked = stripConsentlessTracking(after, (src) => hits.has(src));
+      if (untracked !== after) trackingPages++;
+      after = untracked;
       const decoded = decodeCfEmails(after);
       if (decoded !== after) emailPages++;
       after = decoded;
@@ -490,6 +527,11 @@ async function main() {
   if (staticPaths.size) {
     console.error(
       `[runtime-sync] static pass: ${staticPaths.size} own-origin reference(s) localized`,
+    );
+  }
+  if (trackingPages) {
+    console.error(
+      `[runtime-sync] removed pre-consent tracking scripts (sourcebuster/order attribution) from ${trackingPages} page(s)`,
     );
   }
   if (emailPages) {

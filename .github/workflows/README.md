@@ -551,6 +551,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 125 | Cloudflare - Cache Rules Audit (Read-only) [CF] | `125-cloudflare-cache-rules-audit.yml` | workflow_dispatch | Reads | cloudflare-prod-read |
 | 126 | Domain - Redirect Forensics (Read-only) [CF] | `126-domain-redirect-forensics.yml` | workflow_dispatch | Reads | cloudflare-prod-read |
 | 127 | Cloudflare - Email Routing Setup (Admin) [CF] | `127-cloudflare-email-routing.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
+| 128 | DNS - Import Records into Zone (Admin) [CF] | `128-dns-import-records.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
 ### 2xx — WHMCS
 
 | # | Workflow | File | Triggers | Safety | Approval env |
@@ -649,6 +650,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 706 | Website - WordPress to Pages Conversion (end to end) [WP] | `706-website-wordpress-to-pages.yml` | workflow_dispatch | Writes (gated) | ✅ github-prod on the `deliver` job ONLY |
 | 707 | Website - Content Apply (FFC-EX PR) [GH] | `707-website-content-apply.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod on the `apply` job ONLY |
 | 708 | Website - Refill From Application (FFC-EX PR) [GH] | `708-website-refill-from-application.yml` | workflow_dispatch | Writes (PR only) | ✅ github-prod on the `publish` job ONLY |
+| 709 | Website - Fetch Live Assets to Branch [READ] | `709-website-fetch-live-assets.yml` | push, workflow_dispatch | Writes (results branch) | none (no credentials) |
 | 720 | Repo - Create GitHub Repo [Repo] | `720-create-repo.yml` | workflow_dispatch | Writes (gated) | ✅ github-prod |
 | 721 | Repo - Deploy GitHub Pages [Repo] | `721-deploy-pages.yml` | push, workflow_dispatch | (repo plumbing) | — |
 | 722 | Repo - CI Validate and Test [Repo] | `722-ci.yml` | merge_group, pull_request, push | (repo plumbing) | — |

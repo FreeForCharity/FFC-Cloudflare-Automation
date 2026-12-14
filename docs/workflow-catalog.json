@@ -124,7 +124,7 @@
         "cloudflare-prod-read",
         "cloudflare-prod-write"
       ],
-      "description": "Serialize runs per record, not per workflow. GitHub keeps at most ONE pending run per concurrency group and cancels any older pending one, so a single workflow-wide group turned a batch of dispatches (NHEG, 2026-11-21) into one run plus cancellations. Keying on zone + type + name still serializes the read-modify-write on any one record set, while dispatches for different records, or different zones, run instead of cancelling each other. A labeled issue gets its own group by number, so a label on an unrelated issue no longer displaces a queued dispatch either.",
+      "description": "Serialize runs per record, not per workflow. GitHub keeps at most ONE pending run per concurrency group and cancels any older pending one, so a single workflow-wide group turned a batch of dispatches (NHEG, 2026-11-21) into one run plus cancellations. Keying on zone + type + name still serializes the read-modify-write on any one record set, while dispatches for different records, or different zones, run instead of cancelling each other. A labeled issue gets its own group by number, so a label on an unrelated issue no longer displaces a queued dispatch either.  A records list is keyed on the zone alone: it touches many names at once.",
       "safetyLevel": "Writes (dry-run default)",
       "approvalEnv": "\u2705 cloudflare-prod-write",
       "guard": "`dry_run` (default true); issue-label trig",
@@ -567,6 +567,27 @@
       "safetyLevel": "Writes (dry-run default)",
       "approvalEnv": "cloudflare-prod-read / \u2705 cloudflare-prod-write",
       "guard": "`dry_run` (default true); preview job always runs read-only and prints the plan; serialized per domain; refuses to enable routing while MX points at another mail provider, and to re-point an alias/catch-all that forwards elsewhere unless `replace_existing=true`; destination address masked in logs",
+      "category": "Cloudflare / DNS / Domain",
+      "categoryCode": "CF"
+    },
+    {
+      "number": 128,
+      "title": "DNS - Import Records into Zone (Admin)",
+      "apis": [
+        "CF"
+      ],
+      "file": "128-dns-import-records.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "cloudflare-prod-read",
+        "cloudflare-prod-write"
+      ],
+      "description": "Copies a BIND-style record list into an EXISTING Cloudflare zone, before the domain's nameservers are moved to Cloudflare. Wraps scripts/cloudflare-dns-import.py.  The order of a DNS move is: 110 creates the zone (pending), this workflow recreates every record from the old provider in it, the records are compared side by side, and only then are the nameservers changed at the registrar. Before this existed the only record writer was 105, one gated run per record with no AAAA support, so a 60-record zone meant 60 approvals.  Safety: add-only (never edits or deletes an existing record), every record DNS-only (proxied=false), the whole run is refused before any write if the list conflicts with itself or with the zone, and an ACTIVE zone is refused unless allow_active_zone=true. The plan is printed by an ungated read-only job first, so the approver sees exactly what the gated job will add.",
+      "safetyLevel": "Writes (dry-run default)",
+      "approvalEnv": "cloudflare-prod-read / \u2705 cloudflare-prod-write",
+      "guard": "`dry_run` (default true); preview job always runs read-only and prints the plan; serialized per zone; add-only (never edits or deletes a record), every record DNS-only; refuses the whole run on a CNAME conflict, a duplicate or an unparseable line; refuses an ACTIVE zone unless `allow_active_zone=true`",
       "category": "Cloudflare / DNS / Domain",
       "categoryCode": "CF"
     },
@@ -2077,6 +2098,25 @@
       "safetyLevel": "Writes (PR only)",
       "approvalEnv": "\u2705 github-prod on the `publish` job ONLY",
       "guard": "`dry_run` (default false) skips `publish`; `read` uses the ungated `whmcs-prod-read` lane with the READ-scoped credential (GetClientsProducts / GetClientsDetails only) and emits only website content the application collects for publication; `build` holds no credential: anonymous clone of the public target, scripts/Update-CharitySiteFromApplication.ps1 changes only values that are still FFC's, a build default, or pending, and packages one commit as a git bundle; `publish` refuses unless the target's default branch is still the built base, the bundle is exactly one commit on top of it, and no path is under `.github/`, a CNAME, or `..`; pushes `refill/<run_id>` and opens a PR (never pushes the default branch, never merges); skipped when nothing would change; `target_repos` refills a list in one run (one WHMCS sweep, one approval, one PR per site; a site no application names gets only FFC's images replaced); serialized per client or list",
+      "category": "GitHub (Website + Repo)",
+      "categoryCode": "GH"
+    },
+    {
+      "number": 709,
+      "title": "Website - Fetch Live Assets to Branch",
+      "apis": [
+        "READ"
+      ],
+      "file": "709-website-fetch-live-assets.yml",
+      "triggers": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "environments": [],
+      "description": "Downloads named files (images, pages) from live charity websites and commits them under fetched/<request name>/ on the branch fetch-results/<branch>. Built for static-copy repair: cloud sessions often cannot reach charity domains, and Actions artifacts cannot be downloaded there, but a commit on the branch can be read with git (git fetch origin fetch-results/<branch>).  Two ways to run it: - push a request file fetch-requests/<name>.txt to a claude/** branch; - dispatch it with `request` naming a request file on the chosen branch. Request format is documented in scripts/fetch-live-assets.py.  Read-only against the outside world: no credentials, https GET only, an honest User-Agent. The only write is a commit of the fetched files to fetch-results/<branch> with the ambient GITHUB_TOKEN. It refuses to run on main.",
+      "safetyLevel": "Writes (results branch)",
+      "approvalEnv": "none (no credentials)",
+      "guard": "fetches public https URLs listed in `fetch-requests/*.txt` (push to `claude/**`) or the `request` input, into `fetched/<name>/` with a sha256 `fetch-log.tsv`; commits only to `fetch-results/<branch>` (never the working branch, never `main`; it refuses to run on `main`); no secrets, environment or Key Vault; https only, relative destinations without `..`, 50 MB per file, 300 entries per request; serialized per ref",
       "category": "GitHub (Website + Repo)",
       "categoryCode": "GH"
     },

@@ -627,6 +627,71 @@ def test_a_policy_page_with_article_and_no_main_still_yields_its_body():
     assert out == "<h1>Privacy</h1><p>Text</p>", out
 
 
+def test_an_older_template_policy_page_with_neither_main_nor_article_yields_its_body():
+    # canadatokeywestcoastalrun.org 2026-12-14: five policy pages kept the FFC look.
+    page = ('<html><body><header>FFC</header><div class="pt-[140px] pb-[54px]">'
+            '<div class="py-[27px]"><h1 class="t">Cookie Policy</h1><p>Text</p></div></div>'
+            '<footer>FFC footer</footer></body></html>')
+    out = wrap_call("m.policyBody(a[0])", page)
+    assert out == "<div><h1>Cookie Policy</h1><p>Text</p></div>", out
+
+
+def test_a_coming_soon_home_page_still_wraps_policy_pages_in_the_sites_look():
+    # lifelessonslearned.us.org 2026-12-14: the CMP coming-soon shell has no
+    # content region, so policy pages kept the template look and a 2nd banner.
+    shell = ('<html><head><link rel="stylesheet" href="wp-content/cmp.css"></head>'
+             '<body class="cmp"><div id="background-wrapper"><h1>COMING SOON</h1></div>'
+             '<footer id="ffc-standard-footer">Supported by Free For Charity</footer>'
+             '<div id="ffc-cookie-notice"></div></body></html>')
+    out = wrap_call("m.wrapPolicyPage(a[0], a[1], 'privacy-policy')", shell, TEMPLATE_POLICY)
+    assert out and "COMING SOON" not in out and "<h1>Privacy Policy</h1>" in out, out
+    assert 'href="../wp-content/cmp.css"' in out and out.count("ffc-cookie-notice") == 1, out
+    assert "TEMPLATE BANNER" not in out and '<body class="cmp">' in out, out
+    # A real page whose content region is not recognised keeps its menu: no wrap.
+    menu = shell.replace('<div id="background-wrapper">', '<nav>MENU</nav><div>')
+    assert wrap_call("m.wrapPolicyPage(a[0], a[1], 'privacy-policy')", menu, TEMPLATE_POLICY) is None
+
+
+def test_cloudflare_web_analytics_beacon_is_stripped():
+    page = ('<p>x</p><script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8"'
+            " data-cf-beacon='{\"token\":\"t\"}'></script><script>keep()</script>")
+    out = lib_call("m.stripHostAnalytics(a[0])", page)
+    assert "cloudflareinsights" not in out and "keep()" in out, out
+
+
+def test_the_cookie_accept_button_cannot_be_restyled_white_on_white():
+    html = footer_call("m.ffcFooterHtml(a[0])", ["privacy-policy"])
+    accept = html[html.index('data-ffc-consent="accept"'):][:400]
+    assert "background:#333!important" in accept and "color:#fff!important" in accept, accept
+    assert '"important"' in html and "<140" in html, "brand colour applied without a contrast check"
+
+
+def test_tracking_cookies_set_before_consent_are_stripped():
+    # facinggiantsnc.org 2026-12-14: a Hummingbird bundle of sourcebuster and
+    # WooCommerce order attribution set sbjs_* cookies before the notice.
+    assert lib_call("m.isTrackingOnlyBundle(a[0])",
+                    "/**handles:sourcebuster-js,wc-order-attribution**/\nvar x") is True
+    assert lib_call("m.isTrackingOnlyBundle(a[0])",
+                    "/**handles:jquery-core,wc-order-attribution**/") is False
+    assert lib_call("m.isTrackingOnlyBundle(a[0])", "var handles = 1") is False
+    page = ('<script src="../wp-content/uploads/hummingbird-assets/abc.js?ver=1"></script>'
+            '<script id="wc-order-attribution-js-extra">var wc_order_attribution = {};</script>'
+            '<script src="/wp-content/plugins/woocommerce/assets/js/sourcebuster/sourcebuster.min.js">'
+            '</script><script src="keep.js"></script><script>keep()</script>'
+            '<script>var wc_order_attribution = {}; initSlider();</script>')
+    out = lib_call("m.stripConsentlessTracking(a[0], s => s.includes('abc.js'))", page)
+    assert out == ('<script src="keep.js"></script><script>keep()</script>'
+                   '<script>var wc_order_attribution = {}; initSlider();</script>'), out
+    assert lib_call("m.stripConsentlessTracking(a[0])", page).count("abc.js") == 1
+
+
+def test_a_transparent_site_footer_takes_its_colour_from_a_full_width_child():
+    # nochaos 2026-12-14: the theme footer was transparent and its black came
+    # from an inner full-width row, so the FFC strip came out white under black.
+    html = footer_call("m.ffcFooterHtml(a[0])", ["privacy-policy"])
+    assert "function down(el)" in html and "?down(src):null" in html, html[-1500:]
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

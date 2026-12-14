@@ -13,22 +13,17 @@ jobs:
         with: { ref: claude/project-thread-styjnj }
       - name: Sweep
         run: |
-          mkdir -p tmp-health; out=tmp-health/charity-dns.txt; : > $out
-          for d in amplifiedaid.org cucu-il.org avengedfastpitch.org greenrecon.org; do
-            ns=$(dig +short NS $d @1.1.1.1 | head -1)
-            echo "=== $d (auth $ns)" >> $out
-            for n in @ www mail ftp webmail cpanel autodiscover autoconfig _dmarc cf2024-1._domainkey google._domainkey selector1._domainkey selector2._domainkey default._domainkey k1._domainkey staging blog shop donate portal admin dev api m email _domainkey; do
-              h=$d; [ "$n" != "@" ] && h="$n.$d"
-              for t in A AAAA CNAME MX TXT CAA SRV NS; do
-                r=$(dig +short +norecurse $t $h @$ns 2>/dev/null | tr '\n' ' ')
-                [ -n "$r" ] && echo "$n $t $r" >> $out
-              done
-            done
-            for s in _sip._tls _sipfederationtls._tcp _autodiscover._tcp _caldavs._tcp _imaps._tcp; do r=$(dig +short SRV $s.$d @$ns | tr '\n' ' '); [ -n "$r" ] && echo "$s SRV $r" >> $out; done
-            echo "SOA $(dig +short SOA $d @$ns)" >> $out
-            echo "whois NS/registrar: $(whois $d 2>/dev/null | grep -iE 'Registrar:|Name Server' | tr -s ' ' | tr '\n' ';')" >> $out
+          mkdir -p tmp-health; out=tmp-health/greenrecon-ns.txt; : > $out
+          d=greenrecon.org
+          for r in 1.1.1.1 8.8.8.8; do
+            echo "== resolver $r" >> $out
+            for q in "NS $d" "MX $d" "TXT $d" "CNAME autodiscover.$d" "TXT _dmarc.$d" "A $d" "A www.$d"; do echo "$q: $(dig +short $q @$r | tr '\n' ' ')" >> $out; done
           done
-          cat $out
+          echo "== auth ns1.freeforcharity.org" >> $out
+          for q in "NS $d" "MX $d" "TXT $d" "CNAME autodiscover.$d"; do echo "$q: $(dig +short +norecurse $q @ns1.freeforcharity.org | tr '\n' ' ')" >> $out; done
+          echo "TLD NS: $(dig +short +norecurse NS $d @a0.org.afilias-nst.info | tr '\n' ' ') $(dig +norecurse NS $d @a0.org.afilias-nst.info | grep -A3 AUTHORITY | tr '\n' ' ')" >> $out
+          echo "http: $(curl -s -o /dev/null -w '%{http_code}' https://greenrecon.org/)" >> $out
+          date -u >> $out; cat $out
       - name: Commit
         run: |
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com

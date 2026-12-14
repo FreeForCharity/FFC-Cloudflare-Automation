@@ -1,4 +1,4 @@
-name: TEMP DA site health
+name: TEMP DA charity DNS sweep
 on:
   push:
     branches: [claude/project-thread-styjnj]
@@ -11,24 +11,25 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { ref: claude/project-thread-styjnj }
-      - name: Probe
+      - name: Sweep
         run: |
-          mkdir -p tmp-health; out=tmp-health/report.txt; : > $out
-          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
-          for d in cvrs-us.org emc-professional.com exceptionalridersprogram.org harmonycenterfoundation.org southamptonfriends.org cortesdesignworks.com dropletsoflove.org amplifiedaid.org avengedfastpitch.org cucu-il.org greenrecon.org facinggiantsnc.org canadatokeywestcoastalrun.com; do
-            echo "=== $d" >> $out
-            echo "A: $(dig +short A $d @1.1.1.1 | tr '\n' ' ') NS: $(dig +short NS $d @1.1.1.1 | tr '\n' ' ')" >> $out
-            for u in "https://$d/" "https://www.$d/"; do
-              code=$(curl -sS -L -A "$UA" -m 25 -o body.html -w '%{http_code} %{url_effective} %{size_download}' "$u" 2>&1) || true
-              echo "$u -> $code" >> $out
-              title=$(grep -oi '<title>[^<]*' body.html | head -1)
-              echo "  title: $title" >> $out
-              grep -oiE 'critical error|There has been a critical error|Error establishing a database connection|Fatal error[^<]{0,200}|Parse error[^<]{0,200}|Warning:[^<]{0,160}|Briefly unavailable for scheduled maintenance|wsidchk|Imunify360|Account Suspended|503 Service|Database Error' body.html | sort | uniq -c | head -8 | sed 's/^/  ERR /' >> $out
-              cp body.html "tmp-health/$(echo $u | sed 's|https://||;s|/||g').html"
+          mkdir -p tmp-health; out=tmp-health/charity-dns.txt; : > $out
+          for d in amplifiedaid.org cucu-il.org avengedfastpitch.org greenrecon.org; do
+            ns=$(dig +short NS $d @1.1.1.1 | head -1)
+            echo "=== $d (auth $ns)" >> $out
+            for n in @ www mail ftp webmail cpanel autodiscover autoconfig _dmarc cf2024-1._domainkey google._domainkey selector1._domainkey selector2._domainkey default._domainkey k1._domainkey staging blog shop donate portal admin dev api m email _domainkey; do
+              h=$d; [ "$n" != "@" ] && h="$n.$d"
+              for t in A AAAA CNAME MX TXT CAA SRV NS; do
+                r=$(dig +short +norecurse $t $h @$ns 2>/dev/null | tr '\n' ' ')
+                [ -n "$r" ] && echo "$n $t $r" >> $out
+              done
             done
+            for s in _sip._tls _sipfederationtls._tcp _autodiscover._tcp _caldavs._tcp _imaps._tcp; do r=$(dig +short SRV $s.$d @$ns | tr '\n' ' '); [ -n "$r" ] && echo "$s SRV $r" >> $out; done
+            echo "SOA $(dig +short SOA $d @$ns)" >> $out
+            echo "whois NS/registrar: $(whois $d 2>/dev/null | grep -iE 'Registrar:|Name Server' | tr -s ' ' | tr '\n' ';')" >> $out
           done
           cat $out
       - name: Commit
         run: |
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git add tmp-health; git commit -m "tmp: DA site health" || true; git pull --rebase -q; git push
+          git add tmp-health; git commit -m "tmp: charity DNS sweep" || true; git pull --rebase -q; git push

@@ -159,6 +159,18 @@ Describe '105 records list mode' {
         $r.Error | Should -Match 'entry 2'
     }
 
+    It 'applies a pasted zone-file export, relative to the dispatched zone' {
+        $e = $script:BaseEnv.Clone()
+        $e['REC_LIST'] = "@ 3600 IN A 198.49.23.145`n     3600 IN MX 5 alt1.aspmx.l.google.com.`nwww IN CNAME ext-sq.squarespace.com."
+        $r = Invoke-ListStep -StepBody $script:ManageBody -Env $e
+        $r.Error | Should -BeNullOrEmpty
+        $r.Calls.Count | Should -Be 3
+        $r.Calls[1]['Name'] | Should -Be '@'
+        $r.Calls[1]['Priority'] | Should -Be 5
+        $r.Calls[1]['Content'] | Should -Be 'alt1.aspmx.l.google.com'
+        $r.Calls[2]['Content'] | Should -Be 'ext-sq.squarespace.com'
+    }
+
     It 'leaves single-record mode alone when the list is blank' {
         $e = $script:BaseEnv.Clone(); $e['REC_LIST'] = ''
         $r = Invoke-ListStep -StepBody $script:ManageBody -Env $e

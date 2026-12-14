@@ -50,10 +50,11 @@ on:
         default: ''
       records:
         description:
-          "Several records in ONE run (one approval). Replaces the single-record fields above. One
-          per entry, separated by || or newlines: 'A @ 198.49.23.145 || MX @ 5
-          alt1.aspmx.l.google.com || TXT @ v=spf1 include:_spf.google.com ~all'. Additive: A/AAAA
-          are added beside existing addresses, MX priority is set in place. Max 50; set only."
+          "Several records in ONE run (one approval). Replaces the single-record fields above. Short
+          form, separated by || or newlines: 'A @ 198.49.23.145 || MX @ 5 alt1.aspmx.l.google.com ||
+          TXT @ v=spf1 include:_spf.google.com ~all'. Or paste a BIND zone-file export (via the API:
+          newlines). Additive: A/AAAA are added beside existing addresses, MX priority is set in
+          place. A, AAAA, CNAME, MX, TXT; max 50; set only."
         type: string
         default: ''
   issues:
@@ -245,10 +246,11 @@ jobs:
         if: github.event.inputs.records != ''
         shell: pwsh
         env:
+          REC_DOMAIN: ${{ needs.resolve-context.outputs.domain }}
           REC_LIST: ${{ github.event.inputs.records }}
         run: |
           . ./scripts/ConvertFrom-DnsRecordList.ps1
-          $list = ConvertFrom-DnsRecordList -Text $env:REC_LIST
+          $list = ConvertFrom-DnsRecordList -Text $env:REC_LIST -Zone ([string]$env:REC_DOMAIN)
           Write-Host "Records list OK: $($list.Count) record(s) would be applied:"
           foreach ($r in $list) {
             $p = if ($r.Type -eq 'MX') { "$($r.Priority) " } else { '' }
@@ -304,7 +306,7 @@ jobs:
           # the state of the others.
           if (-not [string]::IsNullOrWhiteSpace($env:REC_LIST)) {
             . ./scripts/ConvertFrom-DnsRecordList.ps1
-            $list = ConvertFrom-DnsRecordList -Text $env:REC_LIST
+            $list = ConvertFrom-DnsRecordList -Text $env:REC_LIST -Zone $Domain
             Write-Host "Applying $($list.Count) record(s) to zone $Domain..."
             $failed = @()
             foreach ($r in $list) {

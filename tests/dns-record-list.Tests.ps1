@@ -70,7 +70,7 @@ Describe 'ConvertFrom-DnsRecordList - rejected input' {
     It 'rejects a bad address, unknown type and bad name' {
         { ConvertFrom-DnsRecordList -Text 'A @ 198.49.23' } | Should -Throw '*IPv4*'
         { ConvertFrom-DnsRecordList -Text 'AAAA @ 198.49.23.145' } | Should -Throw '*IPv6*'
-        { ConvertFrom-DnsRecordList -Text 'SRV @ 1 2 3 x.example.org' } | Should -Throw '*not one of*'
+        { ConvertFrom-DnsRecordList -Text 'SRV @ 1 2 3 x.example.org' -Zone example.org } | Should -Throw '*not supported*'
         { ConvertFrom-DnsRecordList -Text 'A bad/name 198.49.23.145' } | Should -Throw '*valid label*'
         { ConvertFrom-DnsRecordList -Text 'CNAME www two words' } | Should -Throw '*host name*'
     }
@@ -98,5 +98,81 @@ Describe 'ConvertFrom-DnsRecordList - rejected input' {
         $err | Should -Match 'entry 3'
         $err | Should -Not -Match 'entry 1 '
         $err | Should -Not -Match 'entry 4'
+    }
+}
+
+Describe 'ConvertFrom-DnsRecordList - zone-file (BIND) form' {
+    # The cases a pasted export from a DNS host actually contains. Several were
+    # found wrong in an earlier zone-file importer review, so each is pinned.
+
+    It 'reads owner, TTL and class, and makes names relative to the zone' {
+        $text = "`$ORIGIN example.org.`n`$TTL 3600`n@ 3600 IN A 192.0.2.10`nwww.example.org. IN CNAME example.org.`nblog 300 IN CNAME www"
+        $l = ConvertFrom-DnsRecordList -Text $text -Zone 'example.org'
+        $l.Count | Should -Be 3
+        $l[0].Name | Should -Be '@'
+        $l[0].Content | Should -Be '192.0.2.10'
+        $l[1].Name | Should -Be 'www'
+        $l[1].Content | Should -Be 'example.org'
+        $l[2].Content | Should -Be 'www.example.org' -Because 'a relative target is completed with the origin'
+    }
+
+    It 'gives an indented line the previous owner instead of reading it as a junk record' {
+        $text = "@ 3600 IN MX 10 mx1.example.net.`n      3600 IN MX 20 mx2.example.net.`nmail IN A 192.0.2.20`n   IN AAAA 2001:db8::20"
+        $l = ConvertFrom-DnsRecordList -Text $text -Zone 'example.org'
+        $l.Count | Should -Be 4
+        $l[1].Name | Should -Be '@'
+        $l[1].Priority | Should -Be 20
+        $l[1].Content | Should -Be 'mx2.example.net'
+        $l[3].Name | Should -Be 'mail'
+        $l[3].Type | Should -Be 'AAAA'
+    }
+
+    It 'drops a comment after a quoted TXT without corrupting the value' {
+        $l = ConvertFrom-DnsRecordList -Text '@ IN TXT "v=spf1 include:_spf.google.com ~all" ; Google SPF' -Zone 'example.org'
+        $l[0].Content | Should -Be 'v=spf1 include:_spf.google.com ~all'
+    }
+
+    It 'keeps a semicolon INSIDE quotes (DKIM and DMARC use them)' {
+        $l = ConvertFrom-DnsRecordList -Text '_dmarc IN TXT "v=DMARC1; p=none; rua=mailto:d@example.org"' -Zone 'example.org'
+        $l[0].Content | Should -Be 'v=DMARC1; p=none; rua=mailto:d@example.org'
+    }
+
+    It 'joins a DKIM key split into several quoted strings, whole' {
+        $seg1 = 'v=DKIM1; k=rsa; p=' + ('A' * 230)
+        $seg2 = 'B' * 150 + 'IDAQAB'
+        $l = ConvertFrom-DnsRecordList -Text "google._domainkey 3600 IN TXT `"$seg1`" `"$seg2`"" -Zone 'example.org'
+        $l[0].Name | Should -Be 'google._domainkey'
+        $l[0].Content | Should -Be ($seg1 + $seg2)
+    }
+
+    It 'refuses a TXT that mixes quoted strings and bare words' {
+        { ConvertFrom-DnsRecordList -Text 'x IN TXT "quoted" bare' -Zone 'example.org' } | Should -Throw '*quote the whole value*'
+    }
+
+    It 'skips SOA and apex NS, and keeps going' {
+        $text = "@ IN SOA ns1.host.net. admin.example.org. 1 7200 3600 1209600 3600`n@ IN NS ns1.host.net.`n@ IN A 192.0.2.10"
+        $l = ConvertFrom-DnsRecordList -Text $text -Zone 'example.org' 3>$null
+        $l.Count | Should -Be 1
+        $l[0].Type | Should -Be 'A'
+    }
+
+    It 'refuses types this workflow cannot write (CAA, SRV, delegated NS) by name' {
+        { ConvertFrom-DnsRecordList -Text '@ IN CAA 0 issue "letsencrypt.org"' -Zone 'example.org' } | Should -Throw '*CAA is not supported*'
+        { ConvertFrom-DnsRecordList -Text 'sub IN NS ns1.other.net.' -Zone 'example.org' } | Should -Throw '*NS is not supported*'
+    }
+
+    It 'refuses a name outside the zone, a parenthesised record and an unterminated quote' {
+        { ConvertFrom-DnsRecordList -Text 'other.net. IN A 192.0.2.1' -Zone 'example.org' } | Should -Throw '*outside the zone*'
+        { ConvertFrom-DnsRecordList -Text '@ IN TXT ( "a"' -Zone 'example.org' } | Should -Throw '*parentheses*'
+        { ConvertFrom-DnsRecordList -Text '@ IN TXT "never closed' -Zone 'example.org' } | Should -Throw '*unterminated*'
+    }
+
+    It 'refuses a CNAME beside another record at the same name' {
+        { ConvertFrom-DnsRecordList -Text "www IN CNAME example.org.`nwww IN TXT `"x`"" -Zone 'example.org' } |
+            Should -Throw '*must stand alone*'
+    }
+
+    It 'needs the zone name for a zone-file list' {
+        { ConvertFrom-DnsRecordList -Text '@ IN A 192.0.2.10' } | Should -Throw '*needs the zone name*'
     }
 }

@@ -237,54 +237,57 @@ const relativeTo = (url, prefix) =>
 export function relativizeLinks(text, { html, depth, domain = '' }) {
   const prefix = depth ? '../'.repeat(depth) : './';
   let refs = 0;
+  const own = domain
+    ? new RegExp(
+        `^https?://(?:www\\.)?${domain
+          .replace(/^www\./i, '')
+          .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[/?#]|$)/?`,
+        'i',
+      )
+    : null;
+  // One link: own-domain absolute -> root-absolute -> document-relative.
   const rel = (u) => {
-    const r = relativeTo(u, prefix);
+    const local = own && own.test(u) ? u.replace(own, '/') : u;
+    const r = relativeTo(local, prefix);
     if (r !== u) refs++;
     return r;
   };
+  // url() in CSS: a stylesheet, a <style> block or a style attribute only.
+  const css = (t) =>
+    t.replace(/url\(\s*(&quot;|["']?)([^)"'\s]+?)\1\s*\)/gi, (m, q, u) => `url(${q}${rel(u)}${q})`);
+  if (!html) return { text: css(text), refs };
   let s = String(text);
-  // Only inside attribute values, url() and srcset entries: a visible
-  // "https://example.org" in a paragraph is content and stays as written.
-  const own = domain
-    ? `https?:(?:\\\\?/){2}(?:www\\.)?${domain
-        .replace(/^www\./i, '')
-        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[/"'\\s)?#,]|$)`
-    : '';
-  if (own) {
-    s = s.replace(
-      new RegExp(`(=\\s*["']|url\\(\\s*(?:&quot;|["'])?)${own}(/?)`, 'gi'),
-      (m, lead, slash) => `${lead}/`,
-    );
-  }
-  if (html) {
-    s = s.replace(WP_ONLY_LINK, (m) =>
-      WP_ONLY_HREF.test(m) || /EditURI|wlwmanifest|pingback|api\.w\.org|shortlink/i.test(m)
-        ? ''
-        : m,
-    );
-    s = s.replace(
-      /\b(href|src|action|poster|data-src|data-bg|data-href|content)=(["'])(\/[^"']*)\2/gi,
-      (m, a, q, u) =>
-        a.toLowerCase() === 'content' && !/\.(png|jpe?g|webp|gif|svg|ico)(\?|$)/i.test(u)
-          ? m
-          : `${a}=${q}${rel(u)}${q}`,
-    );
-    s = s.replace(/\b(srcset|data-srcset)=(["'])([^"']*)\2/gi, (m, a, q, v) => {
-      if (/data:/i.test(v)) return m;
-      const out = v
-        .split(',')
-        .map((part) => {
-          const [u, ...d] = part.trim().split(/\s+/);
-          const local = own ? u.replace(new RegExp(`^${own}/?`, 'i'), '/') : u;
-          return [rel(local), ...d].join(' ');
-        })
-        .join(', ');
-      return `${a}=${q}${out}${q}`;
-    });
-  }
+  // A <base href> changes what every relative link means; such a page is left
+  // as it is rather than rewritten against the wrong base.
+  if (/<base\b[^>]*\bhref=/i.test(s)) return { text: s, refs };
+  s = s.replace(WP_ONLY_LINK, (m) =>
+    WP_ONLY_HREF.test(m) || /EditURI|wlwmanifest|pingback|api\.w\.org|shortlink/i.test(m) ? '' : m,
+  );
+  // Link attributes only: content=, value=, alt= and the like are content or
+  // metadata (og:url, og:image need absolute URLs) and stay as written.
   s = s.replace(
-    /url\(\s*(&quot;|["']?)(\/[^)"']*?)\1\s*\)/gi,
-    (m, q, u) => `url(${q}${rel(u)}${q})`,
+    /(\s)(href|src|action|poster|data-src|data-bg|data-href)=(["'])([^"']*)\3/gi,
+    (m, sp, a, q, u) => `${sp}${a}=${q}${rel(u)}${q}`,
+  );
+  // srcset: candidates are separated by a comma and whitespace; a comma inside a
+  // URL (Cloudinary w_300,c_fill, Jetpack ?resize=300,200) is left alone.
+  s = s.replace(/(\s)(srcset|data-srcset)=(["'])([^"']*)\3/gi, (m, sp, a, q, v) => {
+    if (/data:/i.test(v)) return m;
+    const out = v
+      .split(/(,\s+)/)
+      .map((part, k) => (k % 2 ? part : part.replace(/^(\s*)(\S+)/, (x, lead, u) => lead + rel(u))))
+      .join('');
+    return `${sp}${a}=${q}${out}${q}`;
+  });
+  // A meta-refresh redirect stub ("Page has moved") points at its target here.
+  s = s.replace(
+    /(<meta\b[^>]*\bcontent=(["'])\s*\d+\s*;\s*url\s*=\s*)([^"']+)(\2)/gi,
+    (m, lead, q, u, tail) => lead + rel(u.trim()) + tail,
+  );
+  s = s.replace(/(\sstyle=(["']))([^"']*)\2/gi, (m, lead, q, v) => `${lead}${css(v)}${q}`);
+  s = s.replace(
+    /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,
+    (m, open, body, close) => open + css(body) + close,
   );
   return { text: s, refs };
 }

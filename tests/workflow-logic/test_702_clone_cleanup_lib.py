@@ -219,6 +219,44 @@ def test_wordpress_only_link_tags_are_dropped():
     assert 'href="./wp-content/a.css"' in got, got
 
 
+def test_a_comma_inside_a_srcset_url_is_kept():
+    v = '<img srcset="https://res.cloudinary.com/d/w_300,c_fill/a.jpg 300w, /b.jpg 600w">'
+    got = relativize(v, True, 1)
+    assert 'srcset="https://res.cloudinary.com/d/w_300,c_fill/a.jpg 300w, ../b.jpg 600w"' in got, got
+    own = '<img srcset="https://x.org/a.jpg?resize=300,200 1x">'
+    assert 'srcset="../a.jpg?resize=300,200 1x"' in relativize(own, True, 1, "x.org")
+
+
+def test_metadata_form_values_and_alt_text_keep_the_live_url():
+    page = (
+        '<meta property="og:url" content="https://x.org/about/">'
+        '<meta property="og:image" content="/wp-content/a.jpg">'
+        '<input value="https://x.org/donate"><img alt="https://x.org" src="/i.png">'
+    )
+    got = relativize(page, True, 1, "x.org")
+    assert 'content="https://x.org/about/"' in got and 'content="/wp-content/a.jpg"' in got, got
+    assert 'value="https://x.org/donate"' in got and 'alt="https://x.org"' in got, got
+    assert 'src="../i.png"' in got, got
+
+
+def test_a_page_with_a_base_href_is_left_alone_and_redirect_stubs_follow():
+    based = '<base href="https://x.org/"><a href="/c/">c</a>'
+    assert relativize(based, True, 1, "x.org") == based
+    stub = '<META HTTP-EQUIV="Refresh" CONTENT="0; URL=/visitors/">'
+    assert 'URL=../../visitors/"' in relativize(stub, True, 2), relativize(stub, True, 2)
+
+
+def test_url_in_prose_is_text_but_style_attributes_and_blocks_are_css():
+    page = '<p>Use url(/foo)</p><div style="background:url(/j.jpg)"></div><style>a{b:url(/k.png)}</style>'
+    got = relativize(page, True, 1)
+    assert "<p>Use url(/foo)</p>" in got and "url(../j.jpg)" in got and "url(../k.png)" in got, got
+
+
+def test_a_feed_free_alternate_link_is_kept():
+    hreflang = '<link rel="alternate" hreflang="es" href="/es/">'
+    assert 'href="./es/"' in relativize(hreflang, True, 0)
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

@@ -571,6 +571,27 @@
       "categoryCode": "CF"
     },
     {
+      "number": 128,
+      "title": "DNS - Import Records into Zone (Admin)",
+      "apis": [
+        "CF"
+      ],
+      "file": "128-dns-import-records.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "cloudflare-prod-read",
+        "cloudflare-prod-write"
+      ],
+      "description": "Copies a BIND-style record list into an EXISTING Cloudflare zone, before the domain's nameservers are moved to Cloudflare. Wraps scripts/cloudflare-dns-import.py.  The order of a DNS move is: 110 creates the zone (pending), this workflow recreates every record from the old provider in it, the records are compared side by side, and only then are the nameservers changed at the registrar. Before this existed the only record writer was 105, one gated run per record with no AAAA support, so a 60-record zone meant 60 approvals.  Safety: add-only (never edits or deletes an existing record), every record DNS-only (proxied=false), the whole run is refused before any write if the list conflicts with itself or with the zone, and an ACTIVE zone is refused unless allow_active_zone=true. The plan is printed by an ungated read-only job first, so the approver sees exactly what the gated job will add.",
+      "safetyLevel": "Writes (dry-run default)",
+      "approvalEnv": "cloudflare-prod-read / \u2705 cloudflare-prod-write",
+      "guard": "`dry_run` (default true); preview job always runs read-only and prints the plan; serialized per zone; add-only (never edits or deletes a record), every record DNS-only; refuses the whole run on a CNAME conflict, a duplicate or an unparseable line; refuses an ACTIVE zone unless `allow_active_zone=true`",
+      "category": "Cloudflare / DNS / Domain",
+      "categoryCode": "CF"
+    },
+    {
       "number": 201,
       "title": "WHMCS - Export Domains (Report)",
       "apis": [

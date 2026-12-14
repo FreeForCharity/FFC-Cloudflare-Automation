@@ -551,6 +551,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 125 | Cloudflare - Cache Rules Audit (Read-only) [CF] | `125-cloudflare-cache-rules-audit.yml` | workflow_dispatch | Reads | cloudflare-prod-read |
 | 126 | Domain - Redirect Forensics (Read-only) [CF] | `126-domain-redirect-forensics.yml` | workflow_dispatch | Reads | cloudflare-prod-read |
 | 127 | Cloudflare - Email Routing Setup (Admin) [CF] | `127-cloudflare-email-routing.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
+| 128 | DNS - Import Records into Zone (Admin) [CF] | `128-dns-import-records.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
 ### 2xx — WHMCS
 
 | # | Workflow | File | Triggers | Safety | Approval env |

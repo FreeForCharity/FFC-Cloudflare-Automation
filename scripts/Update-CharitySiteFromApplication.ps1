@@ -92,7 +92,11 @@ if ($InputsPath) {
 function Get-CleanAppText {
     param([AllowNull()][string]$Value)
     if ($null -eq $Value) { return '' }
-    $v = ($Value -replace '\s*\[removed\]\s*', ' ' -replace '[ \t]{2,}', ' ').Trim()
+    # A sentence that ENDS on "[removed]" lost its object ("email [removed].",
+    # "reach the board at: [removed]"), so the whole sentence goes; a mid-sentence
+    # "[removed]" is just dropped (stocktonbrainboosters PR 14, 2026-12-14).
+    $sentences = [regex]::Split($Value, '(?<=[.!?])\s+') | Where-Object { $_ -notmatch '\[removed\][\s.!?:;,)]*$' }
+    $v = (($sentences -join ' ') -replace '\s*\[removed\]\s*', ' ' -replace '[ \t]{2,}', ' ').Trim()
     if ($v -match '(?i)lorem ipsum|dolor sit amet') { return '' }
     if ($v -match '(?i)^(tbd|t\.b\.d\.?|to be determined|to be decided|n/?a|none|null|test|coming soon)[.!]?$') { return '' }
     # "Program 2 is to be determined", "Coming soon - TBD": a placeholder sentence, not content

@@ -16,7 +16,7 @@ BeforeAll {
     function New-Ticket([string]$Tid, [string]$UserId, [string]$Subject, [object[]]$Replies, [string]$Email = '') {
         [pscustomobject]@{
             ticketid = "9$Tid"; tid = $Tid; userid = $UserId; subject = $Subject; email = $Email
-            replies  = [pscustomobject]@{ reply = $Replies }
+            replies = [pscustomobject]@{ reply = $Replies }
         }
     }
 }
@@ -54,7 +54,7 @@ Describe 'Get-TicketContactEvents' {
             (New-Reply '2026-11-16 10:00:00' '' 'Text Clarke at 520-222-8104'),
             (New-Reply '2026-11-18 09:00:00' '' 'Yes we are!'),
             (New-Reply '2026-11-30 12:00:00' 'Clarke Moyer' 'Thanks'))
-        $ev = Get-TicketContactEvents -Ticket $t
+        $ev = @(Get-TicketContactEvents -Ticket $t)
         $ev.Count | Should -Be 3
         $ev[0].who | Should -Be 'ffc'; $ev[0].kind | Should -Be 'opened'
         $ev[1].who | Should -Be 'charity'; $ev[1].kind | Should -Be 'reply'
@@ -62,12 +62,12 @@ Describe 'Get-TicketContactEvents' {
     }
     It 'counts a charity-opened ticket as charity contact' {
         $t = New-Ticket '222' '42' 'Website question' @((New-Reply '2026-10-01 08:00:00' '' 'Can you help?'))
-        $ev = Get-TicketContactEvents -Ticket $t
+        $ev = @(Get-TicketContactEvents -Ticket $t)
         $ev[0].who | Should -Be 'charity'
     }
     It 'never carries message text into an event' {
         $t = New-Ticket '333' '42' 'Q' @((New-Reply '2026-10-01 08:00:00' '' 'SECRET-BODY'))
-        $ev = Get-TicketContactEvents -Ticket $t
+        $ev = @(Get-TicketContactEvents -Ticket $t)
         ($ev | ConvertTo-Json -Depth 4) | Should -Not -Match 'SECRET-BODY'
     }
     It 'skips undated messages' {

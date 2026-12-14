@@ -151,7 +151,7 @@ function Get-TicketContactEvents {
                 ticketid = $ticketId; userid = $userid; email = $email
             })
     }
-    return , $events.ToArray()
+    return $events.ToArray()
 }
 
 function Select-NewestEvent {

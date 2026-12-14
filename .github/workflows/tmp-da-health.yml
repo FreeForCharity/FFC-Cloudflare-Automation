@@ -23,7 +23,7 @@ jobs:
           for q in "NS $d" "MX $d" "TXT $d" "CNAME autodiscover.$d"; do echo "$q: $(dig +short +norecurse $q @ns1.freeforcharity.org | tr '\n' ' ')" >> $out; done
           echo "TLD NS: $(dig +short +norecurse NS $d @a0.org.afilias-nst.info | tr '\n' ' ') $(dig +norecurse NS $d @a0.org.afilias-nst.info | grep -A3 AUTHORITY | tr '\n' ' ')" >> $out
           echo "http: $(curl -s -o /dev/null -w '%{http_code}' https://greenrecon.org/)" >> $out
-          date -u >> $out; cat $out
+          date -u >> $out; echo rerun >> $out; cat $out
       - name: Commit
         run: |
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com

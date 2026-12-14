@@ -1,0 +1,16 @@
+https://dns.google/resolve?name=tribute-aviation.com&type=NS dns/tribute-aviation.com-NS.json
+https://dns.google/resolve?name=tribute-aviation.com&type=MX dns/tribute-aviation.com-MX.json
+https://dns.google/resolve?name=nu4children.org&type=NS dns/nu4children.org-NS.json
+https://dns.google/resolve?name=nu4children.org&type=MX dns/nu4children.org-MX.json
+https://dns.google/resolve?name=scwcinc.org&type=NS dns/scwcinc.org-NS.json
+https://dns.google/resolve?name=scwcinc.org&type=MX dns/scwcinc.org-MX.json
+https://dns.google/resolve?name=movewithcompassion.org&type=NS dns/movewithcompassion.org-NS.json
+https://dns.google/resolve?name=movewithcompassion.org&type=MX dns/movewithcompassion.org-MX.json
+https://dns.google/resolve?name=lighthouseycs.org&type=NS dns/lighthouseycs.org-NS.json
+https://dns.google/resolve?name=lighthouseycs.org&type=MX dns/lighthouseycs.org-MX.json
+https://dns.google/resolve?name=muckfichiganfactory.org&type=NS dns/muckfichiganfactory.org-NS.json
+https://dns.google/resolve?name=muckfichiganfactory.org&type=MX dns/muckfichiganfactory.org-MX.json
+https://dns.google/resolve?name=teamwrangell.com&type=NS dns/teamwrangell.com-NS.json
+https://dns.google/resolve?name=teamwrangell.com&type=MX dns/teamwrangell.com-MX.json
+https://dns.google/resolve?name=e2inc.org&type=NS dns/e2inc.org-NS.json
+https://dns.google/resolve?name=e2inc.org&type=MX dns/e2inc.org-MX.json

@@ -1,0 +1,22 @@
+name: TEMP WHMCS domain owner greenrecon (delete before merge)
+on:
+  push:
+    branches: [claude/project-thread-vitk39]
+    paths: [scripts/tmp-whmcs-domain-owner.ps1, .github/workflows/tmp-whmcs-domain-owner.yml]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  lookup:
+    runs-on: windows-latest
+    environment: whmcs-prod-read
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/whmcs-secrets-from-kv
+        with:
+          scope: read
+          azure-client-id: ${{ vars.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.READ_ALL_FFC_AZURE_TENANT_ID }}
+      - name: Look up (read-only)
+        shell: pwsh
+        run: pwsh -NoProfile -File ./scripts/tmp-whmcs-domain-owner.ps1 -ApiUrl 'https://apim-ffc-gateway-prod.azure-api.net/whmcs/api.php' -Domain 'greenrecon.org'

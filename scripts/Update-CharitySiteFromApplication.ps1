@@ -44,6 +44,10 @@
     programs, brandColor, logoUrl, foundingYear, alternateNames) as a JSON
     string. Overrides inputs.site_json.
 
+.PARAMETER MarkPath
+    Optional PNG of the site's own header mark (scripts/capture-header-mark.mjs).
+    The tab and app icons are then made from it.
+
 .PARAMETER SummaryPath
     Optional. Writes { changed: [...], skipped: [{ item, reason }], pending: [...] }.
 #>
@@ -52,7 +56,8 @@ param(
     [Parameter(Mandatory = $true)][string]$RepoPath,
     [string]$InputsPath,
     [string]$SiteJson,
-    [string]$SummaryPath
+    [string]$SummaryPath,
+    [string]$MarkPath
 )
 
 $ErrorActionPreference = 'Stop'
@@ -81,8 +86,19 @@ if ($InputsPath) {
     $raw = Get-Content -LiteralPath $InputsPath -Raw -Encoding utf8 | ConvertFrom-Json
     foreach ($p in $raw.PSObject.Properties) { $inputs[$p.Name] = [string]$p.Value }
 }
-$in = { param($k) if ($inputs.ContainsKey($k)) { ([string]$inputs[$k]).Trim() } else { '' } }
-if (-not $SiteJson) { $SiteJson = & $in 'site_json' }
+# Application text that is not real content: WHMCS swaps links it strips for
+# "[removed]", and applicants type "to be determined" or paste lorem ipsum.
+# Such a value is treated as not given (stocktonbrainboosters, 2026-12-14).
+function Get-CleanAppText {
+    param([AllowNull()][string]$Value)
+    if ($null -eq $Value) { return '' }
+    $v = ($Value -replace '\s*\[removed\]\s*', ' ' -replace '[ \t]{2,}', ' ').Trim()
+    if ($v -match '(?i)lorem ipsum|dolor sit amet') { return '' }
+    if ($v -match '(?i)^(tbd|t\.b\.d\.?|to be determined|to be decided|n/?a|none|null|test|coming soon)[.!]?$') { return '' }
+    return $v
+}
+$in = { param($k) if ($inputs.ContainsKey($k)) { Get-CleanAppText ([string]$inputs[$k]) } else { '' } }
+if (-not $SiteJson -and $inputs.ContainsKey('site_json')) { $SiteJson = ([string]$inputs['site_json']).Trim() }  # raw JSON: cleaned per value below
 $site = $null
 if ($SiteJson) { $site = $SiteJson | ConvertFrom-Json }
 $siteValue = {
@@ -90,6 +106,7 @@ $siteValue = {
     if ($null -eq $site) { return $null }
     $prop = $site.PSObject.Properties[$k]
     if ($null -eq $prop) { return $null }
+    if ($prop.Value -is [string]) { return (Get-CleanAppText $prop.Value) }
     return $prop.Value
 }
 
@@ -157,6 +174,17 @@ $pending = @()
 $teamPendingBefore = $false
 if (-not $hasConfig) {
     Add-Skip 'siteConfig' 'no src/lib/site.config.ts (not a config-driven template site)'
+}
+elseif ((ConvertFrom-TsStringLiteral (Get-ConfigRaw (Get-Content -LiteralPath $configFile -Raw -Encoding utf8) 'name')) -match $script:FfcPattern) {
+    # Still Free For Charity's own full template (its name, team, pages): filling
+    # fields would put the charity's EIN and contacts under FFC's name
+    # ("Free For Charity EIN: 33-..."), so change nothing. Rebuild it with 701.
+    Add-Skip 'site' 'it is still Free For Charity''s full template site (FFC''s name, team and pages); it needs a rebuild with 701, not a field fill'
+    if ($SummaryPath) {
+        [ordered]@{ changed = @(); skipped = $skipped.ToArray(); pending = @() } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $SummaryPath -Encoding utf8
+    }
+    Write-Host 'Not changed: the site is still Free For Charity''s full template; rebuild it with 701.'
+    return
 }
 else {
     $text = Get-Content -LiteralPath $configFile -Raw -Encoding utf8
@@ -282,7 +310,9 @@ else {
         else { Add-Skip $pair[2] 'the site already has its own' }
     }
     $socialLines = @((& $in 'social_links') -split "`r?`n" | Where-Object { $_.Trim() })
-    $socialEntries = @(Get-SocialEntries -Social $socialLines)
+    # Get-SocialEntries returns its list as ONE object (`return , $list`); unroll it,
+    # or an empty list counts as one entry and writes [{ label: '', href: '' }].
+    $socialEntries = @((Get-SocialEntries -Social $socialLines) | Where-Object { $_ -and $_.Href })
     if ($socialEntries.Count -gt 0 -and (& $needs 'social' 'social')) {
         $socialTs = "[`n" + (($socialEntries | ForEach-Object {
                     "    { label: $(ConvertTo-TsString $_.Label), href: $(ConvertTo-TsString $_.Href) },"
@@ -333,7 +363,9 @@ if ($hasConfig) {
 }
 
 # ---------------------------------------------------------------- programs
-$programs = @(& $siteValue 'programs' | Where-Object { $_ -and $_.title })
+$programs = @(& $siteValue 'programs' | Where-Object { $_ -and (Get-CleanAppText ([string]$_.title)) } | ForEach-Object {
+        [pscustomobject]@{ title = (Get-CleanAppText ([string]$_.title)); description = (Get-CleanAppText ([string]$_.description)) }
+    } | Where-Object { $_.description -or $_.title -notmatch '(?i)^program \d+$' })
 if ($programs.Count -gt 0) {
     $programsFile = Join-Path $repoRoot 'src/data/programs.ts'
     $homeFile = Join-Path $repoRoot 'src/app/home-page/index.tsx'
@@ -436,7 +468,46 @@ if ($logo) { Add-Skip 'logo' "the application links a logo ($logo); it is not do
 
 # ---------------------------------------------------------------- images
 $replaced = @(& (Join-Path $PSScriptRoot 'Set-NeutralSitePlaceholders.ps1') -RepoPath $repoRoot)
-if ($replaced.Count -gt 0) { $changed.Add("neutral placeholder images in place of FFC's ($($replaced.Count) files)") }
+
+# The charity's own clean images in place of the neutral ones (Clarke,
+# 2026-12-13: "a very clean replacement for each site and they can also relate
+# to the charity"): a monogram + name logo in its colour, icons from its own
+# header mark when -MarkPath gives one, and section images themed on its
+# mission. Only files still FFC's or still the neutral placeholders change.
+$branded = 0
+$brandNote = ''
+$cfgText = if (Test-Path -LiteralPath $configFile) { Get-Content -LiteralPath $configFile -Raw -Encoding utf8 } else { '' }
+$charityName = if ($cfgText) { ConvertFrom-TsStringLiteral (Get-ConfigRaw $cfgText 'name') } else { $null }
+if (-not $charityName -or $charityName -match $script:FfcPattern) {
+    Add-Skip 'branded images' 'the site config does not hold the charity''s name yet, so the neutral placeholders are used'
+}
+elseif (-not (Get-Command python3 -ErrorAction SilentlyContinue) -and -not (Get-Command python -ErrorAction SilentlyContinue)) {
+    Add-Skip 'branded images' 'Python is not available here to draw them; the neutral placeholders are used'
+}
+else {
+    $py = if (Get-Command python3 -ErrorAction SilentlyContinue) { 'python3' } else { 'python' }
+    $missionText = ConvertFrom-TsStringLiteral (Get-ConfigRaw $cfgText 'mission')
+    $colour = [string](& $siteValue 'brandColor')
+    if ($colour -notmatch '^#[0-9A-Fa-f]{6}$') {
+        $theme = ConvertFrom-TsStringLiteral (Get-ConfigRaw $cfgText 'themeColor')
+        $colour = if ($theme -match '^#[0-9A-Fa-f]{6}$' -and $theme -notmatch '(?i)^#(ffffff|2B627B|2A6682)$') { $theme } else { '' }
+    }
+    $genArgs = @((Join-Path $PSScriptRoot 'generate-charity-brand-images.py'), '--public', (Join-Path $repoRoot 'public'),
+        '--name', $charityName, '--color', $colour, '--mission', [string]$missionText)
+    if ($MarkPath -and (Test-Path -LiteralPath $MarkPath)) { $genArgs += @('--mark', $MarkPath) }
+    $genOut = @(& $py @genArgs 2>&1)
+    if ($LASTEXITCODE -ne 0) {
+        Add-Skip 'branded images' ("drawing them failed: {0}" -f (($genOut | Select-Object -Last 1) -join ''))
+    }
+    else {
+        $m = [regex]::Match(($genOut -join "`n"), '(?m)^(\d+) file\(s\) written')
+        if ($m.Success) { $branded = [int]$m.Groups[1].Value }
+        $first = $genOut | Where-Object { $_ -match '^\S+: .+ \((#[0-9A-F]{6}), (\w+), ' } | Select-Object -First 1
+        if ($first -and $first -match '\((#[0-9A-F]{6}), (\w+), ') { $brandNote = " (colour $($Matches[1]), $($Matches[2]) symbol$(if ($MarkPath -and (Test-Path -LiteralPath $MarkPath)) { ', icons from its header mark' }))" }
+    }
+}
+if ($branded -gt 0) { $changed.Add("the charity's own logo, icons and images in place of FFC's$brandNote ($branded files)") }
+elseif ($replaced.Count -gt 0) { $changed.Add("neutral placeholder images in place of FFC's ($($replaced.Count) files)") }
 
 # ---------------------------------------------------------------- tidy up
 if ($changed.Count -gt 0) {

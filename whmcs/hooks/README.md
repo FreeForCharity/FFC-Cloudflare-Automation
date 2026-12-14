@@ -131,6 +131,21 @@ Manual test: register a new account with Company Name blank → refused with the
 accepted. Check out as an existing client whose Company Name is blank → refused with the "add it
 under Your Profile" hint.
 
+### `ffc_cart_field_help.php`
+
+**Rule.** On `cart.php` pages only, the help text under each order-form field
+(`<span class="field-help-text">`) is shown in dark grey at 14px, and each `freeforcharity.org` or
+`ffcadmin.org` address in it becomes a link that opens in a new tab.
+
+**Why.** The order form prints the field descriptions at 12px, weight 300, in light grey
+(`#9ca3af`), about 2.5:1 contrast, and the help links were plain text. The applications have about
+70 fields that each point at a section of the help page. Example addresses on other sites (such as
+`facebook.com/yourcharity`) are left as plain text on purpose.
+
+It adds a style block through `ClientAreaHeadOutput` and a script through `ClientAreaFooterOutput`.
+The script builds links with `createElement` and `textContent`, never by writing HTML. No data, no
+template and no field text is changed.
+
 ## Deploy (FTPS)
 
 The hooks are deployed to the production WHMCS hooks directory:
@@ -140,6 +155,7 @@ public_html/hub/includes/hooks/ffc_status_product_match.php
 public_html/hub/includes/hooks/ffc_promote_charity_record.php
 public_html/hub/includes/hooks/ffc_require_company.php
 public_html/hub/includes/hooks/ffc_cart_item_ids.php
+public_html/hub/includes/hooks/ffc_cart_field_help.php
 ```
 
 Edit the file **here**, get it reviewed via PR, run `php -l` on it, then upload it over FTPS to that
@@ -155,6 +171,7 @@ public_html/hub/includes/hooks/ffc_status_product_match.php
 public_html/hub/includes/hooks/ffc_promote_charity_record.php
 public_html/hub/includes/hooks/ffc_require_company.php
 public_html/hub/includes/hooks/ffc_cart_item_ids.php
+public_html/hub/includes/hooks/ffc_cart_field_help.php
 ```
 
 Removing a file removes that behavior instantly — no config change, no restart. (The canonical

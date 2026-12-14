@@ -83,10 +83,15 @@ const COOKIE_NOTICE =
   'font-size:14px;line-height:1.5">' +
   '<p style="margin:0 0 10px">This site uses cookies it needs to work and, with your consent, ' +
   'cookies that help us understand how visitors use it.__FFC_POLICY_LINK__</p>' +
-  '<button type="button" data-ffc-consent="accept" style="margin-right:8px;padding:6px 14px;' +
-  'border:0;border-radius:4px;background:#333;color:#fff;cursor:pointer;font:inherit">Accept</button>' +
-  '<button type="button" data-ffc-consent="decline" style="padding:6px 14px;border:1px solid currentColor;' +
-  'border-radius:4px;background:transparent;color:inherit;cursor:pointer;font:inherit">Decline</button></div>' +
+  // !important inline: a theme rule like `button{color:#fff!important}` (CMP
+  // Coming Soon, lifelessonslearned.us.org 2026-12-14) otherwise wins and the
+  // Accept button turns white on white.
+  '<button type="button" data-ffc-consent="accept" style="margin-right:8px!important;padding:6px 14px!important;' +
+  'border:0!important;border-radius:4px!important;background:#333!important;color:#fff!important;' +
+  'cursor:pointer;font:inherit;opacity:1!important;visibility:visible!important">Accept</button>' +
+  '<button type="button" data-ffc-consent="decline" style="padding:6px 14px!important;' +
+  'border:1px solid #222!important;border-radius:4px!important;background:#fff!important;color:#222!important;' +
+  'cursor:pointer;font:inherit;opacity:1!important;visibility:visible!important">Decline</button></div>' +
   '<script>(function(){var n=document.getElementById("ffc-cookie-notice");if(!n)return;' +
   'var has=/(?:^|;\\s*)cookie-consent=/.test(document.cookie);if(!has)n.hidden=false;' +
   'function set(a){var p={necessary:true,functional:a,analytics:a,marketing:false};' +
@@ -111,7 +116,10 @@ export const BRAND_SCRIPT =
   'var s=g(src);f.style.background=bg(src);f.style.color=s.color;f.style.fontFamily=s.fontFamily;' +
   'var n=document.getElementById("ffc-cookie-notice");if(n){var b=g(document.body);' +
   'n.style.fontFamily=b.fontFamily;var a=document.querySelector("main a,#content a,.entry-content a,a");' +
-  'var acc=n.querySelector("[data-ffc-consent=accept]");if(a&&acc){acc.style.background=g(a).color;}}})();</script>';
+  // The site's link colour only when white text stays readable on it.
+  'var acc=n.querySelector("[data-ffc-consent=accept]");if(a&&acc){var c=g(a).color,' +
+  'm=/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/.exec(c);' +
+  'if(m&&(0.2126*m[1]+0.7152*m[2]+0.0722*m[3])<140)acc.style.setProperty("background",c,"important");}}})();</script>';
 
 /**
  * Append the strip just before `</body>` (or at the end when there is none).

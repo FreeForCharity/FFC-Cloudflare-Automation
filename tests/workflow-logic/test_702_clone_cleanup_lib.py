@@ -257,6 +257,19 @@ def test_a_feed_free_alternate_link_is_kept():
     assert 'href="./es/"' in relativize(hreflang, True, 0)
 
 
+def test_an_inline_script_loading_an_upload_by_root_path_is_made_relative():
+    # lifelessonslearned.us.org 2026-12-14: the background video 404'd on github.io.
+    page = (
+        "<script>vidim('#bg',{src:[{src:'/wp-content/uploads/lllt1.mp4'}]});"
+        'var o={"u":"\\/wp-includes\\/x.js","a":"/wp-admin/admin-ajax.php"};</script>'
+        '<script type="application/ld+json">{"logo":"/wp-content/l.png"}</script>'
+    )
+    got = relativize(page, True, 1)
+    assert "src:'../wp-content/uploads/lllt1.mp4'" in got, got
+    assert '"u":"..\\/wp-includes\\/x.js"' in got, got
+    assert '"/wp-admin/admin-ajax.php"' in got and '"logo":"/wp-content/l.png"' in got, got
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

@@ -85,6 +85,23 @@ export function contentRegion(html) {
   return null;
 }
 
+/**
+ * Fallback when the home page has no content region at all: a coming-soon or
+ * maintenance screen (CMP Coming Soon on lifelessonslearned.us.org,
+ * 2026-12-14), where the policy pages then kept the template's own look and a
+ * second cookie banner. Use everything between <body> and the FFC footer
+ * strip, so the policy text sits on the site's own fonts and colours with the
+ * strip and the one cookie notice kept. Null when the page has no FFC strip.
+ */
+export function bodyRegion(html) {
+  const s = String(html);
+  const open = /<body\b[^>]*>/i.exec(s);
+  const strip = s.indexOf('<footer id="ffc-standard-footer"');
+  if (!open || strip === -1) return null;
+  const innerStart = open.index + open[0].length;
+  return strip >= innerStart ? [innerStart, strip] : null;
+}
+
 /** The template page's <main> inner HTML with its styling classes removed. */
 export function policyBody(policyHtml) {
   const s = String(policyHtml);
@@ -183,7 +200,7 @@ function titleOf(html) {
 export function wrapPolicyPage(shellHtml, policyHtml, route, depthOverride) {
   const shell = String(shellHtml);
   const body = policyBody(policyHtml);
-  const region = contentRegion(shell);
+  const region = contentRegion(shell) || bodyRegion(shell);
   const depth = depthOverride ?? (route ? String(route).split('/').filter(Boolean).length : 0);
   if (!body || !region) return null;
   const block =

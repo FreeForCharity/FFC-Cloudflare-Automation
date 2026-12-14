@@ -307,7 +307,10 @@ export function metaRefreshTarget(html, pagePath, domain) {
  * name those hosts. Seen on every page of the nj4israel.org copy (2026-12-06).
  */
 export function stripHostAnalytics(html) {
-  const host = /analytics\.wpmucdn\.com|analytics\d*\.wpmudev\.com/i;
+  // WPMU DEV analytics (nj4israel), and Cloudflare Web Analytics, whose beacon
+  // posts to the old edge's /cdn-cgi/rum and 405s on Pages (lifelessonslearned).
+  const host =
+    /analytics\.wpmucdn\.com|analytics\d*\.wpmudev\.com|static\.cloudflareinsights\.com/i;
   return String(html).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, (tag) =>
     host.test(tag) ? '' : tag,
   );

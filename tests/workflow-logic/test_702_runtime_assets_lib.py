@@ -627,6 +627,33 @@ def test_a_policy_page_with_article_and_no_main_still_yields_its_body():
     assert out == "<h1>Privacy</h1><p>Text</p>", out
 
 
+def test_a_coming_soon_home_page_still_wraps_policy_pages_in_the_sites_look():
+    # lifelessonslearned.us.org 2026-12-14: the CMP coming-soon shell has no
+    # content region, so policy pages kept the template look and a 2nd banner.
+    shell = ('<html><head><link rel="stylesheet" href="wp-content/cmp.css"></head>'
+             '<body class="cmp"><div id="background-wrapper"><h1>COMING SOON</h1></div>'
+             '<footer id="ffc-standard-footer">Supported by Free For Charity</footer>'
+             '<div id="ffc-cookie-notice"></div></body></html>')
+    out = wrap_call("m.wrapPolicyPage(a[0], a[1], 'privacy-policy')", shell, TEMPLATE_POLICY)
+    assert out and "COMING SOON" not in out and "<h1>Privacy Policy</h1>" in out, out
+    assert 'href="../wp-content/cmp.css"' in out and out.count("ffc-cookie-notice") == 1, out
+    assert "TEMPLATE BANNER" not in out and '<body class="cmp">' in out, out
+
+
+def test_cloudflare_web_analytics_beacon_is_stripped():
+    page = ('<p>x</p><script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8"'
+            " data-cf-beacon='{\"token\":\"t\"}'></script><script>keep()</script>")
+    out = lib_call("m.stripHostAnalytics(a[0])", page)
+    assert "cloudflareinsights" not in out and "keep()" in out, out
+
+
+def test_the_cookie_accept_button_cannot_be_restyled_white_on_white():
+    html = footer_call("m.ffcFooterHtml(a[0])", ["privacy-policy"])
+    accept = html[html.index('data-ffc-consent="accept"'):][:400]
+    assert "background:#333!important" in accept and "color:#fff!important" in accept, accept
+    assert '"important"' in html and "<140" in html, "brand colour applied without a contrast check"
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

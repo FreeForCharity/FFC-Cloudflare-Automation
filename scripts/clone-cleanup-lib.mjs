@@ -284,6 +284,22 @@ export function relativizeLinks(text, { html, depth, domain = '' }) {
     /(<meta\b[^>]*\bcontent=(["'])\s*\d+\s*;\s*url\s*=\s*)([^"']+)(\2)/gi,
     (m, lead, q, u, tail) => lead + rel(u.trim()) + tail,
   );
+  // Inline scripts that load an upload by its root path (a background video's
+  // src: '/wp-content/uploads/...', lifelessonslearned.us.org 2026-12-14).
+  // Only quoted /wp-content/ and /wp-includes/ strings, plain or JSON-escaped;
+  // JSON-LD and scripts with a src are left alone.
+  s = s.replace(/(<script\b([^>]*)>)([\s\S]*?)(<\/script>)/gi, (m, open, attrs, body, close) => {
+    if (/\bsrc=|application\/ld\+json/i.test(attrs)) return m;
+    const out = body.replace(
+      /(["'])(\\?\/)(wp-content|wp-includes)(\\?\/)/g,
+      (x, q, slash, dir, slash2) => {
+        refs++;
+        const up = slash === '/' ? prefix : prefix.replace(/\//g, '\\/');
+        return `${q}${up}${dir}${slash2}`;
+      },
+    );
+    return open + out + close;
+  });
   s = s.replace(/(\sstyle=(["']))([^"']*)\2/gi, (m, lead, q, v) => `${lead}${css(v)}${q}`);
   s = s.replace(
     /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,

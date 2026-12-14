@@ -407,6 +407,9 @@ export function cloneSiteName(html, domain) {
     // or "Home - Site". Never name a charity "Home" or "Who We Are".
     const parts = decodeEntities(title[1])
       .split(/\s+[-|:\u00b7\u00bb\u2022]\s+/)
+      // A title that starts or ends with a separator ("| Facing Giants") keeps
+      // it on the edge part; trim it so the separator is never the name.
+      .map((x) => x.replace(/^[\s\-|:\u00b7\u00bb\u2022]+|[\s\-|:\u00b7\u00bb\u2022]+$/g, ''))
       .map((x) => x.replace(/^welcome to (the )?/i, (m, the) => (the ? 'The ' : '')).trim())
       .filter((x) => x && !GENERIC_PAGE_NAME.test(x));
     // The part the domain spells out wins (Education and Empowerment for
@@ -1865,6 +1868,8 @@ function selfTest() {
         'd',
       ) === 'Team Wrangell' &&
         cloneSiteName('<html></html>', 'x.org') === 'x.org' &&
+        cloneSiteName('<title>| Facing Giants</title>', 'facinggiantsnc.org') === 'Facing Giants' &&
+        cloneSiteName('<title>Facing Giants -</title>', 'facinggiantsnc.org') === 'Facing Giants' &&
         cloneSiteName(`<meta property="og:site_name" content="St. Mary's Shelter">`, 'd') ===
           "St. Mary's Shelter" &&
         cloneSiteName('<title>Tom &#038; Jerry Fund</title>', 'd') === 'Tom & Jerry Fund' &&

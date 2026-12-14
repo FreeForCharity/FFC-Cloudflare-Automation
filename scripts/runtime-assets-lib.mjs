@@ -307,10 +307,64 @@ export function metaRefreshTarget(html, pagePath, domain) {
  * name those hosts. Seen on every page of the nj4israel.org copy (2026-12-06).
  */
 export function stripHostAnalytics(html) {
-  const host = /analytics\.wpmucdn\.com|analytics\d*\.wpmudev\.com/i;
+  // WPMU DEV analytics (nj4israel), and Cloudflare Web Analytics, whose beacon
+  // posts to the old edge's /cdn-cgi/rum and 405s on Pages (lifelessonslearned).
+  const host =
+    /analytics\.wpmucdn\.com|analytics\d*\.wpmudev\.com|static\.cloudflareinsights\.com/i;
   return String(html).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, (tag) =>
     host.test(tag) ? '' : tag,
   );
+}
+
+// WooCommerce order attribution and the sourcebuster library it loads set
+// sbjs_* cookies on the first page view, before anyone answers the cookie
+// notice (facinggiantsnc.org, 2026-12-14). A static copy has no checkout to
+// attribute, so they go.
+const TRACKING_HANDLES = new Set(['sourcebuster-js', 'sourcebuster', 'wc-order-attribution']);
+
+/**
+ * True when a Hummingbird (or similar) combined bundle holds only tracking
+ * handles. Hummingbird starts each bundle with a comment naming the WordPress
+ * script handles it combined: `/**handles:sourcebuster-js,wc-order-attribution**\/`.
+ * A bundle that also holds any other handle is kept.
+ */
+export function isTrackingOnlyBundle(text) {
+  const m = /^\s*\/\*\*\s*handles\s*:([^*]+)\*\*\//.exec(String(text).slice(0, 2000));
+  if (!m) return false;
+  const handles = m[1]
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  return handles.length > 0 && handles.every((h) => TRACKING_HANDLES.has(h));
+}
+
+/** The src of each external <script> on a page, as written. */
+export function scriptSrcs(html) {
+  const out = [];
+  for (const m of String(html).matchAll(/<script\b[^>]*?\bsrc\s*=\s*["']([^"']+)["']/gi)) {
+    out.push(m[1]);
+  }
+  return out;
+}
+
+/**
+ * Remove scripts that set tracking cookies before consent: sourcebuster and
+ * WooCommerce order attribution by file name, their inline settings
+ * (`wc_order_attribution`), and any src the caller has found to be a
+ * tracking-only bundle (isTrackingSrc). Returns the page unchanged otherwise.
+ */
+export function stripConsentlessTracking(html, isTrackingSrc = () => false) {
+  return String(html).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, (tag) => {
+    const open = tag.slice(0, tag.indexOf('>') + 1);
+    const src = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(open)?.[1];
+    if (src) {
+      const file = src.split(/[?#]/)[0];
+      return /sourcebuster|order-attribution/i.test(file) || isTrackingSrc(src) ? '' : tag;
+    }
+    // Only WordPress's own settings block for the script: an optimizer may
+    // have merged other code into a script that also names the variable.
+    return /\bid=["']wc-order-attribution-js-(?:extra|before|after)["']/i.test(open) ? '' : tag;
+  });
 }
 
 const DIVI_REVEAL_ID = 'ffc-divi-reveal';

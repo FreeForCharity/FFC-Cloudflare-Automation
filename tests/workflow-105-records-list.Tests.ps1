@@ -50,15 +50,21 @@ BeforeAll {
 param(
     [Parameter(Mandatory = `$true)][string]`$Zone,
     [Parameter(ParameterSetName = 'Set', Mandatory = `$true)][Parameter(ParameterSetName = 'Remove', Mandatory = `$true)][string]`$Name,
-    [Parameter(ParameterSetName = 'Set', Mandatory = `$true)][Parameter(ParameterSetName = 'Remove')][ValidateSet('A','AAAA','CNAME','MX','TXT')][string]`$Type,
+    [Parameter(ParameterSetName = 'Set', Mandatory = `$true)][Parameter(ParameterSetName = 'Remove')][ValidateSet('A','AAAA','CNAME','MX','TXT','CAA','SRV')][string]`$Type,
     [Parameter(ParameterSetName = 'Set', Mandatory = `$true)][Parameter(ParameterSetName = 'Remove')][string]`$Content,
     [Parameter(ParameterSetName = 'Set')][int]`$Priority = 10,
     [Parameter(ParameterSetName = 'Set')][int]`$Ttl = 1,
     [Parameter(ParameterSetName = 'Set')][switch]`$Proxied,
     [Parameter(ParameterSetName = 'Set')][switch]`$AddValue,
     [Parameter(ParameterSetName = 'Remove', Mandatory = `$true)][switch]`$Remove,
+    [Parameter(ParameterSetName = 'Status', Mandatory = `$true)][switch]`$ZoneStatus,
     [switch]`$DryRun
 )
+if (`$ZoneStatus) {
+    `$st = if (`$env:FFC_TEST_ZONE_STATUS) { `$env:FFC_TEST_ZONE_STATUS } else { 'pending' }
+    Write-Output `$st
+    return
+}
 `$out = @{}
 foreach (`$k in `$PSBoundParameters.Keys) {
     `$v = `$PSBoundParameters[`$k]
@@ -104,13 +110,15 @@ if ('$FailOn' -ne '' -and `$Content -eq '$FailOn') { throw 'simulated Cloudflare
     # The single-record fields still carry their defaults on a list dispatch;
     # the list must win over them.
     $script:BaseEnv = @{
-        REC_DOMAIN   = 'centralpa4thfest.org'
-        REC_TYPE     = 'TXT'
-        REC_NAME     = '@'
-        REC_CONTENT  = 'v=spf1 include:spf.protection.outlook.com -all'
-        REC_ACTION   = 'set'
-        REC_PRIORITY = ''
-        REC_LIST     = 'A @ 198.49.23.145 || MX @ 10 alt3.aspmx.l.google.com || MX @ 1 aspmx.l.google.com || TXT @ v=spf1 include:_spf.google.com ~all'
+        REC_DOMAIN           = 'centralpa4thfest.org'
+        REC_TYPE             = 'TXT'
+        REC_NAME             = '@'
+        REC_CONTENT          = 'v=spf1 include:spf.protection.outlook.com -all'
+        REC_ACTION           = 'set'
+        REC_PRIORITY         = ''
+        REC_ALLOW_ACTIVE     = 'false'
+        FFC_TEST_ZONE_STATUS = 'pending'
+        REC_LIST             = 'A @ 198.49.23.145 || MX @ 10 alt3.aspmx.l.google.com || MX @ 1 aspmx.l.google.com || TXT @ v=spf1 include:_spf.google.com ~all'
     }
 }
 
@@ -169,6 +177,29 @@ Describe '105 records list mode' {
         $r.Calls[1]['Priority'] | Should -Be 5
         $r.Calls[1]['Content'] | Should -Be 'alt1.aspmx.l.google.com'
         $r.Calls[2]['Content'] | Should -Be 'ext-sq.squarespace.com'
+    }
+
+    It 'refuses an ACTIVE zone and writes nothing, unless allow_active_zone is set' {
+        $e = $script:BaseEnv.Clone(); $e['FFC_TEST_ZONE_STATUS'] = 'active'; $e['REC_ALLOW_ACTIVE'] = 'false'
+        $r = Invoke-ListStep -StepBody $script:ManageBody -Env $e
+        $r.Calls.Count | Should -Be 0
+        $r.Error | Should -Match 'ACTIVE'
+
+        $e['REC_ALLOW_ACTIVE'] = 'true'
+        $r = Invoke-ListStep -StepBody $script:ManageBody -Env $e
+        $r.Error | Should -BeNullOrEmpty
+        $r.Calls.Count | Should -Be 4
+    }
+
+    It 'passes CAA and SRV through as content for the script to structure' {
+        $e = $script:BaseEnv.Clone()
+        $e['REC_LIST'] = 'CAA @ 0 issue letsencrypt.org || SRV _sip._tls 100 1 443 sipdir.online.lync.com'
+        $r = Invoke-ListStep -StepBody $script:ManageBody -Env $e
+        $r.Error | Should -BeNullOrEmpty
+        $r.Calls[0]['Type'] | Should -Be 'CAA'
+        $r.Calls[0]['Content'] | Should -Be '0 issue letsencrypt.org'
+        $r.Calls[1]['Name'] | Should -Be '_sip._tls'
+        $r.Calls[1].ContainsKey('AddValue') | Should -BeFalse
     }
 
     It 'leaves single-record mode alone when the list is blank' {

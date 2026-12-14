@@ -57,6 +57,12 @@ on:
           place. A, AAAA, CNAME, MX, TXT; max 50; set only."
         type: string
         default: ''
+      allow_active_zone:
+        description:
+          'Records list only: also write to a zone that is already ACTIVE (live). Off by default, so
+          a list meant for a staged zone cannot change a live one by mistake.'
+        type: boolean
+        default: false
   issues:
     types: [labeled]
 
@@ -289,6 +295,7 @@ jobs:
           REC_ACTION: ${{ github.event.inputs.record_action }}
           REC_PRIORITY: ${{ github.event.inputs.record_priority }}
           REC_LIST: ${{ github.event.inputs.records }}
+          REC_ALLOW_ACTIVE: ${{ github.event.inputs.allow_active_zone }}
         run: |
           # Defaults applied here (not in the env expression) so each env line stays short and is
           # never folded across lines by the YAML formatter.
@@ -307,6 +314,15 @@ jobs:
           if (-not [string]::IsNullOrWhiteSpace($env:REC_LIST)) {
             . ./scripts/ConvertFrom-DnsRecordList.ps1
             $list = ConvertFrom-DnsRecordList -Text $env:REC_LIST -Zone $Domain
+
+            # A list is usually a whole zone being staged before its
+            # nameservers move. Refuse a zone that is already live unless the
+            # dispatch says so, so a staging list cannot rewrite a live zone.
+            $zoneState = [string](& .\Update-CloudflareDns.ps1 -Zone $Domain -ZoneStatus | Select-Object -Last 1)
+            Write-Host "Zone $Domain status: $zoneState"
+            if ($zoneState -eq 'active' -and $env:REC_ALLOW_ACTIVE -ne 'true') {
+              throw "Zone $Domain is ACTIVE (live). Re-run with allow_active_zone=true to write this list to a live zone."
+            }
             Write-Host "Applying $($list.Count) record(s) to zone $Domain..."
             $failed = @()
             foreach ($r in $list) {

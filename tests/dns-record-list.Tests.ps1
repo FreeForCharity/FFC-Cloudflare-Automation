@@ -47,6 +47,13 @@ Describe 'ConvertFrom-DnsRecordList - accepted input' {
         $l[1].Type | Should -Be 'AAAA'
     }
 
+    It 'reads CAA and SRV in the short form' {
+        $l = ConvertFrom-DnsRecordList -Text 'CAA @ 0 issue letsencrypt.org || SRV _sip._tls 100 1 443 sipdir.online.lync.com'
+        $l[0].Content | Should -Be '0 issue letsencrypt.org'
+        $l[1].Type | Should -Be 'SRV'
+        $l[1].Name | Should -Be '_sip._tls'
+    }
+
     It 'upper-cases the type' {
         (ConvertFrom-DnsRecordList -Text 'mx @ 5 alt2.aspmx.l.google.com')[0].Type | Should -Be 'MX'
     }
@@ -70,7 +77,7 @@ Describe 'ConvertFrom-DnsRecordList - rejected input' {
     It 'rejects a bad address, unknown type and bad name' {
         { ConvertFrom-DnsRecordList -Text 'A @ 198.49.23' } | Should -Throw '*IPv4*'
         { ConvertFrom-DnsRecordList -Text 'AAAA @ 198.49.23.145' } | Should -Throw '*IPv6*'
-        { ConvertFrom-DnsRecordList -Text 'SRV @ 1 2 3 x.example.org' -Zone example.org } | Should -Throw '*not supported*'
+        { ConvertFrom-DnsRecordList -Text 'PTR @ host.example.org' -Zone example.org } | Should -Throw '*not supported*'
         { ConvertFrom-DnsRecordList -Text 'A bad/name 198.49.23.145' } | Should -Throw '*valid label*'
         { ConvertFrom-DnsRecordList -Text 'CNAME www two words' } | Should -Throw '*host name*'
     }
@@ -156,9 +163,28 @@ Describe 'ConvertFrom-DnsRecordList - zone-file (BIND) form' {
         $l[0].Type | Should -Be 'A'
     }
 
-    It 'refuses types this workflow cannot write (CAA, SRV, delegated NS) by name' {
-        { ConvertFrom-DnsRecordList -Text '@ IN CAA 0 issue "letsencrypt.org"' -Zone 'example.org' } | Should -Throw '*CAA is not supported*'
+    It 'reads CAA, with the quoted value unwrapped' {
+        $l = ConvertFrom-DnsRecordList -Text '@ 3600 IN CAA 0 issue "letsencrypt.org"' -Zone 'example.org'
+        $l[0].Type | Should -Be 'CAA'
+        $l[0].Content | Should -Be '0 issue letsencrypt.org'
+    }
+
+    It 'reads SRV and completes a relative target' {
+        $l = ConvertFrom-DnsRecordList -Text "_sip._tls IN SRV 100 1 443 sipdir.online.lync.com.`n_x._tcp IN SRV 10 5 5060 sip" -Zone 'example.org'
+        $l[0].Name | Should -Be '_sip._tls'
+        $l[0].Content | Should -Be '100 1 443 sipdir.online.lync.com'
+        $l[1].Content | Should -Be '10 5 5060 sip.example.org'
+    }
+
+    It 'refuses a malformed CAA or SRV' {
+        { ConvertFrom-DnsRecordList -Text '@ IN CAA 0 issue' -Zone 'example.org' } | Should -Throw '*CAA needs*'
+        { ConvertFrom-DnsRecordList -Text '@ IN CAA 0 bogus "x"' -Zone 'example.org' } | Should -Throw '*issuewild*'
+        { ConvertFrom-DnsRecordList -Text '_s._tcp IN SRV 1 2 70000 t.example.org.' -Zone 'example.org' } | Should -Throw '*PRIORITY WEIGHT PORT TARGET*'
+    }
+
+    It 'refuses types this workflow cannot write (delegated NS, PTR) by name' {
         { ConvertFrom-DnsRecordList -Text 'sub IN NS ns1.other.net.' -Zone 'example.org' } | Should -Throw '*NS is not supported*'
+        { ConvertFrom-DnsRecordList -Text 'x IN PTR host.example.org.' -Zone 'example.org' } | Should -Throw '*PTR is not supported*'
     }
 
     It 'refuses a name outside the zone, a parenthesised record and an unterminated quote' {

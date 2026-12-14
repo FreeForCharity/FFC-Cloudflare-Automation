@@ -10,6 +10,8 @@
 #      A @ 198.49.23.145
 #      MX @ 5 alt1.aspmx.l.google.com
 #      TXT @ v=spf1 include:_spf.google.com ~all     (spaces kept)
+#      CAA @ 0 issue letsencrypt.org
+#      SRV _sip._tls 100 1 443 sipdir.online.lync.com  (priority weight port target)
 #
 #    Entries are separated by a newline or by `||` (the Actions "Run workflow"
 #    form only takes one line).
@@ -29,7 +31,8 @@
 #    written. TTLs are read and ignored: records are created with automatic TTL.
 #    SOA and apex NS lines are skipped (Cloudflare manages both) and reported.
 #    Multi-line records in parentheses, and types other than A, AAAA, CNAME,
-#    MX and TXT, are refused rather than guessed at.
+#    MX, TXT, CAA and SRV (delegated NS, PTR, ...), are refused rather than
+#    guessed at.
 #
 # The input is a zone file when any record line does not start with a record
 # type (it starts with an owner name, a directive, or whitespace).
@@ -39,7 +42,7 @@
 # through a write loop would leave the zone half-changed, so the caller must
 # not write anything until the list as a whole is known to be good.
 
-$script:DnsListTypes = @('A', 'AAAA', 'CNAME', 'MX', 'TXT')
+$script:DnsListTypes = @('A', 'AAAA', 'CNAME', 'MX', 'TXT', 'CAA', 'SRV')
 
 function Split-DnsZoneLine {
     # Splits one zone-file line into tokens, honouring double quotes and
@@ -118,7 +121,23 @@ function Test-DnsListValue {
         'TXT' {
             if ([string]::IsNullOrEmpty($Content)) { return 'the TXT value is empty' }
         }
-        default { return "type '$Type' is not one of A, AAAA, CNAME, MX, TXT" }
+        'CAA' {
+            if ($Content -notmatch '^(\d{1,3})\s+(issue|issuewild|iodef)\s+\S' -or [int]$Matches[1] -gt 255) {
+                return "'$Content' is not 'FLAGS(0-255) issue|issuewild|iodef VALUE'"
+            }
+        }
+        'SRV' {
+            $f = $Content -split '\s+'
+            $ok = $f.Count -eq 4
+            for ($k = 0; $ok -and $k -lt 3; $k++) {
+                $v = 0
+                $ok = [int]::TryParse($f[$k], [ref]$v) -and $v -ge 0 -and $v -le 65535
+            }
+            if (-not $ok -or $f[3] -notmatch '^[A-Za-z0-9_]([A-Za-z0-9_.-]*[A-Za-z0-9])?\.?$') {
+                return "'$Content' is not 'PRIORITY WEIGHT PORT TARGET'"
+            }
+        }
+        default { return "type '$Type' is not one of A, AAAA, CNAME, MX, TXT, CAA, SRV" }
     }
     return $null
 }
@@ -200,7 +219,7 @@ function ConvertFrom-DnsRecordList {
                 $skipped += "${where}: $type at $name skipped (Cloudflare manages it)"; continue
             }
             if ($type -notin $script:DnsListTypes) {
-                $errors += "${where}: type $type is not supported by this workflow (A, AAAA, CNAME, MX, TXT)"; continue
+                $errors += "${where}: type $type is not supported by this workflow (A, AAAA, CNAME, MX, TXT, CAA, SRV)"; continue
             }
             if ($rdata.Count -eq 0) { $errors += "${where}: $type has no value"; continue }
 
@@ -220,6 +239,14 @@ function ConvertFrom-DnsRecordList {
                         $shape = "MX needs '<priority 0-65535> <host>'"
                     }
                     else { $priority = $p; $content = ConvertTo-DnsTargetHost -Raw $rdata[1].Text -Origin $origin }
+                }
+                'CAA' {
+                    if ($rdata.Count -ne 3) { $shape = "CAA needs '<flags> <tag> <value>'" }
+                    else { $content = '{0} {1} {2}' -f $rdata[0].Text, $rdata[1].Text.ToLowerInvariant(), $rdata[2].Text }
+                }
+                'SRV' {
+                    if ($rdata.Count -ne 4) { $shape = "SRV needs '<priority> <weight> <port> <target>'" }
+                    else { $content = '{0} {1} {2} {3}' -f $rdata[0].Text, $rdata[1].Text, $rdata[2].Text, (ConvertTo-DnsTargetHost -Raw $rdata[3].Text -Origin $origin) }
                 }
                 'CNAME' {
                     if ($rdata.Count -ne 1) { $shape = 'CNAME takes exactly one value' }

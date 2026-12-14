@@ -2081,6 +2081,25 @@
       "categoryCode": "GH"
     },
     {
+      "number": 709,
+      "title": "Website - Fetch Live Assets to Branch",
+      "apis": [
+        "READ"
+      ],
+      "file": "709-website-fetch-live-assets.yml",
+      "triggers": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "environments": [],
+      "description": "Downloads named files (images, pages) from live charity websites and commits them under fetched/<request name>/ on the branch fetch-results/<branch>. Built for static-copy repair: cloud sessions often cannot reach charity domains, and Actions artifacts cannot be downloaded there, but a commit on the branch can be read with git (git fetch origin fetch-results/<branch>).  Two ways to run it: - push a request file fetch-requests/<name>.txt to a claude/** branch; - dispatch it with `request` naming a request file on the chosen branch. Request format is documented in scripts/fetch-live-assets.py.  Read-only against the outside world: no credentials, https GET only, an honest User-Agent. The only write is a commit of the fetched files to fetch-results/<branch> with the ambient GITHUB_TOKEN. It refuses to run on main.",
+      "safetyLevel": "Writes (results branch)",
+      "approvalEnv": "none (no credentials)",
+      "guard": "fetches public https URLs listed in `fetch-requests/*.txt` (push to `claude/**`) or the `request` input, into `fetched/<name>/` with a sha256 `fetch-log.tsv`; commits only to `fetch-results/<branch>` (never the working branch, never `main`; it refuses to run on `main`); no secrets, environment or Key Vault; https only, relative destinations without `..`, 50 MB per file, 300 entries per request; serialized per ref",
+      "category": "GitHub (Website + Repo)",
+      "categoryCode": "GH"
+    },
+    {
       "number": 720,
       "title": "Repo - Create GitHub Repo",
       "apis": [

@@ -1,0 +1,141 @@
+name: '758. Website - Fleet SEO Audit [Org]'
+run-name: "Fleet SEO Audit domains=${{ inputs.domains || 'fleet' }}"
+
+# Weekly on-page SEO audit of every FFC website, read the way a search engine reads it.
+# For each site it fetches the home page, robots.txt, the sitemap and up to `max_pages` sitemap
+# pages, and reports: missing/overlong titles and meta descriptions, missing h1/canonical/lang/
+# viewport, images without alt text, noindex, robots.txt blocking the site, missing or broken
+# sitemaps, http not redirecting to https, duplicate titles, and missing structured data.
+#
+# Fleet = the domain in every non-archived FFC-EX-<domain> repo name, plus FFC's own sites. A site
+# that cannot be fetched is listed as unreachable, never counted as clean.
+#
+# Read-only: public HTTP fetches plus GITHUB_TOKEN to list the org's repos. No external API key,
+# no environment gate, no writes anywhere (report = job summary + artifact). Logic lives in
+# scripts/fleet-seo-audit-lib.js (unit-tested under tests/workflow-logic/).
+
+on:
+  schedule:
+    # Weekly, Monday 07:45 UTC (757 runs at 07:30)
+    - cron: '45 7 * * 1'
+  workflow_dispatch:
+    inputs:
+      domains:
+        description: 'Comma-separated domains (blank = whole fleet)'
+        required: false
+        type: string
+      max_pages:
+        description: 'Sitemap pages to check per site besides the home page (0-50)'
+        required: false
+        default: '10'
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ORG: FreeForCharity
+  # FFC's own public sites. FFC-IN-* repo names are not all sites, so these are listed explicitly.
+  INTERNAL_DOMAINS: 'freeforcharity.org ffcadmin.org'
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout (for the audit library)
+        uses: actions/checkout@v7.0.1
+
+      - name: Build the domain list
+        id: domains
+        shell: bash
+        env:
+          IN_DOMAINS: ${{ inputs.domains }}
+        run: |
+          set -uo pipefail
+          out="${RUNNER_TEMP}/seo-audit"
+          mkdir -p "$out"
+          list="$out/domains.txt"
+          : > "$list"
+          if [ -n "${IN_DOMAINS:-}" ]; then
+            tr ',' '\n' <<< "$IN_DOMAINS" | tr -d ' ' | tr '[:upper:]' '[:lower:]' | grep -v '^$' > "$list.raw" || true
+          else
+            if ! gh repo list "$ORG" --limit 1000 --no-archived --json name --jq '.[].name' \
+                 > "$out/repos.txt" 2> "$out/list.err"; then
+              echo "::error::Could not list $ORG repos: $(head -c 300 "$out/list.err")"
+              exit 1
+            fi
+            node -e '
+              const l = require("./scripts/fleet-seo-audit-lib.js");
+              const names = require("fs").readFileSync(process.argv[1], "utf8").split("\n");
+              for (const n of names) { const d = l.domainFromRepo(n.trim()); if (d) console.log(d); }
+            ' "$out/repos.txt" > "$list.raw"
+            for d in $INTERNAL_DOMAINS; do echo "$d" >> "$list.raw"; done
+          fi
+          # Only well-formed domains reach the audit; anything else is named and dropped.
+          while IFS= read -r d; do
+            if node -e 'process.exit(require("./scripts/fleet-seo-audit-lib.js").isValidDomain(process.argv[1]) ? 0 : 1)' "$d"; then
+              echo "$d" >> "$list"
+            else
+              echo "::warning::Skipping invalid domain: $d"
+            fi
+          done < <(sort -u "$list.raw")
+          n=$(wc -l < "$list")
+          echo "Sites to audit: $n"
+          if [ "$n" -eq 0 ]; then
+            echo "::error::No domains to audit; refusing to report a clean fleet"
+            exit 1
+          fi
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+          echo "dir=$out" >> "$GITHUB_OUTPUT"
+
+      - name: Audit each site
+        shell: bash
+        env:
+          LIST: ${{ steps.domains.outputs.list }}
+          OUT: ${{ steps.domains.outputs.dir }}
+          IN_MAX_PAGES: ${{ inputs.max_pages }}
+        run: |
+          set -uo pipefail
+          max="${IN_MAX_PAGES:-10}"
+          case "$max" in ''|*[!0-9]*) echo "::error::max_pages must be a whole number, got '$max'"; exit 1 ;; esac
+          mkdir -p "$OUT/per-site"
+          # 8 sites at a time; each site writes its own file so parallel output never interleaves.
+          # shellcheck disable=SC2016 # $1..$3 are expanded by the inner sh, not here
+          xargs -P 8 -I{} sh -c 'node scripts/fleet-seo-audit-lib.js audit "$1" "$2" > "$3/per-site/$1.json"' _ {} "$max" "$OUT" < "$LIST"
+          cat "$OUT"/per-site/*.json > "$OUT/entries.jsonl"
+          audited=$(wc -l < "$OUT/entries.jsonl")
+          expected=$(wc -l < "$LIST")
+          echo "Audited: $audited of $expected"
+          if [ "$audited" -ne "$expected" ]; then
+            echo "::error::Audited $audited of $expected sites; a site with no result is unknown, not clean"
+            exit 1
+          fi
+
+      - name: Write the report
+        shell: bash
+        env:
+          OUT: ${{ steps.domains.outputs.dir }}
+          RUN_URL:
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          node scripts/fleet-seo-audit-lib.js report "$OUT/entries.jsonl" "$RUN_URL" > "$OUT/report.md"
+          cat "$OUT/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fleet-seo-audit
+          path: |
+            ${{ steps.domains.outputs.dir }}/entries.jsonl
+            ${{ steps.domains.outputs.dir }}/report.md
+          if-no-files-found: warn
+          retention-days: 90

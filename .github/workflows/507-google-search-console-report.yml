@@ -1,0 +1,148 @@
+name: '507. Google - Search Console Performance Report [GOOGLE]'
+run-name: "Search Console Report domains=${{ inputs.domains || 'all' }}"
+
+# Monthly read of Google Search Console for every FFC property: clicks, impressions, CTR and
+# average position, top queries and pages, sitemap status. Also names every FFC site (each
+# non-archived FFC-EX-<domain> repo plus FFC's own sites) that has NO Search Console property,
+# because without one Google's view of that site is invisible to us.
+#
+# Read-only: GET calls plus searchAnalytics.query (a read). Auth is the same DWD path 501's
+# gsc-smoke and 506 use: the ffc-workspace-admin SA key from Key Vault impersonates a Workspace
+# admin with the `webmasters` scope, already in the delegated grant (docs/google-api.md). No new
+# credential. Ungated google-prod-read lane. Report = job summary + artifact; nothing is written
+# to Search Console or to any repo. Logic: scripts/google-search-console-report.js (unit-tested
+# under tests/workflow-logic/).
+
+on:
+  schedule:
+    - cron: '35 7 3 * *' # monthly, 3rd at 07:35 UTC (Search Console data lags ~3 days)
+  workflow_dispatch:
+    inputs:
+      domains:
+        description: 'Comma-separated domains (blank = every property)'
+        required: false
+        type: string
+      days:
+        description: 'Lookback window in days (1-480)'
+        required: false
+        default: '28'
+        type: string
+      include_queries:
+        description:
+          'Include top search queries in the artifact (this repo and its artifacts are public;
+          queries can contain names)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  # Required for the OIDC exchange that fetches the Workspace SA key from Key Vault.
+  id-token: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  ORG: FreeForCharity
+  INTERNAL_DOMAINS: 'freeforcharity.org ffcadmin.org'
+  GSC_SUBJECT: 'clarkemoyer@freeforcharity.org'
+
+jobs:
+  report:
+    name: Search Console report
+    runs-on: ubuntu-latest
+    # google-prod-read is ungated: this workflow only reads.
+    environment: google-prod-read
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Validate required Azure secrets
+        shell: bash
+        run: |
+          if [ -z "${{ secrets.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}" ]; then
+            echo "::error::READ_ALL_FFC_AZURE_KV_CLIENT_ID is not set (environment: google-prod-read)"; exit 1;
+          fi
+          if [ -z "${{ secrets.READ_ALL_FFC_AZURE_TENANT_ID }}" ]; then
+            echo "::error::READ_ALL_FFC_AZURE_TENANT_ID is not set (environment: google-prod-read)"; exit 1;
+          fi
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ secrets.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          tenant-id: ${{ secrets.READ_ALL_FFC_AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Build the fleet domain list
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          out="${RUNNER_TEMP}/gsc"
+          mkdir -p "$out"
+          if ! gh repo list "$ORG" --limit 1000 --no-archived --json name --jq '.[].name' \
+               > "$out/repos.txt" 2> "$out/list.err"; then
+            echo "::error::Could not list $ORG repos: $(head -c 300 "$out/list.err")"
+            exit 1
+          fi
+          node -e '
+            const l = require("./scripts/fleet-seo-audit-lib.js");
+            const names = require("fs").readFileSync(process.argv[1], "utf8").split("\n");
+            for (const n of names) { const d = l.domainFromRepo(n.trim()); if (d) console.log(d); }
+          ' "$out/repos.txt" > "$out/fleet.txt"
+          for d in $INTERNAL_DOMAINS; do echo "$d" >> "$out/fleet.txt"; done
+          n=$(sort -u "$out/fleet.txt" | wc -l)
+          echo "Fleet domains: $n"
+          if [ "$n" -le 2 ]; then
+            echo "::error::Fleet listing found no FFC-EX sites; refusing to report coverage"
+            exit 1
+          fi
+
+      - name: Generate the report
+        shell: bash
+        env:
+          IN_DOMAINS: ${{ inputs.domains }}
+          IN_DAYS: ${{ inputs.days }}
+          IN_QUERIES: ${{ inputs.include_queries }}
+          RUN_URL:
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          out="${RUNNER_TEMP}/gsc"
+          key="$out/ws-sa.json"
+          days="${IN_DAYS:-28}"
+          case "$days" in ''|*[!0-9]*) echo "::error::days must be a whole number, got '$days'"; exit 1 ;; esac
+          if ! az keyvault secret download --vault-name kv-ffc-admin-prod-cbm \
+               --name read-all-cbm-google-workspace-service-account-key --file "$key" > /dev/null; then
+            echo "::error::Failed to fetch the Workspace SA key from Key Vault."
+            exit 1
+          fi
+          args=(--key "$key" --subject "$GSC_SUBJECT" --fleet "$out/fleet.txt" --days "$days"
+                --out "$out/search-console-report.json" --md "$out/search-console-report.md")
+          if [ -n "${IN_DOMAINS:-}" ]; then args+=(--domains "$IN_DOMAINS"); fi
+          if [ "${IN_QUERIES:-false}" = "true" ]; then args+=(--include-queries true); fi
+          node scripts/google-search-console-report.js "${args[@]}"
+          rc=$?
+          rm -f "$key"
+          if [ -f "$out/search-console-report.md" ]; then cat "$out/search-console-report.md" >> "$GITHUB_STEP_SUMMARY"; fi
+          exit $rc
+
+      - name: Remove the Workspace SA key
+        if: always()
+        shell: bash
+        run: rm -f "${RUNNER_TEMP}/gsc/ws-sa.json"
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: search-console-report
+          path: |
+            ${{ runner.temp }}/gsc/search-console-report.json
+            ${{ runner.temp }}/gsc/search-console-report.md
+          if-no-files-found: warn
+          retention-days: 90

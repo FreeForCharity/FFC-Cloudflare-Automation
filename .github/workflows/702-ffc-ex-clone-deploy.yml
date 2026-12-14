@@ -855,6 +855,8 @@ jobs:
         # data (#1080).
         env:
           IN_DOMAIN: ${{ inputs.domain }}
+          # The footer's "Manage this site" link and README section name this repo.
+          IN_REPO_NAME: ${{ steps.target.outputs.repo }}
         run: |
           set -euo pipefail
           if [ -z "${IN_DOMAIN:-}" ]; then
@@ -864,7 +866,8 @@ jobs:
           node automation/scripts/integrate-clone-into-nextjs.mjs \
             --clone "$RUNNER_TEMP/clone/$IN_DOMAIN" \
             --repo ffc-ex \
-            --domain "$IN_DOMAIN"
+            --domain "$IN_DOMAIN" \
+            --repo-name "${IN_REPO_NAME:-FFC-EX-$IN_DOMAIN}"
 
       - name: Verify Next.js static export builds
         if: ${{ inputs.build_check }}

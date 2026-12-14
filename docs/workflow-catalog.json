@@ -1497,7 +1497,7 @@
       "environments": [
         "whmcs-prod"
       ],
-      "description": "Set ONE field on ONE existing WHMCS record. Supersedes 229 (service domain set), which was the same operation for a single field on a single target.  This is one dispatch surface that can write to four record types, so the per-target ALLOWLIST in scripts/whmcs-record-field-set.ps1 is the safety mechanism: a field not on the list cannot be written, and adding one is a reviewed code change rather than a dispatch input. Dry-run by default; no bulk loop.",
+      "description": "Set ONE field on ONE existing WHMCS record. Supersedes 229 (service domain set), which was the same operation for a single field on a single target.  This is one dispatch surface that can write to four record types, so the per-target ALLOWLIST in scripts/whmcs-record-field-set.ps1 is the safety mechanism: a field not on the list cannot be written, and adding one is a reviewed code change rather than a dispatch input. Dry-run by default.  Batch mode (`batch_json`): a JSON array of up to 40 {\"target\",\"record_id\",\"field\",\"value\"} items, each run through the SAME allowlisted script one at a time, in one gated run. It exists so copying an applicant's own ticket answers into their application costs one gate tap, not one per field. `force` and `dry_run` apply to every item, so with force off it only ever fills empty fields. When `batch_json` is set the single-field inputs are ignored.",
       "safetyLevel": "Writes (record field)",
       "approvalEnv": "\u2705 whmcs-prod",
       "guard": "`dry_run` (default true); one record + one field per dispatch; strict per-target allowlist of writable fields; refuses to replace a different existing value without `force`; reports `previousValue`",
@@ -2320,6 +2320,27 @@
       "categoryCode": "GOOGLE"
     },
     {
+      "number": 507,
+      "title": "Google - Search Console Performance Report",
+      "apis": [
+        "GOOGLE"
+      ],
+      "file": "507-google-search-console-report.yml",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "google-prod-read"
+      ],
+      "description": "Monthly read of Google Search Console for every FFC property: clicks, impressions, CTR and average position, top queries and pages, sitemap status. Also names every FFC site (each non-archived FFC-EX-<domain> repo plus FFC's own sites) that has NO Search Console property, because without one Google's view of that site is invisible to us.  Read-only: GET calls plus searchAnalytics.query (a read). Auth is the same DWD path 501's gsc-smoke and 506 use: the ffc-workspace-admin SA key from Key Vault impersonates a Workspace admin with the `webmasters` scope, already in the delegated grant (docs/google-api.md). No new credential. Ungated google-prod-read lane. Report = job summary + artifact; nothing is written to Search Console or to any repo. Logic: scripts/google-search-console-report.js (unit-tested under tests/workflow-logic/).",
+      "safetyLevel": "Reads",
+      "approvalEnv": "google-prod-read",
+      "guard": "read-only; monthly (3rd, 07:35) + dispatch. DWD `webmasters` read of every Search Console property (GET + searchAnalytics.query): clicks, impressions, CTR, avg position, top pages, sitemap status; names fleet sites (FFC-EX repo domains + FFC's own) with no property. Search queries only with `include_queries=true` because artifacts here are public. A failed read is an error, never zero clicks. Job summary + artifact; no writes",
+      "category": "Google",
+      "categoryCode": "GOOGLE"
+    },
+    {
       "number": 601,
       "title": "WPMUDEV - Export Sites/Domains (Read-only)",
       "apis": [
@@ -2564,6 +2585,27 @@
       "safetyLevel": "Writes (dry-run default)",
       "approvalEnv": "\u2705 github-prod on the `apply` job ONLY",
       "guard": "`dry_run` (default true); `validate` is ungated and credential-free: it runs scripts/website-content-apply-guard.ps1 (lowercase `FFC-EX-*` repo that exists and is not archived; only paths on the allowlist in config/website-content-apply-paths.json, i.e. `src/lib/site.config.ts` and the templates' `src/data/` files; never `.github/`, workflows, CNAME, package manifests, lockfiles, binaries, dotfiles, `..` or absolute paths; 60 KB payload cap; duplicate keys, invalid JSON and code-execution constructs in `.ts` refused) and rehearses the write against an anonymous sparse clone, printing the plan; `apply` re-runs the same validation, opens a PR from `content/<run_id>` (never pushes the default branch) and enables auto-merge only when the repo allows it AND the default branch requires a status check; otherwise (`land_when_green`, default true) it waits up to `land_wait_minutes` for the site CI on the exact pushed commit and merges via REST pinned to that sha only if at least one check ran and every check passed, else leaves the PR open with the reason (never `--admin`, never retried another way, rulesets honored); skipped when nothing would change; serialized per target repo",
+      "category": "GitHub (Website + Repo)",
+      "categoryCode": "GH"
+    },
+    {
+      "number": 708,
+      "title": "Website - Refill From Application (FFC-EX PR)",
+      "apis": [
+        "GH"
+      ],
+      "file": "708-website-refill-from-application.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "github-prod",
+        "whmcs-prod-read"
+      ],
+      "description": "Fills an ALREADY-BUILT charity site from the charity's WHMCS application and opens a pull request on its FFC-EX repo. Clarke, 2026-12-12: \"We need to actually create paths to fix and update the sites not just tell them to review something we already reviewed and know is wrong.\"  It changes only what the site still holds from Free For Charity, a build default, or an \"awaiting information\" placeholder -- never what the charity has put there (scripts/Update-CharitySiteFromApplication.ps1): the team, contact details and links, tagline, descriptions, keywords, programs (adding the Our Programs section to older sites), the brand colour (only when white text on it meets WCAG AA), and FFC's logo, photos and icons, which become neutral placeholders. The PR body lists what changed and what it left alone.  target_repos takes a LIST of sites for one run, one WHMCS sweep and one approval. A site no live application names still gets FFC's images replaced (Clarke, 2026-12-13: \"One batch run, images too\"); each site gets its own PR.  JOBS read     whmcs-prod-read (ungated, READ-scoped credential, as 234): reads the application and writes the refill request. Only content the application collects for publication on the website. build    no environment, no credential: anonymous clone of the (public) target, runs the refill, commits on a local branch and packages that one commit as a git bundle. publish  github-prod (gated): re-checks the bundle against the target's default branch (one commit on top of it, nothing under .github/, no CNAME change), pushes refill/<run_id> and opens the PR. Never pushes the default branch; merging stays a reviewed step. Skipped on dry_run or when the build found nothing to change.",
+      "safetyLevel": "Writes (PR only)",
+      "approvalEnv": "\u2705 github-prod on the `publish` job ONLY",
+      "guard": "`dry_run` (default false) skips `publish`; `read` uses the ungated `whmcs-prod-read` lane with the READ-scoped credential (GetClientsProducts / GetClientsDetails only) and emits only website content the application collects for publication; `build` holds no credential: anonymous clone of the public target, scripts/Update-CharitySiteFromApplication.ps1 changes only values that are still FFC's, a build default, or pending, and packages one commit as a git bundle; `publish` refuses unless the target's default branch is still the built base, the bundle is exactly one commit on top of it, and no path is under `.github/`, a CNAME, or `..`; pushes `refill/<run_id>` and opens a PR (never pushes the default branch, never merges); skipped when nothing would change; `target_repos` refills a list in one run (one WHMCS sweep, one approval, one PR per site; a site no application names gets only FFC's images replaced); serialized per client or list",
       "category": "GitHub (Website + Repo)",
       "categoryCode": "GH"
     },
@@ -3445,6 +3487,25 @@
       "safetyLevel": "Reads",
       "approvalEnv": "\u2014",
       "guard": "weekly source audit of every non-archived FFC-EX/FFC-IN repo for fonts loaded from Google (non-comment `next/font/google` imports, Google Fonts stylesheet/font URLs) via anonymous sparse clones of `src/`; rolling issue upsert/close (closes only on a clean AND complete scan; an unclonable repo is unreadable, never clean); GITHUB_TOKEN (public repo list + own-repo issue), no external API, ungated (#1405)",
+      "category": "GitHub (Website + Repo)",
+      "categoryCode": "GH"
+    },
+    {
+      "number": 758,
+      "title": "Website - Fleet SEO Audit",
+      "apis": [
+        "Org"
+      ],
+      "file": "758-website-fleet-seo-audit.yml",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "environments": [],
+      "description": "Weekly on-page SEO audit of every FFC website, read the way a search engine reads it. For each site it fetches the home page, robots.txt, the sitemap and up to `max_pages` sitemap pages, and reports: missing/overlong titles and meta descriptions, missing h1/canonical/lang/ viewport, images without alt text, noindex, robots.txt blocking the site, missing or broken sitemaps, http not redirecting to https, duplicate titles, and missing structured data.  Fleet = the domain in every non-archived FFC-EX-<domain> repo name, plus FFC's own sites. A site that cannot be fetched is listed as unreachable, never counted as clean.  Read-only: public HTTP fetches plus GITHUB_TOKEN to list the org's repos. No external API key, no environment gate, no writes anywhere (report = job summary + artifact). Logic lives in scripts/fleet-seo-audit-lib.js (unit-tested under tests/workflow-logic/).",
+      "safetyLevel": "Reads",
+      "approvalEnv": "\u2014",
+      "guard": "weekly (Mon 07:45) + dispatch on-page SEO audit of every non-archived FFC-EX-<domain> site plus freeforcharity.org/ffcadmin.org via public HTTP fetches (home, robots.txt, sitemap, up to `max_pages` sitemap pages): title/description/h1/canonical/lang/viewport/alt/noindex/JSON-LD, robots blocking, missing/broken sitemap, http\u2192https. Unreachable sites are listed, never counted clean. GITHUB_TOKEN (public repo list) only; no external API; job summary + artifact; ungated",
       "category": "GitHub (Website + Repo)",
       "categoryCode": "GH"
     },

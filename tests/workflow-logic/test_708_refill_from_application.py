@@ -312,6 +312,61 @@ def test_708_takes_a_list_in_one_read_with_one_pr_per_site():
     assert "change/plan.json" in publish_run and "the charity's own" in publish_run and "Superseded by" in publish_run
 
 
+def test_application_junk_text_is_not_published():
+    """Live review 2026-12-14 (stocktonbrainboosters PR 12): WHMCS swaps the
+    links it strips for "[removed]", and applicants type "to be determined" or
+    paste lorem ipsum. None of that may reach the site."""
+    with tempfile.TemporaryDirectory() as td:
+        repo = make_site(pathlib.Path(td))
+        junk = dict(
+            INPUTS,
+            site_json=json.dumps(
+                {
+                    "tagline": "Brains [removed] grow here",
+                    "programs": [
+                        {"title": "Reading Club", "description": "Weekly reading for kids."},
+                        {"title": "To be determined", "description": "Lorem ipsum dolor sit amet."},
+                        {"title": "Program 3", "description": "TBD"},
+                    ],
+                }
+            ),
+        )
+        run(repo, junk)
+        cfg = read(repo, "src/lib/site.config.ts")
+        assert "[removed]" not in cfg and "tagline: 'Brains grow here'" in cfg, cfg
+        progs = read(repo, "src/data/programs.ts") if (repo / "src/data/programs.ts").exists() else ""
+        assert "Reading Club" in progs and "Lorem" not in progs and "To be determined" not in progs, progs
+        assert "Program 3" not in progs, progs
+
+
+def test_a_full_ffc_template_site_is_left_for_a_rebuild():
+    """Live review 2026-12-14 (cvrs-us, harmonycenterfoundation, minoritywealthgap,
+    youngfatherscare): a site still named Free For Charity is FFC's whole
+    template. Filling fields put the charity's EIN under "Free For Charity EIN",
+    so nothing may change; it needs a 701 rebuild."""
+    with tempfile.TemporaryDirectory() as td:
+        repo = make_site(pathlib.Path(td))
+        cfg = repo / "src/lib/site.config.ts"
+        cfg.write_text(SITE_CONFIG.replace("name: 'Riverbend Food Pantry'", "name: 'Free For Charity'"), encoding="utf-8", newline="\n")
+        before = snapshot(repo)
+        _proc, summary = run(repo, INPUTS)
+        assert snapshot(repo) == before, "a full FFC template site was changed"
+        assert not summary["changed"] and any(s["item"] == "site" and "701" in s["reason"] for s in summary["skipped"]), summary
+
+
+def test_no_social_links_leaves_social_alone():
+    """Live review 2026-12-14: 40 PRs turned social: [] into [{ label: '', href: '' }]
+    and dropped 'social' from pending when the application gave no links."""
+    with tempfile.TemporaryDirectory() as td:
+        repo = make_site(pathlib.Path(td))
+        cfg = repo / "src/lib/site.config.ts"
+        cfg.write_text(SITE_CONFIG.replace("'guidestar', 'team']", "'guidestar', 'team', 'social']"), encoding="utf-8", newline="\n")
+        run(repo, dict(INPUTS, social_links=""))
+        text = read(repo, "src/lib/site.config.ts")
+        assert "social: []" in text and "label: ''" not in text, text
+        assert "'social'" in text, "social was dropped from pending"
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 # Every case but the workflow-shape one runs the PowerShell script.

@@ -164,7 +164,10 @@ jobs:
           # 232 (charity-lane verdicts) is read-only on the ungated
           # `whmcs-prod-read` and `fraudlabspro-prod-read` lanes; its report
           # feeds sites-list/pending_applications.{csv,json}.
-          for wf in 201-whmcs-export-domains.yml 108-export-summary.yml 232-whmcs-charity-lane-verdicts.yml; do
+          # 237 (application EIN check) is read-only on the same ungated
+          # `whmcs-prod-read` lane; its PII-free report feeds the EIN Status
+          # column (Clarke 2026-12-14).
+          for wf in 201-whmcs-export-domains.yml 108-export-summary.yml 232-whmcs-charity-lane-verdicts.yml 237-whmcs-application-ein-check.yml; do
             echo "Dispatching $wf on main ..."
             gh workflow run "$wf" --repo "$REPO" --ref main
           done
@@ -239,6 +242,7 @@ jobs:
           download_latest         108-export-summary.yml        domain_summary           tmp_data/domain_summary
           download_latest_success 601-wpmudev-export-sites.yml  wpmudev-domain-inventory tmp_data/wpmudev-domain-inventory
           download_latest         232-whmcs-charity-lane-verdicts.yml charity-lane-verdicts tmp_data/charity-lane-verdicts
+          download_latest         237-whmcs-application-ein-check.yml application-ein-check tmp_data/application-ein-check
 
           # FFC-EX repo names, so a pending application whose desired domain
           # already has a repo links to it. Paginated: the org has >100 repos.
@@ -258,6 +262,15 @@ jobs:
 
       - name: Generate sites list (CSV + JSON)
         run: node scripts/update-sites-data.mjs
+
+      # IRS EIN status per site from 237's report (Pub 78 / revocation list).
+      # Status only, never the EIN. No report this run -> the generator above
+      # already carried last week's values, and this step leaves them.
+      - name: Add EIN status to the sites list
+        run: |
+          set -euo pipefail
+          node scripts/sites-list-ein-status.mjs \
+            --report tmp_data/application-ein-check/application-ein-check.json
 
       # Pending applications are not domain-keyed, so they live in their own
       # files beside the sites list (Clarke, 2026-11-13: org name, score and

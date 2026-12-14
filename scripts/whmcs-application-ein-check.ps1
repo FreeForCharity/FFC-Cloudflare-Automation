@@ -81,7 +81,9 @@ function Get-EinCheckIrsLabel {
     [OutputType([string])]
     param($Status)
     if (-not $Status -or -not $Status.Checked) { return 'not checked' }
-    if ($Status.Revoked) { return 'revoked' }
+    # The revocation list keeps some reinstated orgs with a blank reinstatement
+    # date; an EIN that is also in Pub 78 is valid, so Pub 78 wins.
+    if ($Status.Revoked -and -not $Status.InPub78) { return 'revoked' }
     if ($Status.InPub78) { return 'pub78' }
     return 'not listed'
 }
@@ -211,7 +213,7 @@ try {
             org_name       = [string]$org.Name
             has_ein        = [bool]$hasEin
             irs            = $irsLabel
-            irs_revoked_on = if ($irs -and $irs.Revoked) { [string]$irs.RevocationDate } else { '' }
+            irs_revoked_on = if ($irsLabel -eq 'revoked') { [string]$irs.RevocationDate } else { '' }
             irs_name       = $irsName
             name_mismatch  = [bool]$nameMismatch
             propublica     = $ppLabel
@@ -224,6 +226,27 @@ try {
     # Sites with no application on either domain.
     $sitesWithoutApplication = @($siteByDomain.Keys | Where-Object { -not $seenDomains.Contains($_) } | Sort-Object | ForEach-Object { $siteByDomain[$_].Repo })
 
+    # IRS status of the EIN each site with no application shows (public: the
+    # site already shows it). Feeds the Sites List's EIN Status column (703), so
+    # a site-only charity is not blank there. The EIN itself is not written.
+    $siteChecks = @(foreach ($d in ($siteByDomain.Keys | Where-Object { -not $seenDomains.Contains($_) } | Sort-Object)) {
+            $site = $siteByDomain[$d]
+            $labels = @(foreach ($e in @($site.Eins)) {
+                    $st = Get-IrsEinStatus -Ein $e -Lists $irsLists
+                    [pscustomobject]@{ Irs = (Get-EinCheckIrsLabel -Status $st); RevokedOn = [string]$st.RevocationDate }
+                })
+            # Best of the EINs the site shows: a wrong public "revoked" costs more
+            # than a missed one, and the full report still lists every finding.
+            $best = $labels | Sort-Object { @{ 'pub78' = 0; 'not listed' = 1; 'revoked' = 2; 'not checked' = 3 }[$_.Irs] } | Select-Object -First 1
+            [pscustomobject][ordered]@{
+                domain         = $d
+                site_repo      = $site.Repo
+                site_shows_ein = [bool]$best
+                irs            = if ($best) { $best.Irs } else { '' }
+                irs_revoked_on = if ($best -and $best.Irs -eq 'revoked') { $best.RevokedOn } else { '' }
+            }
+        })
+
     $report = [ordered]@{
         generated_at              = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
         irs_lists_loaded          = [bool]$irsLists.Loaded
@@ -231,6 +254,7 @@ try {
         revocation_last_modified  = [string]$irsLists.RevocationModified
         applications              = $rows
         sites_without_application = $sitesWithoutApplication
+        site_checks               = $siteChecks
     }
 
     $order = @{ 'revoked' = 0; 'site EIN differs from application' = 1; 'in no IRS list or ProPublica' = 2; 'not in Pub 78' = 3; 'IRS name differs from application' = 4; 'IRS lists not checked' = 5; 'no EIN on the application' = 6; 'ok' = 7 }

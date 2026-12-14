@@ -118,6 +118,7 @@ Describe 'Cloudflare API behaviour (Invoke-RestMethod mocked)' {
         $global:RRT = @{}
         $global:RRT.calls = [System.Collections.Generic.List[object]]::new()
         $global:RRT.putSucceeds = $true
+        $global:RRT.existingRules = @([pscustomobject]@{ id = 'e1'; ref = 'e1'; description = 'Existing unrelated rule'; expression = 'true'; last_updated = '2025-01-02T20:39:34Z'; version = '1' })
         # Universal SSL only, unless a test adds more.
         $global:RRT.packHosts = @('example.org', '*.example.org')
         # school.example.org is NOT a zone; example.org is (id z1).
@@ -140,7 +141,7 @@ Describe 'Cloudflare API behaviour (Invoke-RestMethod mocked)' {
                     return [pscustomobject]@{ success = $true; result = @($r) }
                 }
                 '^GET .*/phases/http_request_dynamic_redirect/entrypoint$' {
-                    return [pscustomobject]@{ success = $true; result = [pscustomobject]@{ rules = @([pscustomobject]@{ description = 'Existing unrelated rule'; expression = 'true' }) } }
+                    return [pscustomobject]@{ success = $true; result = [pscustomobject]@{ rules = @($global:RRT.existingRules) } }
                 }
                 '^GET .*/ssl/certificate_packs' {
                     return [pscustomobject]@{ success = $true; result = @([pscustomobject]@{ hosts = $global:RRT.packHosts }) }
@@ -222,5 +223,44 @@ Describe 'Cloudflare API behaviour (Invoke-RestMethod mocked)' {
             Should -Throw -ExpectedMessage '*Cloudflare API returned failure*'
         @($global:RRT.calls | Where-Object { $_.Method -eq 'PUT' }).Count | Should -Be 1
         @($global:RRT.calls | Where-Object { $_.Method -eq 'PATCH' }).Count | Should -Be 0
+    }
+
+    It 'drops read-only fields from the rules it keeps' {
+        & $script:ScriptPath -SourceDomain 'school.example.org' -TargetDomain 'example.org/school' 6>$null | Out-Null
+        $kept = (@($global:RRT.calls | Where-Object { $_.Method -eq 'PUT' })[0].Body | ConvertFrom-Json).rules |
+            Where-Object { $_.description -eq 'Existing unrelated rule' }
+        $kept.id | Should -Be 'e1'
+        $kept.PSObject.Properties.Name | Should -Not -Contain 'last_updated'
+        $kept.PSObject.Properties.Name | Should -Not -Contain 'version'
+    }
+
+    It 'replaces a dashboard catch-all with a static, zone-wide rule (the ffchosting.org case)' {
+        & $script:ScriptPath -SourceDomain 'example.org' -TargetDomain 'freeforcharity.org/free-charity-web-hosting' `
+            -StaticTarget -MatchAllHosts -NoPreserveQueryString -ReplaceDescription 'Existing unrelated rule' 6>$null | Out-Null
+        $rules = @((@($global:RRT.calls | Where-Object { $_.Method -eq 'PUT' })[0].Body | ConvertFrom-Json).rules)
+        $rules.Count | Should -Be 1
+        $rules[0].expression | Should -Be 'true'
+        $rules[0].action_parameters.from_value.target_url.value | Should -Be 'https://freeforcharity.org/free-charity-web-hosting/'
+        $rules[0].action_parameters.from_value.target_url.PSObject.Properties.Name | Should -Not -Contain 'expression'
+        $rules[0].action_parameters.from_value.preserve_query_string | Should -BeFalse
+    }
+
+    It 'a static target with no path is sent as given, with no slash added' {
+        & $script:ScriptPath -SourceDomain 'school.example.org' -TargetDomain 'example.org' -StaticTarget 6>$null | Out-Null
+        $ours = (@($global:RRT.calls | Where-Object { $_.Method -eq 'PUT' })[0].Body | ConvertFrom-Json).rules |
+            Where-Object { $_.description -eq 'Repoint school.example.org to example.org' }
+        $ours.action_parameters.from_value.target_url.value | Should -Be 'https://example.org'
+    }
+
+    It 'fails before any write when -ReplaceDescription names no existing rule' {
+        { & $script:ScriptPath -SourceDomain 'example.org' -TargetDomain 'example.net' -ReplaceDescription 'No such rule' 6>$null } |
+            Should -Throw -ExpectedMessage "*no existing rule in example.org has description 'No such rule'*"
+        @($global:RRT.calls | Where-Object { $_.Method -ne 'GET' }).Count | Should -Be 0
+    }
+
+    It 'refuses -MatchAllHosts for a host below the zone apex' {
+        { & $script:ScriptPath -SourceDomain 'school.example.org' -TargetDomain 'example.org' -MatchAllHosts 6>$null } |
+            Should -Throw -ExpectedMessage '*-MatchAllHosts needs the zone apex*'
+        @($global:RRT.calls | Where-Object { $_.Method -ne 'GET' }).Count | Should -Be 0
     }
 }

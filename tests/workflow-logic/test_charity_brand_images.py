@@ -66,6 +66,10 @@ def test_motif_follows_the_mission():
     assert g.pick_motif("Senior Assistance Mission") == "heart"
     assert g.pick_motif("Cochise Robotics") == "education"
     assert g.pick_motif("Something Else Entirely") == "heart"
+    # the name decides before the mission text; short words match whole only
+    assert g.pick_motif("We host a monthly fish fry and meal", "Legion in the Woods") == "veterans"
+    assert g.pick_motif("A society dedicated to local history", "Mitchell County Historical Society") == "environment"
+    assert g.pick_motif("Dedicated volunteers") != "animals"
     assert g.initials_for("The Afghanistan Affairs") == "AA"
     assert g.initials_for("Steps for Smiles USA") == "SSU"
 

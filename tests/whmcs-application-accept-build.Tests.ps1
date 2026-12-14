@@ -163,9 +163,35 @@ Describe 'Get-AcceptProvisionRequest' {
         $allowed = @('domain', 'dry_run', 'skip_dns', 'template_repo', 'charity_name', 'footer_email', 'footer_phone',
             'footer_address', 'footer_ein', 'irs_status', 'guidestar_profile_url', 'guidestar_direct_profile_url',
             'current_website_url', 'technical_poc_github_username', 'requester_github_username', 'social_links', 'mission',
-            'donation_url', 'volunteer_url', 'leadership_lines')
+            'donation_url', 'volunteer_url', 'leadership_lines', 'site_json')
         $r = Get-AcceptProvisionRequest -Fields (New-AppFields -Override $script:Officers) -ProductPid 33
         foreach ($k in $r.inputs.Keys) { $allowed | Should -Contain $k }
+    }
+
+    It 'carries tagline, description, keywords, programs and brand colour as site_json (2026-12-13)' {
+        $site = @{
+            'Site tagline'                = 'Food for every family in Riverbend'
+            'Site description'            = 'Riverbend Food Pantry hands out groceries every Saturday to families in need.'
+            'SEO keywords'                = 'food pantry, Riverbend, groceries'
+            'Program 1 - Title'           = 'Saturday Pantry'
+            'Program 1 - Description'     = 'Groceries every Saturday morning.'
+            'Program 2 - Title'           = 'School Backpacks'
+            'Brand color (hex, optional)' = '1b4965'
+        }
+        $r = Get-AcceptProvisionRequest -Fields (New-AppFields -Override $site) -ProductPid 33
+        $j = $r.inputs.site_json | ConvertFrom-Json
+        $j.tagline | Should -Be 'Food for every family in Riverbend'
+        $j.description | Should -Match '^Riverbend Food Pantry hands out'
+        @($j.keywords) | Should -Be @('food pantry', 'Riverbend', 'groceries')
+        $j.brandColor | Should -Be '#1B4965'
+        @($j.programs).Count | Should -Be 2
+        $j.programs[0].title | Should -Be 'Saturday Pantry'
+        $j.programs[1].description | Should -Be ''
+    }
+
+    It 'sends no site_json when the application has no site-content answers' {
+        $r = Get-AcceptProvisionRequest -Fields (New-AppFields) -ProductPid 33
+        $r.inputs.Contains('site_json') | Should -BeFalse
     }
 
     It "fills the team from the application's officer names (2026-12-12, Senior Assistance Mission)" {

@@ -1173,7 +1173,7 @@
       "environments": [
         "whmcs-prod"
       ],
-      "description": "Set ONE field on ONE existing WHMCS record. Supersedes 229 (service domain set), which was the same operation for a single field on a single target.  This is one dispatch surface that can write to four record types, so the per-target ALLOWLIST in scripts/whmcs-record-field-set.ps1 is the safety mechanism: a field not on the list cannot be written, and adding one is a reviewed code change rather than a dispatch input. Dry-run by default; no bulk loop.",
+      "description": "Set ONE field on ONE existing WHMCS record. Supersedes 229 (service domain set), which was the same operation for a single field on a single target.  This is one dispatch surface that can write to four record types, so the per-target ALLOWLIST in scripts/whmcs-record-field-set.ps1 is the safety mechanism: a field not on the list cannot be written, and adding one is a reviewed code change rather than a dispatch input. Dry-run by default.  Batch mode (`batch_json`): a JSON array of up to 40 {\"target\",\"record_id\",\"field\",\"value\"} items, each run through the SAME allowlisted script one at a time, in one gated run. It exists so copying an applicant's own ticket answers into their application costs one gate tap, not one per field. `force` and `dry_run` apply to every item, so with force off it only ever fills empty fields. When `batch_json` is set the single-field inputs are ignored.",
       "safetyLevel": "Writes (record field)",
       "approvalEnv": "\u2705 whmcs-prod",
       "guard": "`dry_run` (default true); one record + one field per dispatch; strict per-target allowlist of writable fields; refuses to replace a different existing value without `force`; reports `previousValue`",
@@ -1499,6 +1499,26 @@
       "safetyLevel": "Writes (gated)",
       "approvalEnv": "\u2705 whmcs-prod",
       "guard": "`dry_run` (default true); one run posts a hand-written client-visible reply (AddTicketReply, as `admin_username`, default globaladmin) and/or sets the status (UpdateTicket) on each EXISTING ticket in `replies_json` (at most 40, by `#number`); the ungated `plan` job validates with `scripts/whmcs_ticket_reply_batch.py` (same email/phone refusals as 238) and writes every reply and status verbatim to the run summary before the single approval; never in the gate-broker policy",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
+      "number": 247,
+      "title": "cPanel - Deploy WHMCS Verify with LinkedIn add-on (FTPS/lftp)",
+      "apis": [
+        "cPanel"
+      ],
+      "file": "247-whmcs-linkedin-verify-deploy.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod"
+      ],
+      "description": "Deploys FFC's \"Verify with LinkedIn\" WHMCS add-on (whmcs/addons/ffc_linkedin_verify/) and its LinkedIn app config to the production cPanel host. Same transport as 227/242: GH OIDC -> Azure -> Key Vault (kv-ffc-admin-prod-cbm) -> MAIN cPanel FTP creds -> lftp over FTPS. Runbook: docs/whmcs-linkedin-verify.md.  mode=verify (default) READ-ONLY. Downloads the deployed add-on and reports whether every file matches the repo. mode=deploy           uploads the add-on to public_html/hub/modules/addons/ffc_linkedin_verify/, then downloads and byte-compares; fails on any mismatch. mode=config           writes <cPanel home>/.ffc_linkedin_verify/config.json (chmod 600) from the FFC Verify app's Key Vault secrets. The file sits outside public_html: never web-served. No person sees or types the secret.  Activating the add-on (WHMCS admin > System Settings > Addon Modules) is a separate one-time step; until then every page answers 503.",
+      "safetyLevel": "Writes (verify default)",
+      "approvalEnv": "\u2705 whmcs-prod",
+      "guard": "mode=verify (read-only compare) vs deploy (uploads whmcs/addons/ffc_linkedin_verify; never deletes) vs config (writes the FFC Verify LinkedIn app's client id and secret from Key Vault to .ffc_linkedin_verify/config.json outside public_html, chmod 600, values passed by env never argv); deploy and config refuse refs other than main; shares 227's FTPS concurrency group",
       "category": "WHMCS",
       "categoryCode": "WHMCS"
     },
@@ -2036,6 +2056,27 @@
       "safetyLevel": "Writes (dry-run default)",
       "approvalEnv": "\u2705 github-prod on the `apply` job ONLY",
       "guard": "`dry_run` (default true); `validate` is ungated and credential-free: it runs scripts/website-content-apply-guard.ps1 (lowercase `FFC-EX-*` repo that exists and is not archived; only paths on the allowlist in config/website-content-apply-paths.json, i.e. `src/lib/site.config.ts` and the templates' `src/data/` files; never `.github/`, workflows, CNAME, package manifests, lockfiles, binaries, dotfiles, `..` or absolute paths; 60 KB payload cap; duplicate keys, invalid JSON and code-execution constructs in `.ts` refused) and rehearses the write against an anonymous sparse clone, printing the plan; `apply` re-runs the same validation, opens a PR from `content/<run_id>` (never pushes the default branch) and enables auto-merge only when the repo allows it AND the default branch requires a status check; otherwise (`land_when_green`, default true) it waits up to `land_wait_minutes` for the site CI on the exact pushed commit and merges via REST pinned to that sha only if at least one check ran and every check passed, else leaves the PR open with the reason (never `--admin`, never retried another way, rulesets honored); skipped when nothing would change; serialized per target repo",
+      "category": "GitHub (Website + Repo)",
+      "categoryCode": "GH"
+    },
+    {
+      "number": 708,
+      "title": "Website - Refill From Application (FFC-EX PR)",
+      "apis": [
+        "GH"
+      ],
+      "file": "708-website-refill-from-application.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "github-prod",
+        "whmcs-prod-read"
+      ],
+      "description": "Fills an ALREADY-BUILT charity site from the charity's WHMCS application and opens a pull request on its FFC-EX repo. Clarke, 2026-12-12: \"We need to actually create paths to fix and update the sites not just tell them to review something we already reviewed and know is wrong.\"  It changes only what the site still holds from Free For Charity, a build default, or an \"awaiting information\" placeholder -- never what the charity has put there (scripts/Update-CharitySiteFromApplication.ps1): the team, contact details and links, tagline, descriptions, keywords, programs (adding the Our Programs section to older sites), the brand colour (only when white text on it meets WCAG AA), and FFC's logo, photos and icons, which become the charity's own (a monogram logo and icons in its colour, icons from its live header mark when it has one, section images themed on its mission; Clarke 2026-12-13, \"Branded graphics, own photos first\"). The PR body lists what changed and what it left alone. A newer run closes an older unmerged refill PR on the same site with a \"superseded by\" comment.  target_repos takes a LIST of sites for one run, one WHMCS sweep and one approval. A site no live application names still gets FFC's images replaced (Clarke, 2026-12-13: \"One batch run, images too\"); each site gets its own PR.  JOBS read     whmcs-prod-read (ungated, READ-scoped credential, as 234): reads the application and writes the refill request. Only content the application collects for publication on the website. build    no environment, no credential: anonymous clone of the (public) target, runs the refill, commits on a local branch and packages that one commit as a git bundle. publish  github-prod (gated): re-checks the bundle against the target's default branch (one commit on top of it, nothing under .github/, no CNAME change), pushes refill/<run_id> and opens the PR. Never pushes the default branch; merging stays a reviewed step. Skipped on dry_run or when the build found nothing to change.",
+      "safetyLevel": "Writes (PR only)",
+      "approvalEnv": "\u2705 github-prod on the `publish` job ONLY",
+      "guard": "`dry_run` (default false) skips `publish`; `read` uses the ungated `whmcs-prod-read` lane with the READ-scoped credential (GetClientsProducts / GetClientsDetails only) and emits only website content the application collects for publication; `build` holds no credential: anonymous clone of the public target, scripts/Update-CharitySiteFromApplication.ps1 changes only values that are still FFC's, a build default, or pending, and packages one commit as a git bundle; `publish` refuses unless the target's default branch is still the built base, the bundle is exactly one commit on top of it, and no path is under `.github/`, a CNAME, or `..`; pushes `refill/<run_id>` and opens a PR (never pushes the default branch, never merges); skipped when nothing would change; `target_repos` refills a list in one run (one WHMCS sweep, one approval, one PR per site; a site no application names gets only FFC's images replaced); serialized per client or list",
       "category": "GitHub (Website + Repo)",
       "categoryCode": "GH"
     },

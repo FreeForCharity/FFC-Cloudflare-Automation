@@ -329,6 +329,17 @@ def test_a_gstatic_font_url_with_a_query_gets_an_uploadable_name():
     assert "?" not in got["css"] and "https://" not in got["css"], got
 
 
+def test_divi_split_testing_gate_is_turned_off():
+    # nj4israel.org PR 101 (2026-12-13): Divi waited for an admin-ajax POST
+    # that never succeeds on Pages, so the phone menu stayed empty.
+    page = 'var et_pb_custom = {"is_ab_testing_active":"1","is_cache_plugin_active":"yes"};'
+    got = lib_call("m.disableDiviAbTestGate(a[0])", page)
+    assert '"is_ab_testing_active":""' in got and '"1"' not in got, got
+    assert '"is_cache_plugin_active":"yes"' in got, got
+    off = 'var et_pb_custom = {"is_ab_testing_active":""};'
+    assert lib_call("m.disableDiviAbTestGate(a[0])", off) == off
+
+
 def test_httrack_redirect_stub_target_is_resolved_on_site_only():
     # browncanyonranch.org /beta/visitors/ is an httrack "Page has moved" stub.
     stub = '<META HTTP-EQUIV="Refresh" CONTENT="0; URL=../../visitors/index.html"><TITLE>Page has moved</TITLE>'

@@ -13,8 +13,12 @@ run-name:
 # has put there (scripts/Update-CharitySiteFromApplication.ps1): the team,
 # contact details and links, tagline, descriptions, keywords, programs (adding
 # the Our Programs section to older sites), the brand colour (only when white
-# text on it meets WCAG AA), and FFC's logo, photos and icons, which become
-# neutral placeholders. The PR body lists what changed and what it left alone.
+# text on it meets WCAG AA), and FFC's logo, photos and icons, which become the
+# charity's own (a monogram logo and icons in its colour, icons from its live
+# header mark when it has one, section images themed on its mission; Clarke
+# 2026-12-13, "Branded graphics, own photos first"). The PR body lists what
+# changed and what it left alone. A newer run closes an older unmerged refill
+# PR on the same site with a "superseded by" comment.
 #
 # target_repos takes a LIST of sites for one run, one WHMCS sweep and one
 # approval. A site no live application names still gets FFC's images replaced
@@ -200,6 +204,23 @@ jobs:
           name: refill-request
           path: request
 
+      - name: Set up Python (branded images)
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      # Pillow draws each charity's logo, icons and section images
+      # (scripts/generate-charity-brand-images.py); Playwright renders the live
+      # site once to capture its own header mark for the icons
+      # (scripts/capture-header-mark.mjs). Both ad hoc: this repo is
+      # dependency-free.
+      - name: Install Pillow and Playwright
+        working-directory: automation
+        run: |
+          python -m pip install --quiet pillow
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+
       - name: Fill each site from its application
         id: refill
         shell: pwsh
@@ -228,7 +249,23 @@ jobs:
               $inputsFile = Join-Path $env:RUNNER_TEMP "inputs-$repo.json"
               $(if ($request.inputs) { $request.inputs } else { [ordered]@{} }) | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $inputsFile -Encoding utf8
               $summaryFile = Join-Path $env:RUNNER_TEMP "summary-$repo.json"
-              & ./automation/scripts/Update-CharitySiteFromApplication.ps1 -RepoPath $site -InputsPath $inputsFile -SummaryPath $summaryFile
+              # The site's own header mark, from the page the public sees now:
+              # its custom domain when the repo names one, else its github.io
+              # preview. No mark (text-only header, FFC's logo still in place,
+              # or the page did not load) just means monogram icons.
+              $markFile = Join-Path $env:RUNNER_TEMP "mark-$repo.png"
+              $cnamePath = Join-Path $site 'public/CNAME'
+              $liveUrl = if (Test-Path -LiteralPath $cnamePath) { "https://$((Get-Content -Raw -LiteralPath $cnamePath).Trim())/" } else { "https://freeforcharity.github.io/$repo/" }
+              Push-Location automation
+              try {
+                $markOut = & node scripts/capture-header-mark.mjs --site $liveUrl --out $markFile --manifest assets/site-placeholders/manifest.json 2>&1
+                if ($LASTEXITCODE -ne 0) { Remove-Item -LiteralPath $markFile -ErrorAction SilentlyContinue }
+                Write-Host "header mark ($liveUrl): $(($markOut | Select-Object -Last 1) -join '')"
+              }
+              finally { Pop-Location }
+              $refillArgs = @{ RepoPath = $site; InputsPath = $inputsFile; SummaryPath = $summaryFile }
+              if (Test-Path -LiteralPath $markFile) { $refillArgs.MarkPath = $markFile }
+              & ./automation/scripts/Update-CharitySiteFromApplication.ps1 @refillArgs
               $summary = Get-Content -Raw -LiteralPath $summaryFile | ConvertFrom-Json
 
               git -C $site add -A
@@ -241,7 +278,7 @@ jobs:
                 $lines = @("Fills this site from the charity's application (client $($request.clientId)), changing only what still came from Free For Charity, a build default, or an ""awaiting information"" placeholder.", '', '**Filled in:**')
               }
               else {
-                $lines = @("Replaces Free For Charity's logo, photos and icons with neutral placeholders. No application in WHMCS names this site's domain, so nothing else was filled in; the charity's own images and words are untouched.", '', '**Changed:**')
+                $lines = @("Replaces Free For Charity's logo, photos and icons with the charity's own: a logo and icons in its colour (from its header mark where it has one) and section images themed on its mission. No application in WHMCS names this site's domain, so nothing else was filled in; the charity's own images and words are untouched.", '', '**Changed:**')
               }
               if (@($summary.changed).Count) { $lines += @($summary.changed | ForEach-Object { "- $_" }) } else { $lines += '- nothing' }
               if ($matched -and @($summary.skipped).Count) {
@@ -258,7 +295,7 @@ jobs:
               $entry.summary = @($summary.changed)
 
               if ($changed) {
-                $msg = if ($matched) { "fix: fill the site from the charity's application" } else { "fix: replace Free For Charity's images with neutral placeholders" }
+                $msg = if ($matched) { "fix: fill the site from the charity's application" } else { "fix: replace Free For Charity's images with the charity's own" }
                 git -C $site -c user.name='FFC automation' -c user.email='automation@freeforcharity.org' commit --quiet -m $msg -m "Generated by workflow 708 (run $($env:RUN_ID))."
                 if ($LASTEXITCODE -ne 0) { throw "git commit failed (exit $LASTEXITCODE)." }
                 git -C $site branch refill
@@ -429,7 +466,7 @@ jobs:
               git -C $site push --quiet origin "refill:refs/heads/$branch"
               if ($LASTEXITCODE -ne 0) { throw "git push failed (exit $LASTEXITCODE)." }
               $pr = [ordered]@{
-                title = $(if ($e.matched) { "Fill the site from the charity's application" } else { "Replace Free For Charity's images with neutral placeholders" })
+                title = $(if ($e.matched) { "Fill the site from the charity's application" } else { "Replace Free For Charity's images with the charity's own" })
                 head  = $branch
                 base  = $default
                 body  = (Get-Content -Raw -LiteralPath "change/$repo/pr-body.md")
@@ -440,6 +477,17 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw "Opening the PR failed (exit $LASTEXITCODE); the branch $branch is pushed." }
               "- $repo`: opened $url" | Out-File -Append -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
               Write-Host "Opened $url"
+              # An earlier, unmerged refill PR on this site is replaced by this one:
+              # close it (reopenable) with a pointer, so only one is reviewed.
+              $olderJq = '.[] | select(.head.repo.full_name == "{0}" and (.head.ref | startswith("refill/")) and .head.ref != "{1}") | .number' -f $full, $branch
+              $older = @(gh api "repos/$full/pulls?state=open&per_page=100" --jq $olderJq)
+              foreach ($n in $older) {
+                $c = Join-Path $env:RUNNER_TEMP "supersede-$repo-$n.json"
+                @{ body = "Superseded by $url (a newer refill run). Closed unmerged; reopen it if it is still wanted." } | ConvertTo-Json | Set-Content -LiteralPath $c -Encoding utf8
+                gh api "repos/$full/issues/$n/comments" --method POST --input $c --silent
+                gh api "repos/$full/pulls/$n" --method PATCH -f state=closed --silent
+                if ($LASTEXITCODE -eq 0) { "  - closed superseded #$n" | Out-File -Append -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 }
+              }
             }
             catch {
               $failures.Add("${repo}: $($_.Exception.Message)")

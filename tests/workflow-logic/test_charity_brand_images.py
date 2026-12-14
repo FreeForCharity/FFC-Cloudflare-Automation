@@ -70,6 +70,9 @@ def test_motif_follows_the_mission():
     assert g.pick_motif("We host a monthly fish fry and meal", "Legion in the Woods") == "veterans"
     assert g.pick_motif("A society dedicated to local history", "Mitchell County Historical Society") == "environment"
     assert g.pick_motif("Dedicated volunteers") != "animals"
+    # a school booster club is not a brain clinic (stocktonbrainboosters, 2026-12-14)
+    assert g.pick_motif("support social enrichment programs at Stockton Schools", "Stockton Brain Boosters") == "education"
+    assert g.pick_motif("Support for families after a brain injury") == "health"
     assert g.initials_for("The Afghanistan Affairs") == "AA"
     assert g.initials_for("Steps for Smiles USA") == "SSU"
 

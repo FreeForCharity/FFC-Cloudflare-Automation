@@ -1922,6 +1922,9 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "mode"
+      ],
       "environments": [
         "whmcs-prod"
       ],

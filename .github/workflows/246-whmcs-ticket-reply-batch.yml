@@ -163,7 +163,8 @@ jobs:
               $cmd = @('-NoProfile', '-File', '.\scripts\whmcs-ticket-reply.ps1', '-TicketNumber', $t)
               if ($msg) { $cmd += @('-Message', $msg, '-AdminUsername', $env:ADMIN_USERNAME) }
               if ($status) { $cmd += @('-Status', $status) }
-              $out = & pwsh @cmd
+              # 2>&1 keeps the child's error text (which can name the ticket) out of this public log.
+              $out = & pwsh @cmd 2>&1
               if ($LASTEXITCODE -ne 0) { throw "whmcs-ticket-reply.ps1 exited $LASTEXITCODE" }
               # Only the trailing JSON object: a transient-retry warning can precede it.
               $m = [regex]::Match(($out | Out-String), '(?s)\{\s*"action".*\}\s*$')

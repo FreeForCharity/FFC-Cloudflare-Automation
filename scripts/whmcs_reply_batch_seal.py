@@ -20,8 +20,9 @@ AES-256-GCM), under its own format name:
     # re-checks the fingerprint and count, validates every entry, writes the plan.
     python3 scripts/whmcs_reply_batch_seal.py open --key key.pem --plan-out plan.json
 
-The fingerprint (batch_sha256) is SHA-256 over the exact JSON bytes the approver
-was shown. The count, fingerprint and key are bound into the AES-GCM associated
+The fingerprint (batch_sha256) is SHA-256 over a random 16-byte salt followed by the
+exact JSON bytes the approver was shown. The salt travels only inside the sealed
+envelope, so the public fingerprint can't be used to confirm a guessed reply text. The count, fingerprint and key are bound into the AES-GCM associated
 data, so a changed batch, count or key fails to open. The approver checks that the
 fingerprint in the run summary matches the one they were given in chat.
 """
@@ -45,6 +46,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 HERE = pathlib.Path(__file__).resolve().parent
 PUBLIC_KEY_FILE = HERE.parent / "config" / "whmcs-reply-batch-public-key.txt"
 FORMAT = "ffc-whmcs-reply-batch-v1"
+SALT_LEN = 16
 
 
 def _load(name: str, file: str):
@@ -93,13 +95,14 @@ def seal(plain: bytes, public_line: str) -> dict:
     plan = batch.build_plan(plain.decode("utf-8"))  # refuse a bad batch before sealing it
     rsa_pub, kem_pub = parse_public_line(public_line)
     fp = crypto.fingerprint_v2(rsa_pub, kem_pub)
-    sha = hashlib.sha256(plain).hexdigest()
+    salt = os.urandom(SALT_LEN)
+    sha = hashlib.sha256(salt + plain).hexdigest()
     rsa_secret = os.urandom(32)
     wrapped = rsa_pub.encrypt(rsa_secret, crypto.OAEP)
     kem_secret, kem_ct = kem_pub.encapsulate()
     key = _content_key(rsa_secret, kem_secret, fp, wrapped, kem_ct)
     nonce = os.urandom(12)
-    ct = AESGCM(key).encrypt(nonce, plain, _aad(fp, len(plan), sha))
+    ct = AESGCM(key).encrypt(nonce, salt + plain, _aad(fp, len(plan), sha))
     b = lambda x: base64.b64encode(x).decode("ascii")  # noqa: E731
     env = {"format": FORMAT, "alg": ALG, "key_fingerprint": fp, "count": len(plan), "sha256": sha,
            "wrapped_key": b(wrapped), "kem_ciphertext": b(kem_ct), "nonce": b(nonce), "ciphertext": b(ct)}
@@ -138,11 +141,12 @@ def open_sealed(sealed: str, count: str, sha: str, keys: dict) -> list[dict]:
     wrapped, kem_ct = b("wrapped_key"), b("kem_ciphertext")
     key = _content_key(keys["rsa"].decrypt(wrapped, crypto.OAEP), keys["mlkem"].decapsulate(kem_ct), fp, wrapped, kem_ct)
     try:
-        plain = AESGCM(key).decrypt(b("nonce"), b("ciphertext"), _aad(fp, int(env["count"]), env["sha256"]))
+        salted = AESGCM(key).decrypt(b("nonce"), b("ciphertext"), _aad(fp, int(env["count"]), env["sha256"]))
     except Exception as exc:  # noqa: BLE001
         raise SealError("the sealed batch failed its integrity check") from exc
-    if hashlib.sha256(plain).hexdigest() != env["sha256"]:
+    if len(salted) <= SALT_LEN or hashlib.sha256(salted).hexdigest() != env["sha256"]:
         raise SealError("the opened batch does not match its fingerprint")
+    plain = salted[SALT_LEN:]
     plan = batch.build_plan(plain.decode("utf-8"))
     if len(plan) != int(env["count"]):
         raise SealError("the opened batch holds a different number of entries than sealed")

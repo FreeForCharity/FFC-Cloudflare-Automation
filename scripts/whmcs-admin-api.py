@@ -212,6 +212,10 @@ CODE_CONTEXT = re.compile(r"coupon|promo|discount", re.I)
 CODE_TOKEN = re.compile(r"\b(?=[A-Z0-9_-]*[A-Z0-9])[A-Z0-9][A-Z0-9_-]{3,}\b")
 AFTER_CODE_WORD = re.compile(r"(\bcode\b\s*(?:is\s*)?[:=-]?\s*(?:<[^>]+>\s*)*)([A-Za-z0-9_-]{4,})", re.I)
 COMMON_AFTER_CODE = {"from", "below", "above", "that", "this", "when", "will", "with", "into", "here"}
+# A code can also ride in a link (cart.php?...&promocode=X) or be mixed case (Charity2026) and not
+# follow the word "code"; mask those too. Tags are not skipped for the URL parameter form.
+URL_CODE_PARAM = re.compile(r"((?:promo(?:code)?|coupon(?:code)?|discount(?:code)?)=)([^&\"'\s<>]+)", re.I)
+MIXED_TOKEN = re.compile(r"\b(?=[A-Za-z0-9_-]*[A-Za-z])(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9][A-Za-z0-9_-]{4,}\b")
 SEGMENT = re.compile(r"(<br\s*/?>|</p>|</li>|\n)", re.I)
 
 
@@ -219,7 +223,14 @@ def withhold_codes(body: str) -> "tuple[str, int]":
     """Mask discount-code-like tokens in sentences that talk about a coupon or discount."""
     count = 0
     out = []
-    for part in SEGMENT.split(body or ""):
+
+    def url_param(m: "re.Match[str]") -> str:
+        nonlocal count
+        count += 1
+        return m.group(1) + "[CODE WITHHELD]"
+
+    body = URL_CODE_PARAM.sub(url_param, body or "")
+    for part in SEGMENT.split(body):
         if CODE_CONTEXT.search(part):
             def after(m: "re.Match[str]") -> str:
                 nonlocal count
@@ -227,14 +238,19 @@ def withhold_codes(body: str) -> "tuple[str, int]":
                     return m.group(0)
                 count += 1
                 return m.group(1) + "[CODE WITHHELD]"
-            part = AFTER_CODE_WORD.sub(after, part)
+            part = AFTER_CODE_WORD.sub(after, part.replace("[CODE WITHHELD]", "\x00")).replace("\x00", "[CODE WITHHELD]")
             text_only = re.split(r"(<[^>]+>)", part)
             for i, chunk in enumerate(text_only):
                 if chunk.startswith("<"):
                     continue
-                new, n = CODE_TOKEN.subn("[CODE WITHHELD]", chunk.replace("[CODE WITHHELD]", "\x00"))
+                # A US phone number (520-222-8104) is not a code; anything else code-like is masked.
+                new, n = CODE_TOKEN.subn(lambda m: m.group(0) if re.fullmatch(r"\d{3}-\d{3}-\d{4}", m.group(0))
+                                         else "[CODE WITHHELD]", chunk.replace("[CODE WITHHELD]", "\x00"))
+                n -= sum(1 for m in CODE_TOKEN.finditer(chunk.replace("[CODE WITHHELD]", "\x00"))
+                         if re.fullmatch(r"\d{3}-\d{3}-\d{4}", m.group(0)))
+                new, n2 = MIXED_TOKEN.subn("[CODE WITHHELD]", new)
                 text_only[i] = new.replace("\x00", "[CODE WITHHELD]")
-                count += n
+                count += n + n2
             part = "".join(text_only)
         out.append(part)
     return "".join(out), count

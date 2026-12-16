@@ -150,6 +150,14 @@ def test_export_withholds_discount_codes():
     assert "Use the discount code from this email." in out and "520-222-8104" in out, out
 
 
+def test_export_withholds_codes_in_links_and_mixed_case():
+    body = ('<p>Order here: <a href="https://example.org/cart.php?a=add&pid=39&promocode=Charity2026">cart</a></p>'
+            "<p>Enter coupon Charity2026 at checkout, then text 520-222-8104.</p>")
+    out, n = CLIENT.withhold_codes(body)
+    assert "Charity2026" not in out and n >= 2, out
+    assert "pid=39" in out and "520-222-8104" in out, out
+
+
 def test_apply_writes_then_rerun_is_already_applied():
     with server() as url, tempfile.TemporaryDirectory() as d:
         changes = CLIENT.load_changes(changes_file(d, TOS))

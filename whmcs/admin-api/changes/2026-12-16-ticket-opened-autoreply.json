@@ -1,5 +1,5 @@
 {
-  "description": "Support Ticket Opened auto-reply (template 7): drop the Online Impacts referral and say the ticket system isn't foolproof, text Clarke for immediate support (Clarke approved the wording 2026-12-16)",
+  "description": "Support Ticket Opened auto-reply (template 7): automatic confirmation with ticket number, keep follow-up in the ticket, and text Clarke at 520-222-8104 if unanswered or urgent. Proposed 2026-12-16, awaiting Clarke's approval of the wording",
   "changes": [
     {
       "action": "template.set",

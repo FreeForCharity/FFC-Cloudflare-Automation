@@ -1,9 +1,10 @@
 # FFC Admin API (WHMCS addon module)
 
 Signed, audited edits of WHMCS email templates, product text, custom field definitions and product
-group headings for FFC's automation. Deployed to `public_html/hub/modules/addons/ffc_admin_api/` by
-workflow **242**; called by workflow **241**. Full runbook:
-[`docs/whmcs-admin-api.md`](../../../docs/whmcs-admin-api.md).
+group headings for FFC's automation, plus setting a support department's Microsoft mail sign-in
+client ID and secret (with its own signing key, and never echoed, logged or audited in full).
+Deployed to `public_html/hub/modules/addons/ffc_admin_api/` by workflow **242**; called by workflow
+**241**. Full runbook: [`docs/whmcs-admin-api.md`](../../../docs/whmcs-admin-api.md).
 
 | File                   | Role                                                                  |
 | ---------------------- | --------------------------------------------------------------------- |

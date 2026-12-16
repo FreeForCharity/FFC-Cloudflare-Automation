@@ -34,6 +34,10 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 CLIENT_PATH = REPO / "scripts" / "whmcs-admin-api.py"
 READ_KEY = "r" * 48
 WRITE_KEY = "w" * 48
+SECRETS_KEY = "s" * 48
+# Obviously fake values: the tests only check that they reach WHMCS and nowhere else.
+FAKE_CLIENT_ID = "00000000-0000-4000-8000-00000000abcd"
+FAKE_SECRET = "placeholder-secret-for-tests-0001"
 
 
 def _client_module():
@@ -55,7 +59,8 @@ def server():
     tmp = tempfile.mkdtemp()
     env = dict(os.environ)
     env.update({"FFC_TEST_STATE": os.path.join(tmp, "state.bin"),
-                "FFC_TEST_READ_KEY": READ_KEY, "FFC_TEST_WRITE_KEY": WRITE_KEY})
+                "FFC_TEST_READ_KEY": READ_KEY, "FFC_TEST_WRITE_KEY": WRITE_KEY,
+                "FFC_TEST_SECRETS_KEY": SECRETS_KEY})
     proc = subprocess.Popen(
         ["php", "-S", f"127.0.0.1:{port}", str(REPO / "tests" / "whmcs-addon" / "fake_endpoint.php")],
         cwd=str(REPO), env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -72,7 +77,8 @@ def server():
 
 
 def client(url: str, key_id: str = "read"):
-    return CLIENT.Client(url, key_id, READ_KEY if key_id == "read" else WRITE_KEY, apim_key="test")
+    key = {"read": READ_KEY, "write": WRITE_KEY, "secrets": SECRETS_KEY}[key_id]
+    return CLIENT.Client(url, key_id, key, apim_key="test")
 
 
 def changes_file(tmpdir: str, changes: list) -> str:
@@ -214,6 +220,49 @@ def test_changes_file_rejects_unknown_actions():
             raise AssertionError("an unknown action was accepted")
 
 
+def test_mailauth_set_preview_then_apply_never_echoes_the_secret():
+    with server() as url:
+        before = client(url).call("department.mailauth.get", {"id": 1})
+        preview = CLIENT.set_mailauth(client(url, "secrets"), 1, FAKE_CLIENT_ID, FAKE_SECRET, apply=False)
+        mid = client(url).call("department.mailauth.get", {"id": 1})
+        applied = CLIENT.set_mailauth(client(url, "secrets"), 1, FAKE_CLIENT_ID, FAKE_SECRET, apply=True)
+        after = client(url).call("department.mailauth.get", {"id": 1})
+        again = CLIENT.set_mailauth(client(url, "secrets"), 1, FAKE_CLIENT_ID, FAKE_SECRET, apply=True)
+        audit = client(url).call("audit.list")
+    assert before["data"]["ready"] and not before["data"]["client_secret_set"], before
+    assert preview["status"] == "previewed" and mid["data"]["sha256"] == before["data"]["sha256"], (preview, mid)
+    assert applied["status"] == "applied", applied
+    assert after["data"]["client_secret_set"] and after["data"]["client_id_hint"] == "...abcd", after
+    assert again["status"] == "already set", again
+    seen = json.dumps([before, preview, mid, applied, after, again, audit])
+    assert FAKE_SECRET not in seen and FAKE_CLIENT_ID not in seen, "a secret or full client ID came back"
+
+
+def test_mailauth_set_needs_the_secrets_key():
+    with server() as url:
+        r = CLIENT.set_mailauth(client(url, "write"), 1, FAKE_CLIENT_ID, FAKE_SECRET, apply=True)
+        raw = client(url, "write").call("department.mailauth.set", {
+            "id": 1, "client_id": FAKE_CLIENT_ID, "client_secret": FAKE_SECRET, "expected_sha256": "0" * 64}, dry_run=False)
+        after = client(url).call("department.mailauth.get", {"id": 1})
+    assert r["result"] == "error" and "secrets key" in r["message"], r
+    assert raw["http_status"] == 403 and raw["error"] == "forbidden", raw
+    assert not after["data"]["client_secret_set"], after
+
+
+def test_secrets_key_cannot_touch_templates():
+    with server() as url:
+        r = client(url, "secrets").call("product.get", {"id": 41})
+    assert r["http_status"] == 403, r
+
+
+def test_call_refuses_a_secret_on_the_command_line():
+    env = dict(os.environ, FFC_ADMIN_API_KEY_ID="secrets", FFC_ADMIN_API_KEY=SECRETS_KEY,
+               WHMCS_ADMIN_API_URL="https://example.invalid/")
+    r = subprocess.run([sys.executable, "-X", "utf8", str(CLIENT_PATH), "call", "department.mailauth.set", "--params", "{}"],
+                       env=env, capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 1 and "mailauth-set" in r.stdout, r.stdout
+
+
 # ---------------------------------------------------------------- workflow shape
 
 
@@ -245,6 +294,30 @@ def test_241_write_key_only_inside_the_gate_and_only_live():
     assert "wr-all-ffc-whmcs-adminapi-write-key" in json.dumps(apply)
 
 
+def test_241_secrets_key_only_in_the_gated_mailauth_job():
+    jobs = _jobs("241-whmcs-admin-api.yml")
+    for name, job in jobs.items():
+        text = json.dumps(job)
+        if name != "mailauth":
+            assert "adminapi-secrets-key" not in text and "mailimport" not in text, name
+    m = jobs["mailauth"]
+    assert m["environment"] == "whmcs-prod" and m["needs"] == "plan", m
+    cond = m["if"].replace(" ", "")
+    assert "inputs.mode=='mailauth-set'" in cond and "github.ref=='refs/heads/main'" in cond, m["if"]
+    text = json.dumps(m)
+    assert "wr-all-ffc-whmcs-adminapi-secrets-key" in text and "wr-all-ffc-whmcs-adminapi-write-key" not in text
+    run = "\n".join(str(s.get("run", "")) for s in m["steps"])
+    # The client ID and secret travel by env from Key Vault, never through inputs or argv.
+    assert "FFC_MAILAUTH_CLIENT_SECRET" in run and "inputs.client" not in text
+    assert "::add-mask::" in run
+
+
+def test_242_keys_mode_writes_three_distinct_keys():
+    text = json.dumps(_jobs("242-whmcs-admin-api-deploy.yml"))
+    assert "wr-all-ffc-whmcs-adminapi-secrets-key" in text
+    assert "FFC_SK" in text and "must all differ" in text
+
+
 def test_241_dry_run_defaults_true():
     inputs = _on(load_workflow("241-whmcs-admin-api.yml"))["workflow_dispatch"]["inputs"]
     assert inputs["dry_run"]["default"] is True and inputs["dry_run"]["type"] == "boolean", inputs["dry_run"]
@@ -271,6 +344,9 @@ NEEDS_PHP = {
     "test_pinned_hash_from_an_old_plan_stops_apply",
     "test_apply_stops_at_the_first_error",
     "test_revert_from_a_changes_file_restores_the_record",
+    "test_mailauth_set_preview_then_apply_never_echoes_the_secret",
+    "test_mailauth_set_needs_the_secrets_key",
+    "test_secrets_key_cannot_touch_templates",
 }
 
 if __name__ == "__main__":

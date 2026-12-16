@@ -20,6 +20,8 @@ final class MemoryStore implements Store
     public $settings = [];
     public $active = true;
     public $failNextUpdate = false;
+    /** When true, encrypt() returns text that does not decrypt back (tests the round-trip check). */
+    public $brokenEncrypt = false;
 
     public function __construct()
     {
@@ -31,6 +33,8 @@ final class MemoryStore implements Store
         $this->tables[Api::AUDIT_TABLE] = [];
         $this->columns[Api::NONCE_TABLE] = ['nonce', 'created_at'];
         $this->tables[Api::NONCE_TABLE] = [];
+        $this->columns[Api::DEPT_TABLE] = Api::DEPT_COLUMNS;
+        $this->tables[Api::DEPT_TABLE] = [];
     }
 
     public function seed(string $table, array $row): void
@@ -133,6 +137,21 @@ final class MemoryStore implements Store
     public function whmcsVersion(): string
     {
         return '8.13.1-test';
+    }
+
+    /** A stand-in for WHMCS's encrypt(): reversible, and visibly not the plain text. */
+    public function encrypt(string $plain): string
+    {
+        return $this->brokenEncrypt ? 'ENC:broken' : 'ENC:' . base64_encode(strrev($plain));
+    }
+
+    public function decrypt(string $cipher): string
+    {
+        if (strncmp($cipher, 'ENC:', 4) !== 0) {
+            return '';
+        }
+        $raw = base64_decode(substr($cipher, 4), true);
+        return $raw === false ? '' : strrev($raw);
     }
 
     private function pick(array $r, array $cols): array

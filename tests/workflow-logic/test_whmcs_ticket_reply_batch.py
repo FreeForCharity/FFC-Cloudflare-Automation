@@ -122,8 +122,13 @@ def test_the_workflow_gates_send_and_stays_out_of_the_broker_policy():
     assert "environment: whmcs-prod" in wf
     assert "if: inputs.dry_run == false" in wf
     assert "default: true" in wf
-    assert "${{ inputs.replies_json }}" in wf.split("REPLIES_JSON:", 1)[1].splitlines()[0]
-    assert "inputs.replies_json" not in wf.split("run-name:", 1)[1].splitlines()[0]
+    # Public repo: no plain reply text as an input, in the summary or in the plan job.
+    assert "replies_json:" not in wf and "REPLIES_JSON" not in wf
+    assert "${{ inputs.replies_sealed }}" in wf.split("REPLIES_SEALED:", 1)[1].splitlines()[0]
+    assert "inputs.replies_sealed" not in wf.split("run-name:", 1)[1].splitlines()[0]
+    plan_job = wf.split("  plan:", 1)[1].split("  send:", 1)[0]
+    assert "whmcs_ticket_reply_batch.py" not in plan_job and "upload-artifact" not in plan_job
+    assert "wr-all-ffc-whmcs-reply-batch-key" in wf.split("  send:", 1)[1]
     # Inputs reach the shell only through env, never interpolated into the script.
     send = wf.split("Reply and set status on every ticket", 1)[1]
     assert "${{ inputs." not in send.split("run: |", 1)[1]
@@ -132,7 +137,67 @@ def test_the_workflow_gates_send_and_stays_out_of_the_broker_policy():
     assert "246-whmcs-ticket-reply-batch.yml" not in policy
 
 
+SEAL = REPO_ROOT / "scripts" / "whmcs_reply_batch_seal.py"
+
+
+def _seal_mod():
+    spec2 = importlib.util.spec_from_file_location("reply_batch_seal", SEAL)
+    m = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(m)
+    return m
+
+
+def _keypair(d: str):
+    out = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "whmcs-ticket-thread-decrypt.py"), "keygen",
+                          "--out", os.path.join(d, "k.pem"), "--bits", "3072"], capture_output=True, text=True, check=True)
+    return out.stdout.strip(), os.path.join(d, "k.pem")
+
+
+def test_sealed_batch_round_trips_and_publishes_only_count_and_fingerprint():
+    s = _seal_mod()
+    with tempfile.TemporaryDirectory() as d:
+        line, pem = _keypair(d)
+        raw = json.dumps(GOOD).encode("utf-8")
+        sealed = s.seal(raw, line)
+        assert sealed["batch_count"] == 3 and len(sealed["batch_sha256"]) == 64
+        assert "520-222-8104" not in sealed["replies_sealed"] and "#483339" not in sealed["replies_sealed"]
+        info = s.inspect(sealed["replies_sealed"], "3", sealed["batch_sha256"], line)
+        assert info["count"] == 3, info
+        plan = s.open_sealed(sealed["replies_sealed"], "3", sealed["batch_sha256"], s.crypto._load_key(pem))
+        assert plan == mod.build_plan(raw.decode("utf-8")), plan
+
+
+def test_sealed_batch_refuses_a_wrong_fingerprint_count_or_key():
+    s = _seal_mod()
+    with tempfile.TemporaryDirectory() as d:
+        line, pem = _keypair(d)
+        other_line, _ = _keypair(tempfile.mkdtemp())
+        sealed = s.seal(json.dumps(GOOD).encode("utf-8"), line)
+        bad = [
+            lambda: s.inspect(sealed["replies_sealed"], "3", "0" * 64, line),
+            lambda: s.inspect(sealed["replies_sealed"], "2", sealed["batch_sha256"], line),
+            lambda: s.inspect(sealed["replies_sealed"], "3", sealed["batch_sha256"], other_line),
+            lambda: s.open_sealed(sealed["replies_sealed"], "3", "1" * 64, s.crypto._load_key(pem)),
+            lambda: s.inspect("not-a-batch", "3", sealed["batch_sha256"], line),
+        ]
+        for f in bad:
+            try:
+                f()
+            except s.SealError:
+                continue
+            raise AssertionError("expected a refusal")
+        # A batch that would fail the text checks is refused before it is sealed.
+        try:
+            s.seal(json.dumps([{"ticket": "#1", "message": "write a@b.org"}]).encode("utf-8"), line)
+        except s.batch.PlanError:
+            pass
+        else:
+            raise AssertionError("expected a plan refusal")
+
+
 TESTS = [
+    test_sealed_batch_round_trips_and_publishes_only_count_and_fingerprint,
+    test_sealed_batch_refuses_a_wrong_fingerprint_count_or_key,
     test_a_valid_batch_plans_in_order_and_verbatim,
     test_the_summary_shows_every_message_and_status,
     test_malformed_batches_refuse,

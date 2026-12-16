@@ -158,6 +158,25 @@ def test_export_withholds_codes_in_links_and_mixed_case():
     assert "pid=39" in out and "520-222-8104" in out, out
 
 
+def test_export_drops_the_live_hash_when_a_code_is_withheld():
+    """The live hash covers the code; next to the masked body it would confirm a guess."""
+    class Stub:
+        def call(self, action, params=None):
+            if action == "template.list":
+                return {"result": "success", "data": {"rows": [
+                    {"id": 5, "type": "general", "name": "Welcome", "subject": "Coupon FFC2026FREE inside"},
+                    {"id": 6, "type": "general", "name": "Plain", "subject": "Hello"}]}}
+            body = {5: "<p>Use coupon code FFC2026FREE at checkout.</p>", 6: "<p>Hi</p>"}[params["id"]]
+            return {"result": "success", "data": {"sha256": "a" * 64, "record": {
+                "custom": "1", "subject": {5: "Coupon FFC2026FREE inside", 6: "Hello"}[params["id"]],
+                "message": body}}}
+    ok, data = CLIENT.export_templates(Stub(), set())
+    t = {x["id"]: x for x in data["templates"]}
+    assert ok and "FFC2026FREE" not in json.dumps(data), data
+    assert "sha256" not in t[5] and len(t[5]["sha256_masked"]) == 64 and t[5]["codes_withheld"] >= 1, t[5]
+    assert t[6]["sha256"] == "a" * 64 and "sha256_masked" not in t[6], t[6]
+
+
 def test_apply_writes_then_rerun_is_already_applied():
     with server() as url, tempfile.TemporaryDirectory() as d:
         changes = CLIENT.load_changes(changes_file(d, TOS))

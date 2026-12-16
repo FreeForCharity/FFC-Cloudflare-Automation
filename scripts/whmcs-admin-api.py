@@ -267,6 +267,9 @@ def export_templates(client: Client, ids: "set[int]") -> "tuple[bool, dict]":
     for row in rows:
         rid = int(row["id"])
         item: dict[str, Any] = {k: row.get(k) for k in ("id", "type", "name", "language", "subject", "disabled")}
+        item["subject"], listed_masked = withhold_codes(item.get("subject") or "")
+        if listed_masked:
+            item["codes_withheld"] = listed_masked
         if row.get("type") == "admin":
             item["body"] = "not read (admin notification)"
             templates.append(item)
@@ -286,8 +289,14 @@ def export_templates(client: Client, ids: "set[int]") -> "tuple[bool, dict]":
             subject, masked_subject = withhold_codes(rec.get("subject") or "")
             item["subject"] = subject
             item["message"] = body
-            if masked or masked_subject:
+            if masked or masked_subject or item.get("codes_withheld"):
                 item["codes_withheld"] = masked + masked_subject
+                # The live hash covers the code itself. Printed next to the masked text it
+                # would let anyone confirm a guessed code offline, so print a hash of the
+                # masked text instead (still changes whenever the wording changes).
+                item.pop("sha256", None)
+                item["sha256_masked"] = hashlib.sha256(
+                    (subject + "\n" + body).encode("utf-8")).hexdigest()
         templates.append(item)
     return ok, {"count": len(templates), "templates": templates}
 

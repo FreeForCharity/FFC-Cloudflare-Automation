@@ -1,0 +1,10 @@
+{
+  "description": "Support Ticket Opened auto-reply (template 7): drop the Online Impacts referral and say the ticket system isn't foolproof, text Clarke for immediate support (Clarke approved the wording 2026-12-16)",
+  "changes": [
+    {
+      "action": "template.set",
+      "id": 7,
+      "set": { "message_file": "whmcs/admin-api/text/template-7-message.html" }
+    }
+  ]
+}

@@ -176,11 +176,111 @@ def test_clean_public_repo_reports_no_drift_flags():
             "TEST_REPO_LIST": "FFC-EX-clean.org\tPUBLIC\tmain",
             "TEST_HAS_MQ": "1",
             "TEST_TEAMS_OUTPUT": ALL_TEAMS,
+            "TEST_BYPASS_ALLOWLIST_CSV": "",
+            "TEST_REPO_RULESETS_JSON": '[{"id":1,"name":"Protect Main","enforcement":"active"}]',
+            "TEST_RULESET_DETAIL_JSON": '{"id":1,"name":"Protect Main","enforcement":"active","updated_at":"2026-01-01T00:00:00Z","rules":[{"type":"copilot_code_review"}],"bypass_actors":[]}',
         }
     )
-    for flag in ("no-merge-queue", "missing-teams", "teams-check-failed", "squash-enabled"):
+    for flag in ("no-merge-queue", "missing-teams", "teams-check-failed", "squash-enabled", "bypass-always", "Unused bypass allow-list entry"):
         assert flag not in report, (flag, report)
 
+
+
+def test_bypass_always_on_gated_rule_is_reported():
+    report, stdout, _ = run_audit_allow_failure(
+        {
+            "TEST_REPO_LIST": "FFC-EX-example.org\tPUBLIC\tmain",
+            "TEST_HAS_MQ": "1",
+            "TEST_TEAMS_OUTPUT": ALL_TEAMS,
+            "TEST_REPO_RULESETS_JSON": '[{"id":10,"name":"Protect Main","enforcement":"active"}]',
+            "TEST_RULESET_DETAIL_JSON": '{"id":10,"name":"Protect Main","enforcement":"active","updated_at":"2026-12-01T00:00:00Z","rules":[{"type":"copilot_code_review"},{"type":"pull_request"}],"bypass_actors":[{"actor_type":"OrganizationAdmin","actor_id":1,"bypass_mode":"always"}]}',
+        }
+    )
+    assert "bypass-always" in report, report
+    assert "OrganizationAdmin/1" in report or "OrganizationAdmin" in report, report
+    assert "copilot_code_review" in report, report
+
+
+def test_bypass_removed_is_not_reported():
+    report, _, _ = run_audit(
+        {
+            "TEST_REPO_LIST": "FFC-EX-example.org\tPUBLIC\tmain",
+            "TEST_HAS_MQ": "1",
+            "TEST_TEAMS_OUTPUT": ALL_TEAMS,
+            "TEST_REPO_RULESETS_JSON": '[{"id":10,"name":"Protect Main","enforcement":"active"}]',
+            "TEST_RULESET_DETAIL_JSON": '{"id":10,"name":"Protect Main","enforcement":"active","updated_at":"2026-12-01T00:00:00Z","rules":[{"type":"copilot_code_review"},{"type":"pull_request"}],"bypass_actors":[]}',
+        }
+    )
+    assert "bypass-always" not in report, report
+
+
+def test_known_good_merge_queue_admin_bypass_allowlisted():
+    report, _, _ = run_audit(
+        {
+            "TEST_REPO_LIST": "FFC-EX-example.org\tPUBLIC\tmain",
+            "TEST_HAS_MQ": "1",
+            "TEST_TEAMS_OUTPUT": ALL_TEAMS,
+            "TEST_REPO_RULESETS_JSON": '[{"id":20,"name":"FFC Merge Queue - Default Branch","enforcement":"active"}]',
+            "TEST_RULESET_DETAIL_JSON": '{"id":20,"name":"FFC Merge Queue - Default Branch","enforcement":"active","updated_at":"2026-12-01T00:00:00Z","rules":[{"type":"merge_queue"},{"type":"pull_request"}],"bypass_actors":[{"actor_type":"RepositoryRole","actor_id":5,"bypass_mode":"always"}]}',
+        }
+    )
+    assert "bypass-allowed" in report, report
+    assert "bypass-always" not in report, report
+    assert "Unused bypass allow-list entry" not in report, report
+
+
+def test_unused_allowlist_entry_reported():
+    report, _, _ = run_audit(
+        {
+            "TEST_REPO_LIST": "FFC-EX-example.org\tPUBLIC\tmain",
+            "TEST_HAS_MQ": "1",
+            "TEST_TEAMS_OUTPUT": ALL_TEAMS,
+            "TEST_REPO_RULESETS_JSON": '[{"id":1,"name":"Protect Main","enforcement":"active"}]',
+            "TEST_RULESET_DETAIL_JSON": '{"id":1,"name":"Protect Main","enforcement":"active","updated_at":"2026-12-01T00:00:00Z","rules":[{"type":"pull_request"}],"bypass_actors":[]}',
+        }
+    )
+    assert "Unused bypass allow-list entry" in report, report
+
+
+def test_disabled_copilot_ruleset_not_counted_as_protection():
+    report, _, _ = run_audit(
+        {
+            "TEST_REPO_LIST": "FFC-EX-example.org\tPUBLIC\tmain",
+            "TEST_HAS_MQ": "1",
+            "TEST_TEAMS_OUTPUT": ALL_TEAMS,
+            "TEST_REPO_RULESETS_JSON": '[{"id":30,"name":"Code Quality Copilot review","enforcement":"disabled"}]',
+            "TEST_RULESET_DETAIL_JSON": '{"id":30,"name":"Code Quality Copilot review","enforcement":"disabled","updated_at":"2026-12-01T00:00:00Z","rules":[{"type":"copilot_code_review"}],"bypass_actors":[]}',
+        }
+    )
+    assert "ruleset-not-active" in report, report
+    assert "bypass-always" not in report, report
+
+
+def test_unreadable_ruleset_list_reported_not_clean():
+    report, _, _ = run_audit(
+        {
+            "TEST_REPO_LIST": "FFC-EX-example.org\tPUBLIC\tmain",
+            "TEST_HAS_MQ": "1",
+            "TEST_TEAMS_OUTPUT": ALL_TEAMS,
+            "TEST_REPO_RULESETS_FAIL": "1",
+        }
+    )
+    assert "rulesets-unreadable" in report, report
+    assert "bypass-always" not in report, report
+
+
+def test_unreadable_ruleset_detail_reported_not_clean():
+    report, _, _ = run_audit(
+        {
+            "TEST_REPO_LIST": "FFC-EX-example.org\tPUBLIC\tmain",
+            "TEST_HAS_MQ": "1",
+            "TEST_TEAMS_OUTPUT": ALL_TEAMS,
+            "TEST_REPO_RULESETS_JSON": '[{"id":10,"name":"Protect Main","enforcement":"active"}]',
+            "TEST_RULESET_DETAIL_FAIL": "1",
+        }
+    )
+    assert "ruleset-unreadable:10" in report, report
+    assert "bypass-always" not in report, report
 
 def test_report_step_skips_when_the_audit_never_ran():
     """The reporting step must not fire when the audit step was skipped.

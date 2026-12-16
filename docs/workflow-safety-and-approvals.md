@@ -67,6 +67,13 @@ A live change generally has to get past several of these, not just one:
    (clone, build and publish), and **213** (WHMCS → Zeffy import) — so a second dispatch **queues**
    behind the first instead of racing it.
 
+6. **Ruleset bypass actors are part of the gate.** Branch/ruleset protection is defined by the
+   active rule set *and* by who can bypass it. Workflow 726 audits ruleset rule types and
+   `bypass_actors` (`actor_type`/`actor_id`/`bypass_mode`); an `always` bypass on an active
+   ruleset carrying gate rules (e.g. `copilot_code_review`, required checks, code scanning,
+   pull-request/review rules, deletion/non-fast-forward) is drift unless explicitly allow-listed
+   with justification. A disabled/evaluate ruleset does not satisfy protection.
+
 ## Conductor auto-approval policy (Clarke ruling, 2026-07-23)
 
 The Agentic OS **Conductor** may auto-approve a waiting deployment gate **when the run is safe**,

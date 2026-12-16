@@ -27,7 +27,38 @@ case "$cmd" in
           echo '{"message":"Resource not accessible by personal access token","status":"403"}'
           exit 1
         fi
-        echo "${TEST_ORG_RULESETS:-1}"
+        # Default: one active branch ruleset. Can be overridden with TEST_ORG_RULESETS_JSON.
+        if [ -n "${TEST_ORG_RULESETS_JSON:-}" ]; then
+          printf '%s\n' "$TEST_ORG_RULESETS_JSON"
+        else
+          echo '[{"id":1,"name":"Default","target":"branch","enforcement":"active"}]'
+        fi
+        ;;
+      *repos/*/rulesets/*)
+        # Ruleset detail. TEST_RULESET_DETAIL_FAIL=1 simulates unreadable detail.
+        if [ "${TEST_RULESET_DETAIL_FAIL:-}" = "1" ]; then
+          echo '{"message":"Not Found","status":"404"}'
+          exit 1
+        fi
+        if [ -n "${TEST_RULESET_DETAIL_JSON:-}" ]; then
+          printf '%s\n' "$TEST_RULESET_DETAIL_JSON"
+        else
+          # Default includes the known-good allowlisted bypass so existing tests
+          # that don't exercise bypass logic stay clean.
+          echo '{"id":20,"name":"FFC Merge Queue - Default Branch","enforcement":"active","updated_at":"2026-01-01T00:00:00Z","rules":[{"type":"merge_queue"},{"type":"pull_request"}],"bypass_actors":[{"actor_type":"RepositoryRole","actor_id":5,"bypass_mode":"always"}]}'
+        fi
+        ;;
+      *repos/*/rulesets?includes_parents=true*|*repos/*/rulesets*)
+        # Ruleset list for a repo. TEST_REPO_RULESETS_FAIL=1 simulates unreadable.
+        if [ "${TEST_REPO_RULESETS_FAIL:-}" = "1" ]; then
+          echo '{"message":"Resource not accessible by personal access token","status":"403"}'
+          exit 1
+        fi
+        if [ -n "${TEST_REPO_RULESETS_JSON:-}" ]; then
+          printf '%s\n' "$TEST_REPO_RULESETS_JSON"
+        else
+          echo '[{"id":20,"name":"FFC Merge Queue - Default Branch","enforcement":"active"}]'
+        fi
         ;;
       *rules/branches/*)
         echo "${TEST_HAS_MQ:-0}"

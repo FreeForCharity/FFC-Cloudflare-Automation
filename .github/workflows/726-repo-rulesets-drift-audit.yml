@@ -255,21 +255,21 @@ jobs:
               } > "${RUNNER_TEMP:-/tmp}/drift-report.md"
               exit 1
             fi
-            org_rs=$(printf '%s' "$org_rs_json" | python3 -c 'import json,sys; data=json.load(sys.stdin); print(len([r for r in data if r.get("target")=="branch"]))')
+            org_rs=$(printf '%s' "$org_rs_json" | python3 -c 'import json,sys; data=json.load(sys.stdin); print(len([r for r in data if r.get("target")=="branch" and r.get("enforcement")=="active"]))')
             {
               echo "## Org: $org"
               echo ""
               if [ "$org_rs" = "0" ]; then
-                echo "- ❌ Missing org-level branch ruleset"
+                echo "- ❌ Missing active org-level branch ruleset"
               else
-                echo "- ✓ Org-level branch ruleset present ($org_rs)"
+                echo "- ✓ Active org-level branch ruleset present ($org_rs)"
               fi
               echo ""
               echo "| Repo | squash=off | auto-merge | del-branch | upd-branch | merge_queue | issues |"
               echo "|---|---|---|---|---|---|---|"
             } >> "$REPORT"
             if [ "$org_rs" = "0" ]; then
-              echo "::error::$org: missing org-level branch ruleset"
+              echo "::error::$org: missing active org-level branch ruleset"
               DRIFT=$((DRIFT + 1))
             fi
 
@@ -473,8 +473,19 @@ jobs:
               issue_str="-"
               if [ ${#issues[@]} -gt 0 ]; then
                 issue_str=$(IFS=,; echo "${issues[*]}")
-                # Emit warning only for actual drift/unreadable findings, not healthy inventory.
-                if [ ${#ruleset_findings[@]} -gt 0 ] || [ -n "$repo_audit_incomplete" ]; then
+                # Emit warning for any real drift/unreadable signal, not only ruleset findings.
+                has_problematic_issue=false
+                if [ -n "${repo_audit_incomplete:-}" ] || [ ${#ruleset_findings[@]} -gt 0 ]; then
+                  has_problematic_issue=true
+                else
+                  for it in "${issues[@]}"; do
+                    case "$it" in
+                      ruleset:*) ;; # inventory-only
+                      *) has_problematic_issue=true; break ;;
+                    esac
+                  done
+                fi
+                if [ "$has_problematic_issue" = "true" ]; then
                   echo "::warning::$org/$repo audit: $issue_str"
                 fi
               fi

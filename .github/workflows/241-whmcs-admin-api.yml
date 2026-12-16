@@ -19,9 +19,10 @@ run-name:
 #   mailauth-set    sets that department's Microsoft client ID and client secret.
 #             Runs only from main, only in the gated `mailauth` job, with the
 #             add-on's SECRETS key; both values are read from Key Vault in that job
-#             and never pass through inputs, logs or the audit table. dry_run=true
-#             previews (the secret is still needed to compare), false writes. After a
-#             write, someone signs in with Microsoft once on that department in WHMCS.
+#             and never pass through inputs, logs or the audit table. With
+#             dry_run=true only the read-only check runs (no secret is loaded);
+#             false runs the gated job, which writes. After a write, someone signs
+#             in with Microsoft once on that department in WHMCS.
 #
 # Path: runner -> APIM (static IP, whmcs-ops subscription key) -> Cloudflare ->
 # hub/modules/addons/ffc_admin_api/endpoint.php, signed with an HMAC key from Key
@@ -83,13 +84,12 @@ jobs:
 
       - name: Refuse a live apply from a branch other than main
         if:
-          github.ref != 'refs/heads/main' && ((inputs.mode == 'apply' && inputs.dry_run != true) ||
-          inputs.mode == 'mailauth-set')
+          github.ref != 'refs/heads/main' && (inputs.mode == 'apply' || inputs.mode ==
+          'mailauth-set') && inputs.dry_run != true
         shell: bash
         run: |
           # Fails loudly rather than letting the gated job skip and the run finish green.
           # Accidental-dispatch guard only; the whmcs-prod branch policy is the real control.
-          # mailauth-set loads the secrets key even for a preview, so it is main-only too.
           echo "::error::this mode is meant to run from main only (dispatched from ${GITHUB_REF})"
           exit 1
 
@@ -242,7 +242,7 @@ jobs:
 
   mailauth:
     needs: plan
-    if: inputs.mode == 'mailauth-set' && github.ref == 'refs/heads/main'
+    if: inputs.mode == 'mailauth-set' && inputs.dry_run != true && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: whmcs-prod
     steps:
@@ -279,7 +279,7 @@ jobs:
           load FFC_MAILAUTH_CLIENT_ID "wr-all-ffc-whmcs-mailimport-${MAIL_APP}-client-id"
           load FFC_MAILAUTH_CLIENT_SECRET "wr-all-ffc-whmcs-mailimport-${MAIL_APP}-client-secret"
 
-      - name: Preview or set the department's Microsoft client ID and secret
+      - name: Set the department's Microsoft client ID and secret
         shell: bash
         env:
           DEPARTMENT_ID: ${{ inputs.department_id }}

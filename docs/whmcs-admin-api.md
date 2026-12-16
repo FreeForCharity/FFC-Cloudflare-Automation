@@ -136,16 +136,15 @@ browser:
    document this format, so the add-on refuses to write if the names differ, if the stored text is
    neither JSON nor WHMCS-encrypted JSON, or if the department is set to another provider.
 4. Run **241** from `main` with `mode=mailauth-set`, `department_id=N`, `mail_app=...` and
-   `dry_run=true`. The `mailauth` job waits at the `whmcs-prod` gate, then loads the secrets key and
-   the pair from Key Vault and previews (`changes` shows whether the ID and the secret would
-   change).
-5. Run it again with `dry_run=false` to write. The add-on re-encrypts with WHMCS's own `encrypt()`,
-   checks the result decrypts back, and writes the settings and a redacted audit row in one
-   transaction.
-6. In WHMCS, open the department and press **Sign in with Microsoft** once to store a fresh
+   `dry_run=false`. The plan job repeats the read-only check, then the `mailauth` job waits at the
+   `whmcs-prod` gate, loads the secrets key and the pair from Key Vault, and writes. The add-on
+   re-encrypts with WHMCS's own `encrypt()`, checks the result decrypts back, and writes the
+   settings and a redacted audit row in one transaction. A run with `dry_run=true` stops after the
+   check and loads no secret.
+5. In WHMCS, open the department and press **Sign in with Microsoft** once to store a fresh
    connection token.
 
-To rotate the secret, put the new one in Key Vault and repeat steps 4 to 6.
+To rotate the secret, put the new one in Key Vault and repeat steps 4 and 5.
 
 ## One-time setup (in order)
 

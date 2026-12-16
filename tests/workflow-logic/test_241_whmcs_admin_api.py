@@ -304,6 +304,8 @@ def test_241_secrets_key_only_in_the_gated_mailauth_job():
     assert m["environment"] == "whmcs-prod" and m["needs"] == "plan", m
     cond = m["if"].replace(" ", "")
     assert "inputs.mode=='mailauth-set'" in cond and "github.ref=='refs/heads/main'" in cond, m["if"]
+    # A dry run never mints the secrets key (#983): it stops at the read-only check.
+    assert "inputs.dry_run!=true" in cond, m["if"]
     text = json.dumps(m)
     assert "wr-all-ffc-whmcs-adminapi-secrets-key" in text and "wr-all-ffc-whmcs-adminapi-write-key" not in text
     run = "\n".join(str(s.get("run", "")) for s in m["steps"])

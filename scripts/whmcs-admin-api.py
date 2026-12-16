@@ -14,6 +14,8 @@ Commands:
   call ACTION [--params JSON] [--apply]   one raw action (reads, or a single write)
   plan CHANGES_FILE                       read live state and preview every change (no writes)
   apply CHANGES_FILE                      re-read, then write every change; stops at the first error
+  export-templates [--ids 7,16]           read-only: every email template's name, subject and hash,
+                                          plus the full body of FFC-custom, support and listed ones
 
 A changes file lives under whmcs/admin-api/changes/ and looks like:
 
@@ -40,6 +42,7 @@ import hmac
 import json
 import os
 import pathlib
+import re
 import secrets
 import sys
 import time
@@ -202,6 +205,77 @@ def run_changes(client: Client, changes: list[dict], apply: bool) -> "tuple[bool
     return ok, results
 
 
+# Words that mark a sentence as carrying the onboarding discount code. The code may be in
+# this public repo but must never be published elsewhere (whmcs/email-templates/README.md),
+# so the export withholds any code-like token in such a sentence instead of printing it.
+CODE_CONTEXT = re.compile(r"coupon|promo|discount", re.I)
+CODE_TOKEN = re.compile(r"\b(?=[A-Z0-9_-]*[A-Z0-9])[A-Z0-9][A-Z0-9_-]{3,}\b")
+AFTER_CODE_WORD = re.compile(r"(\bcode\b\s*(?:is\s*)?[:=-]?\s*(?:<[^>]+>\s*)*)([A-Za-z0-9_-]{4,})", re.I)
+COMMON_AFTER_CODE = {"from", "below", "above", "that", "this", "when", "will", "with", "into", "here"}
+SEGMENT = re.compile(r"(<br\s*/?>|</p>|</li>|\n)", re.I)
+
+
+def withhold_codes(body: str) -> "tuple[str, int]":
+    """Mask discount-code-like tokens in sentences that talk about a coupon or discount."""
+    count = 0
+    out = []
+    for part in SEGMENT.split(body or ""):
+        if CODE_CONTEXT.search(part):
+            def after(m: "re.Match[str]") -> str:
+                nonlocal count
+                if m.group(2).lower() in COMMON_AFTER_CODE:
+                    return m.group(0)
+                count += 1
+                return m.group(1) + "[CODE WITHHELD]"
+            part = AFTER_CODE_WORD.sub(after, part)
+            text_only = re.split(r"(<[^>]+>)", part)
+            for i, chunk in enumerate(text_only):
+                if chunk.startswith("<"):
+                    continue
+                new, n = CODE_TOKEN.subn("[CODE WITHHELD]", chunk.replace("[CODE WITHHELD]", "\x00"))
+                text_only[i] = new.replace("\x00", "[CODE WITHHELD]")
+                count += n
+            part = "".join(text_only)
+        out.append(part)
+    return "".join(out), count
+
+
+def export_templates(client: Client, ids: "set[int]") -> "tuple[bool, dict]":
+    """Read every template; full bodies only for FFC-custom, support and listed ids."""
+    listing = client.call("template.list")
+    if listing["result"] != "success":
+        return False, {"error": listing.get("error"), "message": listing.get("message")}
+    rows = sorted(listing["data"]["rows"], key=lambda r: int(r["id"]))
+    templates = []
+    ok = True
+    for row in rows:
+        rid = int(row["id"])
+        item: dict[str, Any] = {k: row.get(k) for k in ("id", "type", "name", "language", "subject", "disabled")}
+        if row.get("type") == "admin":
+            item["body"] = "not read (admin notification)"
+            templates.append(item)
+            continue
+        got = client.call("template.get", {"id": rid})
+        if got["result"] != "success":
+            item["error"] = got.get("error")
+            ok = False
+            templates.append(item)
+            continue
+        rec = got["data"]["record"]
+        item["sha256"] = got["data"]["sha256"]
+        item["custom"] = rec.get("custom")
+        item["plaintext"] = rec.get("plaintext")
+        if str(rec.get("custom")) == "1" or row.get("type") == "support" or rid in ids:
+            body, masked = withhold_codes(rec.get("message") or "")
+            subject, masked_subject = withhold_codes(rec.get("subject") or "")
+            item["subject"] = subject
+            item["message"] = body
+            if masked or masked_subject:
+                item["codes_withheld"] = masked + masked_subject
+        templates.append(item)
+    return ok, {"count": len(templates), "templates": templates}
+
+
 def client_from_env() -> Client:
     run_url = os.environ.get("GITHUB_RUN_URL", "")
     if not run_url and os.environ.get("GITHUB_RUN_ID"):
@@ -226,9 +300,17 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--apply", action="store_true", help="send dry_run=false (writes)")
     for name in ("plan", "apply"):
         sub.add_parser(name).add_argument("changes_file")
+    e = sub.add_parser("export-templates")
+    e.add_argument("--ids", default="", help="comma-separated template ids whose full body to include")
     args = ap.parse_args(argv)
 
     client = client_from_env()
+    if args.cmd == "export-templates":
+        ids = {int(x) for x in re.split(r"[,\s]+", args.ids.strip()) if x}
+        ok, data = export_templates(client, ids)
+        print(json.dumps({"result": "success" if ok else "error", "mode": "export", **data},
+                         indent=2, ensure_ascii=False))
+        return 0 if ok else 1
     if args.cmd == "call":
         resp = client.call(args.action, json.loads(args.params), dry_run=not args.apply)
         print(json.dumps(resp, indent=2, ensure_ascii=False))

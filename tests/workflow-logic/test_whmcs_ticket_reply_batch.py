@@ -149,7 +149,7 @@ def _seal_mod():
 
 def _keypair(d: str):
     out = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "whmcs-ticket-thread-decrypt.py"), "keygen",
-                          "--out", os.path.join(d, "k.pem"), "--bits", "3072"], capture_output=True, text=True, check=True)
+                          "--out", os.path.join(d, "k.pem"), "--bits", "3072"], capture_output=True, text=True, encoding="utf-8", check=True)
     return out.stdout.strip(), os.path.join(d, "k.pem")
 
 

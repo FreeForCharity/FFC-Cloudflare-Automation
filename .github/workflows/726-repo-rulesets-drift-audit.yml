@@ -365,28 +365,28 @@ jobs:
                   gated_rules=$(ruleset_gated_rules "$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1].split(",") if sys.argv[1] else []))' "$rs_rules_csv")")
                   [ -z "$gated_rules" ] && continue
 
-                  if [ -n "$rs_bypass_csv" ]; then
-                    while IFS= read -r b; do
-                      [ -z "$b" ] && continue
-                      b_type=$(printf '%s' "$b" | cut -d/ -f1)
-                      b_id=$(printf '%s' "$b" | cut -d/ -f2)
-                      b_mode=$(printf '%s' "$b" | cut -d/ -f3)
-                      if bypass_allowed "$b_type" "$b_id" "$b_mode" "$rs_name"; then
-                        printf '%s:%s:%s:%s\n' "$b_type" "$b_id" "$b_mode" "$rs_name" >> "$ALLOWLIST_HITS"
-                        ruleset_findings+=("bypass-allowed:$rs_name:$b_type/$b_id/$b_mode")
-                      elif [ "$b_mode" = "always" ]; then
-                        echo "::warning::$org/$repo ruleset '$rs_name' has always-bypass $b_type/$b_id exempting [$gated_rules] (updated $rs_updated)"
-                        ruleset_findings+=("bypass-always:$rs_name:$b_type/$b_id->$gated_rules")
-                        DRIFT=$((DRIFT + 1))
-                      else
-                        # Non-always bypass on a gate-carrying ruleset is also drift-worthy:
-                        # it can exempt the same actors in practice. Report explicitly.
-                        echo "::warning::$org/$repo ruleset '$rs_name' has $b_mode bypass $b_type/$b_id on [$gated_rules] (updated $rs_updated)"
-                        ruleset_findings+=("bypass-$b_mode:$rs_name:$b_type/$b_id->$gated_rules")
-                        DRIFT=$((DRIFT + 1))
-                      fi
-                    done < <(printf '%s' "$rs_bypass_csv" | tr '\037' '\n')
-                  fi
+                    if [ -n "$rs_bypass_csv" ]; then
+                      while IFS= read -r b || [ -n "$b" ]; do
+                        [ -z "$b" ] && continue
+                        b_type=$(printf '%s' "$b" | cut -d/ -f1)
+                        b_id=$(printf '%s' "$b" | cut -d/ -f2)
+                        b_mode=$(printf '%s' "$b" | cut -d/ -f3)
+                        if bypass_allowed "$b_type" "$b_id" "$b_mode" "$rs_name"; then
+                          printf '%s:%s:%s:%s\n' "$b_type" "$b_id" "$b_mode" "$rs_name" >> "$ALLOWLIST_HITS"
+                          ruleset_findings+=("bypass-allowed:$rs_name:$b_type/$b_id/$b_mode")
+                        elif [ "$b_mode" = "always" ]; then
+                          echo "::warning::$org/$repo ruleset '$rs_name' has always-bypass $b_type/$b_id exempting [$gated_rules] (updated $rs_updated)"
+                          ruleset_findings+=("bypass-always:$rs_name:$b_type/$b_id->$gated_rules")
+                          DRIFT=$((DRIFT + 1))
+                        else
+                          # Non-always bypass on a gate-carrying ruleset is also drift-worthy:
+                          # it can exempt the same actors in practice. Report explicitly.
+                          echo "::warning::$org/$repo ruleset '$rs_name' has $b_mode bypass $b_type/$b_id on [$gated_rules] (updated $rs_updated)"
+                          ruleset_findings+=("bypass-$b_mode:$rs_name:$b_type/$b_id->$gated_rules")
+                          DRIFT=$((DRIFT + 1))
+                        fi
+                      done < <(printf '%s' "$rs_bypass_csv" | tr '\037' '\n')
+                    fi
                 done < <(printf '%s' "$rulesets_json" | python3 -c 'import json,sys; data=json.load(sys.stdin); [print("{}\t{}\t{}".format(r.get("id",""), (r.get("name","") or "").replace("\t"," "), r.get("enforcement",""))) for r in data]')
               fi
 

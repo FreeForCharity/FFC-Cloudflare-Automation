@@ -220,8 +220,8 @@ def test_known_good_merge_queue_admin_bypass_allowlisted():
             "TEST_REPO_LIST": "FFC-EX-example.org\tPUBLIC\tmain",
             "TEST_HAS_MQ": "1",
             "TEST_TEAMS_OUTPUT": ALL_TEAMS,
-            "TEST_REPO_RULESETS_JSON": '[{"id":20,"name":"FFC Merge Queue - Default Branch","enforcement":"active"}]',
-            "TEST_RULESET_DETAIL_JSON": '{"id":20,"name":"FFC Merge Queue - Default Branch","enforcement":"active","updated_at":"2026-12-01T00:00:00Z","rules":[{"type":"merge_queue"},{"type":"pull_request"}],"bypass_actors":[{"actor_type":"RepositoryRole","actor_id":5,"bypass_mode":"always"}]}',
+            "TEST_REPO_RULESETS_JSON": '[{"id":20,"name":"Merge Queue + Branch Up-to-Date","enforcement":"active"}]',
+            "TEST_RULESET_DETAIL_JSON": '{"id":20,"name":"Merge Queue + Branch Up-to-Date","enforcement":"active","updated_at":"2026-12-01T00:00:00Z","rules":[{"type":"merge_queue"},{"type":"pull_request"}],"bypass_actors":[{"actor_type":"RepositoryRole","actor_id":5,"bypass_mode":"always"}]}',
         }
     )
     assert "bypass-allowed" in report, report

@@ -45,7 +45,7 @@ case "$cmd" in
         else
           # Default includes the known-good allowlisted bypass so existing tests
           # that don't exercise bypass logic stay clean.
-          echo '{"id":20,"name":"FFC Merge Queue - Default Branch","enforcement":"active","updated_at":"2026-01-01T00:00:00Z","rules":[{"type":"merge_queue"},{"type":"pull_request"}],"bypass_actors":[{"actor_type":"RepositoryRole","actor_id":5,"bypass_mode":"always"}]}'
+          echo '{"id":20,"name":"Merge Queue + Branch Up-to-Date","enforcement":"active","updated_at":"2026-01-01T00:00:00Z","rules":[{"type":"merge_queue"},{"type":"pull_request"}],"bypass_actors":[{"actor_type":"RepositoryRole","actor_id":5,"bypass_mode":"always"}]}'
         fi
         ;;
       *repos/*/rulesets?includes_parents=true*|*repos/*/rulesets*)
@@ -57,7 +57,7 @@ case "$cmd" in
         if [ -n "${TEST_REPO_RULESETS_JSON:-}" ]; then
           printf '%s\n' "$TEST_REPO_RULESETS_JSON"
         else
-          echo '[{"id":20,"name":"FFC Merge Queue - Default Branch","enforcement":"active"}]'
+          echo '[{"id":20,"name":"Merge Queue + Branch Up-to-Date","enforcement":"active"}]'
         fi
         ;;
       *rules/branches/*)
@@ -185,15 +185,42 @@ case "$cmd" in
           exit 1
         fi
         ;;
-      orgs/*/repos\?* | orgs/*/repos\ * | orgs/*/repos)
-        # Org repo LISTING for the preflight sibling scans (one name per line).
-        # Deliberately does NOT match orgs/<org>/teams/<team>/repos/... — those
-        # must keep routing to the */teams* branch below.
-        if [ "${TEST_ORG_REPOS_FAIL:-}" = "1" ]; then
+      *orgs/*/repos*per_page*|*orgs/*/repos\?*|*orgs/*/repos\ *|orgs/*/repos)
+        # Org repo LISTING. Do NOT match orgs/<org>/teams/<team>/repos/...
+        case "$args" in *teams/*/repos*) ;; *)
+        if [ "${TEST_ORG_REPOS_FAIL:-}" = "1" ] || [ "${TEST_REPO_LIST_FAIL:-}" = "1" ]; then
           echo "simulated org list failure" >&2
           exit 1
         fi
-        printf '%s\n' "${TEST_ORG_REPOS:-}"
+        if [ -n "${TEST_ORG_REPOS_JSON:-}" ]; then
+          printf '%s\n' "$TEST_ORG_REPOS_JSON"
+        elif [ -n "${TEST_ORG_REPOS:-}" ]; then
+          printf '%s\n' "$TEST_ORG_REPOS"
+        elif [ -n "${TEST_REPO_LIST_JSON:-}" ]; then
+          printf '%s\n' "$TEST_REPO_LIST_JSON"
+        elif [ -n "${TEST_REPO_LIST:-}" ]; then
+          # If the caller asked for --jq, emit the TSV lines it expects.
+          case "$args" in
+            *--jq*)
+              printf '%s\n' "$TEST_REPO_LIST"
+              ;;
+            *)
+              printf '%s\n' "$TEST_REPO_LIST" | python3 -c 'import json,sys
+rows=[]
+for line in sys.stdin.read().splitlines():
+    if not line.strip():
+        continue
+    parts=line.split("\t")
+    name=parts[0]; vis=parts[1] if len(parts)>1 else "PUBLIC"; default=parts[2] if len(parts)>2 else "main"
+    rows.append({"name":name,"archived":False,"visibility":vis,"default_branch":default})
+print(json.dumps(rows))'
+              ;;
+          esac
+        else
+          echo '[]'
+        fi
+        exit 0
+        ;; esac
         ;;
       */teams*)
         if [ "${TEST_TEAMS_FAIL:-}" = "1" ]; then

@@ -70,6 +70,9 @@ REFUSED = _mod.REFUSED
 NO_REVIEW = _mod.NO_REVIEW
 
 MARKER = _mod.OVERVIEW_MARKER
+REVIEW_AUTHOR_LOGIN = _mod.REVIEW_AUTHOR_LOGIN
+REQUESTABLE_LOGIN = _mod.REQUESTABLE_REVIEWER_LOGIN
+evaluate_pr = _mod.evaluate_pr
 HEAD = "4b70b61cc7548041e4d75af8b7a1c08cd65def07"
 
 
@@ -230,7 +233,7 @@ def test_a_201_that_arms_nothing_reports_unarmed_and_waits_the_whole_window():
     assert result["post_status"] == 201
     assert result["waited_seconds"] >= WINDOW, result["waited_seconds"]
     assert len(posts) == 1, "exactly one POST per call -- the #1645 cap counts calls"
-    assert posts[0][1] == {"reviewers": ["copilot-pull-request-reviewer[bot]"]}
+    assert posts[0][1] == {"reviewers": [REQUESTABLE_LOGIN]}
     assert slept, "it must actually wait before concluding the re-request did nothing"
 
 
@@ -520,6 +523,111 @@ def test_agents_md_no_longer_states_that_re_requesting_works():
         "AGENTS.md must point at the canonical implementation "
         "(copilot_review_condition2.py --rerequest) rather than a raw POST recipe"
     )
+
+
+# ---------------------------------------------------------------------------
+# The two spellings of one bot (2026-12-17)
+# ---------------------------------------------------------------------------
+
+
+def test_the_two_reviewer_spellings_are_distinct_constants():
+    """One constant cannot serve both endpoints.
+
+    `reviews[].user.login` carries `copilot-pull-request-reviewer[bot]`;
+    `requested_reviewers` resolves only `Copilot`. While a single constant did
+    both jobs, this module concluded "a 2xx is not evidence" and then posted the
+    input that guarantees the 2xx -- so its own `UNARMED` path was unreachable
+    by construction rather than merely untested.
+    """
+    assert REVIEW_AUTHOR_LOGIN == "copilot-pull-request-reviewer[bot]"
+    assert REQUESTABLE_LOGIN == "Copilot"
+    assert REVIEW_AUTHOR_LOGIN != REQUESTABLE_LOGIN, (
+        "the author spelling and the requestable spelling are different strings; "
+        "collapsing them back into one constant reintroduces #1971"
+    )
+
+
+def test_the_rerequest_post_never_names_the_review_author_spelling():
+    """The regression guard for the defect itself.
+
+    The offline tests inject the transport, so any string reaches the fake
+    `post` and no assertion on behaviour can catch a wrong login. Only the
+    payload itself can, which is why this asserts on it directly.
+    """
+    get, _ = _fake_api([False])
+    posts = []
+
+    rerequest_pr(
+        1959,
+        "tok",
+        get=get,
+        post=lambda path, token, payload: (posts.append(payload), 201)[1],
+        sleep=lambda s: None,
+        poll_seconds=45,
+    )
+    assert len(posts) == 1, posts
+    assert posts[0] == {"reviewers": [REQUESTABLE_LOGIN]}, posts[0]
+    assert REVIEW_AUTHOR_LOGIN not in posts[0]["reviewers"], (
+        "posting the review-author spelling answers 201 and arms nothing -- "
+        "measured on #1959 and #1874 on 2026-12-17"
+    )
+
+
+def test_reviews_that_all_fail_the_commit_test_are_not_reported_as_no_reviews():
+    """A PR holding Copilot reviews, none of them on an acceptable commit, must
+    say so -- not "no Copilot review on this PR".
+
+    The verdict is NO_REVIEW either way and that part was always right. The
+    stated reason was not: it kept its initial default because the loop only
+    ever replaced it on acceptance, so a PR carrying real reviews read as a PR
+    carrying none. `--rerequest`'s SKIPPED guard reads the same field.
+    """
+    stale = "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
+    get, _ = _fake_api(
+        [False],
+        reviews=[
+            {
+                "user": {"login": REVIEW_AUTHOR_LOGIN},
+                "commit_id": stale,
+                "body": f"{MARKER}\n\n### 🟢 Approval recommended",
+            }
+        ],
+    )
+    result = evaluate_pr(1959, "tok", get=get)
+
+    basis = result["review_commit_basis"]
+    assert result["review_commit"] is None, result["review_commit"]
+    assert basis != "no Copilot review on this PR", (
+        "this PR has a Copilot review; the reason must say why it does not "
+        f"count, not deny it exists (got {basis!r})"
+    )
+    assert stale[:8] in basis, basis
+    assert "not in this PR's history" in basis, basis
+
+
+def test_a_review_on_the_head_still_reports_the_acceptance_reason():
+    """The rejection-tracking must not displace the accepting reason."""
+    get, _ = _fake_api(
+        [False],
+        reviews=[
+            {
+                "user": {"login": REVIEW_AUTHOR_LOGIN},
+                "commit_id": HEAD,
+                "body": f"{MARKER}\n\n### 🟢 Approval recommended",
+            }
+        ],
+    )
+    result = evaluate_pr(1959, "tok", get=get)
+    assert result["review_commit"] == HEAD, result["review_commit"]
+    assert result["review_commit_basis"] == "review is on the head"
+
+
+def test_a_pr_with_genuinely_no_reviews_keeps_the_plain_reason():
+    """The default is still correct when it is actually true."""
+    get, _ = _fake_api([False], reviews=[])
+    result = evaluate_pr(1959, "tok", get=get)
+    assert result["review_commit"] is None
+    assert result["review_commit_basis"] == "no Copilot review on this PR"
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]

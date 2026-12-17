@@ -101,7 +101,26 @@ API = "https://api.github.com"
 OWNER = "FreeForCharity"
 REPO = "FFC-Cloudflare-Automation"
 
-REVIEWER_LOGIN = "copilot-pull-request-reviewer[bot]"
+#: The login a delivered Copilot review AUTHOR carries -- what
+#: ``reviews[].user.login`` holds. **Matching only.** GitHub does not resolve
+#: this spelling on the ``requested_reviewers`` route.
+REVIEW_AUTHOR_LOGIN = "copilot-pull-request-reviewer[bot]"
+
+#: The login the ``requested_reviewers`` route resolves. The same bot as above
+#: (``id 175728472``, ``node_id BOT_kgDOCnlnWA`` on both), surfaced under a
+#: second spelling by a second endpoint -- and only this one is requestable.
+#: Posting the author spelling lands in the same bucket as a login that does
+#: not exist: ``201 Created``, ``requested_reviewers: []``, no timeline event,
+#: nothing armed. That is the very #1971 defect this module reports, so sending
+#: it would have guaranteed the ``UNARMED`` it was written to detect.
+#:
+#: Measured 2026-12-17 against the live API: ``octocat`` (a real non-collaborator)
+#: is refused ``422``, which proves the endpoint does resolve and enforce real
+#: logins, while both ``zzz-no-such-user-zzz-ffc`` and the author spelling
+#: answer ``201`` and create nothing. Every successful arming in this repository
+#: names ``Copilot`` -- six on #2059 between 2026-12-16T20:50Z and
+#: 2026-12-17T03:05Z, each followed by a real review 11-13 minutes later.
+REQUESTABLE_REVIEWER_LOGIN = "Copilot"
 
 #: The marker a real Copilot review body carries. It is tested for with
 #: ``in``, never ``startswith`` -- see the module docstring.
@@ -513,7 +532,7 @@ def rerequest_pr(
         post(
             f"/repos/{owner}/{repo}/pulls/{number}/requested_reviewers",
             token,
-            {"reviewers": [REVIEWER_LOGIN]},
+            {"reviewers": [REQUESTABLE_REVIEWER_LOGIN]},
         )
     )
 
@@ -622,18 +641,32 @@ def evaluate_pr(number, token, owner=OWNER, repo=REPO, get=_get):
         if not batch:
             break
         for r in batch:
-            if r.get("user", {}).get("login") == REVIEWER_LOGIN:
+            if r.get("user", {}).get("login") == REVIEW_AUTHOR_LOGIN:
                 found.append((r.get("commit_id"), r.get("body") or ""))
         if len(batch) < 100:
             break
         page += 1
 
     body, on_commit, why_commit = None, None, "no Copilot review on this PR"
+    # The newest review's REJECTION reason, kept so that "there are reviews but
+    # none of them counts" does not render as "there are no reviews". The
+    # verdict is the same either way; the stated reason is not, and a false
+    # reason beside a correct verdict is the combination that costs a session --
+    # it sends the reader to re-request a reviewer that has already answered.
+    newest_rejection = None
     for sha, candidate in reversed(found):
         ok, why = review_commit_is_acceptable(sha, head, pr_commits, is_base_ancestor)
         if ok:
             body, on_commit, why_commit = candidate, sha, why
             break
+        if newest_rejection is None:
+            newest_rejection = (
+                f"newest of {len(found)} Copilot review(s) is on "
+                f"{(sha or '????????')[:8]}, which does not count: {why}"
+            )
+    else:
+        if newest_rejection is not None:
+            why_commit = newest_rejection
 
     verdict, reason = classify(status, conclusion, body)
     return {

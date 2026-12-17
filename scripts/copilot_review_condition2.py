@@ -297,8 +297,11 @@ def rerequest_outcome(http_status, check_present, window_elapsed, detail=None):
         return (
             UNARMED,
             f"HTTP {http_status} but no copilot-pull-request-reviewer check run "
-            f"after {REREQUEST_WINDOW_SECONDS}s -- this endpoint answers 2xx for a "
-            f"reviewer it cannot resolve, so the status code confirmed nothing (#1971)",
+            f"after {REREQUEST_WINDOW_SECONDS}s, and no review_requested event: the "
+            f"status code confirmed nothing. A 2xx here covers BOTH a reviewer the "
+            f"route cannot resolve AND a request the reviewer rule does not apply "
+            f"to, so check bypass_actors on the rulesets carrying "
+            f"copilot_code_review before retrying (#1971)",
         )
     return PENDING, f"HTTP {http_status}; no check run yet, still inside the window"
 

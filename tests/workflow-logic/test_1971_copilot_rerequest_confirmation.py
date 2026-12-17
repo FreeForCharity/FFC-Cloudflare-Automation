@@ -139,6 +139,36 @@ def test_the_unarmed_reason_explains_that_the_status_code_confirmed_nothing():
     assert "check run" in reason, reason
 
 
+def test_the_unarmed_reason_does_not_assert_an_unresolvable_reviewer_as_the_cause():
+    """`UNARMED` must not name ONE cause, because it has two and they differ in
+    remedy.
+
+    The reason used to read "this endpoint answers 2xx for a reviewer it cannot
+    resolve". Measured 2026-12-17 on #1973 with the **resolvable** login
+    (`Copilot`, the spelling `requested_reviewers` accepts): `201`, **no
+    `review_requested` event at all**, nothing armed after the full window — on
+    a PR authored by `clarkemoyer`. On #2059, authored by `mmatchyn2`, the same
+    login on the same endpoint in the same repository produced **seven**
+    `review_requested -> Copilot` events, each followed by a real review 11-13
+    minutes later. Same request, same reviewer, different author: the reviewer
+    was resolvable throughout, so "cannot resolve" was the wrong cause and would
+    send a reader to fix the login they had already fixed.
+
+    The second cause is a rule that does not apply to this author at all --
+    both rulesets carrying `copilot_code_review` are bypassed `always` by
+    `OrganizationAdmin`, and every agent here authenticates as an org owner.
+    The reason therefore states the observation and names the **diagnostic**,
+    not the configuration: a bypass that is narrowed tomorrow must not turn this
+    string into a false claim (the stale-enumeration failure of L261).
+    """
+    _, reason = rerequest_outcome(201, False, True)
+    assert "bypass_actors" in reason, reason
+    assert "copilot_code_review" in reason, reason
+    assert "BOTH" in reason, "the reason must present two causes, not one"
+    # ...and must no longer assert the single wrong one.
+    assert "answers 2xx for a reviewer it cannot resolve" not in reason, reason
+
+
 # ---------------------------------------------------------------------------
 # Never destroy a usable review
 # ---------------------------------------------------------------------------

@@ -45,7 +45,7 @@ case "$cmd" in
         else
           # Default includes the known-good allowlisted bypass so existing tests
           # that don't exercise bypass logic stay clean.
-          echo '{"id":20,"name":"Merge Queue + Branch Up-to-Date","enforcement":"active","updated_at":"2026-01-01T00:00:00Z","rules":[{"type":"merge_queue"},{"type":"pull_request"}],"bypass_actors":[{"actor_type":"RepositoryRole","actor_id":5,"bypass_mode":"always"}]}'
+          echo '{"id":20,"name":"Merge Queue + Branch Up-to-Date","enforcement":"active","updated_at":"2026-01-01T00:00:00Z","rules":[{"type":"merge_queue"}],"bypass_actors":[{"actor_type":"RepositoryRole","actor_id":5,"bypass_mode":"always"}]}'
         fi
         ;;
       *repos/*/rulesets?includes_parents=true*|*repos/*/rulesets*)

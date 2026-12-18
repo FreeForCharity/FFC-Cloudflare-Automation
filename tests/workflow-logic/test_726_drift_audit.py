@@ -229,6 +229,23 @@ def test_known_good_merge_queue_admin_bypass_allowlisted():
     assert "Unused bypass allow-list entry" not in report, report
 
 
+def test_merge_queue_admin_bypass_rejected_when_other_gates_added():
+    # The allow-list entry covers only a ruleset whose rules are exactly
+    # merge_queue (config/merge-queue-ruleset.json). Adding another gate to the
+    # same ruleset makes the admin bypass skip that gate too, so it is drift.
+    report, _, _ = run_audit_allow_failure(
+        {
+            "TEST_REPO_LIST": "FFC-EX-example.org\tPUBLIC\tmain",
+            "TEST_HAS_MQ": "1",
+            "TEST_TEAMS_OUTPUT": ALL_TEAMS,
+            "TEST_REPO_RULESETS_JSON": '[{"id":20,"name":"Merge Queue + Branch Up-to-Date","enforcement":"active"}]',
+            "TEST_RULESET_DETAIL_JSON": '{"id":20,"name":"Merge Queue + Branch Up-to-Date","enforcement":"active","updated_at":"2026-12-01T00:00:00Z","rules":[{"type":"merge_queue"},{"type":"pull_request"}],"bypass_actors":[{"actor_type":"RepositoryRole","actor_id":5,"bypass_mode":"always"}]}',
+        }
+    )
+    assert "bypass-always" in report, report
+    assert "bypass-allowed" not in report, report
+
+
 def test_unused_allowlist_entry_reported():
     report, _, _ = run_audit(
         {

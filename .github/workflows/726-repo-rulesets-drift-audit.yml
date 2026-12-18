@@ -207,7 +207,7 @@ jobs:
 
           ruleset_gated_rules() {
             local rules_json="$1"
-            python3 -c 'import json,sys; rules=json.loads(sys.argv[1]); gated=["copilot_code_review","required_status_checks","code_scanning","code_quality","pull_request","non_fast_forward","deletion","merge_queue"]; print(",".join([r for r in gated if r in rules]))' "$rules_json"
+            python3 -c 'import json,sys; rules=json.loads(sys.argv[1]); gated=sys.argv[2].split(); print(",".join([r for r in gated if r in rules]))' "$rules_json" "${GATED_RULES[*]}"
           }
 
           bypass_allowed() {
@@ -321,19 +321,16 @@ jobs:
               # ruleset is UNREADABLE (never clean/drift) per #854.
               ruleset_findings=()
               ruleset_inventory=()
-              ruleset_state="ok"
               repo_audit_incomplete=""
               if ! rulesets_json=$(api_get_paginated "repos/$org/$repo/rulesets?includes_parents=true&per_page=100"); then
                 echo "::warning::$org/$repo: rulesets unreadable — excluded from bypass audit"
-                ruleset_state="unreadable"
                 repo_audit_incomplete="1"
                 ruleset_findings+=("rulesets-unreadable")
               else
-                while IFS=$'\t' read -r rs_id rs_name rs_enforcement; do
+                while IFS=$'\t' read -r rs_id rs_name _; do
                   [ -z "$rs_id" ] && continue
                   if ! rs_detail=$(api_get "repos/$org/$repo/rulesets/$rs_id"); then
                     echo "::warning::$org/$repo: ruleset $rs_id ($rs_name) unreadable — excluded from bypass audit"
-                    ruleset_state="unreadable"
                     repo_audit_incomplete="1"
                     ruleset_findings+=("ruleset-unreadable:$rs_id")
                     continue
@@ -341,7 +338,6 @@ jobs:
                   rs_eval=$(printf '%s' "$rs_detail" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("__BYPASS_ACTORS_MISSING__") if "bypass_actors" not in d else print(json.dumps({"name":d.get("name",""),"enforcement":d.get("enforcement",""),"updated_at":d.get("updated_at",""),"rules":[r.get("type") for r in d.get("rules",[]) if isinstance(r,dict)],"bypass":d.get("bypass_actors") or [],"bypass_present":True}))')
                   if [ "$rs_eval" = "__BYPASS_ACTORS_MISSING__" ]; then
                     echo "::warning::$org/$repo: ruleset $rs_id ($rs_name) detail missing bypass_actors — excluded from bypass audit"
-                    ruleset_state="unreadable"
                     repo_audit_incomplete="1"
                     ruleset_findings+=("ruleset-unreadable:$rs_id(missing-bypass_actors)")
                     continue
@@ -356,7 +352,7 @@ jobs:
                   # Record ruleset inventory for the report (rule types + bypass actors).
                   # Use '; ' as separator for readability and to avoid breaking Markdown tables.
                   rs_bypass_display=$(printf '%s' "$rs_bypass_csv" | tr '\037' ';')
-                  ruleset_inventory+=("ruleset:$rs_name[$rs_enf]:rules=${rs_rules_csv:-none}:bypass=${rs_bypass_display:-none}:updated=$rs_updated")
+                  ruleset_inventory+=("ruleset:${rs_name}[${rs_enf}]:rules=${rs_rules_csv:-none}:bypass=${rs_bypass_display:-none}:updated=$rs_updated")
 
                   # Only active enforcement counts as protection.
                   if [ "$rs_enf" != "active" ]; then

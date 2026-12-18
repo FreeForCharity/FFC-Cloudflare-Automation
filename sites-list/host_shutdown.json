@@ -955,13 +955,21 @@
         {
           "domain": "thelastchancesanctuary.com",
           "plan": "pages",
-          "stage": "parity",
+          "stage": "done",
           "repo": "FFC-EX-thelastchancesanctuary.com",
-          "note": "Live WordPress (apex redirects to www; one post from Oct 2013) served from Hostinger. Static copy is already on main and the Pages preview matched the live page side by side on 2026-12-18. Next: DNS cutover to GitHub Pages, on approval.",
+          "note": "Cut over to GitHub Pages on 2026-12-18 with Clarke's yes: apex and www now point at Pages and serve the static copy over HTTPS (121 verdict: cutover complete). The final Hostinger backup was taken 2026-12-06 and is in OneDrive 1-Backups. The old WordPress files on Hostinger are untouched.",
           "links": [
             {
-              "label": "Pages preview",
-              "url": "https://freeforcharity.github.io/FFC-EX-thelastchancesanctuary.com/"
+              "label": "Live site",
+              "url": "https://thelastchancesanctuary.com/"
+            },
+            {
+              "label": "120 cutover run",
+              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/50288430965"
+            },
+            {
+              "label": "121 preflight after cutover",
+              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/50291028794"
             }
           ]
         }

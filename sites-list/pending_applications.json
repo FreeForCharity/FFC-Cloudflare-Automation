@@ -1,10 +1,10 @@
 {
   "schema": "pending-applications/v1",
-  "generated_at": "2026-12-14T08:40:54.695Z",
+  "generated_at": "2026-12-18T03:53:53.566Z",
   "source": {
     "workflow": "232",
-    "generated_at": "2026-12-14T08:38:23Z",
-    "run_url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/49244413204"
+    "generated_at": "2026-12-18T03:51:34Z",
+    "run_url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/50219275801"
   },
   "completeness_review": true,
   "scoring_note": "Score = checklist items done out of the items required for the track. An item is done when the gate (workflow 232) raised none of its reason codes. Missing lists exactly the items not done. Ranking: FFC priority (food, water or shelter; then veterans; then all others), then score, then order number.",

@@ -184,6 +184,9 @@ To request a DNS change or domain operation:
 - **[ADMIN ONLY] Remove Domain from Cloudflare** - For domain removal
 - **[ADMIN ONLY] Configure Apex Domain for GitHub Pages (Specialized)** - For root domain setup
 - **[ADMIN ONLY] Configure Subdomain for GitHub Pages (Specialized)** - For subdomain setup
+- **Common Issue: …** - Fully written decision guides for recurring charity questions (donation
+  system, contact methods, forms, newsletters, and more). See
+  [docs/common-issues.md](docs/common-issues.md)
 
 3. Fill out all required information in the template
 4. Submit the issue

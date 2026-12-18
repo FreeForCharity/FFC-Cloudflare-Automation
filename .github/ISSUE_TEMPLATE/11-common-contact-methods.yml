@@ -1,0 +1,81 @@
+name: 'Common Issue: Choose contact methods'
+description:
+  'Help a charity decide how visitors contact it: a Zeffy form, an email button and a phone button.'
+title: 'Decision: contact methods for <domain>'
+labels: ['documentation']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a **common issue**: a decision that comes up again and again as FFC moves charity sites onto static hosting. The guidance below is written out in full so the charity can decide without a meeting. See [docs/common-issues.md](https://github.com/FreeForCharity/FFC-Cloudflare-Automation/blob/main/docs/common-issues.md) for the full list.
+  - type: markdown
+    attributes:
+      value: |
+        ## How should visitors contact the charity?
+
+        **FFC recommends three contact methods, used together:**
+
+        1. **A Zeffy form (recommended form).** It lives in the charity's Zeffy account, so it needs no server on the site, and every person who writes in lands in the charity's Zeffy contacts and can be added to Zeffy newsletters.
+        2. **A "Contact us by email" button** (`mailto:` link to an inbox the charity reads every week).
+        3. **A "Contact us by phone" button** (`tel:` link), if the charity has a number it answers.
+
+        An email or phone button alone is enough for cutover, **as long as the button works and goes to a real, monitored address or number.** The Zeffy form can follow after cutover.
+
+        Another outside form tool is a fallback only, when the charity cannot use Zeffy. See the common issue on why FFC prefers direct contact over forms.
+
+        ### Done when
+
+        - [ ] The email button opens a message to the charity's monitored inbox (test it).
+        - [ ] The phone button dials the right number on a phone, if the charity lists one.
+        - [ ] The Zeffy form is created in the charity's Zeffy account and linked or embedded, or the charity has chosen not to use one.
+        - [ ] Any old WordPress contact form is removed, so no page promises a form that no longer sends.
+  - type: input
+    id: domain
+    attributes:
+      label: Charity site
+      description: The charity's domain.
+      placeholder: example.org
+    validations:
+      required: true
+  - type: input
+    id: repo
+    attributes:
+      label: Site repo (if any)
+      placeholder: https://github.com/FreeForCharity/FFC-EX-example.org
+    validations:
+      required: false
+  - type: input
+    id: email
+    attributes:
+      label: Inbox for the email button
+      placeholder: info@example.org
+    validations:
+      required: false
+  - type: input
+    id: phone
+    attributes:
+      label: Phone number for the phone button (if any)
+      placeholder: 555-555-5555
+    validations:
+      required: false
+  - type: dropdown
+    id: zeffy_form
+    attributes:
+      label: Zeffy form
+      description: Does the charity want a Zeffy form as well as the buttons?
+      options:
+        - 'Yes, set up a Zeffy form'
+        - 'Not now, email and phone buttons only'
+        - 'Use another tool (fallback)'
+        - 'Not decided yet'
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What the charity has today and any notes
+      description:
+        Current tool, accounts already set up, who decides, and anything that changes the
+        recommendation.
+    validations:
+      required: false

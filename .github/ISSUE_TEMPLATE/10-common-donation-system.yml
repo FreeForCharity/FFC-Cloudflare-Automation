@@ -1,0 +1,75 @@
+name: 'Common Issue: Choose a donation system'
+description:
+  'Help a charity decide which donation platform its site links to. Zeffy is recommended.'
+title: 'Decision: donation system for <domain>'
+labels: ['documentation']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a **common issue**: a decision that comes up again and again as FFC moves charity sites onto static hosting. The guidance below is written out in full so the charity can decide without a meeting. See [docs/common-issues.md](https://github.com/FreeForCharity/FFC-Cloudflare-Automation/blob/main/docs/common-issues.md) for the full list.
+  - type: markdown
+    attributes:
+      value: |
+        ## Which donation system should the charity use?
+
+        **FFC recommends [Zeffy](https://www.zeffy.com).** Zeffy charges the charity no platform or card-processing fees; it is funded by optional contributions donors can choose to add. One Zeffy account covers one-time and recurring donations, event tickets, memberships, and a donor list that feeds Zeffy's email newsletters. FFC already works with Zeffy (FFC's own billing runs through a Zeffy gateway), so FFC can help set it up and support it.
+
+        ### Options
+
+        | Option | Cost to the charity | Notes |
+        | --- | --- | --- |
+        | **Zeffy (recommended)** | No platform or card fees | Donations, recurring, events, memberships, newsletters in one account. |
+        | Givebutter | No platform fee; card fees apply when donors don't cover them | Fine if the charity already uses it. Keep it rather than move mid-campaign. |
+        | PayPal / PayPal Giving Fund | Per-transaction fees | Familiar to donors, weaker donor records. |
+        | Stripe / Square / other | Per-transaction fees, setup work | Only if the charity already depends on it. |
+
+        ### How to decide
+
+        - If the charity has **no donation system** yet: set up Zeffy.
+        - If the charity **already uses one** that works: keep it for now, link to it, and note Zeffy as the upgrade path. Moving recurring donors is the costly part, so plan it, don't rush it.
+        - The site only **links** to the donation page. No payment ever runs on the FFC-hosted site, so changing systems later is a one-line change.
+
+        ### Done when
+
+        - [ ] The charity has chosen a system and an account exists in the charity's own name.
+        - [ ] The site's Donate buttons point to that system's donation page, and a test visit loads it.
+        - [ ] The charity's EIN and 501(c)(3) status are correct on the donation policy page (see the EIN common issue).
+  - type: input
+    id: domain
+    attributes:
+      label: Charity site
+      description: The charity's domain.
+      placeholder: example.org
+    validations:
+      required: true
+  - type: input
+    id: repo
+    attributes:
+      label: Site repo (if any)
+      placeholder: https://github.com/FreeForCharity/FFC-EX-example.org
+    validations:
+      required: false
+  - type: dropdown
+    id: choice
+    attributes:
+      label: Charity's choice
+      description: Pick what the charity decided, or Not decided yet.
+      options:
+        - 'Zeffy (recommended)'
+        - 'Keep current system'
+        - 'Givebutter'
+        - 'PayPal'
+        - 'Other'
+        - 'Not decided yet'
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What the charity has today and any notes
+      description:
+        Current tool, accounts already set up, who decides, and anything that changes the
+        recommendation.
+    validations:
+      required: false

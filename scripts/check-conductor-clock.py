@@ -29,16 +29,47 @@ unconditionally free -- GitHub's secondary rate limits still apply to it, so a
 caller that polled it in a loop could be throttled. That is not this caller: the
 check runs **once, at bootstrap**, which is what keeps the cheapness real.
 
-**There is a second probe because one of them is structurally unavailable to half
-the fleet (#1335).** The scheduled multi-repo cloud worker has no `gh` CLI at all
--- it reaches GitHub through MCP by design -- so for that session class the `gh`
-probe could never run, and the verdict was `UNVERIFIED` on every run since this
-check was written. Not a lie, but never a pass: the bootstrap step AGENTS.md
-instructs every agent to run had exactly one probe, and it was the one that
-session class does not have. That is the clock half of the hole #1237/#1042 found
-in the hooks half, one section further down the same list. So `gh` is tried
-first, and `curl` against the same endpoint second. Failing closed survives:
-`unknown` still requires BOTH probes to come back empty.
+**There is a second probe because a single-probe bootstrap check reports
+`UNVERIFIED` for a whole session class instead of failing (#1335).** A one-probe
+check cannot distinguish "the host clock is fine" from "the only tool I know how
+to ask with did not answer", and this one runs before anything else, so the
+verdict it hands the run is the frame every later timestamp is dated in. `gh` is
+tried first, and `curl` against the same endpoint second. Failing closed
+survives: `unknown` still requires BOTH probes to come back empty.
+
+WHY THE JUSTIFICATION IS NOT "THE WORKER HAS NO `gh`" -- IT HAS ONE (#1820)
+    This block used to say the scheduled multi-repo cloud worker "has no `gh` CLI
+    at all -- it reaches GitHub through MCP by design", and that the `gh` probe
+    therefore could never run in that class. False, measured from that class on
+    2026-11-29 and again 2026-12-05: `which gh` -> `/usr/local/bin/gh`, version
+    2.89.0, and `gh api rate_limit --include` -> **exit 0, carrying a `Date`**.
+    So the probe this file called impossible is the one that most likely served
+    those runs' verdicts, and `date_from_gh_transcript` was load-bearing in
+    exactly the session class the comment said never reached it.
+
+    What IS refused in that sandbox is **GraphQL** (`gh api graphql`, and every
+    `gh` verb built on it) -- a different claim, falsifiable, and one that names
+    its own substitute. The `curl` fallback keeps its place on the merits above:
+    `gh` can still be absent on an operator host, unauthenticated, or refused for
+    a route, and none of that needs a session class to be enumerated here.
+
+    Two traps that make this worth a comment rather than a one-line fix, because
+    they are what produced the wrong claim:
+
+      * `gh auth status` is a FALSE NEGATIVE in that sandbox. It reports the
+        `GH_TOKEN` as invalid -- it genuinely is a short placeholder -- while
+        every REST call succeeds, because the egress proxy injects its own auth.
+        A run that confirms with it concludes `gh` is unusable. Probe with a real
+        read: `gh api repos/{owner}/{repo} --jq .full_name`.
+      * `gh pr view <n> --json number` is a FALSE POSITIVE: `number` is answered
+        from the command's own argument with no API call, so it succeeds on a
+        session with no network. A probe satisfiable by its own input is not a
+        measurement.
+
+    Do not reintroduce a capability claim about a session class here. It is
+    per-session state in a tracked file, which is the defect L261 records for
+    hook wiring one subsystem over; `tests/workflow-logic/test_conductor_clock.py`
+    now holds that.
 
 The fallback's timestamp has to be GitHub's, not the local egress proxy's -- a
 proxy-minted `Date` shares this host's surface and would be worth exactly nothing
@@ -311,7 +342,9 @@ def probe_commands(
 
     `gh` stays first: it is authenticated, so it does not spend the
     unauthenticated per-IP allowance, and on a host that has it the answer costs
-    one call. `curl` is the fallback for the session class that has no `gh`.
+    one call. `curl` is the fallback for when `gh` does not answer -- absent,
+    unauthenticated, or refused for the route -- which is a property of the
+    attempt, not of a session class (#1820; see the module docstring).
     """
     return [
         (["gh", "api", "rate_limit", "--include"], date_from_gh_transcript),

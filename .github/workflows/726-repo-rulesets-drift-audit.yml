@@ -164,8 +164,74 @@ jobs:
             fi
             printf '%s' "$out"
           }
+
+          # Paginated GET. gh api --paginate emits one JSON value per page; merge arrays.
+          api_get_paginated() {
+            local out rc pyf
+            out=$(gh api --paginate "$@" 2>&1); rc=$?
+            if [ "$rc" -ne 0 ]; then
+              printf '%s\n' "$out" >&2
+              return "$rc"
+            fi
+            pyf=$(mktemp)
+            printf '%s\n' 'import json,sys' 'text=sys.stdin.read().strip()' 'if not text:' '    print("[]"); raise SystemExit' 'dec=json.JSONDecoder(); i=0; n=len(text); items=[]' 'while i < n:' '    while i < n and text[i].isspace(): i+=1' '    if i>=n: break' '    obj,end=dec.raw_decode(text,i); i=end' '    items.extend(obj) if isinstance(obj,list) else items.append(obj)' 'print(json.dumps(items))' > "$pyf"
+            printf '%s' "$out" | python3 "$pyf"
+            rc=$?
+            rm -f "$pyf"
+            return "$rc"
+          }
+          # Rules that materially define main's gate / enforced controls. A bypass on an
+          # active ruleset carrying any of these exempts the actor from that control.
+          # Includes merge_queue so unexpected bypasses on the canonical merge-queue
+          # ruleset are audited (the admin bypass is allow-listed explicitly).
+          GATED_RULES=(copilot_code_review required_status_checks code_scanning code_quality pull_request non_fast_forward deletion merge_queue)
+
+          # Explicit, justified bypass allow-list. Each entry is:
+          #   actor_type:actor_id:bypass_mode:ruleset_name_pattern
+          # RepositoryRole:5 (admin) is the known-good case on the org merge-queue
+          # ruleset — merge-queue operations require it and it does not exempt the
+          # agent PR author population from review/check gates.
+          # Unused entries are reported as stale drift so this list cannot rot.
+          # TEST_BYPASS_ALLOWLIST_CSV overrides the list for workflow-logic tests.
+          if [ "${TEST_BYPASS_ALLOWLIST_CSV+x}" = "x" ]; then
+            IFS=';' read -r -a BYPASS_ALLOWLIST <<< "${TEST_BYPASS_ALLOWLIST_CSV}"
+            # drop empty element from empty string
+            if [ ${#BYPASS_ALLOWLIST[@]} -eq 1 ] && [ -z "${BYPASS_ALLOWLIST[0]}" ]; then
+              BYPASS_ALLOWLIST=()
+            fi
+          else
+            BYPASS_ALLOWLIST=(
+              "RepositoryRole:5:always:Merge Queue + Branch Up-to-Date"
+            )
+          fi
+
+          ruleset_gated_rules() {
+            local rules_json="$1"
+            python3 -c 'import json,sys; rules=json.loads(sys.argv[1]); gated=sys.argv[2].split(); print(",".join([r for r in gated if r in rules]))' "$rules_json" "${GATED_RULES[*]}"
+          }
+
+          bypass_allowed() {
+            local actor_type="$1" actor_id="$2" bypass_mode="$3" ruleset_name="$4" gated_rules="$5"
+            local entry
+            for entry in "${BYPASS_ALLOWLIST[@]+${BYPASS_ALLOWLIST[@]}}"; do
+              IFS=':' read -r a_type a_id a_mode a_name <<< "$entry"
+              if [ "$a_type" = "$actor_type" ] && [ "$a_id" = "$actor_id" ] && [ "$a_mode" = "$bypass_mode" ] && [ "$a_name" = "$ruleset_name" ]; then
+                if [ "$a_type" = "RepositoryRole" ] && [ "$a_id" = "5" ] && [ "$a_mode" = "always" ] && [ "$a_name" = "Merge Queue + Branch Up-to-Date" ]; then
+                  if [ "$gated_rules" != "merge_queue" ]; then
+                    return 1
+                  fi
+                fi
+                return 0
+              fi
+            done
+            return 1
+          }
+
           DRIFT=0
+          AUDIT_INCOMPLETE=""
           REPORT=$(mktemp)
+          ALLOWLIST_HITS=$(mktemp)
+          : > "$ALLOWLIST_HITS"
           {
             echo "# Ruleset / Settings Drift Audit"
             echo ""
@@ -177,7 +243,7 @@ jobs:
             # Check org-level rulesets present
             # Hard-fail on an unreadable org: "cannot see the rulesets" and "there are no
             # rulesets" are opposite findings and must never collapse into the same output.
-            if ! org_rs=$(api_get "orgs/$org/rulesets" --jq '[.[] | select(.target=="branch")] | length'); then
+            if ! org_rs_json=$(api_get_paginated "orgs/$org/rulesets?per_page=100"); then
               echo "::error::$org: cannot read org rulesets — the audit cannot report on drift it could not measure. Check the token's Organization Administration permission."
               # The issue step runs with `if: always()`, so it WILL run after this exit.
               # Leave it an explicit report rather than a stale or missing one, otherwise
@@ -194,26 +260,38 @@ jobs:
               } > "${RUNNER_TEMP:-/tmp}/drift-report.md"
               exit 1
             fi
+            org_rs=$(printf '%s' "$org_rs_json" | python3 -c 'import json,sys; data=json.load(sys.stdin); print(len([r for r in data if r.get("target")=="branch" and r.get("enforcement")=="active"]))')
             {
               echo "## Org: $org"
               echo ""
               if [ "$org_rs" = "0" ]; then
-                echo "- ❌ Missing org-level branch ruleset"
+                echo "- ❌ Missing active org-level branch ruleset"
               else
-                echo "- ✓ Org-level branch ruleset present ($org_rs)"
+                echo "- ✓ Active org-level branch ruleset present ($org_rs)"
               fi
               echo ""
               echo "| Repo | squash=off | auto-merge | del-branch | upd-branch | merge_queue | issues |"
               echo "|---|---|---|---|---|---|---|"
             } >> "$REPORT"
             if [ "$org_rs" = "0" ]; then
-              echo "::error::$org: missing org-level branch ruleset"
+              echo "::error::$org: missing active org-level branch ruleset"
               DRIFT=$((DRIFT + 1))
             fi
 
-            gh repo list "$org" --limit 200 --json name,isArchived,visibility,defaultBranchRef \
-              --jq '.[] | select(.isArchived==false) | "\(.name)\t\(.visibility)\t\(.defaultBranchRef.name // "")"' \
-            | while IFS=$'\t' read -r repo vis default; do
+            repo_list_file=$(mktemp)
+            if ! gh api --paginate "orgs/$org/repos?per_page=100&type=all" --jq '.[] | select(.archived==false) | "\(.name)\t\(.visibility)\t\(.default_branch // "")"' > "$repo_list_file" 2>"${repo_list_file}.err"; then
+              echo "::error::$org: cannot list repos — the audit cannot report on drift it could not measure."
+              cat "${repo_list_file}.err" >&2 || true
+              {
+                echo "# Ruleset / Settings Drift Audit — INCOMPLETE"
+                echo ""
+                echo "The audit could not list repos for \`$org\` and stopped."
+                echo "**No conclusion should be drawn about drift from this run.**"
+              } > "${RUNNER_TEMP:-/tmp}/drift-report.md"
+              rm -f "$repo_list_file" "${repo_list_file}.err"
+              exit 1
+            fi
+            while IFS=$'\t' read -r repo vis default; do
               # gh returns visibility as an enum (PUBLIC/PRIVATE); normalize so
               # the public-only checks (merge-queue, tier teams) actually fire.
               vis=$(printf '%s' "$vis" | tr '[:upper:]' '[:lower:]')
@@ -223,6 +301,7 @@ jobs:
               # become "drift" or "clean" (#854).
               if ! settings=$(api_get "repos/$org/$repo" --jq '"\(.allow_squash_merge)|\(.allow_auto_merge)|\(.delete_branch_on_merge)|\(.allow_update_branch)"'); then
                 echo "::warning::$org/$repo: settings unreadable — excluded from the audit"
+                AUDIT_INCOMPLETE="1"
                 echo "| $repo | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | settings-unreadable |" >> "$REPORT"
                 continue
               fi
@@ -234,7 +313,82 @@ jobs:
               # which is a confident wrong answer rather than an admission (#854).
               if ! has_mq=$(api_get "repos/$org/$repo/rules/branches/$default" --jq '[.[] | select(.type=="merge_queue")] | length'); then
                 echo "::warning::$org/$repo: branch rules unreadable — merge-queue state unknown"
+                AUDIT_INCOMPLETE="1"
                 has_mq="unknown"
+              fi
+
+              # Ruleset/bypass audit. Read list + each ruleset detail. Any unreadable
+              # ruleset is UNREADABLE (never clean/drift) per #854.
+              ruleset_findings=()
+              ruleset_inventory=()
+              repo_audit_incomplete=""
+              if ! rulesets_json=$(api_get_paginated "repos/$org/$repo/rulesets?includes_parents=true&per_page=100"); then
+                echo "::warning::$org/$repo: rulesets unreadable — excluded from bypass audit"
+                repo_audit_incomplete="1"
+                ruleset_findings+=("rulesets-unreadable")
+              else
+                while IFS=$'\t' read -r rs_id rs_name _; do
+                  [ -z "$rs_id" ] && continue
+                  if ! rs_detail=$(api_get "repos/$org/$repo/rulesets/$rs_id"); then
+                    echo "::warning::$org/$repo: ruleset $rs_id ($rs_name) unreadable — excluded from bypass audit"
+                    repo_audit_incomplete="1"
+                    ruleset_findings+=("ruleset-unreadable:$rs_id")
+                    continue
+                  fi
+                  rs_eval=$(printf '%s' "$rs_detail" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("__BYPASS_ACTORS_MISSING__") if "bypass_actors" not in d else print(json.dumps({"name":d.get("name",""),"enforcement":d.get("enforcement",""),"updated_at":d.get("updated_at",""),"rules":[r.get("type") for r in d.get("rules",[]) if isinstance(r,dict)],"bypass":d.get("bypass_actors") or [],"bypass_present":True}))')
+                  if [ "$rs_eval" = "__BYPASS_ACTORS_MISSING__" ]; then
+                    echo "::warning::$org/$repo: ruleset $rs_id ($rs_name) detail missing bypass_actors — excluded from bypass audit"
+                    repo_audit_incomplete="1"
+                    ruleset_findings+=("ruleset-unreadable:$rs_id(missing-bypass_actors)")
+                    continue
+                  fi
+                  # Parse fields via python to avoid fragile shell quoting.
+                  rs_parsed=$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); rules=d.get("rules",[]); bypass=d.get("bypass",[]); out=[d.get("enforcement",""), d.get("updated_at",""), ",".join(rules), chr(31).join((str(b.get("actor_type","")) + "/" + str(b.get("actor_id","")) + "/" + str(b.get("bypass_mode",""))) for b in bypass if isinstance(b,dict))]; print(chr(10).join(out))' "$rs_eval")
+                  rs_enf=$(printf '%s\n' "$rs_parsed" | sed -n '1p')
+                  rs_updated=$(printf '%s\n' "$rs_parsed" | sed -n '2p')
+                  rs_rules_csv=$(printf '%s\n' "$rs_parsed" | sed -n '3p')
+                  rs_bypass_csv=$(printf '%s\n' "$rs_parsed" | sed -n '4p')
+
+                  # Record ruleset inventory for the report (rule types + bypass actors).
+                  # Use '; ' as separator for readability and to avoid breaking Markdown tables.
+                  rs_bypass_display=$(printf '%s' "$rs_bypass_csv" | tr '\037' ';')
+                  ruleset_inventory+=("ruleset:${rs_name}[${rs_enf}]:rules=${rs_rules_csv:-none}:bypass=${rs_bypass_display:-none}:updated=$rs_updated")
+
+                  # Only active enforcement counts as protection.
+                  if [ "$rs_enf" != "active" ]; then
+                    # Disabled/evaluate copilot ruleset is not protection; note but don't score as satisfying.
+                    if printf '%s' ",$rs_rules_csv," | grep -q ',copilot_code_review,'; then
+                      ruleset_findings+=("ruleset-not-active:$rs_name($rs_enf)")
+                    fi
+                    continue
+                  fi
+
+                  gated_rules=$(ruleset_gated_rules "$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1].split(",") if sys.argv[1] else []))' "$rs_rules_csv")")
+                  [ -z "$gated_rules" ] && continue
+
+                    if [ -n "$rs_bypass_csv" ]; then
+                      while IFS= read -r b || [ -n "$b" ]; do
+                        [ -z "$b" ] && continue
+                        b_type=$(printf '%s' "$b" | cut -d/ -f1)
+                        b_id=$(printf '%s' "$b" | cut -d/ -f2)
+                        b_mode=$(printf '%s' "$b" | cut -d/ -f3)
+                      if bypass_allowed "$b_type" "$b_id" "$b_mode" "$rs_name" "$gated_rules"; then
+                        printf '%s:%s:%s:%s\n' "$b_type" "$b_id" "$b_mode" "$rs_name" >> "$ALLOWLIST_HITS"
+                        ruleset_findings+=("bypass-allowed:$rs_name:$b_type/$b_id/$b_mode")
+                      elif [ "$b_mode" = "always" ]; then
+                        echo "::warning::$org/$repo ruleset '$rs_name' has always-bypass $b_type/$b_id exempting [$gated_rules] (updated $rs_updated)"
+                        ruleset_findings+=("bypass-always:$rs_name:$b_type/$b_id->$gated_rules")
+                        DRIFT=$((DRIFT + 1))
+                      else
+                        # Non-always bypass on a gate-carrying ruleset is also drift-worthy:
+                        # it can exempt the same actors in practice. Report explicitly.
+                        echo "::warning::$org/$repo ruleset '$rs_name' has $b_mode bypass $b_type/$b_id on [$gated_rules] (updated $rs_updated)"
+                        ruleset_findings+=("bypass-$b_mode:$rs_name:$b_type/$b_id->$gated_rules")
+                        DRIFT=$((DRIFT + 1))
+                      fi
+                      done < <(printf '%s' "$rs_bypass_csv" | tr '\037' '\n')
+                    fi
+                done < <(printf '%s' "$rulesets_json" | python3 -c 'import json,sys; data=json.load(sys.stdin); [print("{}\t{}\t{}".format(r.get("id",""), (r.get("name","") or "").replace("\t"," "), r.get("enforcement",""))) for r in data]')
               fi
 
               # Team-tier drift: FFC-ORGWIDE-* tier teams should be granted on PUBLIC FFC repos.
@@ -299,10 +453,42 @@ jobs:
                 issues+=("private-repo-has-orgwide-teams:${unexpected_teams% }")
               fi
 
+              if [ ${#ruleset_findings[@]} -gt 0 ]; then
+                for rf in "${ruleset_findings[@]}"; do
+                  issues+=("$rf")
+                done
+              fi
+
+              # Inventory is reported for visibility but not as a drift warning.
+              if [ ${#ruleset_inventory[@]} -gt 0 ]; then
+                for ri in "${ruleset_inventory[@]}"; do
+                  issues+=("$ri")
+                done
+              fi
+
+              if [ -n "$repo_audit_incomplete" ]; then
+                AUDIT_INCOMPLETE="1"
+                issues+=("ruleset-audit-incomplete")
+              fi
+
               issue_str="-"
               if [ ${#issues[@]} -gt 0 ]; then
                 issue_str=$(IFS=,; echo "${issues[*]}")
-                echo "::warning::$org/$repo drift: $issue_str"
+                # Emit warning for any real drift/unreadable signal, not only ruleset findings.
+                has_problematic_issue=false
+                if [ -n "${repo_audit_incomplete:-}" ] || [ ${#ruleset_findings[@]} -gt 0 ]; then
+                  has_problematic_issue=true
+                else
+                  for it in "${issues[@]}"; do
+                    case "$it" in
+                      ruleset:*) ;; # inventory-only
+                      *) has_problematic_issue=true; break ;;
+                    esac
+                  done
+                fi
+                if [ "$has_problematic_issue" = "true" ]; then
+                  echo "::warning::$org/$repo audit: $issue_str"
+                fi
               fi
 
               # Three states, not two: present / absent / unreadable. Rendering "unknown"
@@ -313,9 +499,24 @@ jobs:
                 *) mq_cell="✓" ;;
               esac
               echo "| $repo | $([ "$squash" = "false" ] && echo ✓ || echo ✗) | $([ "$auto" = "true" ] && echo ✓ || echo ✗) | $([ "$del" = "true" ] && echo ✓ || echo ✗) | $([ "$upd" = "true" ] && echo ✓ || echo ✗) | $mq_cell | $issue_str |" >> "$REPORT"
-            done
+            done < "$repo_list_file"
+            rm -f "$repo_list_file" "${repo_list_file}.err" 
             echo "" >> "$REPORT"
           done
+
+          # Report unused allow-list entries so the exemption list cannot rot.
+          # If any repo audit was incomplete, a missing hit may be false-negative.
+          if [ "${AUDIT_INCOMPLETE:-}" = "1" ]; then
+            echo "- ⚠️ Bypass allow-list usage not fully verified (audit incomplete)" >> "$REPORT"
+          else
+            for entry in "${BYPASS_ALLOWLIST[@]+${BYPASS_ALLOWLIST[@]}}"; do
+              if ! grep -Fqx "$entry" "$ALLOWLIST_HITS" 2>/dev/null; then
+                echo "::warning::unused bypass allow-list entry (stale exemption): $entry"
+                DRIFT=$((DRIFT + 1))
+                echo "- ⚠️ Unused bypass allow-list entry: \`$entry\`" >> "$REPORT"
+              fi
+            done
+          fi
 
           {
             echo "## Summary"
@@ -323,6 +524,8 @@ jobs:
             echo "See per-repo table above. Drift count is logged as workflow annotations."
             echo ""
             echo "**Notable**: merge_queue is only available for public org repos (free tier). Private repos and personal accounts may show as drift but cannot be fixed without a plan upgrade."
+            echo ""
+            echo "Bypass audit: active rulesets carrying gate rules (copilot_code_review, required_status_checks, code_scanning, code_quality, pull_request, non_fast_forward, deletion) are inspected for bypass_actors. An always-bypass on those rules is drift unless explicitly allow-listed with justification. Disabled/evaluate rulesets do not satisfy protection."
           } >> "$REPORT"
 
           echo "=== Report ==="

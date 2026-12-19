@@ -1,7 +1,7 @@
 {
   "$comment": "Host shutdown tracker (epic #1852). Hand-maintained by the per-host threads: change a site's stage or a host's status in a PR. Rendered on ffcadmin.org/sites-list/host-shutdown and in Clarke's private tracking page. Public file: no prices, passwords, mailbox content or personal email addresses. See sites-list/README.md.",
   "schema": 1,
-  "updated_at": "2026-12-12",
+  "updated_at": "2026-12-18",
   "epic": 1852,
   "stages": [
     {
@@ -954,10 +954,24 @@
         },
         {
           "domain": "thelastchancesanctuary.com",
-          "plan": "confirm",
-          "stage": "todo",
+          "plan": "pages",
+          "stage": "done",
           "repo": "FFC-EX-thelastchancesanctuary.com",
-          "note": "Found by the ffcadmin closure check: the proxied apex still points at Hostinger (153.92.213.212) but the site was filed as Cloudflare Proxy. Confirm what is served from Hostinger and pick a plan."
+          "note": "Cut over to GitHub Pages on 2026-12-18 with Clarke's yes: apex and www now point at Pages and serve the static copy over HTTPS (121 verdict: cutover complete). The final Hostinger backup was taken 2026-12-06 and is in OneDrive 1-Backups. The old WordPress files on Hostinger are untouched.",
+          "links": [
+            {
+              "label": "Live site",
+              "url": "https://thelastchancesanctuary.com/"
+            },
+            {
+              "label": "120 cutover run",
+              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/50288430965"
+            },
+            {
+              "label": "121 preflight after cutover",
+              "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/50291028794"
+            }
+          ]
         }
       ]
     },

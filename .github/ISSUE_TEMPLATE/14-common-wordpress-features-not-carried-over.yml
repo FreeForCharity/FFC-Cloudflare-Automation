@@ -1,0 +1,66 @@
+name: "Common Issue: WordPress features that don't carry over"
+description:
+  'List the WordPress features a static copy drops (comments, search, RSS, login, plugins) and
+  decide what replaces each.'
+title: 'Decision: WordPress features to replace on <domain>'
+labels: ['documentation']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a **common issue**: a decision that comes up again and again as FFC moves charity sites onto static hosting. The guidance below is written out in full so the charity can decide without a meeting. See [docs/common-issues.md](https://github.com/FreeForCharity/FFC-Cloudflare-Automation/blob/main/docs/common-issues.md) for the full list.
+  - type: markdown
+    attributes:
+      value: |
+        ## What stops working when a WordPress site moves to a static copy?
+
+        The static copy keeps every page, post, image and link, but anything that needed WordPress's server goes away. Usually nobody uses these, but each one should be a decision rather than a surprise.
+
+        | WordPress feature | On the static copy | Usual decision |
+        | --- | --- | --- |
+        | Comments on posts | Hidden; old comments shown as text if any | Drop. Point readers to the email button instead. |
+        | Site search box | Hidden | Drop for small sites; the menu covers it. |
+        | RSS feed | Not generated | Drop unless someone subscribes to it. |
+        | WordPress login / admin | Gone | Edits are made in the site's GitHub repo. |
+        | Contact or donation form plugins | Removed | See the contact methods and donation system common issues. |
+        | Event calendars, memberships, shops | Removed | Move to Zeffy (events, memberships) or the charity's own tool. |
+
+        ### Done when
+
+        - [ ] Each feature the charity used is listed below with its decision.
+        - [ ] Nothing on the copy points to a feature that's gone (dead search box, "leave a comment", empty form).
+  - type: input
+    id: domain
+    attributes:
+      label: Charity site
+      description: The charity's domain.
+      placeholder: example.org
+    validations:
+      required: true
+  - type: input
+    id: repo
+    attributes:
+      label: Site repo (if any)
+      placeholder: https://github.com/FreeForCharity/FFC-EX-example.org
+    validations:
+      required: false
+  - type: checkboxes
+    id: used
+    attributes:
+      label: Features the live site actually uses
+      options:
+        - label: Comments
+        - label: Site search
+        - label: RSS feed
+        - label: Member login
+        - label: Forms (contact, signup, donation)
+        - label: Events, memberships or a shop
+  - type: textarea
+    id: notes
+    attributes:
+      label: What the charity has today and any notes
+      description:
+        Current tool, accounts already set up, who decides, and anything that changes the
+        recommendation.
+    validations:
+      required: false

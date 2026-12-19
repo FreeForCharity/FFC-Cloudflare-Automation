@@ -1,0 +1,57 @@
+name: 'Common Issue: Fix placeholder social links and dead anchors'
+description:
+  'Decide what to do with social icons and menu links on the old site that point nowhere.'
+title: 'Decision: social links and placeholders on <domain>'
+labels: ['documentation']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a **common issue**: a decision that comes up again and again as FFC moves charity sites onto static hosting. The guidance below is written out in full so the charity can decide without a meeting. See [docs/common-issues.md](https://github.com/FreeForCharity/FFC-Cloudflare-Automation/blob/main/docs/common-issues.md) for the full list.
+  - type: markdown
+    attributes:
+      value: |
+        ## What about social icons and links that go nowhere?
+
+        Many WordPress themes ship with social icons and menu items pointing at `#`. The static copy keeps them exactly as they were, so they still go nowhere. They aren't a cutover blocker, because the live site has the same dead links, but they make the site look unfinished.
+
+        ### For each one, the charity picks
+
+        - **Fill it in** with the charity's real profile or page.
+        - **Remove it** if the charity has no account there.
+
+        ### Done when
+
+        - [ ] Every social icon opens a real profile, or is removed.
+        - [ ] No menu item or button points to `#` or to a section that doesn't exist.
+  - type: input
+    id: domain
+    attributes:
+      label: Charity site
+      description: The charity's domain.
+      placeholder: example.org
+    validations:
+      required: true
+  - type: input
+    id: repo
+    attributes:
+      label: Site repo (if any)
+      placeholder: https://github.com/FreeForCharity/FFC-EX-example.org
+    validations:
+      required: false
+  - type: textarea
+    id: profiles
+    attributes:
+      label: The charity's real profiles
+      description: One per line, e.g. Facebook, Instagram, YouTube. Leave out any it doesn't have.
+    validations:
+      required: false
+  - type: textarea
+    id: notes
+    attributes:
+      label: What the charity has today and any notes
+      description:
+        Current tool, accounts already set up, who decides, and anything that changes the
+        recommendation.
+    validations:
+      required: false

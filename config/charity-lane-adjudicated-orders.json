@@ -60,6 +60,12 @@
       "adjudicatedOn": "2026-12-12",
       "reason": "VOLUNTEER_URL_NOT_PUBLIC was a share short link that opens the charity's public Idealist page; EIN verified 501(c)(3); fraud score reviewed by hand (address and phone match the charity's city)",
       "decision": "Clarke, project thread 'Address every open WHMCS ticket', 2026-12-12: chose 'Accept and reply' for order 884 after the full review"
+    },
+    {
+      "orderid": "984",
+      "adjudicatedOn": "2026-12-18",
+      "reason": "only gap left is CANDID_URL_NOT_PUBLIC (Candid profile link without its shareable pkId); the LinkedIn and Idealist answers were replaced with the public links the applicant sent; EIN verified 501(c)(3)",
+      "decision": "Clarke, project thread checking order 984's onboarding, 2026-12-18: 'Let's approve the application', after being told the shareable Candid link was still missing"
     }
   ]
 }

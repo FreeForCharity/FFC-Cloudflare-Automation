@@ -1,0 +1,63 @@
+name: 'Common Issue: Choose a newsletter signup'
+description:
+  'Help a charity decide how supporters sign up for news. Zeffy newsletters are recommended.'
+title: 'Decision: newsletter signup for <domain>'
+labels: ['documentation']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a **common issue**: a decision that comes up again and again as FFC moves charity sites onto static hosting. The guidance below is written out in full so the charity can decide without a meeting. See [docs/common-issues.md](https://github.com/FreeForCharity/FFC-Cloudflare-Automation/blob/main/docs/common-issues.md) for the full list.
+  - type: markdown
+    attributes:
+      value: |
+        ## How should supporters sign up for the charity's news?
+
+        **FFC recommends Zeffy's newsletters.** Donors, event guests and anyone who uses the charity's Zeffy form are already in its Zeffy contacts, so the charity can email them from the same free account without importing lists. A signup link or Zeffy form on the site adds new subscribers to the same place.
+
+        ### Options
+
+        - **Zeffy newsletters (recommended):** free, same account as donations, no list to keep in sync.
+        - **The charity's existing tool** (Mailchimp, Constant Contact, etc.): keep it if it is in use and working; link the site's signup to it.
+        - **No newsletter:** fine. Remove any old signup box so visitors aren't promised emails nobody sends.
+
+        ### Done when
+
+        - [ ] The site's signup link or form goes to the chosen tool, and a test signup arrives there.
+        - [ ] Any old WordPress newsletter plugin box is removed or replaced.
+  - type: input
+    id: domain
+    attributes:
+      label: Charity site
+      description: The charity's domain.
+      placeholder: example.org
+    validations:
+      required: true
+  - type: input
+    id: repo
+    attributes:
+      label: Site repo (if any)
+      placeholder: https://github.com/FreeForCharity/FFC-EX-example.org
+    validations:
+      required: false
+  - type: dropdown
+    id: choice
+    attributes:
+      label: Charity's choice
+      description: What the charity decided.
+      options:
+        - 'Zeffy newsletters (recommended)'
+        - 'Keep existing tool'
+        - 'No newsletter'
+        - 'Not decided yet'
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What the charity has today and any notes
+      description:
+        Current tool, accounts already set up, who decides, and anything that changes the
+        recommendation.
+    validations:
+      required: false

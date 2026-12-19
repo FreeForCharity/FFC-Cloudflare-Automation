@@ -71,7 +71,7 @@ jobs:
     timeout-minutes: 30
     environment: github-prod
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Azure login (OIDC)
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
@@ -189,7 +189,7 @@ jobs:
       # the script uses SkipCname switch below to avoid GitHub API calls.
       GH_TOKEN: 'skipped-cname-phase'
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       # F1 refactor: CF tokens from Key Vault at runtime via OIDC.
       - uses: ./.github/actions/cloudflare-tokens-from-kv
@@ -256,7 +256,7 @@ jobs:
     environment: github-prod
     steps:
       # Needed to read config/ffc-ex-cutover-domains.json (the fleet default list).
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Azure login (OIDC)
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3

@@ -52,7 +52,7 @@ jobs:
     runs-on: windows-latest
     environment: google-prod-read
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Validate required Azure secrets
         shell: bash
@@ -119,7 +119,7 @@ jobs:
       # Checkout gives the deliver job the current workflow catalog so the public
       # copies on ffcadmin (src/data render + /data stable URL) refresh in the
       # same daily PR as the GA data — one reviewable sync pipe (backlog #554).
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       # Same preflight the `report` job runs for google-prod-read, now that
       # `deliver` authenticates too (#834). Without it a missing identifier

@@ -54,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: whmcs-prod-read
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Refuse a live apply from a branch other than main
         if: inputs.mode == 'apply' && inputs.dry_run != true && github.ref != 'refs/heads/main'
@@ -143,7 +143,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: whmcs-prod
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/whmcs-secrets-from-kv
         with:

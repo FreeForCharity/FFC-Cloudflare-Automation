@@ -76,7 +76,7 @@ jobs:
       ready: ${{ steps.plan.outputs.ready }}
     steps:
       - name: Checkout (for the sync script)
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 

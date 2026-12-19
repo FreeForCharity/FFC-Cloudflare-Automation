@@ -61,7 +61,7 @@ jobs:
     # google-prod-read is ungated — this workflow only reads.
     environment: google-prod-read
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Validate required Azure secrets
         shell: bash

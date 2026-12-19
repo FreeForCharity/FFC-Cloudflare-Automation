@@ -65,7 +65,7 @@ jobs:
     outputs:
       count: ${{ steps.plan.outputs.count }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Validate and list every order
         id: plan
@@ -93,7 +93,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - uses: actions/download-artifact@v8
         with:

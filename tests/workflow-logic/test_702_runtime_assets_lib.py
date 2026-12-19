@@ -692,6 +692,52 @@ def test_a_transparent_site_footer_takes_its_colour_from_a_full_width_child():
     assert "function down(el)" in html and "?down(src):null" in html, html[-1500:]
 
 
+def test_a_wrapped_policy_page_does_not_keep_the_home_pages_body_and_menu_state():
+    # canadatokeywestcoastalrun.org 2026-12-14: Altitude Pro made the header
+    # transparent on "home" pages, so the title and menu vanished on policy pages.
+    shell = SHELL.replace("<body>", '<body class="home blog front-page custom-bg">').replace(
+        '<div id="main-nav">x</div>',
+        '<ul><li class="menu-item current-menu-item current_page_item">Home</li></ul>')
+    out = wrap_call("m.wrapPolicyPage(a[0], a[1], 'privacy-policy')", shell, TEMPLATE_POLICY)
+    assert '<body class="page custom-bg">' in out, out[:400]
+    assert '<li class="menu-item">Home</li>' in out, out
+
+
+def test_the_404_page_gets_the_sites_shell_and_a_base_for_any_depth():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        out = pathlib.Path(d)
+        (out / "index.html").write_text(SHELL.replace(
+            "Site nav", '<a href="#content">Skip</a><a href="about/">About</a>'),
+                                        encoding="utf-8")
+        ffc = ('<html><head><title>404</title></head><body><header>FFC</header>'
+               '<p>EIN 46-2471893</p><script src="/_next/static/a.js"></script></body></html>')
+        (out / "404.html").write_text(ffc, encoding="utf-8")
+        code = ("import(process.argv[1]).then(m => process.stdout.write(JSON.stringify("
+                "m.wrapNotFoundPages(process.argv[2], '/FFC-EX-x.org'))))")
+        r = subprocess.run([NODE, "-e", code, WRAP_LIB.as_uri(), d], capture_output=True,
+                           text=True, encoding="utf-8", env=dict(os.environ))
+        assert r.returncode == 0, r.stderr[:300]
+        assert len(json.loads(r.stdout)) == 1, r.stdout
+        page = (out / "404.html").read_text(encoding="utf-8")
+        assert "<base" not in page and 'content="noindex"' in page, page[:300]
+        assert "46-2471893" not in page and "Page not found" in page, page
+        assert '<a href="/FFC-EX-x.org/about/">About</a>' in page, page
+        assert '<a href="#content">Skip</a>' in page and 'href="/FFC-EX-x.org/">Go to' in page
+        assert "Supported by Free For Charity" in page
+
+
+def test_a_policy_page_lifts_the_importmap_paths_of_the_home_page():
+    # Krystal copies 2026-12-14: the block theme's importmap kept "./wp-content/",
+    # so on /privacy-policy/ the phone menu's module 404'd and the menu was empty.
+    html = ('<script type="importmap">{"imports":{"a":"./wp-content/p/i.js",'
+            '"b":"wp-includes\\/js/y.js"}}</script>'
+            '<script type="application/ld+json">{"u":"./wp-content/l.png"}</script>')
+    out = wrap_call("m.liftRelativeUrls(a[0], 1)", html)
+    assert '"a":"../wp-content/p/i.js"' in out and '"b":"..\\/wp-includes\\/js/y.js"' in out, out
+    assert '"u":"./wp-content/l.png"' in out, out
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

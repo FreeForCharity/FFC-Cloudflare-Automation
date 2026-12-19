@@ -160,25 +160,44 @@ function lift(url, up) {
  * correct under a Pages basePath.
  */
 export function liftRelativeUrls(html, depth) {
-  const up = '../'.repeat(depth);
+  // A string is the prefix itself (the 404 page: the site root's path).
+  const up = typeof depth === 'string' ? depth : '../'.repeat(depth);
   if (!up) return html;
-  return String(html)
-    .replace(URL_ATTRS, (m, a, q, v) => `${a}${q}${lift(v, up)}${q}`)
-    .replace(
-      SRCSET_ATTRS,
-      (m, a, q, v) =>
-        `${a}${q}${v
-          .split(',')
-          .map((c) => c.replace(/^(\s*)(\S+)/, (x, sp, url) => sp + lift(url, up)))
-          .join(',')}${q}`,
-    )
-    .replace(
-      /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,
-      (m, a, css, z) => a + liftCssUrls(css, up) + z,
-    )
-    .replace(/(\sstyle=)(?:"([^"]*)"|'([^']*)')/gi, (m, a, dq, sq) =>
-      dq !== undefined ? `${a}"${liftCssUrls(dq, up)}"` : `${a}'${liftCssUrls(sq, up)}'`,
-    );
+  return (
+    String(html)
+      .replace(URL_ATTRS, (m, a, q, v) => `${a}${q}${lift(v, up)}${q}`)
+      .replace(
+        SRCSET_ATTRS,
+        (m, a, q, v) =>
+          `${a}${q}${v
+            .split(',')
+            .map((c) => c.replace(/^(\s*)(\S+)/, (x, sp, url) => sp + lift(url, up)))
+            .join(',')}${q}`,
+      )
+      // Inline scripts: only quoted WordPress paths. A block theme's importmap
+      // and the emoji settings name "./wp-content/..." (made relative from the
+      // home page), so on a policy page the phone menu's module never loaded
+      // (Krystal copies, 2026-12-14). JSON-LD is metadata and stays as written.
+      .replace(
+        /(<script\b(?![^>]*\bsrc=)([^>]*)>)([\s\S]*?)(<\/script>)/gi,
+        (m, open, attrs, js, z) =>
+          /application\/ld\+json/i.test(attrs)
+            ? m
+            : open +
+              js.replace(
+                /(["'])(?:\.(?:\\?\/))?(wp-(?:content|includes)(?:\\?\/))/g,
+                (x, q, path) => q + (path.includes('\\') ? up.replace(/\//g, '\\/') : up) + path,
+              ) +
+              z,
+      )
+      .replace(
+        /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,
+        (m, a, css, z) => a + liftCssUrls(css, up) + z,
+      )
+      .replace(/(\sstyle=)(?:"([^"]*)"|'([^']*)')/gi, (m, a, dq, sq) =>
+        dq !== undefined ? `${a}"${liftCssUrls(dq, up)}"` : `${a}'${liftCssUrls(sq, up)}'`,
+      )
+  );
 }
 
 /**
@@ -220,6 +239,27 @@ export function wrapPolicyPage(shellHtml, policyHtml, route, depthOverride) {
     liftRelativeUrls(shell.slice(0, region[0]), depth) +
     block +
     liftRelativeUrls(shell.slice(region[1]), depth);
+  // The shell's <body> says "this is the front page" (WordPress: home, blog,
+  // front-page...). Themes such as Altitude Pro then make the header
+  // transparent over a hero that is no longer there, which hid the site title
+  // and menu (canadatokeywestcoastalrun.org, 2026-12-14). Use inner-page classes.
+  out = out.replace(/<body\b[^>]*>/i, (tag) =>
+    tag.replace(/(\sclass=)(["'])([^"']*)\2/i, (m, a, q, cls) => {
+      const all = cls.split(/\s+/).filter(Boolean);
+      const kept = all.filter(
+        (c) => !/^(?:home|blog|front-page(?:-\d+)?|featured-section)$/.test(c),
+      );
+      if (kept.length === all.length) return m;
+      return `${a}${q}${['page', ...kept.filter((c) => c !== 'page')].join(' ')}${q}`;
+    }),
+  );
+  // The home page's menu marks its own Home link as the current page.
+  out = out.replace(/(<li\b[^>]*\sclass=)(["'])([^"']*)\2/gi, (m, a, q, cls) => {
+    const kept = cls
+      .split(/\s+/)
+      .filter((c) => c && !/^(?:current[-_]menu[-_]item|current_page_item)$/.test(c));
+    return `${a}${q}${kept.join(' ')}${q}`;
+  });
   const title = titleOf(policyHtml);
   if (title) out = out.replace(/<title[^>]*>[\s\S]*?<\/title>/i, () => `<title>${title}</title>`);
   // The shell is the home page: its canonical and description describe `/`.
@@ -275,10 +315,52 @@ export function wrapPolicyPages(outDir) {
   return done;
 }
 
+// The text of the site's own 404 page. Generic on purpose: the template's
+// not-found page names FFC, and the copy knows nothing else about the site.
+const notFoundPage = (home) =>
+  '<html><head><title>Page not found</title></head><body><main>' +
+  '<h1>Page not found</h1><p>Sorry, that page is not on this site.</p>' +
+  `<p><a href="${home}">Go to the home page</a>.</p></main></body></html>`;
+
+/**
+ * The site's 404 page. Next renders not-found in the template layout (FFC
+ * header, EIN, phone and address on canadatokeywestcoastalrun.org,
+ * 2026-12-14), so give it the clone's shell like a policy page. GitHub Pages
+ * serves 404.html at ANY missing path, so the shell's document-relative URLs
+ * cannot be lifted by a fixed depth: they are made root-absolute under the
+ * Pages base path instead. Not a <base> tag, which would send in-page
+ * #anchors (skip links, menu toggles) to the home page. Returns the files changed.
+ */
+export function wrapNotFoundPages(outDir, basePath = process.env.NEXT_PUBLIC_BASE_PATH || '') {
+  const shellPath = join(outDir, 'index.html');
+  if (!existsSync(shellPath)) return [];
+  const shell = readFileSync(shellPath, 'utf8');
+  const done = [];
+  for (const p of [join(outDir, '404.html'), join(outDir, '404', 'index.html')]) {
+    if (!existsSync(p)) continue;
+    const page = readFileSync(p, 'utf8');
+    if (page.includes(`id="${WRAP_MARKER}"`) || !isNextBuilt(page)) continue;
+    // Root-absolute, e.g. "/FFC-EX-x.org/" on the preview and "/" on the domain.
+    const root = `/${String(basePath).replace(/^\/+|\/+$/g, '')}/`.replace(/^\/\/$/, '/');
+    let wrapped = wrapPolicyPage(shell, notFoundPage(root), null, root);
+    if (!wrapped) continue;
+    wrapped = wrapped.replace(/<meta\b[^>]*name=["']robots["'][^>]*>/gi, '');
+    wrapped = wrapped.replace(
+      /<head\b[^>]*>/i,
+      (h) => `${h}<meta name="robots" content="noindex">`,
+    );
+    writeFileSync(p, wrapped);
+    done.push(p);
+  }
+  return done;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const outDir = resolve(process.argv[2] || 'out');
   const done = wrapPolicyPages(outDir);
   console.log(
     `[ffc-wrap-policy-pages] ${done.length ? done.join(', ') : 'no policy pages'} wrapped in the site's own design`,
   );
+  const nf = wrapNotFoundPages(outDir);
+  console.log(`[ffc-wrap-policy-pages] 404 page ${nf.length ? 'wrapped' : 'not wrapped'}`);
 }

@@ -56,7 +56,7 @@ import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from wf_extract import load_workflow  # noqa: E402
+from wf_extract import load_workflow, upload_source_paths  # noqa: E402
 from wf_report import harden_report_streams  # noqa: E402
 
 _CHECKER_PATH = (
@@ -228,7 +228,10 @@ def _upload_paths(workflow: str, job: str) -> list:
             f"{workflow}: an upload-artifact step has no `with.path` "
             f"({with_block!r}) — that is a finding, not a crash"
         )
-        out.append((step.get("name") or "", with_block["path"]))
+        # Encrypted uploads (#1919): the selector the input reaches is the
+        # encrypt step's `paths:`, so report that list in place of the bundle.
+        steps = (doc.get("jobs") or {}).get(job, {}).get("steps") or []
+        out.append((step.get("name") or "", upload_source_paths(steps, step)))
     return out
 
 

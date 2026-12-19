@@ -318,3 +318,37 @@ def pwsh_invocation(body: str, callee: str) -> str:
             )
         statement.append(lines[index])
     return " ".join(part.strip().rstrip("`").strip() for part in statement)
+
+
+# --- encrypted uploads (#1919 follow-up) ---------------------------------------
+#
+# Client-data artifacts are encrypted before upload because the repository is
+# public. The free-text path inputs that used to reach `actions/upload-artifact`
+# `path:` directly now reach the `encrypt-artifact` action's `paths:` input,
+# which takes the same newline-delimited glob grammar; the upload itself only
+# sees the single `.ffcenc` file. Guards that check "the raw input still reaches
+# an artifact path" must follow the value to where it actually lands.
+
+ENCRYPT_ACTION = "./.github/actions/encrypt-artifact"
+
+
+def encrypt_step_for(steps: list, upload_step: dict) -> dict | None:
+    """The encrypt-artifact step whose `output` is this upload's `path:`, if any."""
+    path = str((upload_step.get("with") or {}).get("path", "")).strip()
+    if not path.endswith(".ffcenc"):
+        return None
+    for step in steps:
+        if not isinstance(step, dict) or step.get("uses") != ENCRYPT_ACTION:
+            continue
+        if str((step.get("with") or {}).get("output", "")).strip() == path:
+            return step
+    return None
+
+
+def upload_source_paths(steps: list, upload_step: dict) -> str:
+    """The glob list an upload really ships: the encrypt step's `paths:` when the
+    upload is an encrypted bundle, otherwise the upload's own `path:`."""
+    enc = encrypt_step_for(steps, upload_step)
+    if enc is not None:
+        return str((enc.get("with") or {}).get("paths", ""))
+    return str((upload_step.get("with") or {}).get("path", ""))

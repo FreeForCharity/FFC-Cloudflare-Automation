@@ -40,10 +40,7 @@ LONG_RETENTION_OK = {
 }
 
 # (workflow file prefix) -> the PR that sets their retention. Remove when it merges.
-EXEMPT_PENDING = {
-    "208-": "PR #1923 sets retention-days: 1 on every 208 upload",
-    "213-": "PR #1923 sets retention-days: 1 on every 213 upload",
-}
+EXEMPT_PENDING: dict[str, str] = {}
 
 
 def _uploads():

@@ -243,10 +243,19 @@ jobs:
           "- Download: $($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)/actions/runs/$($env:GITHUB_RUN_ID)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           "- Artifacts: $($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)/actions/runs/$($env:GITHUB_RUN_ID)/artifacts" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
+      - name: Encrypt whmcs_payment_methods (client data; public repo)
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            ${{ inputs.output_file }}
+          output: artifacts/encrypted/whmcs_payment_methods.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'false'
+
       - name: Upload CSV Artifact
         uses: actions/upload-artifact@v7
         with:
           name: whmcs_payment_methods
           retention-days: 7
-          path: ${{ inputs.output_file }}
+          path: artifacts/encrypted/whmcs_payment_methods.ffcenc
           if-no-files-found: error

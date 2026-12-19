@@ -1,0 +1,58 @@
+name: 'Encrypt artifact (client data)'
+description: >-
+  Bundle files that hold client data into one encrypted envelope (.ffcenc) and delete the plaintext,
+  so the upload step that follows publishes ciphertext only. This repository is public: anyone
+  signed in to GitHub can download a run artifact. Scheme and key handling:
+  scripts/ffc-artifact-crypt.py and docs/artifact-encryption.md. Fails closed: with no public key
+  configured the step fails and nothing readable is left for the upload to pick up.
+
+inputs:
+  paths:
+    description: 'Files, folders or globs to encrypt, one per line'
+    required: true
+  output:
+    description: 'Envelope file to write, e.g. artifacts/encrypted/whmcs_tickets.ffcenc'
+    required: true
+  public-key:
+    description: 'The `v2.` recipient line; pass vars.FFC_ARTIFACT_PUBLIC_KEY'
+    required: true
+  allow-empty:
+    description: "'true' to succeed when no file matched (an optional upload)"
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Encrypt client data before upload
+      shell: pwsh
+      env:
+        IN_PATHS: ${{ inputs.paths }}
+        IN_OUTPUT: ${{ inputs.output }}
+        FFC_ARTIFACT_PUBLIC_KEY: ${{ inputs.public-key }}
+        IN_ALLOW_EMPTY: ${{ inputs.allow-empty }}
+        CRYPT_SCRIPT: ${{ github.action_path }}/../../../scripts/ffc-artifact-crypt.py
+      run: |
+        $ErrorActionPreference = 'Stop'
+        if ([string]::IsNullOrWhiteSpace($env:FFC_ARTIFACT_PUBLIC_KEY)) {
+          Write-Output '::error::FFC_ARTIFACT_PUBLIC_KEY is not set, so this client data cannot be encrypted and will NOT be uploaded. See docs/artifact-encryption.md.'
+          exit 1
+        }
+        $py = if ($IsWindows) { 'python' } else { 'python3' }
+        & $py -c 'from cryptography.hazmat.primitives.asymmetric import mlkem' 2>$null
+        if ($LASTEXITCODE -ne 0) {
+          & $py -m pip install --quiet --disable-pip-version-check 'cryptography==50.0.1'
+          if ($LASTEXITCODE -ne 0) {
+            & $py -m pip install --quiet --disable-pip-version-check --break-system-packages 'cryptography==50.0.1'
+          }
+          & $py -c 'from cryptography.hazmat.primitives.asymmetric import mlkem'
+          if ($LASTEXITCODE -ne 0) { throw 'cryptography with ML-KEM is not available; refusing to upload client data unencrypted.' }
+        }
+        $list = Join-Path ([System.IO.Path]::GetTempPath()) ("ffcenc-" + [guid]::NewGuid().ToString('N') + '.txt')
+        Set-Content -LiteralPath $list -Value $env:IN_PATHS -Encoding utf8
+        $cliArgs = @($env:CRYPT_SCRIPT, 'encrypt', '--out', $env:IN_OUTPUT, '--paths-file', $list, '--remove-plaintext')
+        if ($env:IN_ALLOW_EMPTY -eq 'true') { $cliArgs += '--allow-empty' }
+        & $py @cliArgs
+        $rc = $LASTEXITCODE
+        Remove-Item -LiteralPath $list -ErrorAction SilentlyContinue
+        if ($rc -ne 0) { throw "Encrypting the artifact failed (exit $rc); nothing readable is uploaded." }

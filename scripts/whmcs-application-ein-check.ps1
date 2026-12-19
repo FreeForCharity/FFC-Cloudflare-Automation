@@ -81,7 +81,10 @@ function Get-EinCheckIrsLabel {
     [OutputType([string])]
     param($Status)
     if (-not $Status -or -not $Status.Checked) { return 'not checked' }
-    if ($Status.Revoked) { return 'revoked' }
+    # The revocation list keeps some reinstated orgs with a blank reinstatement
+    # date; one that is back in Pub 78 is eligible today (Hollywood-Sunset Free
+    # Clinic, Friends of the Mar Vista Library, 2026-12-14).
+    if ($Status.Revoked -and -not $Status.InPub78) { return 'revoked' }
     if ($Status.InPub78) { return 'pub78' }
     return 'not listed'
 }
@@ -117,6 +120,86 @@ function Get-EinCheckVerdict {
     if ($Irs -eq 'not checked') { return 'IRS lists not checked' }
     if ($NameMismatch) { return 'IRS name differs from application' }
     return 'ok'
+}
+
+# The IRS Exempt Organizations Business Master File (all exempt orgs, any
+# subsection, monthly). Pub 78 lists only orgs eligible for deductible gifts, so
+# the BMF also says whether an EIN missing from Pub 78 exists at all, its
+# subsection, ruling year, state and last return period (Clarke 2026-12-14).
+$script:IrsBmfUrls = @('eo1', 'eo2', 'eo3', 'eo4', 'eo_pr', 'eo_xx') | ForEach-Object { "https://www.irs.gov/pub/irs-soi/$_.csv" }
+
+function ConvertFrom-IrsBmfLine {
+    # One BMF CSV line to the fields this report uses. Pure. $null for the
+    # header or a malformed line. Quoted fields are rare but do occur.
+    [OutputType([pscustomobject])]
+    param([string]$Line)
+    if ([string]::IsNullOrWhiteSpace($Line) -or $Line.StartsWith('EIN,')) { return $null }
+    $f = if ($Line.Contains('"')) { @([regex]::Split($Line, ',(?=(?:[^"]*"[^"]*")*[^"]*$)') | ForEach-Object { $_.Trim('"') }) } else { $Line.Split(',') }
+    if (@($f).Count -lt 28 -or $f[0] -notmatch '^\d{9}$') { return $null }
+    return [pscustomobject]@{
+        Ein = $f[0]; Name = $f[1]; City = $f[4]; State = $f[5]; Subsection = $f[8]; Ruling = $f[11]
+        Deductibility = $f[12]; Foundation = $f[13]; Status = $f[16]; TaxPeriod = $f[17]; FilingReq = $f[20]
+    }
+}
+
+function Import-IrsBmf {
+    # Stream the BMF files and keep only the wanted EINs. Never throws: on any
+    # failure Loaded is false and every EIN reads 'not checked'.
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][System.Collections.Generic.HashSet[string]]$Wanted,
+        [string[]]$Urls = $script:IrsBmfUrls,
+        [int]$TimeoutSec = 600
+    )
+    $found = @{}; $modified = ''
+    try {
+        foreach ($u in $Urls) {
+            $tmp = [System.IO.Path]::GetTempFileName()
+            try {
+                $resp = Invoke-WebRequest -Uri $u -OutFile $tmp -TimeoutSec $TimeoutSec -PassThru -UseBasicParsing -ErrorAction Stop
+                if (-not $modified -and $resp -and $resp.Headers -and $resp.Headers['Last-Modified']) { $modified = [string](@($resp.Headers['Last-Modified'])[0]) }
+                $reader = [System.IO.StreamReader]::new($tmp, [System.Text.Encoding]::GetEncoding('iso-8859-1'))
+                try {
+                    while ($null -ne ($l = $reader.ReadLine())) {
+                        if ($l.Length -lt 9 -or -not $Wanted.Contains($l.Substring(0, 9))) { continue }
+                        $row = ConvertFrom-IrsBmfLine -Line $l
+                        if ($row) { $found[$row.Ein] = $row }
+                    }
+                }
+                finally { $reader.Dispose() }
+            }
+            finally { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
+        }
+        return [pscustomobject]@{ Loaded = $true; Rows = $found; Modified = $modified; Error = '' }
+    }
+    catch { return [pscustomobject]@{ Loaded = $false; Rows = @{}; Modified = ''; Error = $_.Exception.Message } }
+}
+
+function Get-BmfLabel {
+    # One cell for the BMF result. Pure.
+    [OutputType([string])]
+    param($Row, [bool]$Loaded)
+    if (-not $Loaded) { return 'not checked' }
+    if (-not $Row) { return 'not in BMF' }
+    $sub = if ($Row.Subsection -match '^\d+$') { "501(c)($([int]$Row.Subsection))" } else { "subsection $($Row.Subsection)" }
+    $ruled = if ([string]$Row.Ruling -match '^(\d{4})') { "ruled $($Matches[1])" } else { 'no ruling date' }
+    $filed = if ([string]$Row.TaxPeriod -match '^(\d{4})(\d{2})$') { "last return $($Matches[1])-$($Matches[2])" } else { 'no return on file' }
+    return "$sub, status $($Row.Status), $ruled, $filed, filing code $($Row.FilingReq), deductibility $($Row.Deductibility), foundation $($Row.Foundation)"
+}
+
+function Get-ClientStateLabel {
+    # The client's address state and country only (never the street, city or
+    # postcode), so a state registry can be searched. Pure.
+    [OutputType([string])]
+    param($Details)
+    if (-not $Details) { return '' }
+    $node = $Details
+    if ($Details.PSObject.Properties['client'] -and $Details.client) { $node = $Details.client }
+    $st = if ($node.PSObject.Properties['state']) { ([string]$node.state).Trim() } else { '' }
+    $cc = if ($node.PSObject.Properties['countrycode']) { ([string]$node.countrycode).Trim() } elseif ($node.PSObject.Properties['country']) { ([string]$node.country).Trim() } else { '' }
+    if ($st.Length -gt 40) { $st = $st.Substring(0, 40) }
+    $st = $st -replace '[|\r\n]', ' '
+    return (@($st, $cc) | Where-Object { $_ }) -join ', '
 }
 
 if ($MyInvocation.InvocationName -eq '.') { return }
@@ -158,6 +241,18 @@ try {
     }
     Write-Host "Applications read: $($services.Count)"
 
+    # BMF: one pass over the files for just the EINs on the applications.
+    $wanted = [System.Collections.Generic.HashSet[string]]::new()
+    $prepassFieldIds = @{}
+    foreach ($entry in $services) {
+        $e = Get-ApplicationEin -Fields (Get-CustomFieldNodes -Node $entry.Service) -ProductPid $entry.Pid -FieldIdCache $prepassFieldIds
+        $digits = ([string]$e.Raw -replace '\D', '')
+        if ($digits.Length -eq 9) { [void]$wanted.Add($digits) }
+    }
+    $bmf = Import-IrsBmf -Wanted $wanted
+    if ($bmf.Loaded) { Write-Host "IRS BMF: $($bmf.Rows.Count) of $($wanted.Count) application EINs found (Last-Modified $($bmf.Modified))." }
+    else { Write-Warning "IRS BMF unavailable: $($bmf.Error)" }
+
     $clientCache = @{}; $einCache = @{}; $fieldIdCache = @{}
     $seenDomains = [System.Collections.Generic.HashSet[string]]::new()
     $rows = foreach ($entry in $services) {
@@ -176,9 +271,11 @@ try {
 
         $einInfo = Get-ApplicationEin -Fields $fields -ProductPid $entry.Pid -FieldIdCache $fieldIdCache
         $hasEin = Test-ValidEin -Value $einInfo.Raw
-        $irs = $null; $pp = $null; $irsName = ''; $nameMismatch = $false
+        $irs = $null; $pp = $null; $irsName = ''; $nameMismatch = $false; $bmfRow = $null
         if ($hasEin) {
             $irs = Get-IrsEinStatus -Ein $einInfo.Raw -Lists $irsLists
+            $bmfDigits = ([string]$einInfo.Raw -replace '\D', '')
+            if ($bmf.Rows.ContainsKey($bmfDigits)) { $bmfRow = $bmf.Rows[$bmfDigits] }
             $pp = Invoke-ProPublicaEin -Ein $einInfo.Raw -BaseUrl 'https://projects.propublica.org/nonprofits/api/v2/organizations' -Cache $einCache
             $irsName = if ($irs.Pub78Name) { $irs.Pub78Name } elseif ($pp.Verified -and $pp.Name) { $pp.Name } elseif ($irs.RevocationName) { $irs.RevocationName } else { '' }
             if ($irsName -and $org.Raw) { $nameMismatch = Test-NameMismatch -NameA $irsName -NameB $org.Raw }
@@ -211,8 +308,12 @@ try {
             org_name       = [string]$org.Name
             has_ein        = [bool]$hasEin
             irs            = $irsLabel
-            irs_revoked_on = if ($irs -and $irs.Revoked) { [string]$irs.RevocationDate } else { '' }
+            irs_revoked_on = if ($irsLabel -eq 'revoked') { [string]$irs.RevocationDate } else { '' }
             irs_name       = $irsName
+            bmf            = if ($hasEin) { Get-BmfLabel -Row $bmfRow -Loaded $bmf.Loaded } else { '' }
+            bmf_name       = if ($bmfRow) { [string]$bmfRow.Name } else { '' }
+            irs_state      = if ($bmfRow) { [string]$bmfRow.State } else { '' }
+            client_state   = Get-ClientStateLabel -Details $details
             name_mismatch  = [bool]$nameMismatch
             propublica     = $ppLabel
             site_compare   = $siteCompare
@@ -229,6 +330,7 @@ try {
         irs_lists_loaded          = [bool]$irsLists.Loaded
         pub78_last_modified       = [string]$irsLists.Pub78Modified
         revocation_last_modified  = [string]$irsLists.RevocationModified
+        bmf_last_modified         = [string]$bmf.Modified
         applications              = $rows
         sites_without_application = $sitesWithoutApplication
     }
@@ -237,14 +339,14 @@ try {
     $md = [System.Collections.Generic.List[string]]::new()
     $md.Add('## Application EIN check (read-only)')
     $md.Add('')
-    $md.Add("IRS lists loaded: $([bool]$irsLists.Loaded). Pub 78 Last-Modified: $($irsLists.Pub78Modified). Revocation list Last-Modified: $($irsLists.RevocationModified).")
+    $md.Add("IRS lists loaded: $([bool]$irsLists.Loaded). Pub 78 Last-Modified: $($irsLists.Pub78Modified). Revocation list Last-Modified: $($irsLists.RevocationModified). BMF Last-Modified: $($bmf.Modified).")
     $md.Add("Applications: $($rows.Count). Findings other than ok: $(@($rows | Where-Object { $_.finding -ne 'ok' }).Count).")
     $md.Add('')
-    $md.Add('| Order | Client | pid | Status | Domain | Site repo | Org (WHMCS) | IRS | IRS name | ProPublica | Site vs application | Finding |')
-    $md.Add('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+    $md.Add('| Order | Client | pid | Status | Domain | Site repo | Org (WHMCS) | IRS | IRS name | BMF | BMF name | State | Client state | ProPublica | Site vs application | Finding |')
+    $md.Add('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
     foreach ($r in ($rows | Sort-Object { $order[$_.finding] }, domain)) {
         $irsCell = if ($r.irs_revoked_on) { "revoked $($r.irs_revoked_on)" } else { $r.irs }
-        $md.Add("| $($r.order_id) | $($r.client_id) | $($r.pid) | $($r.status) | $($r.domain) | $($r.site_repo) | $($r.org_name) | $irsCell | $($r.irs_name) | $($r.propublica) | $($r.site_compare) | $($r.finding) |")
+        $md.Add("| $($r.order_id) | $($r.client_id) | $($r.pid) | $($r.status) | $($r.domain) | $($r.site_repo) | $($r.org_name) | $irsCell | $($r.irs_name) | $($r.bmf) | $($r.bmf_name) | $($r.irs_state) | $($r.client_state) | $($r.propublica) | $($r.site_compare) | $($r.finding) |")
     }
     $md.Add('')
     $md.Add("### FFC sites with no application on their domain ($($sitesWithoutApplication.Count))")

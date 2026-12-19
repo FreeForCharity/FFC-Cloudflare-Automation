@@ -1544,6 +1544,26 @@
       "categoryCode": "WHMCS"
     },
     {
+      "number": 248,
+      "title": "WHMCS - Client Last Contact (encrypted, read-only)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "248-whmcs-client-last-contact.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod-read"
+      ],
+      "description": "Read-only. For every WHMCS client: when the charity last wrote to FFC in a ticket, when FFC last wrote to them, their last client-area login (date only) and their newest order. Feeds the private \"last charity contact\" table (Clarke, 2026-12-14: \"note date of last charity contact in a table ... does not need to be on the sites list public website\").  This repo is PUBLIC, so the result leaves the job only as ciphertext, in the same hybrid envelope as 235 (RSA-OAEP + ML-KEM-768 + HKDF + AES-256-GCM) and decrypted with the same script: python3 scripts/whmcs-ticket-thread-decrypt.py keygen --out <private.pem> python3 scripts/whmcs-ticket-thread-decrypt.py decrypt-log --key <private.pem> <job.log> The log carries counts, the key fingerprint and the ciphertext between the BEGIN/END-FFC-TICKET-ENVELOPE markers; no names, emails or message text. No message TEXT is read into the output at all: only dates, ticket numbers and subjects. Ungated `whmcs-prod-read` lane with the READ identity, like 219/221/232. ML-KEM needs .NET 10 + OpenSSL 3.5+, so this runs on Linux.",
+      "safetyLevel": "Reads",
+      "approvalEnv": "whmcs-prod-read",
+      "guard": "read-only (GetClients, GetClientsDetails, GetOrders, GetTickets, GetTicket); keeps only dates, ticket numbers, subjects, client name/email and last-login DATE (IP and host dropped), never message text; the result leaves the job ONLY as the same hybrid RSA-OAEP + ML-KEM-768 envelope as 235, in a 1-day artifact and the job log; the log otherwise carries counts and the key fingerprint",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
       "number": 301,
       "title": "M365 (FFC Tenant) - Domain Preflight (Read-only)",
       "apis": [

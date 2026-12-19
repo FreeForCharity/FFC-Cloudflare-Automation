@@ -1,0 +1,68 @@
+name: 'Common Issue: Why direct contact instead of a website form'
+description:
+  'Explain to a charity why FFC prefers email and phone buttons over a form built into the site.'
+title: 'Decision: replace the website form on <domain> with direct contact'
+labels: ['documentation']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a **common issue**: a decision that comes up again and again as FFC moves charity sites onto static hosting. The guidance below is written out in full so the charity can decide without a meeting. See [docs/common-issues.md](https://github.com/FreeForCharity/FFC-Cloudflare-Automation/blob/main/docs/common-issues.md) for the full list.
+  - type: markdown
+    attributes:
+      value: |
+        ## Why doesn't FFC recommend a form built into the website?
+
+        FFC sites are static: they are files served by GitHub Pages, with no server behind them. A form built into the page has nowhere to send its message unless a third-party form service is added. That service is one more account, one more vendor holding the charity's visitors' personal details, and one more thing that can stop working without anyone noticing.
+
+        The usual ways a site form fails a charity:
+
+        - **Messages go missing quietly.** The form service's account lapses, the destination inbox changes, or messages land in spam. The visitor sees "thank you" and the charity never hears from them.
+        - **Spam.** Open forms attract bots, which bury real messages or force CAPTCHAs that put people off.
+        - **Personal data in another place.** Each submission is stored by the form vendor, under its terms, and has to be looked after.
+        - **Upkeep.** Someone has to own the account, the routing and the spam settings after the volunteer who set it up moves on.
+
+        **Direct contact avoids all of this.** An email button opens the visitor's own mail app and sends straight to the charity's inbox. A phone button dials the charity. Nothing to host, nothing to renew, and the charity gets the visitor's real address to reply to.
+
+        **The exception is a Zeffy form.** It is hosted by Zeffy in the charity's own account, ties into Zeffy's contacts and newsletters, and needs nothing on the FFC site. That is why it is the one form FFC recommends (see the contact methods common issue).
+
+        ### Done when
+
+        - [ ] Every old form on the site is replaced by an email button, a phone button, a Zeffy form, or removed.
+        - [ ] No page still promises "fill in the form below" with nothing below it.
+  - type: input
+    id: domain
+    attributes:
+      label: Charity site
+      description: The charity's domain.
+      placeholder: example.org
+    validations:
+      required: true
+  - type: input
+    id: repo
+    attributes:
+      label: Site repo (if any)
+      placeholder: https://github.com/FreeForCharity/FFC-EX-example.org
+    validations:
+      required: false
+  - type: dropdown
+    id: choice
+    attributes:
+      label: Charity's choice
+      description: What the charity decided for its old forms.
+      options:
+        - 'Replace forms with email and phone buttons'
+        - 'Replace with a Zeffy form plus buttons'
+        - 'Keep a third-party form (charity owns the account)'
+        - 'Not decided yet'
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What the charity has today and any notes
+      description:
+        Current tool, accounts already set up, who decides, and anything that changes the
+        recommendation.
+    validations:
+      required: false

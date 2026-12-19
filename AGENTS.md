@@ -265,10 +265,12 @@ the PR merges; see section 6 of that runbook.
         ```
 
         The raw call is `gh api --method POST repos/<o>/<r>/pulls/<n>/requested_reviewers` naming
-        `copilot-pull-request-reviewer[bot]`. When it works it works quickly: on #1589 the POST
-        landed ~13:14Z, a `copilot-pull-request-reviewer` check run appeared on the head at
-        **13:18:43Z** and a real `<!-- ccr-overview-v2 -->` review at **13:23:01Z** — about 5
-        minutes to the check run and 9 to the verdict. **Allow ~10 minutes before concluding
+        **`Copilot`** — the only spelling this route resolves. `copilot-pull-request-reviewer[bot]`
+        is the **author** spelling that `reviews[].user.login` carries; posting it here answers
+        `201` and arms nothing, which is the #1971 defect itself. When it works it works quickly: on
+        #1589 the POST landed ~13:14Z, a `copilot-pull-request-reviewer` check run appeared on the
+        head at **13:18:43Z** and a real `<!-- ccr-overview-v2 -->` review at **13:23:01Z** — about
+        5 minutes to the check run and 9 to the verdict. **Allow ~10 minutes before concluding
         anything.**
 
         **A `2xx` from that endpoint is not evidence — this clause used to say "re-requesting works"

@@ -603,6 +603,61 @@ def test_the_rerequest_post_never_names_the_review_author_spelling():
     )
 
 
+def test_no_doc_recipe_tells_a_READER_to_post_the_review_author_spelling():
+    """The guard above covers the script; nothing covered the prose beside it.
+
+    `--rerequest` was fixed to send `Copilot`, and the same commit left two
+    hand-run recipes naming `copilot-pull-request-reviewer[bot]` as the
+    `reviewers[]` value -- in `AGENTS.md` and in the Copilot review-cycle
+    runbook, the two files this change edits. A reader following either one
+    reproduces #1971 exactly: `201 Created`, nothing armed. That the module
+    cannot post the wrong login is no protection at all for someone typing the
+    documented call by hand, and the docs are the interface most of this
+    repository's agents actually read.
+
+    Asserted on the `reviewers[]=` / "naming <login>" PAYLOAD position only, so
+    the docs stay free to name the author spelling when describing what a
+    delivered review carries -- which both of them legitimately do.
+    """
+    offenders = []
+    for rel in (
+        "AGENTS.md",
+        "docs/ai-management/agents/copilot-review-cycle.md",
+    ):
+        text = (_ROOT / rel).read_text(encoding="utf-8")
+        for n, line in enumerate(text.splitlines(), 1):
+            if "reviewers[]=" not in line:
+                continue
+            value = line.split("reviewers[]=", 1)[1]
+            if REVIEW_AUTHOR_LOGIN.split("[", 1)[0] in value:
+                offenders.append(f"{rel}:{n}: {line.strip()}")
+    assert not offenders, (
+        "a documented requested_reviewers recipe names the review-AUTHOR "
+        "spelling as the reviewers[] value; that login is unresolvable on this "
+        "route and answers 201 while arming nothing (#1971). Name "
+        f"{REQUESTABLE_LOGIN!r} instead:\n  " + "\n  ".join(offenders)
+    )
+
+
+def test_agents_md_names_the_requestable_login_for_the_raw_call():
+    """The positive half, so the fix cannot be satisfied by deleting the recipe.
+
+    `AGENTS.md` keeps a raw-call fallback for when the script is unavailable;
+    it has to name the spelling the route resolves.
+    """
+    text = (_ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    assert "requested_reviewers` naming" in text, (
+        "AGENTS.md no longer describes the raw call; keep the fallback and name "
+        "the requestable login in it"
+    )
+    head, _, tail = text.partition("requested_reviewers` naming")
+    window = tail[:400]
+    assert f"`{REQUESTABLE_LOGIN}`" in window, (
+        "the raw-call sentence must name the requestable login "
+        f"({REQUESTABLE_LOGIN!r}); found instead:\n" + window[:200]
+    )
+
+
 def test_reviews_that_all_fail_the_commit_test_are_not_reported_as_no_reviews():
     """A PR holding Copilot reviews, none of them on an acceptable commit, must
     say so -- not "no Copilot review on this PR".

@@ -248,6 +248,159 @@ try {
 check('rollback: a failed update leaves no audit row and no change', $threw && $s->tables[Api::AUDIT_TABLE] === []
     && $s->tables['tblemailtemplates'][9]['subject'] === 'Welcome' && $s->activity === []);
 
+// ---------------------------------------------------------------- key scopes
+$s = store();
+$h = hashOf($s, 'template', 9);
+check('scope: read key may preview a write', call($s, 'template.set', ['id' => 9, 'subject' => 'x', 'expected_sha256' => $h], null, 'read')['result'] === 'success');
+check('scope: read key cannot apply a write', call($s, 'template.set', ['id' => 9, 'subject' => 'x', 'expected_sha256' => $h], false, 'read')['message'] === 'the read key cannot apply writes');
+check('scope: secrets key cannot read or edit templates',
+    call($s, 'template.get', ['id' => 9], null, 'secrets')['error'] === 'forbidden'
+    && call($s, 'template.set', ['id' => 9, 'subject' => 'x', 'expected_sha256' => $h], false, 'secrets')['error'] === 'forbidden'
+    && call($s, 'audit.list', [], null, 'secrets')['error'] === 'forbidden');
+check('scope: secrets key may run selftest', call($s, 'selftest', [], null, 'secrets')['result'] === 'success');
+check('scope: unknown key id refused', call($s, 'selftest', [], null, 'admin')['error'] === 'forbidden');
+check('signature: the secrets key is a third key id', Signature::KEY_IDS === ['read', 'write', 'secrets']);
+
+// ---------------------------------------------------------------- department mail sign-in settings
+const T_CLIENT_ID = '00000000-0000-4000-8000-00000000abcd';
+const T_SECRET = 'placeholder-secret-for-tests-0001';
+const T_SECRET2 = 'placeholder-secret-for-tests-0002';
+function deptStore(string $config = '{"service_provider":"microsoft","oauth2_client_id":"","oauth2_client_secret":"","oauth2_refresh_token":"","other_setting":"keep me"}', bool $encrypted = true): MemoryStore
+{
+    $s = store();
+    $s->seed(Api::DEPT_TABLE, ['id' => 1, 'name' => 'Support', 'mail_auth_config' => $encrypted ? $s->encrypt($config) : $config]);
+    return $s;
+}
+function deptConfig(MemoryStore $s): array
+{
+    return json_decode($s->decrypt($s->tables[Api::DEPT_TABLE][1]['mail_auth_config']), true);
+}
+/** Everything a caller or a log could see: responses, audit rows, Activity Log. */
+function visible(MemoryStore $s, array ...$responses): string
+{
+    return json_encode([$responses, $s->tables[Api::AUDIT_TABLE], $s->activity]);
+}
+
+$s = deptStore();
+$g = call($s, 'department.mailauth.get', ['id' => 1], null, 'read');
+check('mailauth.get: read key sees the shape, not the values', $g['result'] === 'success'
+    && $g['data']['format'] === 'encrypted_json' && $g['data']['ready'] === true
+    && $g['data']['config_keys'] === ['oauth2_client_id', 'oauth2_client_secret', 'oauth2_refresh_token', 'other_setting', 'service_provider']
+    && $g['data']['client_secret_set'] === false && $g['data']['token_set'] === false
+    && strpos(json_encode($g), 'keep me') === false, json_encode($g));
+check('mailauth.get: write key may read it too', call($s, 'department.mailauth.get', ['id' => 1], null, 'write')['result'] === 'success');
+check('mailauth.get: unknown department', call($s, 'department.mailauth.get', ['id' => 7], null, 'read')['error'] === 'not_found');
+
+$set = ['id' => 1, 'client_id' => T_CLIENT_ID, 'client_secret' => T_SECRET, 'expected_sha256' => $g['data']['sha256']];
+check('mailauth.set: read key refused, even as a dry run', call($s, 'department.mailauth.set', $set, null, 'read')['error'] === 'forbidden');
+check('mailauth.set: write key refused', call($s, 'department.mailauth.set', $set, false, 'write')['error'] === 'forbidden');
+$before = $s->tables[Api::DEPT_TABLE][1]['mail_auth_config'];
+$d = call($s, 'department.mailauth.set', $set, null, 'secrets');
+check('mailauth.set: dry run shows what changes and writes nothing', $d['result'] === 'success' && $d['data']['dry_run'] === true
+    && $d['data']['changes'] === ['client_id' => true, 'client_secret' => true]
+    && $d['data']['after']['client_secret'] === 'replaced' && $s->tables[Api::DEPT_TABLE][1]['mail_auth_config'] === $before
+    && $s->tables[Api::AUDIT_TABLE] === [], json_encode($d));
+$r = call($s, 'department.mailauth.set', $set + ['run_url' => 'https://github.com/x/y/actions/runs/1'], false, 'secrets');
+$c = deptConfig($s);
+check('mailauth.set: apply stores both values, encrypted, and keeps the rest', $r['result'] === 'success'
+    && $c['oauth2_client_id'] === T_CLIENT_ID && $c['oauth2_client_secret'] === T_SECRET
+    && $c['other_setting'] === 'keep me' && $c['oauth2_refresh_token'] === '' && $c['service_provider'] === 'microsoft'
+    && strpos($s->tables[Api::DEPT_TABLE][1]['mail_auth_config'], T_SECRET) === false, json_encode($r));
+check('mailauth.set: the secret never appears in the reply, audit or Activity Log',
+    strpos(visible($s, $d, $r), T_SECRET) === false && strpos(visible($s, $d, $r), T_CLIENT_ID) === false, visible($s, $d, $r));
+$audit = $s->tables[Api::AUDIT_TABLE][1];
+check('mailauth.set: the audit row is redacted', $audit['target'] === 'department_mailauth'
+    && json_decode($audit['before_json'], true) === ['client_id' => '', 'client_secret' => 'empty']
+    && json_decode($audit['after_json'], true) === ['client_id' => '...abcd', 'client_secret' => 'replaced'], json_encode($audit));
+check('mailauth.set: tells you to connect in WHMCS next', strpos($r['data']['next_step'], 'Sign in with Microsoft') !== false);
+$g2 = call($s, 'department.mailauth.get', ['id' => 1], null, 'read')['data'];
+check('mailauth.get: afterwards shows the secret is set, by flag only', $g2['client_secret_set'] === true
+    && $g2['client_id_hint'] === '...abcd' && strpos(json_encode($g2), T_SECRET) === false);
+check('mailauth.set: old hash refused after the change', call($s, 'department.mailauth.set', $set, false, 'secrets')['error'] === 'conflict');
+check('mailauth.set: same values again is no_change',
+    call($s, 'department.mailauth.set', ['expected_sha256' => $g2['sha256']] + $set, false, 'secrets')['error'] === 'no_change');
+$rot = call($s, 'department.mailauth.set', ['client_secret' => T_SECRET2, 'expected_sha256' => $g2['sha256']] + $set, false, 'secrets');
+check('mailauth.set: rotating only the secret', $rot['result'] === 'success'
+    && $rot['data']['changes'] === ['client_id' => false, 'client_secret' => true] && deptConfig($s)['oauth2_client_secret'] === T_SECRET2
+    && strpos(visible($s, $rot), T_SECRET2) === false);
+check('mailauth.set: revert refused (secrets are rotated, not reverted)',
+    call($s, 'revert', ['audit_id' => $r['data']['audit_id'], 'expected_sha256' => str_repeat('0', 64)], false, 'write')['error'] === 'bad_request');
+check('mailauth: audit.get shows no secret', strpos(json_encode(call($s, 'audit.get', ['id' => $r['data']['audit_id']], null, 'read')), T_SECRET) === false);
+
+$s = deptStore();
+$h1 = call($s, 'department.mailauth.get', ['id' => 1], null, 'read')['data']['sha256'];
+$bad = call($s, 'department.mailauth.set', ['id' => 1, 'client_id' => 'not-a-guid', 'client_secret' => T_SECRET, 'expected_sha256' => $h1], null, 'secrets');
+check('mailauth.set: client_id must be a GUID', $bad['error'] === 'bad_request');
+$bad = call($s, 'department.mailauth.set', ['id' => 1, 'client_id' => T_CLIENT_ID, 'client_secret' => 'short secret', 'expected_sha256' => $h1], null, 'secrets');
+check('mailauth.set: a bad secret is refused without echoing it', $bad['error'] === 'bad_request' && strpos(json_encode($bad), 'short secret') === false);
+check('mailauth.set: expected_sha256 required',
+    call($s, 'department.mailauth.set', ['id' => 1, 'client_id' => T_CLIENT_ID, 'client_secret' => T_SECRET], null, 'secrets')['error'] === 'bad_request');
+$s->brokenEncrypt = true;
+$before = $s->tables[Api::DEPT_TABLE][1]['mail_auth_config'];
+check('mailauth.set: a failed encrypt round trip writes nothing',
+    call($s, 'department.mailauth.set', $set + ['expected_sha256' => $h1], false, 'secrets')['error'] === 'schema'
+    && $s->tables[Api::DEPT_TABLE][1]['mail_auth_config'] === $before && $s->tables[Api::AUDIT_TABLE] === []);
+$s = deptStore();
+$s->settings['read_only'] = 'on';
+check('mailauth.set: the read-only switch also blocks it',
+    call($s, 'department.mailauth.set', $set + ['expected_sha256' => $h1], false, 'secrets')['error'] === 'read_only');
+
+$refused = function (string $config, bool $encrypted, string $why) use ($set): void {
+    $s = deptStore($config, $encrypted);
+    $g = call($s, 'department.mailauth.get', ['id' => 1], null, 'read')['data'];
+    $before = $s->tables[Api::DEPT_TABLE][1]['mail_auth_config'];
+    $r = call($s, 'department.mailauth.set', ['expected_sha256' => $g['sha256']] + $set, false, 'secrets');
+    check("mailauth.set: refused when {$why}", $g['ready'] === false && $r['error'] === 'schema'
+        && $s->tables[Api::DEPT_TABLE][1]['mail_auth_config'] === $before && $s->tables[Api::AUDIT_TABLE] === [], json_encode([$g, $r]));
+};
+$refused('', false, 'nothing is stored yet');
+$refused('not json and not encrypted', false, 'the stored format is unknown');
+$refused('["a","b"]', true, 'the stored JSON is a list');
+$refused('{"service_provider":"microsoft","clientId":"","secret":""}', true, 'the key names differ from the ones this add-on knows');
+$refused('{"service_provider":"google","oauth2_client_id":"","oauth2_client_secret":""}', true, 'the department is not on Microsoft');
+
+$s = deptStore('{"service_provider":"microsoft","oauth2_client_id":"","oauth2_client_secret":""}', false);
+$g = call($s, 'department.mailauth.get', ['id' => 1], null, 'read')['data'];
+$r = call($s, 'department.mailauth.set', ['expected_sha256' => $g['sha256']] + $set, false, 'secrets');
+check('mailauth.set: plain JSON stays plain JSON', $g['format'] === 'plain_json' && $r['result'] === 'success'
+    && json_decode($s->tables[Api::DEPT_TABLE][1]['mail_auth_config'], true)['oauth2_client_secret'] === T_SECRET);
+
+$s = deptStore();
+$s->columns[Api::DEPT_TABLE] = ['id', 'name'];
+check('mailauth: a missing column blocks only these actions',
+    call($s, 'department.mailauth.get', ['id' => 1], null, 'read')['error'] === 'schema'
+    && call($s, 'template.get', ['id' => 9], null, 'read')['result'] === 'success'
+    && call($s, 'selftest', [], null, 'read')['data']['mailauth_problems'] === ['missing column tblticketdepartments.mail_auth_config']
+    && call($s, 'selftest', [], null, 'read')['data']['schema_problems'] === []);
+
+// ---------------------------------------------------------------- template allow list
+foreach (glob(__DIR__ . '/../../whmcs/email-templates/*.html') as $f) {
+    // Placeholders such as {TRANSFER_PID} are filled in before a template is saved.
+    $tpl = (string) preg_replace('/\{[A-Z][A-Z0-9_]*(\s[^{}]*)?\}/', '1', (string) file_get_contents($f));
+    $why = Api::smartyProblem($tpl);
+    check('allow list: repo template ' . basename($f) . ' passes', $why === null, (string) $why);
+}
+$ok = [
+    '{$client_name|escape:"html"}', '{$date|date_format:"%B %e"}', '{if $a || $b}x{/if}', '{if count($items) > 0}y{/if}',
+    '{foreach $items as $i}{$i.name|upper}{foreachelse}none{/foreach}', '{if isset($x) and not empty($y)}z{/if}',
+    '{literal}{system("id")}{/literal}', '{* {$x|file_get_contents} *}', 'a { b } c', '{ldelim}', '{$amount|string_format:"%.2f"}',
+];
+foreach ($ok as $tpl) {
+    check('allow list: accepts ' . $tpl, Api::smartyProblem($tpl) === null, (string) Api::smartyProblem($tpl));
+}
+$no = [
+    '{$x|file_get_contents}', '{$x|@system}', '{system("id")}', '{if exec("id")}x{/if}', '{$f("id")}', '{$obj->run()}',
+    '{\\Foo\\Bar::baz()}', '{math equation="1"}', '{fetch file="/etc/passwd"}', '{TRANSFER_PID}', '{$x|escape|passthru}',
+    '{assign var="a" value=shell_exec("id")}',
+];
+foreach ($no as $tpl) {
+    check('allow list: refuses ' . $tpl, Api::smartyProblem($tpl) !== null);
+}
+$s = store();
+$h = hashOf($s, 'template', 9);
+check('allow list: template.set refuses an unknown modifier with policy',
+    call($s, 'template.set', ['id' => 9, 'message' => '<p>{$client_name|file_get_contents}</p>', 'expected_sha256' => $h])['error'] === 'policy');
+
 $fails = $GLOBALS['ffc_fail'];
 echo "\n{$GLOBALS['ffc_pass']} passed, " . count($fails) . " failed\n";
 exit($fails === [] ? 0 : 1);

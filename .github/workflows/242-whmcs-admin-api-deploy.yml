@@ -12,9 +12,11 @@ run-name: 'cPanel Deploy WHMCS Admin API add-on (${{ inputs.mode }})'
 #   mode=deploy           uploads the add-on to public_html/hub/modules/addons/ffc_admin_api/,
 #                         then downloads and byte-compares; fails on any mismatch.
 #   mode=keys             writes <cPanel home>/.ffc_admin_api/keys.json (chmod 600) from
-#                         the two Key Vault secrets. With rotate_keys=true it first
-#                         generates a NEW random pair and stores it in Key Vault, so no
-#                         person ever sees or types a key. The file sits outside
+#                         the three Key Vault secrets (read, write, secrets). With
+#                         rotate_keys=true it first generates NEW random keys and stores
+#                         them in Key Vault, so no person ever sees or types a key. A
+#                         missing secrets key (added in add-on 1.1.0) is generated on
+#                         its own without touching the other two. The file sits outside
 #                         public_html: never web-served, not in the Softaculous backup.
 #
 # Activating the add-on (WHMCS admin > System Settings > Addon Modules) is a
@@ -34,7 +36,7 @@ on:
           - keys
         default: verify
       rotate_keys:
-        description: 'mode=keys only: generate and store a NEW key pair in Key Vault first'
+        description: 'mode=keys only: generate and store NEW keys in Key Vault first'
         required: false
         type: boolean
         default: false
@@ -129,32 +131,45 @@ jobs:
           vault=kv-ffc-admin-prod-cbm
           read_name=read-all-ffc-whmcs-adminapi-read-key
           write_name=wr-all-ffc-whmcs-adminapi-write-key
-          if [ "$ROTATE" = "true" ]; then
+          # Only this key may change sign-in settings (department.mailauth.set).
+          secrets_name=wr-all-ffc-whmcs-adminapi-secrets-key
+          new_key() {
             # 48 random bytes, hex: 96 characters. Generated on the runner, stored straight
             # into Key Vault, masked; never printed.
-            for name in "$read_name" "$write_name"; do
-              k="$(openssl rand -hex 48)"
-              echo "::add-mask::$k"
-              az keyvault secret set --vault-name "$vault" --name "$name" --value "$k" --output none
+            local k
+            k="$(openssl rand -hex 48)"
+            echo "::add-mask::$k"
+            az keyvault secret set --vault-name "$vault" --name "$1" --value "$k" --output none
+          }
+          if [ "$ROTATE" = "true" ]; then
+            for name in "$read_name" "$write_name" "$secrets_name"; do
+              new_key "$name"
             done
-            echo "Stored a new key pair in Key Vault."
+            echo "Stored new keys in Key Vault."
           fi
           rk="$(az keyvault secret show --vault-name "$vault" --name "$read_name" --query value -o tsv)"
           wk="$(az keyvault secret show --vault-name "$vault" --name "$write_name" --query value -o tsv)"
+          sk="$(az keyvault secret show --vault-name "$vault" --name "$secrets_name" --query value -o tsv 2>/dev/null || true)"
+          if [ -z "$sk" ]; then
+            new_key "$secrets_name"
+            echo "Stored a new secrets key in Key Vault (it did not exist yet)."
+            sk="$(az keyvault secret show --vault-name "$vault" --name "$secrets_name" --query value -o tsv)"
+          fi
           echo "::add-mask::$rk"
           echo "::add-mask::$wk"
-          if [ "${#rk}" -lt 32 ] || [ "${#wk}" -lt 32 ]; then
+          echo "::add-mask::$sk"
+          if [ "${#rk}" -lt 32 ] || [ "${#wk}" -lt 32 ] || [ "${#sk}" -lt 32 ]; then
             echo "::error::the add-on keys in Key Vault are missing or shorter than 32 characters; run mode=keys with rotate_keys=true"
             exit 1
           fi
-          if [ "$rk" = "$wk" ]; then
-            echo "::error::the read and write keys must differ"
+          if [ "$rk" = "$wk" ] || [ "$rk" = "$sk" ] || [ "$wk" = "$sk" ]; then
+            echo "::error::the read, write and secrets keys must all differ"
             exit 1
           fi
           mkdir -p keys_out
           umask 077
           # Keys go through the environment, never argv (argv is visible in the process list).
-          FFC_RK="$rk" FFC_WK="$wk" python3 -c 'import json,os; json.dump({"read": os.environ["FFC_RK"], "write": os.environ["FFC_WK"]}, open("keys_out/keys.json", "w"))'
+          FFC_RK="$rk" FFC_WK="$wk" FFC_SK="$sk" python3 -c 'import json,os; json.dump({"read": os.environ["FFC_RK"], "write": os.environ["FFC_WK"], "secrets": os.environ["FFC_SK"]}, open("keys_out/keys.json", "w"))'
 
       - name: Deploy / verify via FTPS (lftp)
         shell: bash

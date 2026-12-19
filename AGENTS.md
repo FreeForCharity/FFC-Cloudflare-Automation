@@ -224,7 +224,9 @@ the PR merges; see section 6 of that runbook.
     1. **CI is green** and the PR is conflict-free.
     2. **Copilot has reviewed the current head.** That means a review from
        `copilot-pull-request-reviewer[bot]` whose `commit_id` is the head, or an earlier commit when
-       everything since is merges of `main`.
+       everything since is merges of `main`. A ruleset that carries `copilot_code_review` (or
+       another gate rule) only enforces it for actors not covered by a bypass actor; bypass actors
+       are part of the gate definition, not a detail of it (workflow 726 audits them).
        - **The `copilot-pull-request-reviewer` check run on the head SHA is the PRIMARY signal, and
          it decides refusal on its own:** `absent` = not armed, `queued`/`in_progress` = wait,
          `failure` = refused (do not enqueue; report it), `success` = read the body. Do not infer a

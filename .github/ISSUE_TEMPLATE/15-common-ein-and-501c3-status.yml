@@ -1,0 +1,77 @@
+name: 'Common Issue: Confirm the EIN and 501(c)(3) status shown on the site'
+description:
+  "Verify a charity's EIN matches it by more than its name before the site states its tax status."
+title: 'Decision: EIN and tax status shown on <domain>'
+labels: ['documentation']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a **common issue**: a decision that comes up again and again as FFC moves charity sites onto static hosting. The guidance below is written out in full so the charity can decide without a meeting. See [docs/common-issues.md](https://github.com/FreeForCharity/FFC-Cloudflare-Automation/blob/main/docs/common-issues.md) for the full list.
+  - type: markdown
+    attributes:
+      value: |
+        ## What EIN and tax status should the site show?
+
+        The site's donation policy states whether gifts are tax-deductible, and it is built from the EIN in the site's config. A blank EIN makes the page say the charity has **not** received IRS recognition, which is wrong for a recognized charity and puts donors off. A wrong EIN is worse.
+
+        ### Match the EIN by more than the name
+
+        Charity names repeat, so check at least two of these against the charity:
+
+        - **IRS Tax Exempt Organization Search** (apps.irs.gov/app/eos): exact name, city, state, Pub 78 deductibility, any revocation.
+        - **ProPublica Nonprofit Explorer or Candid**: city, officers and board names, ruling date.
+        - **The charity's own site and contact details**: phone area code, email domain, any address or event location.
+        - **People**: officers on the IRS or ProPublica record who also appear on the charity's site or related business.
+        - **Dates**: a domain registered around the IRS ruling date is a good sign.
+        - **State business registry**: registered name, agent and address.
+
+        ### Then
+
+        - If it matches: put the EIN in the site config so the donation policy states the 501(c)(3) status.
+        - If the charity is still waiting on the IRS: leave it blank and keep the "not yet recognized" wording.
+        - If anything contradicts the match: ask the charity for its IRS determination letter before setting it.
+
+        ### Done when
+
+        - [ ] The EIN is checked against at least two sources beyond the name, listed below.
+        - [ ] The site's donation policy states the correct status.
+  - type: input
+    id: domain
+    attributes:
+      label: Charity site
+      description: The charity's domain.
+      placeholder: example.org
+    validations:
+      required: true
+  - type: input
+    id: repo
+    attributes:
+      label: Site repo (if any)
+      placeholder: https://github.com/FreeForCharity/FFC-EX-example.org
+    validations:
+      required: false
+  - type: input
+    id: ein
+    attributes:
+      label: EIN
+      placeholder: 12-3456789
+    validations:
+      required: false
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence the EIN belongs to this charity
+      description:
+        Which sources matched (city, officers, phone, domain dates) and anything that didn't.
+    validations:
+      required: false
+  - type: textarea
+    id: notes
+    attributes:
+      label: What the charity has today and any notes
+      description:
+        Current tool, accounts already set up, who decides, and anything that changes the
+        recommendation.
+    validations:
+      required: false

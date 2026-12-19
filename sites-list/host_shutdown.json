@@ -493,7 +493,7 @@
           "domain": "avengedfastpitch.org",
           "plan": "pages",
           "stage": "todo",
-          "note": "DNS is in a charity-owned Cloudflare account. No 702 copy yet."
+          "note": "Live WordPress with the team's own plugin; DNS in a charity-owned Cloudflare account. Team is offered help moving to a free InterServer nonprofit plan or a static site; FFC recommends Zeffy for payments, sponsorships and newsletter. Plan: docs/avengedfastpitch-move.md."
         },
         {
           "domain": "cucu-il.org",

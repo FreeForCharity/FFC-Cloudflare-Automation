@@ -1,0 +1,84 @@
+name: '602. Hostinger - Websites Export (Read-only) [HOSTINGER]'
+run-name: 'Hostinger Websites Export'
+
+# Read-only: lists every website the Hostinger API token can see (GET
+# /api/hosting/v1/websites) with the hosting account (u-number) and order each one
+# lives in, and uploads that list as a 1-day CSV artifact. Built for the Hostinger
+# shutdown (#1848): the backups are filed per hosting account, and hPanel's own site
+# list sits behind a bot check that automated browsers cannot pass.
+#
+# The token is UNSCOPED -- it carries every permission of the hPanel user who made
+# it, deletes and deploys included -- so read-only is enforced by the script, which
+# sends GET to one pinned host and path, refuses redirects, and logs counts only.
+# Dispatch-only, no inputs, so nothing a dispatcher types can reach the body.
+# One-time setup: docs/hostinger-api.md.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  websites_export:
+    runs-on: ubuntu-latest
+    environment: hostinger-prod-read
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Validate required Azure OIDC identifiers
+        shell: bash
+        env:
+          AZURE_KV_CLIENT_ID: ${{ vars.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ vars.READ_ALL_FFC_AZURE_TENANT_ID }}
+        run: |
+          if [ -z "$AZURE_KV_CLIENT_ID" ]; then
+            echo "::error::repository Variable READ_ALL_FFC_AZURE_KV_CLIENT_ID is not set; see docs/hostinger-api.md"
+            exit 1
+          fi
+          if [ -z "$AZURE_TENANT_ID" ]; then
+            echo "::error::repository Variable READ_ALL_FFC_AZURE_TENANT_ID is not set; see docs/hostinger-api.md"
+            exit 1
+          fi
+
+      - name: Exporter self-test (offline)
+        shell: bash
+        run: python3 scripts/hostinger-websites-export.py --self-test
+
+      # Hostinger token from Key Vault at runtime via OIDC (single source of truth).
+      - uses: ./.github/actions/hostinger-token-from-kv
+        with:
+          scope: read
+          azure-client-id: ${{ vars.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.READ_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Export websites (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/hostinger-websites-export.py \
+            --output artifacts/hostinger/hostinger_websites.csv \
+            --summary-json artifacts/hostinger/summary.json
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          s = json.load(open("artifacts/hostinger/summary.json", encoding="utf-8"))
+          print("## Hostinger websites export (read-only)")
+          print()
+          print(f"- Websites: {s['websites']}")
+          print(f"- Hosting accounts: {s['accounts']}")
+          print(f"- Enabled / disabled: {s['enabled']} / {s['disabled']}")
+          print(f"- Websites with no account name: {s['without_account']}")
+          print()
+          print("Domains and account names are in the `hostinger_websites` artifact only (kept 1 day).")
+          PY
+
+      - name: Upload websites CSV artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: hostinger_websites
+          path: artifacts/hostinger/hostinger_websites.csv
+          if-no-files-found: error
+          retention-days: 1

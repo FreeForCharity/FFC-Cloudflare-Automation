@@ -148,6 +148,18 @@ site (**702 faithful clone**, not an existing scaffold repo), parity review with
 cutover and cancel. **A workflow-121 READY verdict is plumbing only and never proves a site is a
 faithful copy.**
 
+**Before any cutover of a copied site, read and interpret every script on it.** Clarke, 2026-12-20:
+"for cutovers, any script must be fully looked at and interpreted to identify what we have to do on
+the static site." A copy keeps the old site's `<script>` tags (inline and `src`), but the WordPress
+server, AJAX endpoints and plugin settings behind them are gone. List every script on the copy, say
+what it did on the live site (lazy-loading, sliders, forms, AJAX, popups, analytics, consent), and
+for each one decide: keep (works statically), replace (bake its result into the HTML or swap in a
+static equivalent) or remove. Then scroll the github.io copy in a real browser from top to bottom
+beside the live site. Why: Let's Dance (2026-12-20) showed a ~890px blank area at the top of the
+homepage because WP Smush lazy-load left a 1x1 placeholder in every `src` until its JS ran; the
+build and screenshots looked fine (fix: `scripts/unlazy-smush.py` in FFC-EX-letsdanceactivities.org
+PR 39).
+
 After **any custom-domain bind or cutover** (workflow 120, a www fix, "Enforce HTTPS is greyed out",
 a Pages certificate stuck in `dns_changed`) — use the **`pages-custom-domain-https` skill**
 (`.claude/skills/pages-custom-domain-https/SKILL.md`): the four live URLs that must pass, the

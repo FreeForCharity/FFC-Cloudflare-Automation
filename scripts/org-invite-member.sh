@@ -150,6 +150,15 @@ for raw in $users; do
         done_list+=("$u (already $role)")
         continue
       fi
+      # Never demote an owner. Website Provision (701) passes every site
+      # maintainer here as `member`, and that list can include an org owner;
+      # a PUT would silently turn the owner into a plain member. Demoting an
+      # owner is a deliberate act for the org's People page, not a side effect.
+      if [ "$cur_role" = "admin" ] && [ "$role" = "member" ]; then
+        echo "$u is an owner (admin) of $org; leaving the role alone (749 never demotes an owner)."
+        done_list+=("$u (already admin; not demoted)")
+        continue
+      fi
       action="change role of $u in $org from $cur_role to $role"
       ;;
     pending)

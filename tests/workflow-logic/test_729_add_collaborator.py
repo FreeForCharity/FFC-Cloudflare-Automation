@@ -15,7 +15,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from wf_extract import child_env, step_run
+from wf_extract import child_env, load_workflow, step_run
 from wf_report import harden_report_streams
 
 HARNESS_DIR = pathlib.Path(__file__).resolve().parent / "harness"
@@ -112,6 +112,37 @@ def test_a_dry_run_grants_nothing():
     assert "[DRY RUN] Would set octocat = maintain" in out, out
     assert "octocat (dry-run)" in summary, summary
     assert "-X PUT" not in log, log
+
+
+# --- org invite (2026-12-20) -------------------------------------------------
+
+
+def _wf() -> dict:
+    return load_workflow("729-repo-add-collaborator.yml")
+
+
+def test_a_one_off_add_also_invites_to_the_org_via_749():
+    # A repo-only collaborator cannot use Claude cloud sessions; org membership fixes it.
+    job = _wf()["jobs"]["org-invite"]
+    assert job["uses"] == "./.github/workflows/749-org-invite-member.yml", job
+    assert job["needs"] == "add-collaborator", job
+    assert job["with"]["username"] == "${{ inputs.username }}", job
+    assert job["with"]["role"] == "member", job
+    assert job["permissions"]["id-token"] == "write", job
+    cond = " ".join(str(job["if"]).split())
+    assert "inputs.org_invite == true" in cond, cond
+    assert "inputs.dry_run != true" in cond, cond
+    assert "needs.add-collaborator.result == 'success'" in cond, cond
+    # Only FreeForCharity repos: a bare name defaults to the org, owner/repo must name it.
+    assert "!contains(inputs.repo, '/')" in cond, cond
+    assert "startsWith(inputs.repo, 'FreeForCharity/')" in cond, cond
+
+
+def test_org_invite_is_on_for_dispatch_and_off_for_callers():
+    on = _wf()[True] if True in _wf() else _wf()["on"]
+    assert on["workflow_dispatch"]["inputs"]["org_invite"]["default"] is True, on
+    # 701 calls 729 and runs its own org_invite job; a second invite there is noise.
+    assert on["workflow_call"]["inputs"]["org_invite"]["default"] is False, on
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]

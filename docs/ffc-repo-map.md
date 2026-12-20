@@ -64,6 +64,7 @@ files as pointer stubs.
 | Touch agentic-OS governance, autonomy, or the roadmap      | `docs/agentic-os/` (`03-target-architecture`, `06-governance`, `07-autonomy`)                                                                                                       |
 | Change a footer, or check site parity                      | `docs/footer-standard-adoption-checklist.md`, `docs/standards/`                                                                                                                     |
 | Explain which template to use, or why a footer item exists | The public explainers: <https://ffcadmin.org/guides/website-templates-and-footer-standard/> (volunteer-facing) and <https://freeforcharity.org/website-templates/> (charity-facing) |
+| Count or list FFC's volunteers                             | ffcadmin's volunteer roster: `src/data/github-volunteers.json` and `/volunteer-roster` (see `docs/data-contracts.md` there)                                                         |
 | Do a DNS cutover for a live site                           | `docs/dns-cutover-runbook.md` — alongside this repo's own runbooks                                                                                                                  |
 
 **The one rule worth internalizing:** this repo is authoritative for _how the automation runs_.

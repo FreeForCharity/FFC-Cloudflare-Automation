@@ -47,6 +47,13 @@ on:
         required: false
         default: false
         type: boolean
+      org_invite:
+        description:
+          'Also invite them to the FreeForCharity org (749), so Claude cloud sessions work for them.
+          Owners and existing members are left alone.'
+        required: false
+        default: true
+        type: boolean
 
   workflow_call:
     inputs:
@@ -73,6 +80,13 @@ on:
         description:
           'Treat add failures as warnings (exit 0). Used by callers that add maintainers
           best-effort.'
+        required: false
+        default: false
+        type: boolean
+      org_invite:
+        description:
+          'Also invite them to the FreeForCharity org (749). Off by default for callers: 701 runs
+          its own org_invite job.'
         required: false
         default: false
         type: boolean
@@ -330,3 +344,25 @@ jobs:
             if [ "${#skipped[@]}" -gt 0 ]; then echo "- Skipped: ${skipped[*]}"; fi
             if [ "${#failed[@]}" -gt 0 ]; then echo "- Failed: ${failed[*]}"; fi
           } >>"$GITHUB_STEP_SUMMARY"
+
+  # A repo-only collaborator cannot use Claude's cloud sessions: Claude checks the
+  # person's access to the ORG, and GitHub refuses it for a non-member
+  # (2026-12-20). So a one-off add -- typically a volunteer who texted Clarke --
+  # also invites them to the org through 749. The org's base permission is "No
+  # permission", so membership adds no repo access beyond this grant. Only for
+  # FreeForCharity repos, only after the add succeeded, never on a dry run.
+  # Callers (701) default org_invite to false and run their own 749 job.
+  org-invite:
+    needs: add-collaborator
+    if: >-
+      inputs.org_invite == true && inputs.dry_run != true && needs.add-collaborator.result ==
+      'success' && (!contains(inputs.repo, '/') || startsWith(inputs.repo, 'FreeForCharity/'))
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/749-org-invite-member.yml
+    with:
+      username: ${{ inputs.username }}
+      role: member
+      dry_run: false
+    secrets: inherit

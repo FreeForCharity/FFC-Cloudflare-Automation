@@ -140,6 +140,15 @@ def test_an_active_member_gets_a_role_change_not_an_invitation():
     assert "pending" not in out, out
 
 
+def test_an_owner_is_never_demoted_to_member():
+    # 701 sends every site maintainer as `member`, and an owner can be one.
+    summary, out, err, log, rc = run_script({"TEST_ORG_MEMBERSHIP": "active admin"})
+    assert rc == 0, out + err
+    assert "octocat is an owner (admin) of FreeForCharity; leaving the role alone" in out, out
+    assert "octocat (already admin; not demoted)" in summary, summary
+    assert "-X PUT" not in log, log
+
+
 def test_a_dry_run_names_a_role_change_as_such():
     _summary, out, err, log, rc = run_script(
         {"TEST_ORG_MEMBERSHIP": "active member", "IN_ROLE": "admin", "IN_DRY": "true"}

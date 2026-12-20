@@ -9,6 +9,15 @@
 > so a read-only clone needs no attachment:
 > `GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/FreeForCharity/ffc-in-ffcadmin.org`
 
+## Cutovers: interpret every script on the live site first (Clarke, 2026-12-20)
+
+Before cutting a site over to its static copy, look at every script the live site runs (inline and
+external, on every page) and work out what it does and what the static site must do in its place.
+Forms, newsletter signups, donation buttons, menus that scroll, search, embeds and anything that
+calls `admin-ajax.php` or `wp-json` stop working on GitHub Pages, and a passing build or crawl will
+not show it. List each one with its replacement, then click it on both sites side by side. Full rule
+in **AGENTS.md** (host-shutdown paragraph).
+
 ## Merging: queue etiquette (validated 2026-07-01, PRs #534–#538)
 
 - `main` requires **Validate Repository** + **Phantom Revert Guard** (strict) and merges via the

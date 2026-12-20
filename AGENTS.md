@@ -148,6 +148,16 @@ site (**702 faithful clone**, not an existing scaffold repo), parity review with
 cutover and cancel. **A workflow-121 READY verdict is plumbing only and never proves a site is a
 faithful copy.**
 
+**Before any cutover, read and interpret every script on the live site.** A static copy keeps the
+HTML but not what the site's scripts _did_: forms that post to WordPress (Forminator, WPForms,
+Contact Form 7), newsletter signups (Mailchimp), donation and PayPal buttons, sliders, smooth-scroll
+menus (`$.localScroll`), maps, embeds, search, comments, and anything loaded by AJAX
+(`admin-ajax.php`, `wp-json`). For each script (inline and external, on every page, not just the
+home page) write down what it does, whether it still works on GitHub Pages, and what the static site
+needs instead: a working replacement, a link, or a visible note. Then click every one of those
+features on the copy in a browser, side by side with the live site. Missing a script's behaviour is
+how a contact form, a newsletter signup and a menu were lost on the December 2026 Hostinger copies.
+
 After **any custom-domain bind or cutover** (workflow 120, a www fix, "Enforce HTTPS is greyed out",
 a Pages certificate stuck in `dns_changed`) — use the **`pages-custom-domain-https` skill**
 (`.claude/skills/pages-custom-domain-https/SKILL.md`): the four live URLs that must pass, the

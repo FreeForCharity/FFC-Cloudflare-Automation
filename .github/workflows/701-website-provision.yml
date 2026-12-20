@@ -1582,6 +1582,32 @@ jobs:
       dry_run: ${{ inputs.dry_run }}
     secrets: inherit
 
+  # Invite the same maintainers to the FreeForCharity org via "749. Org - Invite
+  # Member". A repo-only collaborator cannot use Claude's cloud sessions: Claude
+  # checks the person's access to the ORG and GitHub refuses it for a
+  # non-member (2026-12-20, jenwellman88 on FFC-EX-restoreohioswild.org). The
+  # org's base permission is "No permission", so membership adds no repo access
+  # beyond what `maintainers` grants. Existing members and pending invitations
+  # are left alone, and 749 never demotes an owner. Not a dependency of
+  # `finalize`: a failed invitation never fails or hides the provision.
+  org_invite:
+    needs: [resolve, repo]
+    if: >-
+      always() && inputs.dry_run != true && needs.resolve.outputs.skip != 'true' &&
+      needs.repo.result == 'success' && needs.resolve.outputs.maintainers_csv != ''
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/749-org-invite-member.yml
+    with:
+      username: ${{ needs.resolve.outputs.maintainers_csv }}
+      role: member
+      # 749 defaults dry_run to TRUE. An issues-triggered run has no
+      # inputs.dry_run at all, so compare explicitly: null -> false (live),
+      # a dispatched dry run -> true.
+      dry_run: ${{ inputs.dry_run == true }}
+    secrets: inherit
+
   content:
     runs-on: windows-latest
     environment: github-prod

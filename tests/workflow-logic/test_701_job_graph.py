@@ -64,6 +64,27 @@ def test_maintainers_is_skipped_on_a_dry_run():
     assert "inputs.dry_run != true" in cond, cond
 
 
+def test_org_invite_sends_the_maintainers_to_749_as_members_after_the_repo_exists():
+    # A repo-only maintainer cannot use Claude cloud sessions; org membership fixes it.
+    job = JOBS["org_invite"]
+    assert job["uses"] == "./.github/workflows/749-org-invite-member.yml", job
+    assert job["with"]["username"] == "${{ needs.resolve.outputs.maintainers_csv }}", job
+    assert job["with"]["role"] == "member", job
+    cond = " ".join(str(job["if"]).split())
+    assert cond.startswith("always()"), cond
+    assert "needs.repo.result == 'success'" in cond, cond
+    assert "inputs.dry_run != true" in cond, cond
+    assert "needs.resolve.outputs.maintainers_csv != ''" in cond, cond
+    # 749 defaults dry_run to true; an issues run has no inputs.dry_run, so the
+    # value must be an explicit comparison, never a pass-through that could be null.
+    assert job["with"]["dry_run"] == "${{ inputs.dry_run == true }}", job
+    assert job["permissions"]["id-token"] == "write", job
+
+
+def test_a_failed_org_invite_never_blocks_finalize():
+    assert "org_invite" not in JOBS["finalize"]["needs"], JOBS["finalize"]["needs"]
+
+
 def test_content_rehearses_on_a_dry_run_against_the_template_when_no_repo_exists():
     # `content` is the content rehearsal (test_dry_run_skips_write_gates lists it
     # as REHEARSAL-INSIDE), so a dry run must reach it. A first-time dry run has

@@ -118,6 +118,13 @@ anyone with a PR in the last 30 days. Add a row when someone new starts working 
 move a `charity-likely` row to `charity` when the evidence firms up. The first list (2026-11-21)
 came from every pull request in the org's charity repos not authored by FFC staff or a bot.
 
+This file is per repo and says who works on which charity. The org-wide list of **who FFC's
+volunteers are**, FFC-side and charity-side together, is the volunteer roster in
+`FreeForCharity/FFC-IN-ffcadmin.org`: `src/data/github-volunteers.json`, shown at
+`https://ffcadmin.org/volunteer-roster/`. Use the roster for volunteer counts and metrics; keep
+using `site_maintainers.csv` here for coordinating builds. A login added here should also appear on
+the roster after its next refresh.
+
 ## What the automated lane does with a volunteer's charity
 
 Nothing. The Site Builder skips any item labelled `builder:volunteer`

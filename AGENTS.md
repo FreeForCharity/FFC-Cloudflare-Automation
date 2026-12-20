@@ -158,7 +158,10 @@ static equivalent) or remove. Then scroll the github.io copy in a real browser f
 beside the live site. Why: Let's Dance (2026-12-20) showed a ~890px blank area at the top of the
 homepage because WP Smush lazy-load left a 1x1 placeholder in every `src` until its JS ran; the
 build and screenshots looked fine (fix: `scripts/unlazy-smush.py` in FFC-EX-letsdanceactivities.org
-PR 39).
+PR 39). The same day the copies also lost the contact form on educationandempowerment.org, the
+Mailchimp signup on letsdanceactivities.org and the home menu on canadatokeywestcoastalrun.org; each
+was a script whose server side was gone. Forms, newsletter signups, donate buttons, menus, search
+and embeds are the usual culprits: click each one on both sites.
 
 After **any custom-domain bind or cutover** (workflow 120, a www fix, "Enforce HTTPS is greyed out",
 a Pages certificate stuck in `dns_changed`) — use the **`pages-custom-domain-https` skill**

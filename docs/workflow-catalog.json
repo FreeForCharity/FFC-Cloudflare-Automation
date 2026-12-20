@@ -2920,6 +2920,7 @@
       ],
       "inputs": [
         "dry_run",
+        "org_invite",
         "permission",
         "repo",
         "soft_fail",

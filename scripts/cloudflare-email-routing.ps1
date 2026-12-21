@@ -589,7 +589,10 @@ try {
             Write-Diag "Applying: $($a.detail)"
             switch ($a.type) {
                 'enable-routing' {
-                    $null = Invoke-CfApi -Method POST -Path "/zones/$($zone.ZoneId)/email/routing/dns" -Token $zone.Token -Body @{ name = $Domain }
+                    # Apex: send no 'name'. Cloudflare's 'name' is only for a
+                    # subdomain and rejects the apex with code 2007
+                    # ("must be a subdomains of <zone>"), seen on run 50672067508.
+                    $null = Invoke-CfApi -Method POST -Path "/zones/$($zone.ZoneId)/email/routing/dns" -Token $zone.Token -Body @{}
                 }
                 'add-destination' {
                     $null = Invoke-CfApi -Method POST -Path "/accounts/$accountId/email/routing/addresses" -Token $zone.Token -Body @{ email = $DestinationEmail }

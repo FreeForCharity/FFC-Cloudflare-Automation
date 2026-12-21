@@ -399,7 +399,7 @@ Describe 'script run against a mocked Cloudflare API' {
             if ($path -like '/accounts/A1/email/routing/addresses*' -and $Method -eq 'GET') { return & $ok $global:ErMock.addresses }
             if ($path -eq '/zones/Z1/email/routing/rules/catch_all' -and $Method -eq 'GET') { return & $ok $global:ErMock.catch }
             if ($path -like '/zones/Z1/email/routing/rules*' -and $Method -eq 'GET') { return & $ok $global:ErMock.rules }
-            if ($path -eq '/zones/Z1/email/routing/dns') { $global:ErMock.enabled = $true; return & $ok @() }
+            if ($path -eq '/zones/Z1/email/routing/dns') { $global:ErMock.enabled = $true; $global:ErMock.enableBody = $Body; return & $ok @() }
             if ($path -eq '/accounts/A1/email/routing/addresses') {
                 if ($global:ErMock.failAddress) { throw "Cloudflare API error (POST $path): [{`"code`":1000,`"message`":`"bad address $($b.email.ToUpperInvariant())`"}]" }
                 $global:ErMock.addresses += [pscustomobject]@{ id = 'D1'; email = $b.email; verified = $null }
@@ -442,6 +442,8 @@ Describe 'script run against a mocked Cloudflare API' {
             'PUT /zones/Z1/email/routing/rules/catch_all')
         $out | Should -Not -Match '(?i)club@gmail\.com'
         $out | Should -Match ([regex]::Escape('c***@gmail.com'))
+        # The apex enable must not send a 'name' (Cloudflare 2007 on the apex).
+        $global:ErMock.enableBody | Should -Not -Match '"name"'
     }
 
     It 'reads the MX records into the plan and writes nothing over another provider' {

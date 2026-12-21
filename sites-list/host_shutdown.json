@@ -1,7 +1,7 @@
 {
   "$comment": "Host shutdown tracker (epic #1852). Hand-maintained by the per-host threads: change a site's stage or a host's status in a PR. Rendered on ffcadmin.org/sites-list/host-shutdown and in Clarke's private tracking page. Public file: no prices, passwords, mailbox content or personal email addresses. See sites-list/README.md.",
   "schema": 1,
-  "updated_at": "2026-12-18",
+  "updated_at": "2026-12-20",
   "epic": 1852,
   "stages": [
     {
@@ -667,16 +667,16 @@
       "name": "Hostinger",
       "issue": 1848,
       "status": "in_progress",
-      "backup": "in_progress",
-      "summary": "One Cloud Enterprise plan (Online Impacts' account) holding 50 websites in 26 hosting accounts. Live WordPress remains on about 15 charity sites, some on Hostinger DNS. Several sheet entries had already left; two accounts (canadatokeywestcoastalrun.com, busineighbor.org) hold only Hostinger's placeholder page.",
-      "next_step": "Final backups of all 26 accounts (218 files: home archives and every database) are downloading to OneDrive 1-Backups\\Hostinger with size and checksum checks; then 702 faithful copies, sites with FFC-controlled DNS first.",
+      "backup": "done",
+      "summary": "Downgraded on 2026-12-20 from Cloud Enterprise to the smaller Business Web Hosting plan (Online Impacts' account) after cutting usage to about 524,000 files and 61 GB. Five sites are now on GitHub Pages (canadatokeywestcoastalrun.org, facinggiantsnc.org, my-missions.org, educationandempowerment.org, thelastchancesanctuary.com) and the old copies of the first three were deleted from Hostinger. Many off-host or closed sites were removed on 2026-12-13.",
+      "next_step": "Cut over letsdanceactivities.org next (its Mailchimp signup is still missing from the copy), delete educationandempowerment.org's old Hostinger copy, then move the remaining sites and cancel.",
       "sites": [
         {
           "domain": "canadatokeywestcoastalrun.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "done",
           "repo": "FFC-EX-canadatokeywestcoastalrun.org",
-          "note": "main is still the template scaffold; an older static clone sits unmerged in PR 68.",
+          "note": "Cut over to GitHub Pages on 2026-12-20 with Clarke's yes; old Hostinger site deleted.",
           "links": [
             {
               "label": "PR 68",
@@ -687,9 +687,9 @@
         {
           "domain": "educationandempowerment.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "done",
           "repo": "FFC-EX-educationandempowerment.org",
-          "note": "Repo re-seeded from the template so 702 can build; 702 faithful copy is draft PR 18. Side-by-side still to do.",
+          "note": "Cut over to GitHub Pages on 2026-12-20 with Clarke's yes; old Hostinger copy still to delete.",
           "links": [
             {
               "label": "Draft PR 18",
@@ -700,9 +700,9 @@
         {
           "domain": "facinggiantsnc.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "done",
           "repo": "FFC-EX-facinggiantsnc.org",
-          "note": "Repo re-seeded from the template so 702 can build; 702 faithful copy is draft PR 18. Side-by-side still to do.",
+          "note": "Cut over to GitHub Pages on 2026-12-20 with Clarke's yes; old Hostinger site deleted.",
           "links": [
             {
               "label": "Draft PR 18",
@@ -726,9 +726,9 @@
         {
           "domain": "my-missions.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "done",
           "repo": "FFC-EX-my-missions.org",
-          "note": "Repo re-seeded from the template so 702 can build; 702 faithful copy is draft PR 18. Side-by-side still to do.",
+          "note": "Cut over to GitHub Pages on 2026-12-20 with Clarke's yes; old Hostinger site deleted.",
           "links": [
             {
               "label": "Draft PR 18",
@@ -822,8 +822,8 @@
         {
           "domain": "postpartumcarefoundation.org",
           "plan": "retire",
-          "stage": "todo",
-          "note": "Charity closed (#1442): back up and drop."
+          "stage": "done",
+          "note": "Charity closed (#1442); Hostinger site deleted 2026-12-13 with Clarke's yes."
         },
         {
           "domain": "postpartumcarefoundation.com",

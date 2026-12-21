@@ -2362,3 +2362,17 @@ implementer who trusts the filed premise either builds for a defect that no long
 worse — reads "works now" as "nothing to do" and leaves the durable half open. **Re-measure the
 premise before implementing, not only the facts quoted in it**, which is the same rule this file
 already carries for a mechanism claimed dead and for a `path:line` citation carried across a rebase.
+
+## Cutovers: interpret every script on the copy before moving DNS (Clarke, 2026-12-20)
+
+Clarke: "for cutovers, any script must be fully looked at and interpreted to identify what we have
+to do on the static site." The full rule lives in **AGENTS.md** (host-shutdown paragraph): list
+every inline and `src` script on the copied site, state what it did on the live WordPress site, and
+keep, replace or remove each one so the static page works without the server behind it; then scroll
+the github.io copy top to bottom beside the live site in a real browser.
+
+Claude-specific note: a headless Playwright run from the cloud sandbox cannot load github.io,
+YouTube or most charity domains (proxy 403), so a blank area there can be the sandbox, not the site.
+The deciding scroll is the one in Clarke's Chrome tab group, or on a runner. Lazy-load plugins are
+the trap to check first: Smush, a3 Lazy Load and lazysizes leave a placeholder in `src` (real file
+in `data-src` / `data-bg-image`) until their script runs.

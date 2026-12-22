@@ -31,7 +31,7 @@ def _body(job: dict) -> str:
 
 def test_the_guards_own_self_test_passes():
     out = subprocess.run(
-        ["node", str(GUARD), "--self-test"], capture_output=True, text=True, timeout=60
+        ["node", str(GUARD), "--self-test"], capture_output=True, encoding="utf-8", timeout=60
     )
     assert out.returncode == 0, out.stdout + out.stderr
 
@@ -68,7 +68,7 @@ def test_121_shows_the_same_answer_early_and_never_goes_red_for_it():
     assert "cutover-guard.mjs" in _body(job) and "--report-only" in _body(job)
 
 
-def main() -> int:
+if __name__ == "__main__":
     harden_report_streams()
     failed = 0
     for name, fn in sorted(globals().items()):
@@ -76,11 +76,7 @@ def main() -> int:
             try:
                 fn()
                 print(f"  PASS {name}")
-            except AssertionError as exc:
+            except Exception as exc:  # noqa: BLE001
                 failed += 1
                 print(f"  FAIL {name}: {exc}")
-    return 1 if failed else 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(1 if failed else 0)

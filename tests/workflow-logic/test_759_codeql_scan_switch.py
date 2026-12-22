@@ -351,15 +351,16 @@ def test_the_script_changes_only_default_setup_and_its_own_run():
     assert "/code-scanning/default-setup" in writes[0] and "/rerun" in writes[1], writes
 
 
+TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+
 if __name__ == "__main__":
     harden_report_streams()
-    failed = 0
-    for name, fn in sorted(globals().items()):
-        if name.startswith("test_") and callable(fn):
-            try:
-                fn()
-                print(f"PASS {name}")
-            except AssertionError as exc:
-                failed += 1
-                print(f"FAIL {name}: {exc}")
-    sys.exit(1 if failed else 0)
+    failures = 0
+    for t in TESTS:
+        try:
+            t()
+            print(f"  PASS {t.__name__}")
+        except AssertionError as e:
+            failures += 1
+            print(f"  FAIL {t.__name__}: {str(e)[:400]}")
+    sys.exit(1 if failures else 0)

@@ -243,9 +243,9 @@ sometimes 20 or more) browsers can show a security warning. Pick a quiet hour fo
 1. Merge the pull request and wait for its deploy. The default URL now looks unstyled, and that
    deploy's own smoke check may go red because the domain isn't there yet; both are expected. What
    counts is that the site itself was published, so visitors get a page built for the domain root.
-   Then, as the **last** thing before 120, set the domain in the repo's Settings → Pages. If GitHub
-   refuses, stop: the old site is still up. If it accepts, the default URL redirects to the old site
-   and 121 tells you to clear the domain; don't.
+   Then test the name: set the domain in the repo's Settings → Pages. If GitHub refuses, stop: the
+   old site is still up. If it accepts, remove it again at once and start 120, which sets it after
+   DNS has moved. Left on over the old records, it can stall the certificate (#774).
 2. Start 120. Leave out `dry_run=false` and it only pretends, in green:
 
    ```bash

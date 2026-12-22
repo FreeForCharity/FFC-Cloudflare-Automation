@@ -47,6 +47,22 @@ def test_the_scripts_own_self_test_passes():
     assert "self-test OK" in proc.stdout, proc.stdout
 
 
+def test_a_copy_that_cannot_be_checked_exits_red():
+    """Offline or online, a copy that isn't there must never end green."""
+    proc = subprocess.run(
+        ["node", str(SCRIPT), "--domain=no-such-copy.example", "--no-live"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        cwd=str(REPO_ROOT),
+        timeout=180,
+    )
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    src = SCRIPT.read_text(encoding="utf-8")
+    for wired in ("heldCheck: heldOnPages", "mailCheck: acceptsMail", "result.unread > 0"):
+        assert wired in src, f"no longer wired in: {wired}"
+
+
 def test_a_clean_result_never_reads_as_a_match():
     """The wording is the guard: READY was read as "the site is right" once."""
     assert "NOT a match" in SCRIPT.read_text(encoding="utf-8")
@@ -58,7 +74,9 @@ def test_121_runs_the_copy_check_without_a_gate_or_a_secret():
     wf = load_workflow(WORKFLOW)
     job = wf["jobs"]["copy-check"]
     assert "environment" not in job, "a read-only check must not cost Clarke a tap"
-    assert any("check-site-copy.mjs" in (s.get("run") or "") for s in job["steps"])
+    step = next(s for s in job["steps"] if "check-site-copy.mjs" in (s.get("run") or ""))
+    assert not step.get("continue-on-error"), "a broken copy must turn the run red"
+    assert step["run"].rstrip().endswith('check-site-copy.mjs "${args[@]}"'), step["run"]
     text = (REPO_ROOT / ".github" / "workflows" / WORKFLOW).read_text(encoding="utf-8")
     assert "secrets." not in text
     assert not job.get("continue-on-error"), "a broken copy must turn the run red"
@@ -76,6 +94,8 @@ def test_the_skill_keeps_what_was_missed():
         "manage this site",
         "dry_run=false",
         "legacy_apex_ip",
+        "skip_cname=true",
+        "takeover",
         "another repository already hold the domain",
         "where does mail land today",
         "delete the staging record first",

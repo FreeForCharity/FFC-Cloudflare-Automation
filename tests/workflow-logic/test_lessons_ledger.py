@@ -1465,7 +1465,8 @@ def test_the_1441_regression_a_shifted_bare_citation_is_reported():
     and once it carries one it is caught like any other. That is the rule
     earning its keep rather than a change in the failure shape. The live bare
     citation is now `:549` (757 joined `WATCHED_WORKFLOWS`, +1; then 507 and
-    758 joined it in #1987, +2); this fixture tracks it, which is the point of
+    758 joined it in #1987, +2), then `:559` (760 and the freeforcharity.org outage
+    monitor joined `WATCHED_SATELLITE_WORKFLOWS`, +9); this fixture tracks it, which is the point of
     deriving it from the shipped row rather than freezing a copy.
     """
     row = next(
@@ -1473,11 +1474,11 @@ def test_the_1441_regression_a_shifted_bare_citation_is_reported():
         for line in LEDGER.read_text(encoding="utf-8").splitlines()
         if line.strip().startswith("| L222 ")
     )
-    assert "`:549`" in row, (
+    assert "`:559`" in row, (
         "L222 no longer carries the bare citation this regression is about — "
         "re-derive the fixture from whichever row does, or drop this test"
     )
-    shifted = _FIXTURE_HEADER + row.replace("`:549`", "`:507`") + "\n"
+    shifted = _FIXTURE_HEADER + row.replace("`:559`", "`:507`") + "\n"
     problems = citation_problems(shifted, label="planted.md")
     assert problems, (
         "the pre-#1441 coordinate must be reported; it is real code, so only "

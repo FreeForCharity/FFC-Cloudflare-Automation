@@ -69,6 +69,20 @@ If the old host's DNS already moved, view the WordPress site at the host's per-a
 `https://<server-hostname>/~<cpuser>/`, REST works there) or pin the old IP in a runner (see the
 project's parity notes).
 
+**Before you choose at all, look at the live site itself** (L508-L511):
+
+- Name what serves the pages. A "WordPress" site turned out to be Weebly, another was plain files
+  behind a WordPress login, and 702 cannot copy Squarespace (plan a hand build).
+- Pages that all look the same can be a coming-soon screen with the real site unpublished behind it.
+  List the pages through the CMS.
+- A site that is mostly theme demo content, or an untouched default install, needs a question to the
+  charity, not a copy.
+- A broken site is repaired first (rename the failing plugin or file, never delete it), then copied
+  (L478). When only the copier fails, test the path from the runner over IPv4 and IPv6 before you
+  touch the live site (L507).
+- On a hacked site, copy from a list of real pages (`only_paths`), and check the front page setting:
+  the home page may be the attacker's (L506).
+
 **Before you dispatch 702, and while you review its draft PR** (learned on the 2026-12-06 host
 shutdowns; ledger L380 onward, checklist in
 [`docs/runbooks/host-shutdown-playbook.md`](../../../docs/runbooks/host-shutdown-playbook.md)):
@@ -117,7 +131,8 @@ shutdowns; ledger L380 onward, checklist in
    (`In Cloudflare = Yes`). The ~59 non-Cloudflare sites are the next wave — do not start them
    early.
 3. **Not excluded.** Check the exclusion list on epic #702 before starting. Known exclusions:
-   - **ptuganda.org** — non-US wind-down (term-eligible 2026-09-27). Do not migrate.
+   - **ptuganda.org** — non-US wind-down (term-eligible 2026-09-27). A static copy was made in
+     December 2026 so its host can close; do not cut its DNS over without Clarke's word.
    - **Tier-5 needs-triage and tier-6 inactive sites** — triage before any migration work.
    - For-profit / personal sites are included **only** as host-exit necessities; flag scope
      questions to the operator rather than silently migrating them.

@@ -17,6 +17,15 @@ DNS change and billing change needs Clarke's own yes.
 ## 1. Inventory (from the host and live DNS, not the sheet)
 
 - [ ] List accounts and domains from the panel (WHM `listaccts`, DirectAdmin, hPanel).
+- [ ] **Before any copy is built**, one table for the whole host: domain, registrar and expiry, live
+      nameservers, zone owner, where mail lands, and how the live site behaves today.
+- [ ] In the same table: is FFC the registrar, does the registrar allow a nameserver change, is each
+      mailbox really used and where does it forward, what platform serves the pages, and is the site
+      hosted here or only monitored.
+- [ ] Read the charity's WHMCS record, open tickets and recent mail before describing or writing.
+- [ ] Ask each charity whether it has another site or a DNS plan of its own.
+- [ ] When the old nameserver hides its zone, build the list of names from certificate logs, common
+      names and the panel. Include the old host's DKIM and SPF if any subdomain stays there.
 - [ ] For each domain: does the apex resolve to this host now, and does the panel show traffic this
       month? A file copy with no traffic is not a hosted site.
 - [ ] A site is on GitHub only if the apex resolves to Pages **and** the response carries
@@ -29,7 +38,6 @@ DNS change and billing change needs Clarke's own yes.
 - [ ] Run redirect forensics (workflow 126): a redirect living on the old origin dies with it.
 - [ ] Look inside each account for other live sites (addon domains, Softaculous list, extra
       `wp-config.php` folders), and mark sites that need PHP or a database: those don't go to Pages.
-- [ ] Note each domain's registry expiry date and whether the host's own nameservers serve it.
 - [ ] Fix wrong `sites-list/sites_list.csv` rows in a small data PR.
 
 ## 2. Final backups (before anything is deleted)
@@ -43,6 +51,10 @@ DNS change and billing change needs Clarke's own yes.
 - [ ] Copy into `1-Backups\<Host>\` in the Free For Charity OneDrive, in chunks of 1 GiB or less,
       and verify **every byte** with `cmp` (or a sha256 manifest). A matching size is not proof.
 - [ ] Keep a manifest of verified files, so a resumed session skips them.
+- [ ] The right cloud account is signed in and uploading, and every site on the list has a verified
+      file or a named reason. Write down the date of each backup's contents.
+- [ ] Site builders: also contacts, orders, form answers, traffic history and deleted pages' text.
+- [ ] No archive left in an old web folder, and a plan for removing scratch copies.
 
 ## 3. Faithful copy per site
 
@@ -68,18 +80,27 @@ DNS change and billing change needs Clarke's own yes.
 - [ ] Shared faults (footer, template, 702) have one owner. A fault found on one site is checked on
       every other copy the same day.
 - [ ] Clarke picks sites **one by one** after seeing the finished comparison.
+- [ ] After **each** switch, before the next: tracker stage and sites list row updated, and the
+      site's lessons written into `ffc-cutover` and the ledger the same day. A fault that was
+      already listed there gets an issue for a workflow check.
 - [ ] For broad or destructive steps, ask Clarke for one written line naming the action and every
       target; a card tap or a relayed yes is not accepted by the safety check.
 
 ## 5. Before the account goes
 
 - [ ] Every site **inside** each account has moved, addon domains and hidden installs included.
-- [ ] Media, drafts and unlisted pages that no copy shows are saved and listed.
+- [ ] Media, drafts and unlisted pages that no copy shows are saved and listed, and someone has
+      decided which of them to keep.
+- [ ] Nobody's email or anything else is billed through the old account; ask the charity.
 - [ ] No DNS record anywhere still names the host's IP, and no domain still uses its nameservers.
 
 ## 6. Cancel and record
 
 - [ ] Every site is live with parity or retired with Clarke's yes, and every backup is verified.
+- [ ] One proof pack per site before its old copy is deleted: live DNS, who serves it now, pages and
+      media, mail host, backup date against last change, recent mail and tickets.
+- [ ] The host listed again on the last day; anything new since the inventory has a backup.
+- [ ] Last day for each yes worked back from the renewal date; portal sign-in arranged before it.
 - [ ] Present service id, IP, price and renewal date; cancel only on Clarke's explicit yes.
 - [ ] Revert temporary changes (quotas, test workflows). Delete server-side backups only on his
       word.

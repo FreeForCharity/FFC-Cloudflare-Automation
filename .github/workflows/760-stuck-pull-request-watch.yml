@@ -24,7 +24,7 @@ run-name: 'Stuck pull request watch'
 
 on:
   schedule:
-    - cron: '24 * * * *'
+    - cron: '52 * * * *'
   workflow_dispatch:
     inputs:
       report_issue:
@@ -49,7 +49,9 @@ concurrency:
 jobs:
   rehearse:
     name: Rehearse (read-only)
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.report_issue)
+    if:
+      github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' &&
+      !inputs.report_issue)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -64,7 +66,9 @@ jobs:
 
   watch:
     name: Watch and keep the alert issue
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.report_issue)
+    if:
+      github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' &&
+      inputs.report_issue)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

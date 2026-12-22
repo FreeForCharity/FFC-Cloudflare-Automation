@@ -16,8 +16,8 @@ What it reports, for open pull requests in the org's public repos:
   armed       set to merge by itself, but not merged after ARMED_HOURS, with the
               reason (conflict, failed check, open review thread, behind)
 
-and one thing about repos: `no-codeql`, a repo whose main branch has no CodeQL
-result at all.
+and one thing about repos: `no-codeql`, a repo with code CodeQL can read whose
+main branch has no CodeQL result at all.
 
 What it does NOT report: drafts, and pull requests that only wait for a person
 to review or merge them. Those are waiting by design. A Dependabot pull request
@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import concurrent.futures
 import datetime as dt
 import json
 import os
@@ -61,6 +62,11 @@ ARMED_HOURS = 6
 # their author, not an alert, so they are counted and not listed.
 FRESH_DAYS = 14
 MAX_ROWS = 40
+READERS = 5  # repos read at the same time
+
+CODEQL_LANGUAGES = {
+    "JavaScript", "TypeScript", "Python", "Go", "Java", "Kotlin", "C", "C++", "C#", "Ruby", "Swift", "Rust",
+}  # fmt: skip
 
 CAUSES = {
     "queue": "In a merge queue that is not moving",
@@ -74,7 +80,7 @@ REPOS_QUERY = """
 query($org:String!,$after:String){organization(login:$org){
  repositories(first:100,after:$after,isArchived:false,privacy:PUBLIC,orderBy:{field:NAME,direction:ASC}){
   totalCount pageInfo{hasNextPage endCursor}
-  nodes{name defaultBranchRef{name target{oid ... on Commit{committedDate
+  nodes{name languages(first:50){nodes{name}} defaultBranchRef{name target{oid ... on Commit{committedDate
    statusCheckRollup{contexts(first:100){nodes{... on CheckRun{name}}}}}}}}}}}
 """
 
@@ -136,7 +142,7 @@ def when(text: str) -> dt.datetime:
 
 
 def is_codeql(name: str) -> bool:
-    return name == "CodeQL" or name.startswith("Analyze (") or name.startswith("Analyze Code (")
+    return name == "CodeQL" or name.startswith(("Analyze (", "Analyze Code ("))
 
 
 def list_repos(org: str) -> list[dict]:
@@ -183,6 +189,10 @@ def repo_has_codeql(repo: dict) -> bool:
     target = (repo.get("defaultBranchRef") or {}).get("target") or {}
     contexts = ((target.get("statusCheckRollup") or {}).get("contexts") or {}).get("nodes") or []
     return any(is_codeql(c.get("name") or "") for c in contexts)
+
+
+def needs_codeql(repo: dict) -> bool:
+    return any(lang["name"] in CODEQL_LANGUAGES for lang in repo["languages"]["nodes"])
 
 
 def classify(pull: dict, now: dt.datetime, codeql: bool, required) -> tuple[str, str]:
@@ -261,35 +271,38 @@ def excepted(finding: dict, exceptions: list[dict], today: dt.date):
     return None
 
 
+def read_repo(org: str, repo: dict, now: dt.datetime) -> list[tuple[dict, str, str]]:
+    """(pull request, cause, detail) for each open pull request in one repo."""
+    name, cache = repo["name"], {}
+
+    def required():
+        if "checks" not in cache:
+            cache["checks"] = required_checks(org, name, (repo.get("defaultBranchRef") or {}).get("name") or "main")
+        return cache["checks"]
+
+    codeql = repo_has_codeql(repo)
+    rows = [(pull, *classify(pull, now, codeql, required)) for pull in list_pulls(org, name)]
+    if repo.get("defaultBranchRef") and needs_codeql(repo) and not codeql:
+        rows.append(({"number": 0, "url": f"https://github.com/{org}/{name}"}, "no-codeql", ""))
+    return rows
+
+
 def sweep(org: str, now: dt.datetime, exceptions: list[dict]) -> dict:
     result = {"findings": [], "kept": [], "unreadable": [], "counts": collections.Counter(), "repos": 0, "pulls": 0}
     repos = list_repos(org)
     result["expected"] = len(repos)
-    for repo in repos:
-        name = repo["name"]
-        codeql = repo_has_codeql(repo)
-        cache: dict = {}
-
-        def required():
-            if "r" not in cache:
-                cache["r"] = required_checks(org, name, (repo.get("defaultBranchRef") or {}).get("name") or "main")
-            return cache["r"]
-
+    with concurrent.futures.ThreadPoolExecutor(READERS) as pool:
+        reads = [(repo["name"], pool.submit(read_repo, org, repo, now)) for repo in repos]
+    for name, read in reads:
         try:
-            pulls = list_pulls(org, name)
-            rows = []
-            for pull in pulls:
-                cause, detail = classify(pull, now, codeql, required)
-                rows.append((pull, cause, detail))
+            rows = read.result()
         except (Unreadable, KeyError, TypeError, IndexError) as err:
             result["unreadable"].append(f"{name}: {type(err).__name__} {err}")
             continue
         result["repos"] += 1
-        result["pulls"] += len(pulls)
-        if repo.get("defaultBranchRef") and not codeql:
-            rows.append(({"number": 0, "url": f"https://github.com/{org}/{name}"}, "no-codeql", ""))
+        result["pulls"] += sum(1 for pull, _, _ in rows if pull["number"])
         for pull, cause, detail in rows:
-            result["counts"][f"{cause}: {detail}" if cause not in CAUSES else cause] += 1
+            result["counts"][cause if cause in CAUSES else f"{cause}: {detail}"] += 1
             if cause not in CAUSES:
                 continue
             finding = {"repo": name, "number": pull["number"], "url": pull["url"], "cause": cause, "detail": detail}

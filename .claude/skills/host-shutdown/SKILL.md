@@ -30,6 +30,24 @@ the domains was in FFC's Cloudflare and two had DNS and mail on the server itsel
 charity in the same pass whether it has another site or a DNS plan of its own, and invite the owner
 to the zone (122) early (L479).
 
+Put these in the same table; each was found late at least once:
+
+- **Registrar control.** If FFC is the registrar, FFC can stage a zone and move the nameservers; do
+  not call it the charity's job. Wix does not allow a nameserver change, so that domain transfers
+  first (`docs/wix-domain-migration.md`). A recent registrar change blocks a transfer for about 60
+  days, not a nameserver change (L492).
+- **Mail in use?** Ask the owner whether each mailbox is used and where it forwards. Forwarding
+  addresses are not in public DNS, and an MX pointing at the website dies with the move (L493).
+- **Platform and features.** Name what really serves the pages, and list each feature as static,
+  static with a scheduled job, or needs an outside service (L508).
+- **Hosted or only monitored?** A management hub lists sites it does not host. Name what replaces
+  its updates, uptime checks and backups for each site (L505).
+- **The charity itself.** WHMCS record, open tickets, recent mail and tax status, before you say
+  what the site should be or write to the owner. A site that is down gets a message to its contact
+  in the same pass (L510).
+- **Hacked account?** Then every site on it is exposed, and the live home page may be the attacker's
+  (L506).
+
 - List accounts from the host panel (WHM `json-api/listaccts`; cPanel; vendor dashboard).
 - For every domain, check **live DNS** (DoH), not the curated sheet: `sites-list/sites_list.csv`
   lags. A domain whose apex no longer points at the host does not depend on it.
@@ -66,11 +84,20 @@ live.
   manifest. Device-shell `nohup` jobs die when the call returns, so keep each call to one chunk.
 - Chrome blocks a second programmatic download from the same site until Clarke chooses "Always
   allow" for it; ask at the start and check the first file arrived. One panel session at a time.
+- **A synced folder is not a backup until it has uploaded.** Check that the right account is signed
+  in and syncing, and that the disk has room, before the first download (L500). Count the backups
+  that arrived against the full site list (L501).
+- **Name a backup by the date of its contents.** Take it again before any move or delete when the
+  site has changed since (L499). A site builder account also holds contacts, orders, form answers
+  and traffic history (L502). Never leave an archive in the old site's web folder.
 - If a full backup stalls (quota, placeholder file), stream the home directory and each database
   dump instead of waiting. Ask Clarke to keep the PC awake for overnight downloads; a sleeping PC
   takes the device session offline with no error.
 
 ## 3. Move each site with the right pipeline
+
+Before you dispatch 702 over an existing repo, compare its main with the live site: it may already
+hold the better copy, and a re-run drops fixes made by hand (L512).
 
 Use the decision table in the
 [`wordpress-to-pages-migration` skill, section 0](../wordpress-to-pages-migration/SKILL.md). In
@@ -113,19 +140,33 @@ interpreted, forms and donations settled, the published preview scrolled in a re
 after his yes: 121 preflight → 120 cutover (gated). **A READY from 121 means the plumbing works, not
 that the site is right.** Keep the old site reachable until parity is confirmed live.
 
-**Order for each cutover** (each step was missed at least once in December, L465-L468, L481):
+The review itself runs from one shared list,
+[`docs/runbooks/site-copy-review-checklist.md`](../../../docs/runbooks/site-copy-review-checklist.md),
+repeated until a whole round after the last deployed fix finds nothing (L514). **Publishing the copy
+and moving DNS are two separate yeses**, and each cutover question shows both addresses (L497).
 
-1. List 120's queued and waiting runs. It runs one at a time and a third dispatch cancels the
+When the DNS also changes provider, move the nameservers first with every record still pointing at
+the old host, and the website on another day. Compare every name (certificate logs help when the old
+nameserver hides its list), keep the old provider's records complete as the way back, and set short
+TTLs a day before (L488-L490).
+
+**Order for each cutover** (each step was missed at least once in December, L465-L468, L481-L485):
+
+1. Check that the repo is named exactly `FFC-EX-<domain>`. 120 finds it by that name and only warns
+   when it is missing, after DNS has moved (L483).
+2. List 120's queued and waiting runs. It runs one at a time and a third dispatch cancels the
    second.
-2. Merge the repo's cutover PR (`public/CNAME`, site URL, both `security.txt` files) and wait for
+3. Merge the repo's cutover PR (`public/CNAME`, site URL, both `security.txt` files) and wait for
    its deploy to go green. **120 does not create a missing `public/CNAME`; it skips it and still
    moves DNS** (#2029).
-3. Dispatch 120, and tell Clarke before the first tap that there are three gates. Stay on the run
+4. Dispatch 120, and tell Clarke before the first tap that there are three gates. Stay on the run
    and hand him the last `github-prod` gate the moment it appears: the site shows a GitHub 404 from
    the DNS change until that job binds the domain, so never leave between the two.
-4. Follow the `pages-custom-domain-https` skill until all four URLs pass, and open one inner page
+5. Follow the `pages-custom-domain-https` skill until all four URLs pass, and open one inner page
    and its scripts, not only the home page.
-5. Do the capture step below before starting the next site.
+6. After the last merge, read the repo's deploy run, smoke run and open alert issues yourself, and
+   close the alerts you have explained (L496).
+7. Do the capture step below before starting the next site.
 
 Read each 120 run's Pages binding step by name: the run ends red whenever an advisory smoke test
 fails, so a red run does not tell you the binding failed, and a red binding hides among the others.
@@ -135,6 +176,12 @@ undoes three things: the DNS record, the repo's `CNAME` file and the Pages bindi
 is deleted, sweep every zone for its IP in A and SPF records (L454-L458).
 
 ## 5. Cancel
+
+**Before any site is deleted from the old host**, show Clarke a proof pack for that one site: live
+DNS, who serves the domain now, page and media comparison, mail host, backup date against the site's
+last change, and recent mail and tickets. Agree how long the old copy stays as the fallback; not the
+same day by default (L498). On the last day list the host again, because sites made after the first
+inventory have no backup (L503). Plan the yeses backwards from the renewal date (L504).
 
 After every site is live or retired and the backups are verified: present the plan's cost and
 renewal date, and get Clarke's explicit yes before cancelling. Then revert any temporary changes
@@ -152,14 +199,34 @@ Do this per site, in the same session, even when nothing went wrong:
    again, so file an issue for a check in the workflow rather than adding words (L465).
 3. If the fix belongs in the template or 702, search the fleet for the old version and list the
    repos still carrying it (L467).
-4. Tell the owner, on a draft Clarke approves: the live link, <https://ffcadmin.org/site-owner/> and
+4. Ask whether the lesson would help another organization that moves sites. If yes, add it to the
+   public skills too, as section 7 says.
+5. Give each open question only the charity can answer its own issue on the site repo (L527).
+6. Tell the owner, on a draft Clarke approves: the live link, <https://ffcadmin.org/site-owner/> and
    the repo's "Manage this site" link. Changes go through the repo, not by email. Check each thing
    the message names is really on the live site.
+
+## 7. Keep the public skills in step
+
+FFC publishes a general version of these skills for other organizations in
+[FFC-IN-Claude-Plugins](https://github.com/FreeForCharity/FFC-IN-Claude-Plugins) (plugin
+`site-cutover`). That repo is public and holds no FFC workflow numbers, hosts, accounts, or names of
+charities or people. **This repo is where a lesson is first written; the plugin is the general
+form.**
+
+- A lesson that would hold for anyone (a rule about DNS, backups, review or approval) goes in both.
+  Write the plugin line first as a rule with no FFC detail; if that is impossible, it stays here.
+- A lesson about our workflows, templates, vendors or approvals stays here only.
+- Name the ledger rows in the plugin pull request's description, never in the skill text, and link
+  that pull request from this one. Bump the plugin's version, or nobody gets the change.
+- A correction that arrives in the public repo from someone else is checked here first, then added
+  to the ledger with its link.
 
 ## Lessons from 2026-12-13 to 12-22 (Hostinger, InterServer, Krystal, single sites)
 
 - A new zone can come up empty and still report success (110, twice). Compare it with the old
-  nameservers name by name before they change; load the old zone file with 128 (L474).
+  nameservers name by name before they change; load them with 105's records list, because 128 cuts
+  some DKIM and SPF values and still reports success (L474, L486).
 - MX and SPF records do not prove an address works. Resolve the mail server's name, and prefer the
   address the old form really delivered to (L473).
 - 102 with its defaults moves live nameservers and applies Microsoft 365 mail records. It is not a

@@ -19,7 +19,13 @@ DNS change and billing change needs Clarke's own yes.
 - [ ] List accounts and domains from the panel (WHM `listaccts`, DirectAdmin, hPanel).
 - [ ] **Before any copy is built**, one table for the whole host: domain, registrar and expiry, live
       nameservers, zone owner, where mail lands, and how the live site behaves today.
+- [ ] In the same table: is FFC the registrar, does the registrar allow a nameserver change, is each
+      mailbox really used and where does it forward, what platform serves the pages, and is the site
+      hosted here or only monitored.
+- [ ] Read the charity's WHMCS record, open tickets and recent mail before describing or writing.
 - [ ] Ask each charity whether it has another site or a DNS plan of its own.
+- [ ] When the old nameserver hides its zone, build the list of names from certificate logs, common
+      names and the panel. Include the old host's DKIM and SPF if any subdomain stays there.
 - [ ] For each domain: does the apex resolve to this host now, and does the panel show traffic this
       month? A file copy with no traffic is not a hosted site.
 - [ ] A site is on GitHub only if the apex resolves to Pages **and** the response carries
@@ -43,6 +49,10 @@ DNS change and billing change needs Clarke's own yes.
 - [ ] Copy into `1-Backups\<Host>\` in the Free For Charity OneDrive, in chunks of 1 GiB or less,
       and verify **every byte** with `cmp` (or a sha256 manifest). A matching size is not proof.
 - [ ] Keep a manifest of verified files, so a resumed session skips them.
+- [ ] The right cloud account is signed in and uploading, and every site on the list has a verified
+      file or a named reason. Write down the date of each backup's contents.
+- [ ] Site builders: also contacts, orders, form answers, traffic history and deleted pages' text.
+- [ ] No archive left in an old web folder, and a plan for removing scratch copies.
 
 ## 3. Faithful copy per site
 
@@ -62,6 +72,8 @@ DNS change and billing change needs Clarke's own yes.
 
 ## 4. Parity review with Clarke
 
+- [ ] The [site copy review checklist](site-copy-review-checklist.md) has been worked through on the
+      published preview until one whole round found nothing.
 - [ ] Every page in the live inventory is in the copy, with the same text (a one-page copy of a
       multi-page site is a failed capture, often a bot challenge).
 - [ ] Same design, images, embeds (YouTube, maps), links; compare each page visually (Divi
@@ -83,6 +95,8 @@ DNS change and billing change needs Clarke's own yes.
 - [ ] Each target repo has `public/CNAME`, `security.txt` and the site URL committed on main, and
       that deploy is green. **120 skips a missing `public/CNAME` and still moves DNS** (#2029).
 - [ ] The repo's smoke test matches the template and has passed once on the preview.
+- [ ] The repo is named exactly `FFC-EX-<domain>`; 120 finds it by that name.
+- [ ] The copy was published and reviewed first; this yes is for DNS only, and shows both addresses.
 - [ ] No other 120 run is queued or waiting; a third dispatch cancels the second.
 - [ ] 121 preflight, then 120 cutover. A READY is plumbing only.
 - [ ] For broad or destructive steps, ask Clarke for one written line naming the action and every
@@ -98,6 +112,10 @@ DNS change and billing change needs Clarke's own yes.
 ## 6. Cancel and record
 
 - [ ] Every site is live with parity or retired with Clarke's yes, and every backup is verified.
+- [ ] One proof pack per site before its old copy is deleted: live DNS, who serves it now, pages and
+      media, mail host, backup date against last change, recent mail and tickets.
+- [ ] The host listed again on the last day; anything new since the inventory has a backup.
+- [ ] Last day for each yes worked back from the renewal date; portal sign-in arranged before it.
 - [ ] Present service id, IP, price and renewal date; cancel only on Clarke's explicit yes.
 - [ ] List each site's media library and have someone decide on files no page links to, before the
       old copy is deleted.

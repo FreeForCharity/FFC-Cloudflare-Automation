@@ -45,7 +45,8 @@ What they mean for you: no DNS, www or cutover question goes to Clarke until the
 
 The cloud sandbox's shell can't open github.io, charity domains or a repo's Pages settings. Look at
 sites with the session's own browser tool or in Clarke's Chrome. Run scripts that need the web
-through a workflow. A blank area in a sandbox screenshot may be the sandbox.
+through a workflow; a runner can take pictures too. A blank area in a sandbox screenshot may be the
+sandbox.
 
 ## Step 1. Get the copy where it can be seen
 
@@ -62,6 +63,9 @@ through a workflow. A blank area in a sandbox screenshot may be the sandbox.
       → Pages. First check that nothing live, `www` included, reaches Pages through it.
 - [ ] Clearing it can open the name to **takeover**: see "Removing a staging name" below, and do
       that first.
+- [ ] `deploy.yml` has no `static_site_generator: next` line. It breaks policy links now, and at the
+      switch it leaves every style link pointing at the repo's folder: one site stood unstyled for
+      three days after its switch.
 - [ ] Open the default URL in a fresh browser. One that saw the old redirect keeps it; give people
       the address with `/index.html` on the end. GitHub's cache is about 10 minutes.
 
@@ -98,8 +102,14 @@ or **removed**? Put the table in the pull request. The WordPress server, its AJA
 plugin settings behind these scripts are gone, so these break quietly:
 
 - Lazy loaders (Smush, a3, lazysizes): the page holds placeholders until the script runs. Write the
-  real picture into `src`.
-- Forms, newsletter sign-ups, comments, sort menus, share buttons, sliders, pop-ups.
+  real picture into `src` (worked example: `scripts/unlazy-smush.py` in
+  FFC-EX-letsdanceactivities.org, PR 39).
+- Forms, newsletter sign-ups, logins and password walls. **Clarke chooses what replaces each one**,
+  on a card, with your proposal. A form that opens an email app needs a fallback for people without
+  one: the address, a copy button and what to do next.
+- **A payment step hidden in a form.** On a form with a total, read the words around it ("if you
+  prefer to pay by check") and look for a payment add-on. The copy must still say how to pay.
+- Comments, sort menus, share buttons, sliders, pop-ups.
 - **Search.** A rebuilt search is a new feature: try about 15 searches on both sides, an empty one,
   a quoted phrase and a page's title among them, and compare the lists and their order.
 - Menus: old scroll plugins stop a menu click and then do nothing. Click every menu item.
@@ -115,16 +125,16 @@ browser, at desktop **and** phone width. Every cell says `matches`, `fixed`,
 `differs on purpose (why)` or `not checked (why)`. **Never `matches` for something you didn't
 open.** Record the commit the table was made on; changes made on purpose come after it.
 
-| Column            | What you do                                                                                                                                                                                                       |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Look              | Scroll both sides top to bottom, slowly. Layout, sections, headings, fonts, colors. At phone width check that no **section** is missing, not only that it fits                                                    |
-| Images            | Every one shows, none blank, blurry or a placeholder                                                                                                                                                              |
-| Videos and embeds | **Press play** on every video, both sides, in a tab you can see (a background tab won't play). Work every map, slideshow, gallery and calendar: each view, category and month arrow                               |
-| Menu and links    | Click every menu item and button. At phone width reach **every page** from the menu. **Open every outside link and read the page it lands on**: it may be a casino, or a campaign that has ended                  |
-| Forms             | Click into and out of each field, press the button empty, then fix the error and press it once. Compare the messages. Never send a test to a charity                                                              |
-| Products, booking | Open each choice on the live page. The copy shows every option and price                                                                                                                                          |
-| Donate, contact   | Each way to give or make contact ends somewhere that works. The donate button lands on the same payment page; go no further                                                                                       |
-| Footer            | "Free For Charity" to https://freeforcharity.org/ and "Manage this site" to the repo's own instructions, in plain words for someone who isn't a programmer. Readable, and nothing floats over them at phone width |
+| Column            | What you do                                                                                                                                                                                                                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Look              | Scroll both sides top to bottom, slowly. Layout, sections, headings, fonts, colors. At phone width check that no **section** is missing, not only that it fits                                                                                                                           |
+| Images            | Every one shows, none blank, blurry or a placeholder                                                                                                                                                                                                                                     |
+| Videos and embeds | **Press play** on every video, both sides, in a tab you can see (a background tab won't play). Work every map, slideshow, gallery and calendar: each view, category and month arrow                                                                                                      |
+| Menu and links    | Click every menu item and button. At phone width reach **every page** from the menu. **Open every outside link and read the page it lands on**: it may be a casino, or a campaign that has ended. A call button dials the number printed beside it                                       |
+| Forms             | Click into and out of each field, press the button empty, then fix the error and press it once. Compare the messages. Never send a test to a charity                                                                                                                                     |
+| Products, booking | Open each choice on the live page. The copy shows every option and price                                                                                                                                                                                                                 |
+| Donate, contact   | Each way to give or make contact ends somewhere that works. The donate button lands on the same payment page; go no further                                                                                                                                                              |
+| Footer            | "Free For Charity" to https://freeforcharity.org/ and "Manage this site" to the repo's own instructions, in plain words for someone who isn't a programmer. Look at the **published** page, not the code. Readable on their real background, and nothing floats over them at phone width |
 
 Rows people forget, each missed at least once:
 
@@ -179,12 +189,12 @@ Get ready, with nothing changed yet:
       zone's own pair. 120 edits any zone it can see, a pending one too, and reports DNS as done
       while visitors stay on the old host. If the old host's nameservers serve the domain, moving
       the nameservers comes first ([`host-shutdown`](../host-shutdown/SKILL.md), section 4).
-- [ ] Read the naked domain's records there. 120 removes the A record equal to `legacy_apex_ip`,
-      which defaults to HostPapa's 216.222.200.253, so any other host needs its own IP given. It
-      leaves a different A record, an **AAAA** record or a CNAME on the naked domain where it is,
-      and visitors split between two hosts: remove those in the Cloudflare dashboard first (105
-      can't delete an AAAA). At `www` it replaces **every** A, AAAA and CNAME record; put those on
-      the "removed" list.
+- [ ] Read the naked domain's records there. 120 removes the one A record equal to `legacy_apex_ip`,
+      which defaults to HostPapa's 216.222.200.253, so give any other host's IP. It leaves a second
+      A record or an **AAAA** record in place, and visitors split between two hosts; a CNAME there
+      makes the new records fail. Those go in the Cloudflare dashboard (105 can't delete an AAAA),
+      with Clarke's yes, **right before** 120 and not earlier: they may be what keeps the site up.
+      At `www` 120 replaces **every** A, AAAA and CNAME record; put those on the "removed" list.
 - [ ] Save full desktop and phone pictures of every live page. After the switch WordPress is out of
       reach.
 - [ ] Domain renewal is more than 60 days away, or renewed first. The registry's date counts, not
@@ -192,11 +202,22 @@ Get ready, with nothing changed yet:
 - [ ] Write the way back: the old records' exact values, to put back **in the Cloudflare dashboard**
       (105 can't restore a proxied record or tell four A records apart), the repo's `CNAME`, and the
       Pages binding. It only works while the old host still runs.
+- [ ] **Does another repository already hold the domain?** GitHub lets only one use it, in any
+      account, and then refuses ours: on Dec 22 a forgotten page in a personal account took a site
+      down in the middle of its switch while 121 said READY. "Copy check" asks GitHub. Also search
+      all of GitHub, not only this organization, for a `CNAME` file with the domain
+      (`gh api -X GET search/code -f q='<domain> filename:CNAME'`). Clarke frees it first.
+- [ ] **Where does mail land today?** If the MX is the domain itself or a name that follows it, or
+      there is no MX, mail follows the naked domain's A record and stops at the switch. Move it
+      first (127, or the charity's own mail host).
+- [ ] Run 126: a redirect that lives on the old host ends with it. Rebuild the ones people use.
 - [ ] Run 121. Before the pull request merges, "Artifact apex-ready" may show as a blocker, and that
       one is expected. Any other blocker is real.
-- [ ] Run 120 once **without** `dry_run=false`: it changes nothing, costs one approval, and prints
-      what it would remove and add. Compare that with your three lists. The run's title doesn't name
-      the domain, so send Clarke the link with the domain beside it.
+- [ ] Run the command below once **without** `dry_run=false`, everything else the same: it changes
+      nothing, costs one approval, and prints what it would remove and add at `www` and which A
+      record goes. It doesn't mention an AAAA or CNAME on the naked domain. Compare that with your
+      three lists. The run's title doesn't name the domain, so send Clarke the link with the domain
+      beside it.
 
 Tell Clarke before you start: there are **two approvals a few minutes apart**, and he should be free
 for both. Between them the domain shows a GitHub 404, and until the certificate arrives (minutes,
@@ -220,6 +241,10 @@ sometimes 20 or more) browsers can show a security warning. Pick a quiet hour fo
 4. **Read the log** of the step that binds the domain. A failed bind prints only the warning "Could
    not set Pages binding", and the step stays green. A red run may be nothing but the smoke test. A
    repo that takes its folder from the Pages setting rebuilds only now, so wait for that deploy too.
+5. **If the bind or the DNS job failed**, the site is down. The usual causes are another repository
+   holding the domain and a leftover record. Clarke can set the domain by hand in the repo's
+   Settings → Pages, which also shows GitHub's reason; then re-run the repo's deploy. If it isn't
+   fixed within minutes, offer him the way back.
 
 A domain in the **charity's own** Cloudflare account: change the records in their dashboard first,
 then run 120 the same way. It finds no zone, skips DNS and still does the Pages step.
@@ -227,8 +252,8 @@ then run 120 the same way. It finds no zone, skips DNS and still does the Pages 
 ## Step 5. After the switch
 
 - [ ] Open the **live naked domain** in real Chrome tabs, page by page, with step 3's table again.
-      Clarke: "make sure to check the actual live site on apex after and fix any issues." Run 121
-      again too: "Copy check" now reads the live domain.
+      Clarke: "make sure to check the actual live site on apex after and fix any issues." If it
+      isn't styled, publish it again. Run 121 again too: "Copy check" now reads the live domain.
 - [ ] Follow [`pages-custom-domain-https`](../pages-custom-domain-https/SKILL.md) until all four
       addresses pass.
 - [ ] Old deep links, short addresses printed on the site (`/give`) and `/?page_id=N` links still
@@ -266,12 +291,16 @@ then run 120 the same way. It finds no zone, skips DNS and still does the Pages 
 | Calendar was a frozen picture; past events gone                                           | institute                                | eyes          |
 | Prices lost because the live page builds them from a drop-down                            | institute                                | eyes          |
 | Menu items that do nothing, or a page a phone can't reach                                 | canada, fallout                          | eyes          |
-| Outside link now goes to a casino, a parked page, a 404 or an ended campaign              | browncanyon, coronado, armstrong         | eyes          |
+| Outside link now goes to a casino, a parked page, a 404 or an ended campaign              | three copies                             | eyes          |
 | Cookie "Accept" button white on white                                                     | browncanyon, fallout                     | eyes          |
-| Call button dials a different number than the footer shows                                | letsdance, coronado                      | script + eyes |
+| Call button dials a different number than the page shows                                  | letsdance, coronado                      | eyes          |
 | Policy page says gifts are deductible; the IRS had revoked the status                     | one copy                                 | eyes          |
-| Contact address on a domain that receives no mail                                         | two copies                               | script        |
+| Contact address on a domain with no mail record of its own                                | several copies                           | script        |
 | After the switch, the site still names github.io as its address                           | one site                                 | script        |
+| Another repository, in another account, held the domain; the site went down mid-switch    | april                                    | script        |
+| After the switch the site had no styling: built for the repo's folder                     | friendsof362                             | script + eyes |
+| A form's hidden payment step was lost                                                     | browncanyon                              | eyes          |
+| Footer link in the code but not on the published page                                     | many copies                              | script        |
 
 ## A new lesson goes in the same day
 

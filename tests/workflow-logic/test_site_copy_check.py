@@ -76,6 +76,8 @@ def test_the_skill_keeps_what_was_missed():
         "manage this site",
         "dry_run=false",
         "legacy_apex_ip",
+        "another repository already hold the domain",
+        "where does mail land today",
         "delete the staging record first",
         "a new lesson goes in the same day",
     ):

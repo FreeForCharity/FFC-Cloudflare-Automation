@@ -73,6 +73,13 @@ project's parity notes).
 shutdowns; ledger L380 onward, checklist in
 [`docs/runbooks/host-shutdown-playbook.md`](../../../docs/runbooks/host-shutdown-playbook.md)):
 
+- **Read [`docs/702-failure-catalogue.md`](../../../docs/702-failure-catalogue.md) first**: every
+  way 702 has failed, and what is still open. Then:
+  - check that no other 702 run waits for the same site (`active-runs`, L442);
+  - on a host with Defender or Imunify, have the runners allowed before you crawl (L430);
+  - a re-seeded repo keeps its old site on a named branch, named in the pull request (L434);
+  - a red drift check on a copy means wrong content, often FFC's own name or EIN, not noise (L440);
+  - look at the copy once with the network blocked: what vanishes still depends on someone (L437).
 - **Classify the target repo.** Next app: dispatch. Plain static mirror (root `index.html`, no
   `package.json`): seed it from FFC-IN-Footer_Only_Template through a PR first, or 702 fails at
   `npm ci` after the gate tap; then fill the site config and both `security.txt` files from the

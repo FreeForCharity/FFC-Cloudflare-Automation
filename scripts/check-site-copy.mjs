@@ -29,6 +29,7 @@
  */
 
 import { appendFileSync } from 'node:fs';
+import { request } from 'node:http';
 import { pathToFileURL } from 'node:url';
 
 import { parseDomains } from './preflight-cutover.mjs';
@@ -81,14 +82,17 @@ const OPEN = (names) => new RegExp(`<(${names})\\b(?:[^>"']|"[^"]*"|'[^']*')*>`,
 
 /** Public logs: no address or phone number may survive, however the page spelled it. */
 export function redact(text) {
-  const gap = '(?:[-. ]|%20)*';
+  // Any run of 7 to 15 digits with at most two characters of punctuation between
+  // them, unless it reads as a date path (2018/03/19) or a file hash.
+  const gap = '(?:[-._ ()/+]|%20|%28|%29|%2B|%E2%80%9[0-4]){0,3}';
   const phone = new RegExp(
-    `(?:tel(?:%3A|:))?(?:\\+|%2B)?(?:1${gap})?(?:\\(|%28)?(?<!\\d)\\d{3}(?:\\)|%29)?${gap}\\d{3}${gap}\\d{4}(?!\\d)`,
+    `(?:tel(?:%3A|:)|(?<![0-9a-z]))[+(]?\\d(?:${gap}\\d){6,14}(?![0-9a-z])`,
     'gi',
   );
+  const dated = /^(19|20)\d\d[-/_](0[1-9]|1[0-2])([-/_]\d{1,2})?[-/_]?\d{0,4}$/;
   return String(text)
     .replace(/\/?[^\s,;:/(|]+(?:@|%40)[^\s,;)|]+/gi, '[address]')
-    .replace(phone, '[number]');
+    .replace(phone, (m) => (dated.test(m) ? m : '[number]'));
 }
 
 const textOf = (html) =>
@@ -185,7 +189,14 @@ export function assetRefs(html) {
 }
 
 export function cssRefs(css) {
-  const text = String(css).replace(/\/\*[\s\S]*?\*\//g, '');
+  // A browser that finds the .woff2 or .woff never asks for the older formats.
+  const text = String(css)
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/@font-face\s*\{[^}]*\}/gi, (rule) =>
+      /\.woff2?\b/i.test(rule) || /data:[^)]*font/i.test(rule)
+        ? rule.replace(/url\([^)]*\.(eot|ttf|otf|svg)[^)]*\)/gi, '')
+        : rule,
+    );
   return [
     ...text.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)/gi),
     ...text.matchAll(/@import\s+(?:"([^"]*)"|'([^']*)')/gi),
@@ -193,6 +204,9 @@ export function cssRefs(css) {
     .map((m) => m[1] ?? m[2] ?? m[3])
     .filter((r) => r && !/^(data:|blob:|about:|#|%23)/i.test(r));
 }
+
+/** Shop and account pages are built by the old server for each visitor. */
+const PLUGIN_PAGE = /\/(cart|checkout|my-account|login|register|account)\/?$/i;
 
 /** Pages and files shown inside a page. */
 export const frameRefs = (html) =>
@@ -236,9 +250,10 @@ export function deadForms(html, liveHost) {
     }
     if (host && host !== liveHost) continue;
     const post = /^post$/i.test(attr(open, 'method') || '');
-    if (WP_FORM.test(action)) out.push('posts to WordPress');
-    else if (WP_FORM.test(open + m[2])) out.push('a WordPress plugin form');
-    else if (post) out.push('posts to a page that can not answer');
+    // Only the address proves it: a script may already have replaced the rest.
+    if (WP_FORM.test(action)) out.push({ sure: true, what: 'posts to WordPress' });
+    else if (WP_FORM.test(open + m[2])) out.push({ sure: false, what: 'a WordPress plugin form' });
+    else if (post) out.push({ sure: false, what: 'posts to this same page' });
   }
   return out;
 }
@@ -318,7 +333,7 @@ export function classifyStart({ status, location, domain, onPages }) {
     if ((host === domain || host === `www.${domain}`) && onPages) return { mode: 'live' };
     return {
       mode: 'blocked',
-      why: `the default URL redirects to ${host || 'another address'}, so nobody can see the copy there. Clear the repo's Pages custom domain and public/CNAME (delete a staging record first)`,
+      why: `the default URL redirects to ${host || 'another address'}, which is not this site on GitHub Pages. Before a switch: clear the repo's Pages custom domain (delete a staging record first), or nobody can see the copy. After a switch: do NOT clear it; DNS or the certificate isn't finished`,
     };
   }
   return { mode: 'blocked', why: `the default URL answers ${status || 'nothing'}` };
@@ -442,6 +457,27 @@ async function sitemapPaths(root, basePath, fetcher, domain = '', depth = 0) {
 
 const sameSite = (u, domain) => u.hostname.replace(/^www\./, '') === domain;
 
+/**
+ * Does GitHub Pages already serve this name, from whatever repository or account
+ * holds it? Asks GitHub's own address for the name, so DNS does not matter.
+ * On 2026-12-22 a domain held by a forgotten repo in another account took a site
+ * down: DNS moved, GitHub refused the new repo, and 121 had said READY.
+ */
+function heldOnPages(domain, host = '185.199.108.153', port = 80) {
+  return new Promise((done) => {
+    const req = request(
+      { host, port, path: '/', method: 'GET', headers: { Host: domain }, timeout: 10000 },
+      (res) => {
+        res.resume();
+        done(res.statusCode === 404 ? false : res.statusCode < 400 ? true : null);
+      },
+    );
+    req.on('timeout', () => req.destroy());
+    req.on('error', () => done(null));
+    req.end();
+  });
+}
+
 /** Does the domain accept mail at all? null when the lookup itself failed. */
 async function acceptsMail(domain) {
   const res = await once(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=MX`);
@@ -462,6 +498,7 @@ export async function checkCopy({
   live = true,
   readRepoFile,
   mailCheck,
+  heldCheck,
   liveDelayMs = 1500,
   maxPages = 400,
   maxLivePages = 40,
@@ -494,7 +531,7 @@ export async function checkCopy({
   let onPages = false;
   let settled = '';
   if (first.status !== 200 && location) {
-    const there = await get(location);
+    const there = await once(location);
     settled = there.url;
     onPages = there.headers.has('x-github-request-id') && sameSite(new URL(settled), domain);
   }
@@ -510,6 +547,14 @@ export async function checkCopy({
     notes.push('already switched: this checked the live domain');
     if (new URL(root).hostname !== domain)
       block.push(`the site settles on ${new URL(root).hostname}, not on the naked domain`);
+  }
+  if (heldCheck && start.mode === 'default') {
+    const held = await heldCheck(domain);
+    if (held)
+      block.push(
+        `GitHub already serves ${domain} from another repository, maybe in another account. Free it before any switch, or the site goes down`,
+      );
+    if (held === null) look.push(`could not ask GitHub whether another repository holds ${domain}`);
   }
   const basePath = new URL(root).pathname;
   const host = new URL(root).host;
@@ -612,7 +657,8 @@ export async function checkCopy({
       }
     });
   }
-  if (truncated) look.push(`stopped at ${maxPages} pages; the rest were not read`);
+  if (truncated)
+    look.push(`read only the first ${maxPages} pages; check the rest of the site by hand`);
 
   // Files, then whatever the stylesheets ask for in turn.
   const missing = new Set();
@@ -718,8 +764,12 @@ export async function checkCopy({
     block.push(`${wrong.length} pages send "${EDIT_LABEL}" somewhere other than this repository`);
 
   const forms = [];
-  for (const [p, v] of pages) for (const f of deadForms(v.html, domain)) forms.push(`${p} (${f})`);
+  const maybe = [];
+  for (const [p, v] of pages)
+    for (const f of deadForms(v.html, domain)) (f.sure ? forms : maybe).push(`${p} (${f.what})`);
   if (forms.length) block.push(`${forms.length} forms still need the old server: ${sample(forms)}`);
+  if (maybe.length)
+    look.push(`${maybe.length} forms may do nothing here, press each button: ${sample(maybe)}`);
 
   const lazy = pages.map(([p, v]) => [p, lazyPlaceholders(v.html)]).filter(([, n]) => n);
   if (lazy.length)
@@ -820,9 +870,12 @@ export async function checkCopy({
   if (mailCheck)
     for (const d of mail)
       if ((await mailCheck(d)) === false)
-        block.push(`the pages offer an address at ${d}, which receives no mail (no MX record)`);
+        block.push(
+          `the pages offer an address at ${d}, which has no MX record: its mail goes wherever the naked domain points, so it stops at the switch`,
+        );
 
   const alsoDead = [];
+  let unread = 0;
   // The live site, gently: one page at a time, and stop at the first refusal.
   if (live && start.mode === 'default') {
     let stopped = '';
@@ -833,8 +886,17 @@ export async function checkCopy({
       if (stopped) return { status: 0, body: '', headers: new Headers(), url: u, type: '' };
       if (asked) await new Promise((r) => setTimeout(r, liveDelayMs));
       asked += 1;
-      const r = await once(u, { method });
-      if (r.status === 0 || r.status === 202 || [401, 403, 429].includes(r.status))
+      let r = await once(u, { method, redirect: 'manual' });
+      // Follow by hand, so every hop is paced and counted.
+      for (let hop = 0; hop < 3 && r.status >= 300 && r.status < 400; hop += 1) {
+        const next = resolve(r.headers.get('location') || '', u);
+        if (!next || asked >= maxLiveRequests) break;
+        await new Promise((ok) => setTimeout(ok, liveDelayMs));
+        asked += 1;
+        u = next.href;
+        r = await once(u, { method, redirect: 'manual' });
+      }
+      if (r.status === 0 || r.status === 202 || [401, 403, 406, 418, 429].includes(r.status))
         stopped = `it answered ${r.status || 'nothing'}`;
       else if (r.status >= 500) stopped = `it answered ${r.status}`;
       else if (isLockout(r.body)) stopped = 'it showed a "checking your browser" or lockout screen';
@@ -842,6 +904,7 @@ export async function checkCopy({
     };
     const liveHome = await slow(liveBase);
     if (stopped || liveHome.status !== 200) {
+      unread += 1;
       look.push(
         `NOT compared with the live site: ${stopped || `it answered ${liveHome.status}`}. Missing pages were not looked for`,
       );
@@ -863,6 +926,10 @@ export async function checkCopy({
       const orphans = [];
       const absent = [...want].filter(([k]) => !mine.has(k)).map(([, p]) => p);
       await pool(absent.slice(0, 200), 6, async (p) => {
+        if (late()) {
+          unsure.add(p);
+          return;
+        }
         const r = await get(new URL(`.${p}`, root).href);
         if (r.status === 200) orphans.push(p);
         else if (!refusedStatus(r.status)) gone.push(p);
@@ -872,16 +939,21 @@ export async function checkCopy({
         look.push(
           `${orphans.length} pages open on the copy but nothing links to them: ${sample(orphans)}`,
         );
-      const archive = (p) => /^\/(author|category|tag)\//i.test(p);
+      const archive = (p) =>
+        /\/(author|category|tag|[a-z_-]+[_-](category|cat|tag|type))\/|\/page\/\d+\/?$|^\/\d{4}\/(\d\d\/){0,2}$/i.test(
+          p.replace(/\/?$/, '/'),
+        );
       const real = gone.filter((p) => !archive(p));
       const lists = gone.filter(archive);
       if (real.length)
         block.push(`${real.length} live pages are not on the copy: ${sample(real, 10)}`);
       if (lists.length)
         look.push(
-          `${lists.length} author, category or tag lists are not on the copy: ${sample(lists)}`,
+          `${lists.length} archive lists (author, category, tag, date) are not on the copy: ${sample(lists)}`,
         );
       let compared = 0;
+      const diffs = new Map();
+      const emptied = [];
       for (const [k, p] of want) {
         if (stopped || compared >= maxLivePages) break;
         if (!mine.has(k)) continue;
@@ -892,9 +964,20 @@ export async function checkCopy({
           look.push(`${p} answers ${r.status} on the live site`);
           continue;
         }
-        const diff = pageDiff(visibleMarkup(r.body), mine.get(k));
-        if (diff.length) look.push(`${p}: ${diff.join('; ')}`);
+        for (const d of pageDiff(visibleMarkup(r.body), mine.get(k))) {
+          const lost = Number(/about (\d+)% fewer words/.exec(d)?.[1] || 0);
+          if (lost >= 60 && !PLUGIN_PAGE.test(p)) emptied.push(p);
+          const kind = lost ? 'fewer words' : d.split(' ')[0];
+          if (!diffs.has(kind)) diffs.set(kind, []);
+          diffs.get(kind).push(`${p} (${d})`);
+        }
       }
+      if (emptied.length)
+        block.push(`${emptied.length} pages lost most of their words: ${sample(emptied)}`);
+      for (const [kind, list2] of diffs)
+        look.push(
+          `${list2.length} pages have fewer ${kind.replace('fewer ', '')}: ${sample(list2, 4)}`,
+        );
       // Dead on the live site too is not a fault of the copy.
       for (const p of [...missing]
         .filter((f) => !/\/(_next|_ffc|fonts\.g)/i.test(f))
@@ -920,7 +1003,7 @@ export async function checkCopy({
     look.push(
       `${unsure.size} addresses gave no clear answer or were not reached: ${sample([...unsure])}`,
     );
-  const unread = unsure.size;
+  unread += unsure.size;
   return { domain, mode: start.mode, block, look, notes, pages: pages.length, unread };
 }
 
@@ -1004,6 +1087,7 @@ async function selfTest() {
       liveDelayMs: 0,
       readRepoFile: opts.readRepoFile,
       mailCheck: opts.mailCheck,
+      heldCheck: opts.heldCheck,
     });
     server.close();
     const text = r.block.join('\n');
@@ -1175,9 +1259,42 @@ async function selfTest() {
   await run(
     'a mail address on a domain that receives none',
     { ...good, '/about/': up(page('<a href="mailto:a@none.example,b@none.example">Mail</a>')) },
-    /at none\.example, which receives no mail/,
+    /at none\.example, which has no MX record/,
     { mailCheck: async () => false },
   );
+  await run('a domain that another repository holds', good, /already serves example\.org/, {
+    heldCheck: async () => true,
+  });
+  await run(
+    'old font formats beside a working one are not missing files',
+    { ...good, '/s.css': '@font-face{src:url(f.eot);src:url(f.woff2),url(f.ttf)}' },
+    null,
+  );
+  for (const n of [
+    '/+18145551212',
+    'flyer-18145551212.png',
+    '/814_555_1212/',
+    '814%E2%80%93555%E2%80%931212',
+    '/814/555/1212',
+    '+44 20 7946 0958',
+    '/447911123456/',
+    '/555-1212/',
+  ])
+    assert.doesNotMatch(redact(n), /\d{3}/, `redact left ${n}`);
+  for (const n of ['/2018/03/19/winter/', 'jquery-3.7.1.min.js', '51136955149px', '/2019-01-14/'])
+    assert.equal(redact(n), n);
+  {
+    const server = createServer((req, res) => {
+      res.writeHead(req.headers.host === 'held.example' ? 301 : 404);
+      res.end();
+    });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    const { port } = server.address();
+    assert.equal(await heldOnPages('held.example', '127.0.0.1', port), true);
+    assert.equal(await heldOnPages('free.example', '127.0.0.1', port), false);
+    server.close();
+    assert.equal(await heldOnPages('x.example', '127.0.0.1', 1), null);
+  }
   await run(
     'every kind of dead address in one page',
     {
@@ -1226,12 +1343,16 @@ async function selfTest() {
     },
     null,
   );
+  await run(
+    'a comment form',
+    { ...good, '/about/': up(page('<form action="/wp-comments-post.php"></form>')) },
+    /forms still need the old server/,
+  );
   for (const [kind, form] of Object.entries({
     'a plugin form': '<form class="wpforms-form"></form>',
     'a plain post form': '<form method="post" action=""></form>',
-    'a comment form': '<form action="/wp-comments-post.php"></form>',
   }))
-    await run(kind, { ...good, '/about/': up(page(form)) }, /forms still need the old server/);
+    await run(kind, { ...good, '/about/': up(page(form)) }, null, { look: /press each button/ });
   await run(
     'a "one moment" screen saved as a page',
     { ...good, '/about/': up(page('<p>One moment, please...</p>')) },
@@ -1271,6 +1392,7 @@ async function selfTest() {
   for (const [status, body] of [
     [202, 'wait'],
     [403, 'no'],
+    [406, 'mod_security'],
     [429, 'slow down'],
     [200, '<html><p>You have been locked out</p></html>'],
   ]) {
@@ -1293,6 +1415,7 @@ async function selfTest() {
     open.server.close();
     assert.equal(hits, 1, `a live site answering ${status} was asked ${hits} times`);
     assert.match(walled.look.join('\n'), /NOT compared with the live site/);
+    assert.match(report(walled), /NOT FULLY CHECKED/);
     console.log(`PASS a live site that answers ${status} "${body.slice(0, 9)}" is asked once`);
     cases += 1;
   }
@@ -1320,7 +1443,7 @@ async function selfTest() {
   site.server.close();
   assert.match(r.look.join('\n'), /videos and embeds 1 live, 0 on the copy/);
   assert.match(r.block.join('\n'), /1 live pages are not on the copy: \/gala\//);
-  assert.match(r.look.join('\n'), /1 author, category or tag lists/);
+  assert.match(r.look.join('\n'), /1 archive lists/);
   console.log('PASS a video that is gone from the copy is reported');
   cases += 1;
 
@@ -1382,6 +1505,7 @@ async function main() {
           'User-Agent': 'ffc-site-copy-check',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
+        signal: AbortSignal.timeout(15000),
       }).catch(() => null);
       const info = res?.ok ? await res.json().catch(() => null) : null;
       repo = info?.name || `FFC-EX-${domain}`;
@@ -1392,6 +1516,7 @@ async function main() {
     };
     const result = await checkCopy({
       mailCheck: acceptsMail,
+      heldCheck: heldOnPages,
       domain,
       repo,
       origin: arg('origin') || undefined,

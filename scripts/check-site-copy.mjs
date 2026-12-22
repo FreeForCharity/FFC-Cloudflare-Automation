@@ -24,7 +24,8 @@
  * The output is public (Actions log and summary), so it never prints an email
  * address or a phone number, only how many differ and which mail domain.
  *
- * Exit codes: 0 no blocker found, 1 at least one blocker, 2 usage or crash.
+ * Exit codes: 0 no blocker found, 1 a blocker, or a copy that could not be fully
+ * checked, 2 usage.
  */
 
 import { appendFileSync } from 'node:fs';
@@ -39,7 +40,16 @@ const FFC_GTM = 'GTM-TQ5H8HPR';
 // Clarke, 2026-12-22 1:24 PM: "Manage this site is better use that".
 const EDIT_LABEL = 'Manage this site';
 const LOCKOUT =
-  /you (have been|are) (temporarily )?(locked out|blocked)|one moment, please|just a moment\.\.\.|checking your browser|access (from your area|to this site) has been/i;
+  /you have been (temporarily )?(locked out|blocked)|one moment, please|just a moment\.\.\.|checking your browser|access (from your area|to this site) has been/i;
+/** A screen, not a page that happens to use the words: those screens are short. */
+const isLockout = (html) => {
+  const text = textOf(withoutScripts(html));
+  return text.length < 1500 && LOCKOUT.test(text);
+};
+const NOT_FOUND_TITLE =
+  /^((error )?404( error)?([:\s–-]*(page )?not found)?|(page|nothing) (not )?found|not found)\s*([|–-].*)?$/i;
+/** Security plugins plant a random link; following it locks the visitor out. */
+const TRAP = /^\/[0-9a-f]{12,}\/?$/i;
 const WP_FORM =
   /admin-ajax\.php|wp-comments-post\.php|wp-login\.php|forminator|wpforms|wpcf7|mc4wp|gform_|give-form|et_pb_contact_form|ninja-forms|fluentform|elementor-form/i;
 const PLACEHOLDER_SRC =
@@ -71,10 +81,14 @@ const OPEN = (names) => new RegExp(`<(${names})\\b(?:[^>"']|"[^"]*"|'[^']*')*>`,
 
 /** Public logs: no address or phone number may survive, however the page spelled it. */
 export function redact(text) {
+  const gap = '(?:[-. ]|%20)*';
+  const phone = new RegExp(
+    `(?:tel(?:%3A|:))?(?:\\+|%2B)?(?:1${gap})?(?:\\(|%28)?(?<!\\d)\\d{3}(?:\\)|%29)?${gap}\\d{3}${gap}\\d{4}(?!\\d)`,
+    'gi',
+  );
   return String(text)
     .replace(/\/?[^\s,;:/(|]+(?:@|%40)[^\s,;)|]+/gi, '[address]')
-    .replace(/(?:tel(?:%3A|:))?\+?\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b/gi, '[number]')
-    .replace(/tel(?:%3A|:)[\d+().\- ]{7,}/gi, '[number]');
+    .replace(phone, '[number]');
 }
 
 const textOf = (html) =>
@@ -85,7 +99,7 @@ const textOf = (html) =>
 /** Drop what a browser never renders, so commented-out markup is not counted. */
 export function visibleMarkup(html) {
   return String(html || '')
-    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<script\b[\s\S]*?<\/script>|<!--[\s\S]*?-->/gi, (m) => (m[1] === '!' ? '' : m))
     .replace(/<noscript\b[\s\S]*?<\/noscript>/gi, '');
 }
 
@@ -115,7 +129,10 @@ export function anchors(html) {
     const close = clean.slice(from).search(/<\/a\s*>/i);
     const next = open[i + 1]?.index ?? clean.length;
     const to = close === -1 ? next : Math.min(from + close, next);
-    out.push({ href: href.trim(), text: textOf(clean.slice(from, to)) });
+    const inner = clean.slice(from, to);
+    const picture = [...inner.matchAll(OPEN('img'))].map(([t]) => attr(t, 'alt') || '').join(' ');
+    const text = textOf(inner) || attr(m[0], 'aria-label') || picture.trim();
+    out.push({ href: href.trim(), text: text || attr(m[0], 'title') || '' });
   });
   return out;
 }
@@ -164,7 +181,7 @@ export function assetRefs(html) {
   }
   for (const m of body.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi))
     refs.push(...cssRefs(decode(m[1] ?? m[2])));
-  return refs.filter((r) => r && !/^(data:|blob:|about:|#|javascript:)/i.test(r));
+  return refs.filter((r) => r && !/^(data:|blob:|about:|#|%23|javascript:)/i.test(r));
 }
 
 export function cssRefs(css) {
@@ -174,7 +191,21 @@ export function cssRefs(css) {
     ...text.matchAll(/@import\s+(?:"([^"]*)"|'([^']*)')/gi),
   ]
     .map((m) => m[1] ?? m[2] ?? m[3])
-    .filter((r) => r && !/^(data:|blob:|about:|#)/i.test(r));
+    .filter((r) => r && !/^(data:|blob:|about:|#|%23)/i.test(r));
+}
+
+/** Pages and files shown inside a page. */
+export const frameRefs = (html) =>
+  [...withoutScripts(html).matchAll(OPEN('iframe|embed|object'))]
+    .map(([t]) => attr(t, 'src') || attr(t, 'data'))
+    .filter((r) => r && !/^(data:|blob:|about:|#|javascript:)/i.test(r));
+
+/** Where a page that only forwards sends its visitor. */
+export function forwardsTo(html) {
+  for (const [t] of html.matchAll(OPEN('meta')))
+    if (/^refresh$/i.test(attr(t, 'http-equiv') || ''))
+      return /url\s*=\s*['"]?([^'"]+)/i.exec(attr(t, 'content') || '')?.[1]?.trim() || '';
+  return null;
 }
 
 /** Pictures whose real file waits in a data- attribute for a script that may be gone. */
@@ -350,7 +381,7 @@ const sample = (list, n = 6) =>
 // The check.
 // --------------------------------------------------------------------------
 
-async function once(url, { redirect = 'follow', method = 'GET', timeout = 20000 } = {}) {
+async function once(url, { redirect = 'follow', method = 'GET', timeout = 12000 } = {}) {
   try {
     const res = await fetch(url, {
       method,
@@ -394,14 +425,15 @@ async function sitemapPaths(root, basePath, fetcher, domain = '', depth = 0) {
   if (res.status !== 200 || !/<(urlset|sitemapindex)/i.test(res.body)) return [];
   const locs = [...res.body.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]+)/gi)]
     .map((m) => resolve(decode(m[1]), root))
-    .filter(Boolean);
+    .filter((u) => u);
   // A copy's sitemap names the final domain, which has no repo folder in it.
   const final = (u) => domain && sameSite(u, domain);
+  const ours = (u) => final(u) || u.host === new URL(root).host;
   if (!/<sitemapindex/i.test(res.body))
-    return locs.map((u) => pagePath(u.href, final(u) ? '/' : basePath));
+    return locs.filter(ours).map((u) => pagePath(u.href, final(u) ? '/' : basePath));
   if (depth > 1) return [];
   const out = [];
-  for (const u of locs.slice(0, 15)) {
+  for (const u of locs.filter(ours).slice(0, 15)) {
     const child = final(u) ? new URL(`.${u.pathname}`, new URL('.', root)).href : u.href;
     out.push(...(await sitemapPaths(child, basePath, fetcher, domain, depth + 1)));
   }
@@ -433,7 +465,12 @@ export async function checkCopy({
   liveDelayMs = 1500,
   maxPages = 400,
   maxLivePages = 40,
+  maxLiveRequests = 70,
+  budgetMs = 6 * 60 * 1000,
 }) {
+  const until = Date.now() + budgetMs;
+  const late = () => Date.now() > until;
+  if (!origin.endsWith('/')) origin += '/';
   const block = [];
   const look = [];
   const notes = [];
@@ -453,22 +490,26 @@ export async function checkCopy({
   }
 
   const first = await get(origin, { redirect: 'manual' });
-  const location = first.headers.get('location') || '';
+  const location = resolve(first.headers.get('location') || '', origin)?.href || '';
   let onPages = false;
-  if (location) {
+  let settled = '';
+  if (first.status !== 200 && location) {
     const there = await get(location);
-    onPages = there.headers.has('x-github-request-id');
+    settled = there.url;
+    onPages = there.headers.has('x-github-request-id') && sameSite(new URL(settled), domain);
   }
   const start = classifyStart({ status: first.status, location, domain, onPages });
   if (start.mode === 'blocked') {
     block.push(start.why);
     return { domain, mode: start.mode, block, look, notes, pages: 0 };
   }
-  let root = start.mode === 'live' ? `https://${domain}/` : origin;
+  // After a switch, read the host where Pages really answered, never the bare name:
+  // www can be on Pages while the naked domain is still the old host.
+  const root = start.mode === 'live' ? new URL('/', settled).href : origin;
   if (start.mode === 'live') {
-    // The domain may settle on www; read the site where it really answers.
-    root = new URL('/', (await get(root)).url).href;
     notes.push('already switched: this checked the live domain');
+    if (new URL(root).hostname !== domain)
+      block.push(`the site settles on ${new URL(root).hostname}, not on the naked domain`);
   }
   const basePath = new URL(root).pathname;
   const host = new URL(root).host;
@@ -497,6 +538,8 @@ export async function checkCopy({
   const insecure = new Set();
   const fromLive = new Set();
   const leftovers = new Set();
+  const deadMail = new Set();
+  const forwards = new Set();
 
   const takeAsset = (u) => {
     if (u.protocol === 'http:' && root.startsWith('https:')) insecure.add(u.host);
@@ -509,8 +552,9 @@ export async function checkCopy({
       wanted(new URL(`.${u.pathname}`, root));
     } else mediaHosts.add(u.host);
   };
-  const takeLink = (u) => {
+  const takeLink = (u, from) => {
     const own = u.host !== host && sameSite(u, domain);
+    if (TRAP.test(u.pathname)) return;
     if (u.host !== host && !own) {
       outside.add(u.host);
       return;
@@ -521,6 +565,10 @@ export async function checkCopy({
     }
     if (/[?&](p|page_id|cat|m|s|author|attachment_id|add-to-cart|replytocom)=/i.test(u.search))
       leftovers.add(`${u.pathname.split('/').slice(-2).join('/')}?${u.search.slice(1, 12)}`);
+    if (/\/cdn-cgi\/l\/email-protection/i.test(u.pathname)) {
+      deadMail.add(from);
+      return;
+    }
     if (/\/(wp-login|xmlrpc)\.php|\/wp-admin\/|\/feed\/?$/i.test(u.pathname)) {
       leftovers.add(u.pathname);
       return;
@@ -530,7 +578,7 @@ export async function checkCopy({
     else if (isFile(u.pathname)) wanted(own ? new URL(`.${u.pathname}`, root) : u);
   };
 
-  while (queue.length) {
+  while (queue.length && !late()) {
     const batch = queue.splice(0, 6);
     await pool(batch, 6, async (p) => {
       const res = await get(new URL(`.${p}`, root).href);
@@ -542,7 +590,21 @@ export async function checkCopy({
       for (const a of anchors(html)) {
         if (!a.href || /^(#|mailto:|tel:|sms:|javascript:)/i.test(a.href)) continue;
         const u = resolve(a.href, base);
-        if (u) takeLink(u);
+        if (u) takeLink(u, p);
+      }
+      const next = forwardsTo(html);
+      if (next) {
+        const u = resolve(next, base);
+        if (u && u.host !== host && sameSite(u, domain) && start.mode === 'default')
+          forwards.add(p);
+        else if (u) takeLink(u, p);
+      }
+      for (const ref of frameRefs(html)) {
+        const u = resolve(ref, base);
+        if (u && u.host === host) {
+          if (inFolder(u)) wanted(u);
+          else escaped.add(u.pathname);
+        }
       }
       for (const ref of assetRefs(html)) {
         const u = resolve(ref, base);
@@ -555,14 +617,21 @@ export async function checkCopy({
   // Files, then whatever the stylesheets ask for in turn.
   const missing = new Set();
   const unsure = new Set();
+  const gtmFiles = new Set();
   const checked = new Set();
   for (let round = 0; round < 5; round += 1) {
     const todo = [...assets.keys()].filter((u) => !checked.has(u));
-    if (!todo.length) break;
+    if (!todo.length || late()) break;
     todo.forEach((u) => checked.add(u));
     await pool(todo, 8, async (url) => {
+      if (late()) {
+        unsure.add(new URL(url).pathname);
+        return;
+      }
       const css = /\.css$/i.test(url);
-      const res = await get(url, { method: css ? 'GET' : 'HEAD' });
+      const js = /\.js$/i.test(url);
+      const res = await get(url, { method: css || js ? 'GET' : 'HEAD' });
+      if (js && res.body.includes(FFC_GTM)) gtmFiles.add(new URL(url).pathname);
       if (refusedStatus(res.status)) unsure.add(new URL(url).pathname);
       else if (res.status !== 200) missing.add(new URL(url).pathname);
       else if (css)
@@ -587,11 +656,15 @@ export async function checkCopy({
   if (dead.length)
     block.push(`${dead.length} linked pages do not open: ${sample(dead.map(([p]) => p))}`);
   for (const [p, v] of seen) if (refusedStatus(v.status)) unsure.add(p);
-  if (missing.size)
-    block.push(`${missing.size} files the pages ask for are missing: ${sample([...missing])}`);
-  if (unsure.size)
-    look.push(
-      `${unsure.size} addresses gave no clear answer, run the check again: ${sample([...unsure])}`,
+  queue.forEach((p) => unsure.add(p));
+  const downloads = [...seen].filter(([, v]) => v.status === 200 && !v.isPage).map(([p]) => p);
+  if (downloads.length)
+    block.push(`${downloads.length} pages arrive as a file, not a page: ${sample(downloads)}`);
+  if (forwards.size)
+    block.push(`${forwards.size} pages forward to the live site: ${sample([...forwards])}`);
+  if (deadMail.size)
+    block.push(
+      `${deadMail.size} pages have a scrambled email link that can't open: ${sample([...deadMail])}`,
     );
   if (escaped.size)
     block.push(
@@ -607,26 +680,26 @@ export async function checkCopy({
     look.push(`${leftovers.size} links still use WordPress addresses: ${sample([...leftovers])}`);
 
   const on = (test) => pages.filter(([, v]) => test(v.html)).map(([p]) => p);
-  const locked = on((h) => LOCKOUT.test(textOf(withoutScripts(h)).slice(0, 1500)));
+  const locked = on(isLockout);
   if (locked.length)
     block.push(
       `${locked.length} pages are a saved lockout or "checking your browser" screen: ${sample(locked)}`,
     );
   const saved404 = on((h) =>
-    /^\s*(404\b|(page )?not found)/i.test(
-      textOf(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(h)?.[1] || ''),
-    ),
+    NOT_FOUND_TITLE.test(textOf(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(h)?.[1] || '')),
   );
   if (saved404.length)
     block.push(`${saved404.length} pages are a saved "not found" page: ${sample(saved404)}`);
   const homeText = textOf(withoutScripts(home));
-  const clones = on((h) => textOf(withoutScripts(h)) === homeText).filter((p) => p !== '/');
+  const clones = on((h) => textOf(withoutScripts(h)) === homeText).filter(
+    (p) => !/^\/(home|index|front-page|main)?\/?$/i.test(p),
+  );
   if (homeText.length > 200 && clones.length)
     block.push(`${clones.length} pages are the home page again: ${sample(clones)}`);
 
   // A page that only forwards has no footer to carry the links.
   const foot = pages
-    .filter(([, v]) => !/<meta\b[^>]*http-equiv\s*=\s*["']?refresh/i.test(v.html))
+    .filter(([, v]) => forwardsTo(v.html) === null)
     .map(([p, v]) => [p, footerLinks(v.html, repo)]);
   const list = (f) => foot.filter(([, v]) => f(v)).map(([p]) => p);
   const noFfc = list((v) => !v.ffc);
@@ -655,24 +728,36 @@ export async function checkCopy({
     );
   if (domain !== 'freeforcharity.org') {
     const gtm = on((h) => h.includes(FFC_GTM));
-    if (gtm.length) block.push(`${gtm.length} pages load Free For Charity's own analytics ID`);
+    if (gtm.length || gtmFiles.size)
+      block.push(
+        `${gtm.length + gtmFiles.size} pages or scripts load Free For Charity's own analytics ID`,
+      );
   }
   const waiting = on((h) => /awaiting information/i.test(textOf(withoutScripts(h))));
   if (waiting.length)
     look.push(`${waiting.length} pages say "Awaiting information": ${sample(waiting)}`);
-  if (start.mode === 'live') {
-    const canonical = [...home.matchAll(OPEN('link'))]
-      .map(([t]) => (/canonical/i.test(attr(t, 'rel') || '') ? attr(t, 'href') : null))
-      .find(Boolean);
-    const u = canonical && resolve(canonical, root);
-    if (u && !sameSite(u, domain))
-      block.push(`the home page tells search engines its address is ${u.host}, not ${domain}`);
-  }
+  const canonical = [...home.matchAll(OPEN('link'))]
+    .map(([t]) => (/canonical/i.test(attr(t, 'rel') || '') ? attr(t, 'href') : null))
+    .find(Boolean);
+  const named = canonical && resolve(canonical, root);
+  if (named && !sameSite(named, domain) && (start.mode === 'live' || named.host !== host))
+    block.push(`the home page tells search engines its address is ${named.host}, not ${domain}`);
+  const searches = on((h) =>
+    [...withoutScripts(h).matchAll(/<form\b[^>]*>[\s\S]*?<\/form>/gi)].some(([f]) =>
+      [...f.matchAll(OPEN('input'))].some(([t]) => attr(t, 'name') === 's'),
+    ),
+  );
+  if (searches.length)
+    look.push(`${searches.length} pages have WordPress's search box; try it: ${sample(searches)}`);
 
   // A made-up address, one folder deep and three folders deep.
   for (const p of ['ffc-check-no-such-page/', 'ffc-check/no/such-page/']) {
     const res = await get(new URL(p, root).href);
     const html = visibleMarkup(res.body);
+    if (refusedStatus(res.status)) {
+      unsure.add(`/${p}`);
+      continue;
+    }
     const faults = notFoundFaults({ status: res.status, html, homeHtml: home, repo });
     const base = baseOf(html, res.url);
     if (/awaiting information/i.test(textOf(withoutScripts(html))))
@@ -737,20 +822,22 @@ export async function checkCopy({
       if ((await mailCheck(d)) === false)
         block.push(`the pages offer an address at ${d}, which receives no mail (no MX record)`);
 
+  const alsoDead = [];
   // The live site, gently: one page at a time, and stop at the first refusal.
   if (live && start.mode === 'default') {
     let stopped = '';
     let asked = 0;
-    const slow = async (u) => {
+    const slow = async (u, method = 'GET') => {
+      if (!stopped && (asked >= maxLiveRequests || late()))
+        stopped = 'enough was asked of it for one run';
       if (stopped) return { status: 0, body: '', headers: new Headers(), url: u, type: '' };
       if (asked) await new Promise((r) => setTimeout(r, liveDelayMs));
       asked += 1;
-      const r = await once(u);
+      const r = await once(u, { method });
       if (r.status === 0 || r.status === 202 || [401, 403, 429].includes(r.status))
         stopped = `it answered ${r.status || 'nothing'}`;
       else if (r.status >= 500) stopped = `it answered ${r.status}`;
-      else if (LOCKOUT.test(textOf(withoutScripts(r.body)).slice(0, 1500)))
-        stopped = 'it showed a "checking your browser" or lockout screen';
+      else if (isLockout(r.body)) stopped = 'it showed a "checking your browser" or lockout screen';
       return r;
     };
     const liveHome = await slow(liveBase);
@@ -768,7 +855,8 @@ export async function checkCopy({
       }
       for (const a of anchors(visibleMarkup(liveHome.body))) {
         const u = resolve(a.href, liveBase);
-        if (u && sameSite(u, domain) && !u.search) wantPage(pagePath(u.href, '/'));
+        if (u && sameSite(u, domain) && !u.search && !TRAP.test(u.pathname))
+          wantPage(pagePath(u.href, '/'));
       }
       const mine = new Map(pages.map(([p, v]) => [norm(p), v.html]));
       const gone = [];
@@ -784,8 +872,15 @@ export async function checkCopy({
         look.push(
           `${orphans.length} pages open on the copy but nothing links to them: ${sample(orphans)}`,
         );
-      if (gone.length)
-        block.push(`${gone.length} live pages are not on the copy: ${sample(gone, 10)}`);
+      const archive = (p) => /^\/(author|category|tag)\//i.test(p);
+      const real = gone.filter((p) => !archive(p));
+      const lists = gone.filter(archive);
+      if (real.length)
+        block.push(`${real.length} live pages are not on the copy: ${sample(real, 10)}`);
+      if (lists.length)
+        look.push(
+          `${lists.length} author, category or tag lists are not on the copy: ${sample(lists)}`,
+        );
       let compared = 0;
       for (const [k, p] of want) {
         if (stopped || compared >= maxLivePages) break;
@@ -800,19 +895,41 @@ export async function checkCopy({
         const diff = pageDiff(visibleMarkup(r.body), mine.get(k));
         if (diff.length) look.push(`${p}: ${diff.join('; ')}`);
       }
+      // Dead on the live site too is not a fault of the copy.
+      for (const p of [...missing]
+        .filter((f) => !/\/(_next|_ffc|fonts\.g)/i.test(f))
+        .slice(0, 12)) {
+        if (stopped) break;
+        const r = await slow(new URL(p.slice(basePath.length), liveBase).href, 'HEAD');
+        if (r.status === 404 || r.status === 410) {
+          missing.delete(p);
+          alsoDead.push(p);
+        }
+      }
       if (stopped) look.push(`stopped reading the live site after ${compared} pages: ${stopped}`);
       else if (compared < mine.size && compared >= maxLivePages)
         look.push(`compared ${compared} of ${want.size} live pages; the rest were not read`);
       notes.push(`compared ${compared} pages with the live site by counting, not by looking`);
     }
   }
-  return { domain, mode: start.mode, block, look, notes, pages: pages.length };
+  if (missing.size)
+    block.push(`${missing.size} files the pages ask for are missing: ${sample([...missing])}`);
+  if (alsoDead.length)
+    look.push(`${alsoDead.length} files are missing on the live site too: ${sample(alsoDead)}`);
+  if (unsure.size)
+    look.push(
+      `${unsure.size} addresses gave no clear answer or were not reached: ${sample([...unsure])}`,
+    );
+  const unread = unsure.size;
+  return { domain, mode: start.mode, block, look, notes, pages: pages.length, unread };
 }
 
 export function report(r) {
   const head = r.block.length
     ? `BROKEN: ${r.block.length} fault${r.block.length === 1 ? '' : 's'} a script can see`
-    : 'Nothing a script can find. NOT a match: do the side-by-side';
+    : r.unread
+      ? 'NOT FULLY CHECKED: run it again'
+      : 'Nothing a script can find. NOT a match: do the side-by-side';
   const sec = (title, items) =>
     items.length ? `\n**${title}**\n\n${items.map((i) => `- ${i}`).join('\n')}\n` : '';
   return redact(
@@ -851,15 +968,19 @@ async function selfTest() {
     '/s.css': '@font-face{src:url(f.woff2)}',
     404: page('<h1>Not found</h1>', { base: `<base href="/${repo}/">` }),
   };
-  const serve = async (files, { redirect } = {}) => {
+  const serve = async (files, { redirect, bare } = {}) => {
     const server = createServer((req, res) => {
       const p = req.url.split('?')[0];
       if (redirect) {
         res.writeHead(301, { location: redirect });
         return res.end();
       }
-      const key = p.startsWith(`/${repo}/`) ? p.slice(repo.length + 1) : null;
+      const key = bare ? p : p.startsWith(`/${repo}/`) ? p.slice(repo.length + 1) : null;
       const hit = key !== null && files[key] !== undefined;
+      if (hit && typeof files[key] === 'number') {
+        res.writeHead(files[key]);
+        return res.end();
+      }
       const type = /\.css$/.test(p)
         ? 'text/css'
         : /\.(png|woff2)$/.test(p)
@@ -907,10 +1028,11 @@ async function selfTest() {
     /do not open: \/hidden\//,
   );
   await run('a linked page that 404s', { ...good, '/give/': undefined }, /do not open: \/give\//);
+  const long = page(`<h1>Welcome</h1><p>${'Words that fill the home page. '.repeat(12)}</p>`);
   await run(
     'serve -s style fallback: every address is the home page',
-    { ...good, '/about/': undefined, '/give/': undefined, fallback: good['/'] },
-    /home page again|answers 200, not 404/,
+    { ...good, '/': long, '/about/': undefined, '/give/': undefined, fallback: long },
+    /home page again: \/(about|give)\/[\s\S]*answers 200, not 404/,
   );
   await run(
     'a font addressed from the domain root',
@@ -1056,6 +1178,87 @@ async function selfTest() {
     /at none\.example, which receives no mail/,
     { mailCheck: async () => false },
   );
+  await run(
+    'every kind of dead address in one page',
+    {
+      ...good,
+      '/about/': up(
+        page(
+          '<a href="/cdn-cgi/l/email-protection#ab">[email]</a><iframe src="../tour.html5"></iframe><img src="http://old.example/x.png">'.replace(
+            '/cdn',
+            `/${repo}/cdn`,
+          ),
+        ),
+      ),
+    },
+    /scrambled email link[\s\S]*tour\.html5/,
+  );
+  await run(
+    'a page that forwards to the live site',
+    {
+      ...good,
+      '/about/':
+        '<html><head><meta http-equiv="refresh" content="0; url=https://example.org/"></head></html>',
+    },
+    /forward to the live site: \/about\//,
+  );
+  await run(
+    'a home page that names another site as its address',
+    {
+      ...good,
+      '/': page('<h1>Hi</h1>', { head: '<link rel="canonical" href="https://other.example/">' }),
+    },
+    /search engines its address is other\.example/,
+  );
+  await run(
+    'words about lockouts and a 404 Day are ordinary pages, and a logo link counts',
+    {
+      ...good,
+      '/about/': up(
+        page('<p>If you are locked out of your home, call us.</p><script>var a="<!--"</script>', {
+          head: '<title>404 Day in Atlanta</title>',
+          footer: foot.replace(
+            '>Free For Charity<',
+            '><img src="../a.png" alt="Free For Charity"><',
+          ),
+        }),
+      ),
+    },
+    null,
+  );
+  for (const [kind, form] of Object.entries({
+    'a plugin form': '<form class="wpforms-form"></form>',
+    'a plain post form': '<form method="post" action=""></form>',
+    'a comment form': '<form action="/wp-comments-post.php"></form>',
+  }))
+    await run(kind, { ...good, '/about/': up(page(form)) }, /forms still need the old server/);
+  await run(
+    'a "one moment" screen saved as a page',
+    { ...good, '/about/': up(page('<p>One moment, please...</p>')) },
+    /saved lockout/,
+  );
+  {
+    const r = await run(
+      'a page that never answers is not a clean result',
+      { ...good, '/give/': 503 },
+      null,
+      {
+        look: /no clear answer/,
+      },
+    );
+    assert.equal(r.unread, 1);
+    assert.match(report(r), /NOT FULLY CHECKED/);
+  }
+  assert.equal(
+    report({
+      domain: 'x.org',
+      pages: 1,
+      block: ['/about/(814)%20555-1212 /8145551212 a@b.org'],
+      look: [],
+      notes: [],
+    }).match(/814|a@b/),
+    null,
+  );
   assert.equal(
     redact('/jane@example.org|/814-555-1212|tel%3A8145551212|info%40x.org'),
     '[address]|/[number]|[number]|[address]',
@@ -1065,35 +1268,46 @@ async function selfTest() {
   assert.equal(attr('<img alt="x src=foo" src="real.png">', 'src'), 'real.png');
 
   // A live site that refuses is asked once, not a hundred times.
-  let hits = 0;
-  const wall = createServer((_, res) => {
-    hits += 1;
-    res.writeHead(202, { 'content-type': 'text/html' });
-    res.end('<html>wait</html>');
-  });
-  await new Promise((r) => wall.listen(0, '127.0.0.1', r));
-  const open = await serve(good);
-  const walled = await checkCopy({
-    domain: 'example.org',
-    repo,
-    origin: open.origin,
-    liveBase: `http://127.0.0.1:${wall.address().port}/`,
-    liveDelayMs: 0,
-  });
-  wall.close();
-  open.server.close();
-  assert.equal(hits, 1);
-  assert.match(walled.look.join('\n'), /NOT compared with the live site/);
-  console.log('PASS a live site that refuses is asked once');
-  cases += 1;
+  for (const [status, body] of [
+    [202, 'wait'],
+    [403, 'no'],
+    [429, 'slow down'],
+    [200, '<html><p>You have been locked out</p></html>'],
+  ]) {
+    let hits = 0;
+    const wall = createServer((_, res) => {
+      hits += 1;
+      res.writeHead(status, { 'content-type': 'text/html' });
+      res.end(body);
+    });
+    await new Promise((r) => wall.listen(0, '127.0.0.1', r));
+    const open = await serve(good);
+    const walled = await checkCopy({
+      domain: 'example.org',
+      repo,
+      origin: open.origin,
+      liveBase: `http://127.0.0.1:${wall.address().port}/`,
+      liveDelayMs: 0,
+    });
+    wall.close();
+    open.server.close();
+    assert.equal(hits, 1, `a live site answering ${status} was asked ${hits} times`);
+    assert.match(walled.look.join('\n'), /NOT compared with the live site/);
+    console.log(`PASS a live site that answers ${status} "${body.slice(0, 9)}" is asked once`);
+    cases += 1;
+  }
 
   // Against a "live" site: a missing page, and a page that lost its video.
-  const liveSite = await serve({
-    '/': page('<h1>Welcome</h1><iframe src="https://www.youtube.com/embed/x"></iframe>'),
-    '/wp-sitemap.xml': '',
-    404: 'no',
-  });
-  const liveBase = liveSite.origin;
+  const liveSite = await serve(
+    {
+      '/': page('<h1>Welcome</h1><iframe src="https://www.youtube.com/embed/x"></iframe>'),
+      '/wp-sitemap.xml':
+        '<urlset><url><loc>/gala/</loc></url><url><loc>/author/admin/</loc></url></urlset>',
+      404: 'no',
+    },
+    { bare: true },
+  );
+  const liveBase = new URL('/', liveSite.origin).href;
   const site = await serve(good);
   const r = await checkCopy({
     domain: '127.0.0.1',
@@ -1105,6 +1319,8 @@ async function selfTest() {
   liveSite.server.close();
   site.server.close();
   assert.match(r.look.join('\n'), /videos and embeds 1 live, 0 on the copy/);
+  assert.match(r.block.join('\n'), /1 live pages are not on the copy: \/gala\//);
+  assert.match(r.look.join('\n'), /1 author, category or tag lists/);
   console.log('PASS a video that is gone from the copy is reported');
   cases += 1;
 
@@ -1167,7 +1383,8 @@ async function main() {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       }).catch(() => null);
-      repo = (res?.ok && (await res.json()).name) || `FFC-EX-${domain}`;
+      const info = res?.ok ? await res.json().catch(() => null) : null;
+      repo = info?.name || `FFC-EX-${domain}`;
     }
     const readRepoFile = async (file) => {
       const res = await get(`https://raw.githubusercontent.com/${ORG}/${repo}/HEAD/${file}`);
@@ -1191,7 +1408,7 @@ async function main() {
     console.log(text);
     if (process.env.GITHUB_STEP_SUMMARY)
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
-    failed ||= result.block.length > 0;
+    failed ||= result.block.length > 0 || result.unread > 0;
   }
   process.exit(failed ? 1 : 0);
 }

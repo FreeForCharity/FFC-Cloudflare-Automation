@@ -107,8 +107,9 @@ No repo yet? Create it with workflow **720** yourself; never ask Clarke to make 
 2026-12-06 two 720 runs created their repos but failed at the Pages custom-domain step ("Invalid
 cname"), so check Pages settings after a 720 run.
 
-For a **copy** of a live site, pass 720 `PagesDomainType=github-default`. Its default binds the
-naked domain, and then the default URL redirects to the old host and nobody can see the copy.
+For a **copy** of a live site, pass 720 `EnablePages=true` and `PagesDomainType=github-default`. Its
+default binds the naked domain, and then the default URL redirects to the old host and nobody can
+see the copy.
 
 Stub sites (workflow 732), which have no `skip_cname` step, need `public/CNAME` (plus `security.txt`
 and `siteConfig.url`) committed **before** a 120 cutover: 120 skips the CNAME on a stub that lacks
@@ -132,12 +133,12 @@ For the host as a whole:
 - A fix made in 702 or the template doesn't reach copies made before it. List those copies and
   re-check them.
 
-Read each 120 run's Pages binding step by name: the run ends red whenever an advisory smoke test
-fails, so a red run does not tell you the binding failed, and a red binding hides among the others.
-Before switching nameservers, export the old authoritative zone and diff it against the new one (MX,
-www, SPF); then verify with the nameservers the registry delegates to, not the zone export. A revert
-undoes three things: the DNS record, the repo's `CNAME` file and the Pages binding. After a server
-is deleted, sweep every zone for its IP in A and SPF records (L454-L458).
+Read the log of each 120 run's Pages binding step: a failed bind prints only a warning and the step
+stays green, while the run ends red whenever an advisory smoke test fails. Before switching
+nameservers, export the old authoritative zone and diff it against the new one (MX, www, SPF); then
+verify with the nameservers the registry delegates to, not the zone export. A revert undoes three
+things: the DNS record, the repo's `CNAME` file and the Pages binding. After a server is deleted,
+sweep every zone for its IP in A and SPF records (L454-L458).
 
 ## 5. Cancel
 

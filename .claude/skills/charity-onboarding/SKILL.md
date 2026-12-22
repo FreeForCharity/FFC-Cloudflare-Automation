@@ -136,8 +136,8 @@ Full runbook: **Phase 3b** in `docs/charity-onboarding-lifecycle.md`. The traps,
   deploy's smoke check. Bind and merge back to back, then re-run the deploy if it went red.
 - 120's last step sets Enforce HTTPS once the certificate covers the apex and `www`; if it can't
   within 10 minutes the run goes red. Finish it with the `pages-custom-domain-https` skill.
-- Replacing an **existing live site**? The comparison in the
-  [`ffc-cutover` skill](../ffc-cutover/SKILL.md) comes first.
+- Replacing an **existing live site**? Use the [`ffc-cutover` skill](../ffc-cutover/SKILL.md)
+  instead: comparison first, and there the CNAME PR merges before 120, not after.
 - Verify with `121` (`marker=<charity name>`), the http→https and www→apex 301s, and a green deploy
   smoke check on `main`.
 

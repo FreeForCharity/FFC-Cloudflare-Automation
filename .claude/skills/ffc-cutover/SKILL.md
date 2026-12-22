@@ -53,23 +53,32 @@ through a workflow. A blank area in a sandbox screenshot may be the sandbox.
       sits in a draft pull request. The copy has to be on `main` before anything points at the repo.
 - [ ] Settings → Pages has **no custom domain**. With one set, `freeforcharity.github.io/<repo>/`
       redirects away, usually to the live WordPress site, and you compare WordPress with itself. It
-      gets set by default: 720 binds the naked domain unless `PagesDomainType=github-default`, and
-      701 binds it when FFC holds the zone.
+      gets set by default: 720 binds the naked domain unless you pass `EnablePages=true` with
+      `PagesDomainType=github-default`, and 701 binds it when FFC holds the zone.
 - [ ] `public/CNAME` is absent too, unless the repo's `deploy.yml` takes its folder from the Pages
       setting. With the file there, most repos build for a domain root and the default URL loses its
       styles.
 - [ ] Clearing a custom domain needs Clarke's yes; he removes it on his phone in the repo's Settings
       → Pages. First check that nothing live, `www` included, reaches Pages through it.
-- [ ] Clearing it can open the name to **takeover**: any GitHub user may claim a name that still
-      points at GitHub and that no repo holds. So, in this order: save the `staging.` record with
-      109, **delete the staging record first**, look at 109 again to see that it is gone, then clear
-      the domain. 105 reports success even when it found nothing to delete, so give it every field:
-      `bash     gh workflow run 105-manage-record.yml -f domain=<domain> -f record_type=CNAME \       -f record_name=staging -f record_content=freeforcharity.github.io \       -f record_action=remove -f dry_run=false     `
-      The lasting protection is a **verified domain**: organization Settings → Pages → Add a domain,
-      put the TXT record it shows into DNS, press Verify, and leave the record there. Only an
-      organization owner can do it. A record in a charity's own DNS account is theirs to change.
+- [ ] Clearing it can open the name to **takeover**: see "Removing a staging name" below, and do
+      that first.
 - [ ] Open the default URL in a fresh browser. One that saw the old redirect keeps it; give people
       the address with `/index.html` on the end. GitHub's cache is about 10 minutes.
+
+**Removing a staging name.** Any GitHub user may claim a name that still points at GitHub and that
+no repo holds. So, in this order: save the `staging.` record with 109, **delete the staging record
+first**, look at 109 again to see that it is gone, then clear the custom domain. 105 waits for
+Clarke's approval, and it reports success even when it found nothing to delete, so give it every
+field:
+
+```bash
+gh workflow run 105-manage-record.yml -f domain=<domain> -f record_type=CNAME -f record_name=staging \
+  -f record_content=freeforcharity.github.io -f record_action=remove -f dry_run=false
+```
+
+The lasting protection is a **verified domain**: organization Settings → Pages → Add a domain, put
+the TXT record it shows into DNS, press Verify, and leave the record there. Only an organization
+owner can do it. A record in a charity's own DNS account is theirs to change.
 
 Then run the script check (read-only, no gate, no approval). It finds the faults a script can find.
 It can't say that two pages look alike:
@@ -166,9 +175,16 @@ Get ready, with nothing changed yet:
 - [ ] Save a fresh copy of the zone (109) and write three lists in the site's notes: records that
       will be removed, records that will be added, and records that must be identical afterwards
       (mail, SPF, DKIM, DMARC, verification).
-- [ ] Read the naked domain's **A and AAAA** records there. 120 removes only A records equal to
-      `legacy_apex_ip`, which defaults to HostPapa's 216.222.200.253. Any other host needs its own
-      IP given. An old AAAA record is not touched: remove it first, or visitors split.
+- [ ] **Is this zone the one visitors use?** Compare the nameservers the registry names with the
+      zone's own pair. 120 edits any zone it can see, a pending one too, and reports DNS as done
+      while visitors stay on the old host. If the old host's nameservers serve the domain, moving
+      the nameservers comes first ([`host-shutdown`](../host-shutdown/SKILL.md), section 4).
+- [ ] Read the naked domain's records there. 120 removes the A record equal to `legacy_apex_ip`,
+      which defaults to HostPapa's 216.222.200.253, so any other host needs its own IP given. It
+      leaves a different A record, an **AAAA** record or a CNAME on the naked domain where it is,
+      and visitors split between two hosts: remove those in the Cloudflare dashboard first (105
+      can't delete an AAAA). At `www` it replaces **every** A, AAAA and CNAME record; put those on
+      the "removed" list.
 - [ ] Save full desktop and phone pictures of every live page. After the switch WordPress is out of
       reach.
 - [ ] Domain renewal is more than 60 days away, or renewed first. The registry's date counts, not
@@ -176,25 +192,34 @@ Get ready, with nothing changed yet:
 - [ ] Write the way back: the old records' exact values, to put back **in the Cloudflare dashboard**
       (105 can't restore a proxied record or tell four A records apart), the repo's `CNAME`, and the
       Pages binding. It only works while the old host still runs.
-- [ ] Run 121. Before the pull request merges, "Artifact apex-ready" is an expected blocker. Any
-      other blocker is real.
+- [ ] Run 121. Before the pull request merges, "Artifact apex-ready" may show as a blocker, and that
+      one is expected. Any other blocker is real.
+- [ ] Run 120 once **without** `dry_run=false`: it changes nothing, costs one approval, and prints
+      what it would remove and add. Compare that with your three lists. The run's title doesn't name
+      the domain, so send Clarke the link with the domain beside it.
 
-Then, with Clarke there for **two approvals a few minutes apart** (between them the domain shows a
-GitHub 404):
+Tell Clarke before you start: there are **two approvals a few minutes apart**, and he should be free
+for both. Between them the domain shows a GitHub 404, and until the certificate arrives (minutes,
+sometimes 20 or more) browsers can show a security warning. Pick a quiet hour for a busy site.
 
-1. Merge the pull request and wait for its deploy. The default URL now looks unstyled; tell him so
-   first. The copy is then already built for the domain root when visitors arrive.
+1. Merge the pull request and wait for its deploy. The default URL now looks unstyled, and that
+   deploy's own smoke check may go red because the domain isn't there yet; both are expected. What
+   counts is that the site itself was published, so visitors get a page built for the domain root.
 2. Start 120. Leave out `dry_run=false` and it only pretends, in green:
+
    ```bash
    gh workflow run 120-bulk-cutover-to-github-pages.yml -f domains=<domain> \
      -f skip_cname=true -f legacy_apex_ip=<old IP> -f dry_run=false
    ```
+
    Always name the domain: blank means the whole fleet list. Never use `skip_dns`; it skips the
    Pages step too. Without `skip_cname`, 120 can change DNS for a repo whose `CNAME` it never wrote.
+
 3. Send him the run's full link. He taps Review deployments, ticks **cloudflare-prod-write**,
    Approve and deploy; then the same for **github-prod**.
-4. Read the Pages step by name. A red run may only be the smoke test, and a green one is not the
-   end.
+4. **Read the log** of the step that binds the domain. A failed bind prints only the warning "Could
+   not set Pages binding", and the step stays green. A red run may be nothing but the smoke test. A
+   repo that takes its folder from the Pages setting rebuilds only now, so wait for that deploy too.
 
 A domain in the **charity's own** Cloudflare account: change the records in their dashboard first,
 then run 120 the same way. It finds no zone, skips DNS and still does the Pages step.

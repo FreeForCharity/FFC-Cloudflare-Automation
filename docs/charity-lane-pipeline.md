@@ -223,7 +223,8 @@ marker orders from `224` need no gate.
   refuses if the apex or `www` already points outside GitHub Pages or answers from a non-GitHub
   server. Mail records are left to the charity's own tenant (lifecycle Phase 2).
 - **Domain already serving a live site:** the conductor stops at **ready for cutover**: `121`
-  preflight READY, preview approved by the charity. The cutover itself (`120`) is Tier 2.
+  preflight READY, preview approved by the charity. That is plumbing only: the cutover itself
+  (`120`) is Tier 2 and also waits for the comparison in the `ffc-cutover` skill.
 
 ## Queue labels
 

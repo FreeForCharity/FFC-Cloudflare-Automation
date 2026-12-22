@@ -330,8 +330,8 @@ zone and does the Pages step, still with both approvals.
       addresses pass.
 - [ ] Old deep links, short addresses printed on the site (`/give`) and `/?page_id=N` links still
       land.
-- [ ] The naked domain has exactly GitHub's four A records and no foreign AAAA. 121 can say complete
-      with an old address still beside them.
+- [ ] The naked domain has exactly GitHub's four A records and no foreign AAAA. One old address
+      beside them keeps sending some visitors to the old host.
 - [ ] Compare the zone with the "must be identical" list. Mail still arrives.
 - [ ] Smoke test red? Read which check. Known false alarms: Zeffy answers 403 to robots; older
       copies' test reads the first `<footer>`, which can be the old theme's (take the footer part of

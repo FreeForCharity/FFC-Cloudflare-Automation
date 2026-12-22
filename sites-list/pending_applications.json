@@ -1,10 +1,10 @@
 {
   "schema": "pending-applications/v1",
-  "generated_at": "2026-12-18T03:53:53.566Z",
+  "generated_at": "2026-12-21T08:33:11.009Z",
   "source": {
     "workflow": "232",
-    "generated_at": "2026-12-18T03:51:34Z",
-    "run_url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/50219275801"
+    "generated_at": "2026-12-21T08:30:45Z",
+    "run_url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/50759545247"
   },
   "completeness_review": true,
   "scoring_note": "Score = checklist items done out of the items required for the track. An item is done when the gate (workflow 232) raised none of its reason codes. Missing lists exactly the items not done. Ranking: FFC priority (food, water or shelter; then veterans; then all others), then score, then order number.",
@@ -221,20 +221,18 @@
     },
     {
       "rank": 6,
-      "order_id": 972,
-      "charity": "Restore Ohio& 039;s Wild Foundation",
-      "domain": "restoreohioswild.org",
-      "track": "501(c)(3)",
+      "order_id": 986,
+      "charity": "Riverbend Community Pantry Inc.",
+      "domain": "riverbendcommunitypantry.org",
+      "track": "Pre-501(c)(3)",
       "category": "Not yet classified",
       "priority": 3,
       "status": "Waiting on the charity",
-      "items_done": 23,
-      "items_total": 24,
-      "score": "23 of 24",
-      "coverage_percent": 96,
-      "missing": [
-        "Idealist volunteer link"
-      ],
+      "items_done": 20,
+      "items_total": 20,
+      "score": "20 of 20",
+      "coverage_percent": 100,
+      "missing": [],
       "ffc_repo": "",
       "days_waiting": null,
       "note": ""
@@ -303,6 +301,27 @@
     },
     {
       "rank": 10,
+      "order_id": 987,
+      "charity": "YOUTH &amp; CHILDREN FOUNDATION, INC.",
+      "domain": "youthchildrenfoundation.org",
+      "track": "501(c)(3)",
+      "category": "Not yet classified",
+      "priority": 3,
+      "status": "Waiting on the charity",
+      "items_done": 22,
+      "items_total": 24,
+      "score": "22 of 24",
+      "coverage_percent": 92,
+      "missing": [
+        "Three different officers",
+        "Officer LinkedIn profiles"
+      ],
+      "ffc_repo": "",
+      "days_waiting": null,
+      "note": ""
+    },
+    {
+      "rank": 11,
       "order_id": 892,
       "charity": "Mt Zion Rehoboth Ministries Inc.",
       "domain": "mzrmi.org",
@@ -323,7 +342,7 @@
       "note": ""
     },
     {
-      "rank": 11,
+      "rank": 12,
       "order_id": 889,
       "charity": "Embedded Operating Systems Research Foundation",
       "domain": "embeddedos.org",
@@ -345,7 +364,7 @@
       "note": ""
     },
     {
-      "rank": 12,
+      "rank": 13,
       "order_id": 976,
       "charity": "Sovereign Resilience Inc",
       "domain": "sovereignresilience.org",
@@ -361,28 +380,6 @@
         "Public phone",
         "Officer LinkedIn profiles",
         "Idealist volunteer link"
-      ],
-      "ffc_repo": "",
-      "days_waiting": null,
-      "note": ""
-    },
-    {
-      "rank": 13,
-      "order_id": 984,
-      "charity": "Dominion Men’s Golf Association",
-      "domain": "dmgasatx.org",
-      "track": "501(c)(3)",
-      "category": "Not yet classified",
-      "priority": 3,
-      "status": "Waiting on the charity",
-      "items_done": 21,
-      "items_total": 24,
-      "score": "21 of 24",
-      "coverage_percent": 88,
-      "missing": [
-        "LinkedIn Page",
-        "Idealist volunteer link",
-        "Candid profile"
       ],
       "ffc_repo": "",
       "days_waiting": null,

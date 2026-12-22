@@ -218,6 +218,28 @@ def test_unreachable_requires_every_candidate_to_exempt_the_author():
     assert verdict == UNREACHABLE, f"expected UNREACHABLE, got {verdict}"
 
 
+def test_an_exempting_ruleset_beside_an_unplaceable_one_is_unverified():
+    """COVERS + UNKNOWN cannot settle to UNREACHABLE: the unknown one may enforce.
+
+    This is the only shape that distinguishes `all(COVERS)` from `any(COVERS)`.
+    With any EXCLUDED ruleset present the function returns REACHABLE before the
+    question arises, so a COVERS/EXCLUDED mix does not exercise it -- a mutation
+    run found this gap, which is why the case is written out rather than assumed.
+    Scoring it UNREACHABLE would report a terminal verdict on a configuration
+    that was never measured.
+    """
+    unplaceable = _ruleset(
+        "Custom Gate",
+        ["copilot_code_review"],
+        [{"actor_type": "Team", "actor_id": 42, "bypass_mode": "always"}],
+    )
+    assert ruleset_exempts(unplaceable, "admin") == UNKNOWN
+    verdict, _ = assess([BRANCH_PROTECTION, unplaceable], "admin")
+    assert verdict == UNVERIFIED, (
+        f"COVERS beside UNKNOWN must be UNVERIFIED, not UNREACHABLE, got {verdict}"
+    )
+
+
 def test_an_unrecognised_bypass_mode_is_not_evidence_of_safety():
     """A mode nobody anticipated reports UNKNOWN, never EXCLUDED."""
     assert bypass_coverage("OrganizationAdmin", None, "someday", "admin") == UNKNOWN

@@ -34,7 +34,6 @@ import {
   defaultOrigin,
   doh,
   githubJson,
-  isCloudflare,
   parseDomains,
 } from './preflight-cutover.mjs';
 
@@ -44,7 +43,33 @@ const DEFAULT_LEGACY_IP = '216.222.200.253';
 // Names people type into a mail or file program. Each stops if it follows the domain.
 const SERVICE_NAMES = ['mail', 'webmail', 'smtp', 'imap', 'pop', 'cpanel', 'ftp', 'shop'];
 
-const isCloudflareV6 = (ip) => /^(2606:4700|2a06:98c1):/i.test(ip);
+// Cloudflare's published proxy ranges (cloudflare.com/ips). preflight-cutover.mjs knows only the two
+// common ones, enough to label a host; here an unknown one would refuse a good switch.
+const CLOUDFLARE_V4 = [
+  ['103.21.244.0', 22],
+  ['103.22.200.0', 22],
+  ['103.31.4.0', 22],
+  ['104.16.0.0', 13],
+  ['104.24.0.0', 14],
+  ['108.162.192.0', 18],
+  ['131.0.72.0', 22],
+  ['141.101.64.0', 18],
+  ['162.158.0.0', 15],
+  ['172.64.0.0', 13],
+  ['173.245.48.0', 20],
+  ['188.114.96.0', 20],
+  ['190.93.240.0', 20],
+  ['197.234.240.0', 22],
+  ['198.41.128.0', 17],
+];
+const number = (ip) => ip.split('.').reduce((n, part) => n * 256 + Number(part), 0);
+const isCloudflare = (ip) =>
+  CLOUDFLARE_V4.some(([base, bits]) => {
+    const size = 2 ** (32 - bits);
+    return Math.floor(number(ip) / size) === number(base) / size;
+  });
+const isCloudflareV6 = (ip) =>
+  /^(2400:cb00|2405:8100|2405:b500|2606:4700|2803:f800|2a06:98c[0-7]|2c0f:f248):/i.test(ip);
 const ourZone = (ns) => /\.ns\.cloudflare\.com$|^ns[12]\.freeforcharity\.org$/i.test(ns);
 
 /** Everything known about one domain in, what to refuse and what to mention out. */
@@ -274,6 +299,8 @@ async function selfTest() {
     ],
     ['IPv6 stays', { aaaa: ['2001:db8::1'] }, /IPv6/],
     ['proxied address is not a stray', { a: ['104.21.3.4'], aaaa: ['2606:4700::1'] }, null],
+    ['a less common proxy address', { a: ['188.114.97.3'], aaaa: ['2a06:98c1:3121::3'] }, null],
+    ['next to a proxy range is not in it', { a: ['104.28.0.1'] }, /would stay/],
     ['no mail record', { mx: [] }, /no mail \(MX\) record/],
     ['no mail record, owner agrees', { mx: [], noMail: true }, null],
     ['mail to the domain itself', { mx: [{ host: 'x.org' }] }, /stops at the switch/],

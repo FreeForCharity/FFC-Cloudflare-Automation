@@ -1,0 +1,243 @@
+name: '759. Repo - CodeQL Scan Switch [GH]'
+run-name:
+  'CodeQL ${{ inputs.mode }} (dry_run=${{ inputs.dry_run }}, repos=${{ inputs.target_repos }})'
+
+# Moves named public FFC repos from GitHub's CodeQL default setup to a CodeQL
+# workflow in the repo itself, or back again.
+#
+# Why this exists: since 2026-12-22 default setup no longer starts a scan when a
+# pull request opens in some FFC repos; only a later push starts one. Two repos
+# with matching settings behave differently, so no setting of ours fixes it
+# (GitHub ticket #5191402). A workflow in the repo does scan on opening, but
+# GitHub rejects its results while default setup is on, so one has to go off
+# before the other can work. The organization's security configuration allows
+# this ("Enabled with advanced setup allowed") and is never changed here.
+#
+# Two jobs, one script (`scripts/codeql-scan-switch.py`):
+#   plan   ungated, github-prod-read, READ PAT. Always runs. Per repo: public,
+#          default setup on, and a `.github/workflows/codeql.yml` on
+#          `scan_branch` that scans at least the same languages on pull
+#          requests, pushes and a schedule. Prints the exact current setup.
+#   apply  github-prod (approval gate), WRITE PAT, only when dry_run=false. Per
+#          repo: turn default setup off, check it stayed off, re-run the repo's
+#          own scan and wait for it to pass. If any of that fails, or the run is
+#          cancelled, the last step turns default setup back on as it was.
+#
+# The repo has no CodeQL scan between the switch and its own scan passing,
+# usually a few minutes. Existing alerts and required checks are not touched.
+# Nothing is merged here: merge the scan branch right after a successful run.
+# The way back later is mode=restore.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_repos:
+        description:
+          'Comma-separated FFC-EX / FFC-IN repo names (at most 5), e.g. FFC-IN-ffcadmin.org'
+        required: true
+        type: string
+      mode:
+        description: 'switch = use the repo scan, restore = use GitHub default setup again'
+        required: true
+        default: switch
+        type: choice
+        options:
+          - switch
+          - restore
+      scan_branch:
+        description: 'Branch that holds codeql.yml (blank = the default branch)'
+        required: false
+        default: ''
+        type: string
+      dry_run:
+        description: 'Plan only: check each repo, change nothing (no approval needed)'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  # Required for the OIDC exchange that fetches the PAT from Key Vault (#844).
+  id-token: write
+
+# One run at a time, and never cancelled by a later one: a switch must finish or
+# undo itself.
+concurrency:
+  group: 759-codeql-scan-switch
+  cancel-in-progress: false
+
+env:
+  IN_ORG: FreeForCharity
+
+jobs:
+  plan:
+    name: Plan (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: github-prod-read
+    outputs:
+      ready: ${{ steps.plan.outputs.ready }}
+    steps:
+      - name: Validate required Azure OIDC identifiers
+        shell: bash
+        run: |
+          if [ -z "${{ vars.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}" ]; then
+            echo "::error::READ_ALL_FFC_AZURE_KV_CLIENT_ID is not set. It is a repo-level Variable (non-secret GUID), read via vars.*, not an environment secret. See docs/azure-oidc-federated-credentials.md."; exit 1;
+          fi
+          if [ -z "${{ vars.READ_ALL_FFC_AZURE_TENANT_ID }}" ]; then
+            echo "::error::READ_ALL_FFC_AZURE_TENANT_ID is not set. It is a repo-level Variable (non-secret GUID), read via vars.*, not an environment secret. See docs/azure-oidc-federated-credentials.md."; exit 1;
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ vars.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          tenant-id: ${{ vars.READ_ALL_FFC_AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      # The READ PAT can read code scanning setup and the attached security
+      # configuration. Key Vault is the single source of truth (#844).
+      - name: Load the GitHub PAT from Key Vault
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="$(az keyvault secret show \
+            --vault-name kv-ffc-admin-prod-cbm \
+            --name read-all-cbm-ffc-copilot-mcp-github-pat \
+            --query value -o tsv)"
+          if [ -z "$token" ]; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat came back empty from Key Vault — check the reader identity's role on kv-ffc-admin-prod-cbm."
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          # Liveness, not just presence (#1102): a revoked-but-present PAT clears
+          # the emptiness check and fails later inside a script naming the wrong
+          # subsystem. Probe by status code only; the token never reaches output.
+          # A 200 proves the token AUTHENTICATES. It proves nothing about SCOPE --
+          # a PAT without org members write answers 200 here and 403 on the PUT --
+          # so a green probe is not a licence to assume the later write will work.
+          hdrs="$(mktemp)"
+          code="$(curl -sS -o /dev/null -D "$hdrs" -w '%{http_code}' \
+            -H "Authorization: Bearer $token" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/user || true)"
+          remaining="$(awk 'tolower($1) == "x-ratelimit-remaining:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          retry_after="$(awk 'tolower($1) == "retry-after:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          rm -f "$hdrs"
+          if [ "$code" = "403" ] && { [ "$remaining" = "0" ] || [ -n "$retry_after" ]; }; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat returned 403 from GET /user with x-ratelimit-remaining='$remaining' retry-after='$retry_after' -- that is a rate limit, not a credential fault. The token is live: do not remint it, re-run once the window resets."
+            exit 1
+          fi
+          if [ "$code" = "401" ] || [ "$code" = "403" ]; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat returned $code from GET /user: the token is revoked, expired, or its access was removed -- it is not missing, and it is not throttled (the rate-limit headers were checked first). Key Vault returned a value. Remedy is a new version of the secret in kv-ffc-admin-prod-cbm, not a role change."
+            exit 1
+          fi
+          if [ "$code" != "200" ]; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat could not be verified: GET /user answered $code (000 means the request never completed). Refusing to continue with an unverified credential rather than failing later inside a script."
+            exit 1
+          fi
+          d="GHTOKEN_EOF_${RANDOM}${RANDOM}"
+          {
+            echo "GH_TOKEN<<${d}"
+            echo "$token"
+            echo "${d}"
+          } >> "$GITHUB_ENV"
+
+      - name: Plan each repo
+        id: plan
+        shell: bash
+        env:
+          IN_REPOS: ${{ inputs.target_repos }}
+          IN_MODE: ${{ inputs.mode }}
+          IN_BRANCH: ${{ inputs.scan_branch }}
+        run: python3 scripts/codeql-scan-switch.py plan
+
+  apply:
+    name: Apply (switch or restore each ready repo)
+    needs: plan
+    # Job-level, not step-level (#983): a dry run must not park on the gate or
+    # mint the writer PAT.
+    if: ${{ inputs.dry_run == false && needs.plan.outputs.ready != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: github-prod
+    env:
+      STATE_FILE: ${{ github.workspace }}/759-state.json
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ vars.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          tenant-id: ${{ vars.WR_ALL_FFC_AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      # The WRITE PAT, the one 752 creates repo rulesets with. Changing default
+      # setup needs the same permission: Administration write on the repo.
+      - name: Load the GitHub PAT from Key Vault
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="$(az keyvault secret show \
+            --vault-name kv-ffc-admin-prod-cbm \
+            --name wr-all-cbm-github-pat \
+            --query value -o tsv)"
+          if [ -z "$token" ]; then
+            echo "::error::wr-all-cbm-github-pat came back empty from Key Vault — check the writer identity's role on kv-ffc-admin-prod-cbm."
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          # A 200 proves the token AUTHENTICATES. It proves nothing about SCOPE --
+          # a PAT without org members write answers 200 here and 403 on the PUT --
+          # so a green probe is not a licence to assume the later write will work.
+          hdrs="$(mktemp)"
+          code="$(curl -sS -o /dev/null -D "$hdrs" -w '%{http_code}' \
+            -H "Authorization: Bearer $token" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/user || true)"
+          remaining="$(awk 'tolower($1) == "x-ratelimit-remaining:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          retry_after="$(awk 'tolower($1) == "retry-after:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          rm -f "$hdrs"
+          if [ "$code" = "403" ] && { [ "$remaining" = "0" ] || [ -n "$retry_after" ]; }; then
+            echo "::error::wr-all-cbm-github-pat returned 403 from GET /user with x-ratelimit-remaining='$remaining' retry-after='$retry_after' -- that is a rate limit, not a credential fault. The token is live: do not remint it, re-run once the window resets."
+            exit 1
+          fi
+          if [ "$code" = "401" ] || [ "$code" = "403" ]; then
+            echo "::error::wr-all-cbm-github-pat returned $code from GET /user: the token is revoked, expired, or its access was removed -- it is not missing, and it is not throttled (the rate-limit headers were checked first). Key Vault returned a value. Remedy is a new version of the secret in kv-ffc-admin-prod-cbm, not a role change."
+            exit 1
+          fi
+          if [ "$code" != "200" ]; then
+            echo "::error::wr-all-cbm-github-pat could not be verified: GET /user answered $code (000 means the request never completed). Refusing to continue with an unverified credential rather than failing later inside a script."
+            exit 1
+          fi
+          d="GHTOKEN_EOF_${RANDOM}${RANDOM}"
+          {
+            echo "GH_TOKEN<<${d}"
+            echo "$token"
+            echo "${d}"
+          } >> "$GITHUB_ENV"
+
+      - name: Apply the plan
+        shell: bash
+        # Shorter than the job, so the step below always has time to run.
+        timeout-minutes: 90
+        env:
+          IN_MODE: ${{ inputs.mode }}
+          IN_PLAN: ${{ needs.plan.outputs.ready }}
+        run: python3 scripts/codeql-scan-switch.py apply
+
+      - name: Turn default setup back on wherever the switch was not confirmed
+        if: always()
+        shell: bash
+        run: python3 scripts/codeql-scan-switch.py rollback

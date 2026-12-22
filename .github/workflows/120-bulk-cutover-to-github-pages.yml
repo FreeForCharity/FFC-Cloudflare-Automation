@@ -50,6 +50,13 @@ on:
         required: false
         type: string
         default: ''
+      no_mail:
+        description: >-
+          The owner has said that nobody receives mail at this domain. Without it the ready check
+          refuses a domain that has no MX record, because its mail follows the website address.
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -62,10 +69,48 @@ concurrency:
 
 jobs:
   # ---------------------------------------------------------------------------
+  # JOB 0: Refuse a switch that would take a site or its mail down. No secret, no
+  # environment, so it ends before the first approval is asked for. A dry run only
+  # reports. The rules, and why each exists, are in scripts/cutover-guard.mjs.
+  # ---------------------------------------------------------------------------
+  ready-check:
+    name: Ready check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Refuse an unsafe switch
+        shell: bash
+        env:
+          IN_DOMAINS: ${{ inputs.domains }}
+          IN_LEGACY_APEX_IP: ${{ inputs.legacy_apex_ip }}
+          IN_DRY_RUN: ${{ inputs.dry_run }}
+          IN_SKIP_DNS: ${{ inputs.skip_dns }}
+          IN_SKIP_CNAME: ${{ inputs.skip_cname }}
+          IN_NO_MAIL: ${{ inputs.no_mail }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -u -eo pipefail
+          args=("--domains=$IN_DOMAINS" "--legacy-ip=$IN_LEGACY_APEX_IP" --fleet-default)
+          if [ "$IN_DRY_RUN" = true ]; then args+=(--report-only); fi
+          if [ "$IN_SKIP_DNS" = true ]; then args+=(--skip-dns); fi
+          if [ "$IN_SKIP_CNAME" = true ]; then args+=(--skip-cname); fi
+          if [ "$IN_NO_MAIL" = true ]; then args+=(--no-mail); fi
+          node scripts/cutover-guard.mjs "${args[@]}"
+
+  # ---------------------------------------------------------------------------
   # JOB 1: Flip public/CNAME in each FFC-EX repo (uses github-prod env's CBM_TOKEN).
   # Skipped entirely if skip_cname=true.
   # ---------------------------------------------------------------------------
   cname-flip:
+    needs: [ready-check]
     if: ${{ inputs.skip_cname != true }}
     runs-on: windows-latest
     timeout-minutes: 30
@@ -177,10 +222,10 @@ jobs:
   # Depends on cname-flip success (unless skipped). Skipped entirely if skip_dns=true.
   # ---------------------------------------------------------------------------
   dns-flip:
-    needs: [cname-flip]
+    needs: [ready-check, cname-flip]
     if:
-      ${{ always() && inputs.skip_dns != true && (needs.cname-flip.result == 'success' ||
-      needs.cname-flip.result == 'skipped') }}
+      ${{ always() && needs.ready-check.result == 'success' && inputs.skip_dns != true &&
+      (needs.cname-flip.result == 'success' || needs.cname-flip.result == 'skipped') }}
     runs-on: windows-latest
     timeout-minutes: 30
     environment: cloudflare-prod-write

@@ -218,11 +218,12 @@ Get ready, with nothing changed yet:
       DNS as done while visitors stay on the old host. If the old host still serves the DNS, move
       that first: get every record from the old host → 110 makes our zone (it can come up empty and
       still say success) → load them with 105's `records` list, one short line each
-      (`TXT name value`), because 128 and pasted zone files cut a DKIM value at its first semicolon
-      and still say success → compare every name with the old nameserver's answer → ask where each
-      address forwards, because rules kept at the old DNS provider stop with it → switch DNSSEC off
-      at the registrar and wait a day → replace **all** the nameservers → wait for active. Leave the
-      website on the old host that day and switch it on another.
+      (`TXT name value`), because 105 cuts a DKIM value in a pasted zone file at its first semicolon
+      and still says success (128 takes a zone file, and refuses a line it can't read whole) →
+      compare every name with the old nameserver's answer → ask where each address forwards, because
+      rules kept at the old DNS provider stop with it → switch DNSSEC off at the registrar and wait
+      a day → replace **all** the nameservers → wait for active. Leave the website on the old host
+      that day and switch it on another.
 - [ ] Save a fresh copy of the zone (109) and write three lists in the site's notes: records that
       will be removed, records that will be added, and records that must be identical afterwards
       (mail, SPF, DKIM, DMARC, verification).
@@ -260,8 +261,10 @@ Get ready, with nothing changed yet:
 - [ ] The smoke test knows how this site takes donations: `donationScope` in
       `.github/smoke.config.json`. Open the donate page and reach the payment step; a security tag
       can block it.
-- [ ] Run 121. Before the pull request merges, "Artifact apex-ready" may show as a blocker, and that
-      one is expected. Any other blocker is real.
+- [ ] Run 121. Its "Switch check" lists what 120 will refuse and names the old address to give it; a
+      missing `public/CNAME` is expected there until the pull request merges. Before that merge
+      "Artifact apex-ready" may show as a blocker, and that one is expected. Any other blocker is
+      real.
 - [ ] Run the command below once **without** `dry_run=false`, everything else the same: it changes
       nothing, costs one approval, and prints what it would remove and add at `www` and which A
       record goes. It doesn't mention an AAAA or CNAME on the naked domain. Compare that with your
@@ -285,9 +288,13 @@ sometimes 20 or more) browsers can show a security warning. Pick a quiet hour fo
      -f skip_cname=true -f legacy_apex_ip=<old IP> -f dry_run=false
    ```
 
-   Always name the domain: blank means the whole fleet list. Start one 120 at a time: a third one
-   cancels the second without a word. Never use `skip_dns`; it skips the Pages step too. Without
-   `skip_cname`, 120 can change DNS for a repo whose `CNAME` it never wrote.
+   Always name the domain: blank means the whole fleet list. Its first job, "Ready check", refuses
+   before anyone is asked to approve: no `public/CNAME`, no repo by that name, a name another repo
+   holds, a second address left beside GitHub's, a zone nobody uses, or mail that follows the
+   website. Fix what it names. Add `-f no_mail=true` only when the owner has said nobody gets mail
+   at the domain. Start one 120 at a time: a third one cancels the second without a word. Never use
+   `skip_dns`; it skips the Pages step too. Without `skip_cname`, 120 can change DNS for a repo
+   whose `CNAME` it never wrote.
 
 3. Send him the run's full link. He taps Review deployments, ticks **cloudflare-prod-write**,
    Approve and deploy; then the same for **github-prod**.

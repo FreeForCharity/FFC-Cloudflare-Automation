@@ -46,11 +46,12 @@ SMOKE_TSV = pathlib.Path(runner_temp()) / "smoke-dispatched.tsv"
 
 # Every step that consumes `domains` and the env var it must read it through.
 # `domains` is free text, so an interpolated `${{ }}` would be the dispatcher's
-# code pasted into the body and run after the approval (#1080). All four sites
-# moved to step-level `env:`; the two pwsh ones have no behavioural module, so
+# code pasted into the body and run after the approval (#1080). All these sites
+# use step-level `env:`; the two pwsh ones have no behavioural module, so
 # this list is the only thing standing between them and a silent regression.
 DOMAINS_ENV = "IN_DOMAINS"
 DOMAIN_CONSUMERS = (
+    ("ready-check", "Refuse an unsafe switch"),
     ("cname-flip", "Flip public/CNAME"),
     ("dns-flip", "Flip Cloudflare apex DNS"),
     (JOB, "Bind Pages custom domain"),

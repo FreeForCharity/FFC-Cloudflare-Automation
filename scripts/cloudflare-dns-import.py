@@ -39,6 +39,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shlex
 import sys
 import urllib.error
@@ -48,6 +49,10 @@ import urllib.request
 API = "https://api.cloudflare.com/client/v4"
 SUPPORTED = {"A", "AAAA", "CNAME", "MX", "TXT", "CAA", "NS"}
 MAX_RECORDS = 500
+
+
+# One or more quoted strings, as a zone file writes a long TXT value.
+_QUOTED = re.compile(r'(?:\s*"(?:[^"\\]|\\.)*")*')
 
 
 class PlanError(Exception):
@@ -71,12 +76,24 @@ def _txt_value(rest: str) -> str:
     """Join the quoted strings of a TXT record into the single value Cloudflare stores."""
     rest = rest.strip()
     if not rest.startswith('"'):
+        if '"' in rest:
+            raise PlanError(f"put the whole TXT value in quotes: {rest}")
         return rest
+    quoted = _QUOTED.match(rest).group(0)
+    after = rest[len(quoted) :].strip()
+    # A comment after the value used to be joined onto it, which breaks an SPF record silently.
+    if after and not after.startswith(";"):
+        raise PlanError(f"unbalanced quotes, or text after the quoted TXT value: {rest}")
     try:
-        parts = shlex.split(rest, posix=True)
+        parts = shlex.split(quoted, posix=True)
     except ValueError as exc:
         raise PlanError(f"unbalanced quotes in TXT value: {rest}") from exc
     return "".join(parts)
+
+
+def _is_txt(line: str) -> bool:
+    fields = line.split()[1:4]
+    return any(f.upper() == "TXT" for f in fields)
 
 
 def parse_records(text: str, zone: str) -> list[dict]:
@@ -95,6 +112,17 @@ def parse_records(text: str, zone: str) -> list[dict]:
         if stripped.upper().startswith("$TTL"):
             continue
         tokens = stripped.split(None, 1)
+        # In a zone file an indented line means "the same name as the line above". Read as a name,
+        # its TTL or type became the record's name.
+        first = tokens[0].upper()
+        if line[:1].isspace() and (first.isdigit() or first == "IN" or first in SUPPORTED):
+            errors.append(f"line {lineno}: starts with a space and gives no name, write the name out")
+            continue
+        if '"' not in line and ";" in line and _is_txt(stripped):
+            errors.append(
+                f"line {lineno}: a TXT value holding ';' (DKIM, DMARC) must be in quotes, or it is cut"
+            )
+            continue
         if len(tokens) < 2:
             errors.append(f"line {lineno}: cannot parse: {stripped}")
             continue

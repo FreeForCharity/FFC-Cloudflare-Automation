@@ -12,7 +12,8 @@ run-name: 'Fleet cutover preflight (domains=${{ inputs.domains }})'
 # READY is about plumbing only. The second job, "Copy check", reads the published
 # copy itself (scripts/check-site-copy.mjs, issue 1892) and goes red on the faults
 # earlier moves shipped. Neither job can say a copy looks like the live site: that
-# is the side-by-side in .claude/skills/ffc-cutover/SKILL.md.
+# is the side-by-side in .claude/skills/ffc-cutover/SKILL.md. The third job, "Switch
+# check", lists what 120's own ready check would refuse (scripts/cutover-guard.mjs).
 on:
   workflow_dispatch:
     inputs:
@@ -89,6 +90,32 @@ jobs:
           fi
 
           node scripts/preflight-cutover.mjs "${args[@]}"
+
+  switch-check:
+    name: Switch check
+    # What 120 will refuse, seen before anyone is asked to approve it. Only reports:
+    # a missing public/CNAME is normal until the site's switch pull request merges.
+    if: ${{ inputs.domains != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Say what 120 would refuse
+        env:
+          INPUT_DOMAINS: ${{ inputs.domains }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/cutover-guard.mjs "--domains=$INPUT_DOMAINS" --legacy-ip=ask \
+            --skip-cname --report-only
 
   copy-check:
     name: Copy check

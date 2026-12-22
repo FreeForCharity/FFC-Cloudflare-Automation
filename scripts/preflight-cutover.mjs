@@ -86,6 +86,13 @@ export function isCloudflare(ip) {
   return /^104\.(1[6-9]|2[0-3])\./.test(ip) || /^172\.(6[4-9]|7[01])\./.test(ip);
 }
 
+/** Addresses that are not GitHub Pages: after a switch, each one is a second host. */
+export function strayAddresses(ips) {
+  return [...new Set(ips.map((ip) => ip.toLowerCase()))].filter(
+    (ip) => !GH_PAGES_IPV4.has(ip) && !GH_PAGES_IPV6.has(ip),
+  );
+}
+
 export function classify(host) {
   if (host.ips.some((ip) => GH_PAGES_IPV4.has(ip) || GH_PAGES_IPV6.has(ip.toLowerCase()))) {
     return 'GitHub Pages';
@@ -492,6 +499,13 @@ async function selfTest() {
   assert.equal(basePathMismatch('<a href="/about/">a</a>', 'FFC-EX-x.org').mismatch, false);
   assert.equal(basePathMismatch('', 'FFC-EX-x.org').mismatch, false);
 
+  // A second host beside GitHub's addresses is named, whichever kind of address it has.
+  assert.deepEqual(strayAddresses([...GH_PAGES_IPV4, ...GH_PAGES_IPV6]), []);
+  assert.deepEqual(strayAddresses(['185.199.108.153', '203.0.113.9', '2001:DB8::1']), [
+    '203.0.113.9',
+    '2001:db8::1',
+  ]);
+
   console.log('self-test OK — classification + verdict logic passed');
 }
 
@@ -504,7 +518,7 @@ function arg(name, fallback) {
   return hit ? hit.slice(name.length + 3) : fallback;
 }
 
-async function doh(name, type) {
+export async function doh(name, type) {
   // Cloudflare first, Google as fallback — both speak the JSON DoH API.
   // Encode the query name so a malformed domain can't break the URL, and
   // bound each request with an AbortController so a hung DoH endpoint falls
@@ -600,7 +614,7 @@ async function probeHttps(url, { redirect = 'follow' } = {}) {
 // the org repo search is a fallback for edge cases. Returns { name } on
 // success or { error } — callers then fall back to the lowercase
 // naming-convention guess with a warning (e.g. unauthenticated + rate-limited).
-async function githubJson(url, token) {
+export async function githubJson(url, token) {
   const headers = {
     accept: 'application/vnd.github+json',
     'user-agent': 'ffc-cutover-preflight',
@@ -730,6 +744,18 @@ async function preflightDomain(domain, origin, marker, originWarning = '') {
     apexClass = apexRes.cls;
     for (const c of apex.chain) record('info', `CNAME ${c.from} → ${c.cname}`);
     record('info', `${domain} A/AAAA → ${apex.ips.join(', ') || '(none)'}`);
+    // One GitHub address is enough to classify the apex as Pages, so a second host left beside it
+    // used to read as "CUTOVER COMPLETE" while part of the visitors still reached the old one.
+    if (apexRes.cls.startsWith('GitHub Pages')) {
+      const v6 = (await doh(apex.terminal, 'AAAA')).filter((r) => r.type === 28).map((r) => r.data);
+      const strays = strayAddresses([...apex.ips, ...v6]);
+      if (strays.length)
+        record(
+          false,
+          `${domain} answers from GitHub only`,
+          `also ${strays.join(', ')}: visitors are split between two hosts`,
+        );
+    }
     if (apexRes.ok === false) {
       // No A/AAAA at the apex — a go verdict here would be a false green.
       record(false, `${domain} apex resolves`, apexRes.detail);

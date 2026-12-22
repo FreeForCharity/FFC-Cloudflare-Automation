@@ -33,7 +33,8 @@ Every step below was missed once on one site, and each miss read as success some
 
 1. 120 bound the domain at 07:40Z, but the apex served a GitHub **404 for 20 minutes** until the
    repo's "Deploy to GitHub Pages" run was re-run. An Actions-built site needs a fresh deploy after
-   its custom domain changes.
+   its custom domain changes (120 now starts one; if you must, start a **new** run, because
+   re-running an old one fails).
 2. 120's DNS step found a **pre-existing proxied `www` CNAME → apex** (WordPress era), logged "www
    has 1 unexpected record(s) — left untouched" as a warning, and the job still succeeded. www then
    returned a **Cloudflare 526** and GitHub could not issue a certificate for it.
@@ -64,8 +65,8 @@ Pages API (`403 path not permitted`). Use the PC's `gh` for `/pages` reads and w
    - No CAA record that excludes `letsencrypt.org`.
 2. **Binding**: `/pages` `.cname` equals the apex. Settings → Pages shows "DNS check successful".
 3. **Content on the domain**: `https://<domain>/` is 200 with the site's own title. If it is a
-   GitHub 404 right after a bind, re-run the repo's latest "Deploy to GitHub Pages" run (or push a
-   commit if the re-run fails on a duplicate `github-pages` artifact).
+   GitHub 404 right after a bind, start a **new** "Deploy to GitHub Pages" run on `main` (120 does
+   this itself now; re-running an old run fails on a duplicate `github-pages` artifact).
 4. **Certificate**: read `.https_certificate.state` and `.https_certificate.domains`.
 
    | state                                                    | meaning                              | do                                                                                                   |

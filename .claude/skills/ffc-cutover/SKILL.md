@@ -54,8 +54,9 @@ sandbox.
       sits in a draft pull request. The copy has to be on `main` before anything points at the repo.
 - [ ] Settings → Pages has **no custom domain**. With one set, `freeforcharity.github.io/<repo>/`
       redirects away, usually to the live WordPress site, and you compare WordPress with itself. It
-      gets set by default: 720 binds the naked domain unless you pass `EnablePages=true` with
-      `PagesDomainType=github-default`, and 701 binds it when FFC holds the zone.
+      gets set by default: 720 with `EnablePages=true` binds the naked domain unless you add
+      `PagesDomainType=github-default` (without `EnablePages`, Pages is off), and 701 binds it when
+      FFC holds the zone.
 - [ ] `public/CNAME` is absent too, unless the repo's `deploy.yml` takes its folder from the Pages
       setting. With the file there, most repos build for a domain root and the default URL loses its
       styles.
@@ -139,8 +140,9 @@ open.** Record the commit the table was made on; changes made on purpose come af
 Rows people forget, each missed at least once:
 
 - [ ] Pages that no menu or sitemap lists: past events, search-only pages, archives, product
-      categories, unlinked pages. 705 with `mode=capture` and `include_posts=true` gives pages and
-      posts; look for the other kinds by hand (`/wp-json/wp/v2/types` names them).
+      categories, unlinked pages. 705 with `mode=capture` and `include_posts=true` (and
+      `delay_ms=2000`) gives pages and posts; look for the other kinds by hand
+      (`/wp-json/wp/v2/types` names them).
 - [ ] Old addresses. WordPress forwards near misses and Pages doesn't: try `/?page_id=N`, a
       shortened address, one in capitals, `/home/` and `/index.php` on both sides.
 - [ ] A **made-up address**, one folder deep and three folders deep, on both sides. The copy shows
@@ -182,13 +184,16 @@ Get ready, with nothing changed yet:
       site config, canonical links, sitemap, `public/site-profile.json` and **both** `security.txt`
       files. If the repo has picture tests, bump `refresh` in `.github/visual-baselines.json`, or
       the changed address fails them and the deploy is skipped. Green, and held until the yes.
+- [ ] **Is our zone the one visitors use?** 126 prints the zone's status and nameserver pair. The
+      status must be active, and the registry must name that pair **or**
+      `ns1`/`ns2.freeforcharity.org`. 120 edits any zone it can see, a pending one too, and reports
+      DNS as done while visitors stay on the old host. If the old host still serves the DNS, move
+      that first: get every record from the old host → 110 makes our zone → 128 imports the records
+      → compare MX, `www`, SPF, DKIM and verification records → switch DNSSEC off at the registrar →
+      change the nameservers → wait for active.
 - [ ] Save a fresh copy of the zone (109) and write three lists in the site's notes: records that
       will be removed, records that will be added, and records that must be identical afterwards
       (mail, SPF, DKIM, DMARC, verification).
-- [ ] **Is this zone the one visitors use?** Compare the nameservers the registry names with the
-      zone's own pair. 120 edits any zone it can see, a pending one too, and reports DNS as done
-      while visitors stay on the old host. If the old host's nameservers serve the domain, moving
-      the nameservers comes first ([`host-shutdown`](../host-shutdown/SKILL.md), section 4).
 - [ ] Read the naked domain's records there. 120 removes the one A record equal to `legacy_apex_ip`,
       which defaults to HostPapa's 216.222.200.253, so give any other host's IP. It leaves a second
       A record or an **AAAA** record in place, and visitors split between two hosts; a CNAME there
@@ -206,11 +211,16 @@ Get ready, with nothing changed yet:
       account, and then refuses ours: on Dec 22 a forgotten page in a personal account took a site
       down in the middle of its switch while 121 said READY. "Copy check" asks GitHub. Also search
       all of GitHub, not only this organization, for a `CNAME` file with the domain
-      (`gh api -X GET search/code -f q='<domain> filename:CNAME'`). Clarke frees it first.
+      (`gh api -X GET search/code -f q='<domain> filename:CNAME'`). A personal account still holds
+      pages for some domains. Its owner frees the name first.
 - [ ] **Where does mail land today?** If the MX is the domain itself or a name that follows it, or
       there is no MX, mail follows the naked domain's A record and stops at the switch. Move it
-      first (127, or the charity's own mail host).
-- [ ] Run 126: a redirect that lives on the old host ends with it. Rebuild the ones people use.
+      first: a real mailbox, or free forwarding with 127. For 127 the zone must be active, no other
+      MX may exist, and until the owner clicks Cloudflare's confirmation email **mail is lost**. So
+      add and confirm that address in Cloudflare first, and save the old mailbox.
+- [ ] Read 126's list of redirects. The old host's end with it, and Cloudflare's own rules on the
+      naked domain and `www` stop too, because the new records are DNS-only. Rebuild the ones people
+      use as pages in the repo, not with 111.
 - [ ] Run 121. Before the pull request merges, "Artifact apex-ready" may show as a blocker, and that
       one is expected. Any other blocker is real.
 - [ ] Run the command below once **without** `dry_run=false`, everything else the same: it changes
@@ -241,13 +251,19 @@ sometimes 20 or more) browsers can show a security warning. Pick a quiet hour fo
 4. **Read the log** of the step that binds the domain. A failed bind prints only the warning "Could
    not set Pages binding", and the step stays green. A red run may be nothing but the smoke test. A
    repo that takes its folder from the Pages setting rebuilds only now, so wait for that deploy too.
-5. **If the bind or the DNS job failed**, the site is down. The usual causes are another repository
-   holding the domain and a leftover record. Clarke can set the domain by hand in the repo's
-   Settings → Pages, which also shows GitHub's reason; then re-run the repo's deploy. If it isn't
-   fixed within minutes, offer him the way back.
+5. **DNS job red:** the Pages step never ran, and `www` may have moved without the naked domain.
+   Remove the record the log names, then run 120 again. **Bind failed:** the site is down, usually
+   because another repository holds the domain. Free it there, then run 120 again; or Clarke sets
+   the domain in the repo's Settings → Pages, which also shows GitHub's reason, and you start a
+   **new** "Deploy to GitHub Pages" run on `main` (a re-run of the old one fails). Not fixed within
+   minutes? Offer him the way back.
 
-A domain in the **charity's own** Cloudflare account: change the records in their dashboard first,
-then run 120 the same way. It finds no zone, skips DNS and still does the Pages step.
+A domain in the **charity's own** Cloudflare account: 109, 105 and the preview can't see it, so skip
+them and save the records from their dashboard. After the merge has deployed, someone with access to
+that account replaces the naked domain's A, AAAA and CNAME records with A records to
+185.199.108.153, 185.199.109.153, 185.199.110.153 and 185.199.111.153, and `www` with a CNAME to
+`freeforcharity.github.io`, all **DNS only**. Mail records stay. Then run 120 at once: it finds no
+zone and does the Pages step, still with both approvals.
 
 ## Step 5. After the switch
 

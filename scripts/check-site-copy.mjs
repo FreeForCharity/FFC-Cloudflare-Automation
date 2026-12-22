@@ -86,12 +86,12 @@ export function redact(text) {
   // them, unless it reads as a date path (2018/03/19) or a file hash.
   const gap = '(?:[-._ ()/+]|%20|%28|%29|%2B|%E2%80%9[0-4]){0,3}';
   const phone = new RegExp(
-    `(?:tel(?:%3A|:)|(?<![0-9a-z]))[+(]?\\d(?:${gap}\\d){6,14}(?![0-9a-z])`,
+    `(?:(?:tel|call|phone|sms|fax)(?:%3A|:)?|(?<![0-9a-z]))[+(]?\\d(?:${gap}\\d){6,14}(?![0-9a-z])`,
     'gi',
   );
   const dated = /^(19|20)\d\d[-/_](0[1-9]|1[0-2])([-/_]\d{1,2})?[-/_]?\d{0,4}$/;
   return String(text)
-    .replace(/\/?[^\s,;:/(|]+(?:@|%40)[^\s,;)|]+/gi, '[address]')
+    .replace(/\/?[^\s,;:/(|]+(?:@|%(?:25)*40)[^\s,;)|]+/gi, '[address]')
     .replace(phone, (m) => (dated.test(m) ? m : '[number]'));
 }
 
@@ -317,7 +317,7 @@ export function repoFaults({ deployYml = '', packageJson = '', nextConfig = '', 
     look.push(
       'package.json serves the build with `serve -s`: every address answers with the home page, so end-to-end tests cannot see a broken inner page',
     );
-  return { block, look, cname: cname.trim() };
+  return { block, look, cname: (cname || '').trim().split(/\s/)[0].slice(0, 253) };
 }
 
 /** Where the default URL ended up, before anything else is read. */
@@ -468,8 +468,18 @@ function heldOnPages(domain, host = '185.199.108.153', port = 80) {
     const req = request(
       { host, port, path: '/', method: 'GET', headers: { Host: domain }, timeout: 10000 },
       (res) => {
-        res.resume();
-        done(res.statusCode === 404 ? false : res.statusCode < 400 ? true : null);
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (d) => {
+          if (body.length < 20000) body += d;
+        });
+        res.on('end', () => {
+          if (res.statusCode < 400) done(true);
+          // A held name whose repo has no home page answers 404 too, in other words.
+          else if (res.statusCode === 404)
+            done(!/There isn.{1,8}t a GitHub Pages site here/i.test(body));
+          else done(null);
+        });
       },
     );
     req.on('timeout', () => req.destroy());
@@ -512,6 +522,8 @@ export async function checkCopy({
   const look = [];
   const notes = [];
 
+  // What could not be read. One is enough to make the run red.
+  let unread = 0;
   if (readRepoFile) {
     const [deployYml, packageJson, nextTs, nextJs, cname] = await Promise.all([
       readRepoFile('.github/workflows/deploy.yml'),
@@ -520,7 +532,16 @@ export async function checkCopy({
       readRepoFile('next.config.js'),
       readRepoFile('public/CNAME'),
     ]);
-    const r = repoFaults({ deployYml, packageJson, nextConfig: nextTs || nextJs, cname });
+    if ([deployYml, packageJson, nextTs, nextJs, cname].includes(null)) {
+      unread += 1;
+      look.push('some of the repo files could not be read, so its settings were not checked');
+    }
+    const r = repoFaults({
+      deployYml: deployYml || '',
+      packageJson: packageJson || '',
+      nextConfig: nextTs || nextJs || '',
+      cname: cname || '',
+    });
     block.push(...r.block);
     look.push(...r.look);
     if (r.cname) notes.push(`public/CNAME on main says ${r.cname}`);
@@ -552,9 +573,12 @@ export async function checkCopy({
     const held = await heldCheck(domain);
     if (held)
       block.push(
-        `GitHub already serves ${domain} from another repository, maybe in another account. Free it before any switch, or the site goes down`,
+        `GitHub already serves ${domain} from another repository, maybe in another account. Free it before any switch, or the site goes down (if this repo was bound in the last few minutes, wait 10 and run again)`,
       );
-    if (held === null) look.push(`could not ask GitHub whether another repository holds ${domain}`);
+    if (held === null) {
+      unread += 1;
+      look.push(`could not ask GitHub whether another repository holds ${domain}`);
+    }
   }
   const basePath = new URL(root).pathname;
   const host = new URL(root).host;
@@ -574,7 +598,19 @@ export async function checkCopy({
     queued.add(p);
     queue.push(p);
   };
-  (await sitemapPaths(new URL('sitemap.xml', root).href, basePath, get, domain)).forEach(add);
+  const askSitemap = async (u) => {
+    const res = await get(u);
+    if (refusedStatus(res.status)) {
+      unread += 1;
+      look.push(
+        `the copy's sitemap answered ${res.status || 'nothing'}, so pages may be missing here`,
+      );
+    }
+    return res;
+  };
+  (await sitemapPaths(new URL('sitemap.xml', root).href, basePath, askSitemap, domain)).forEach(
+    add,
+  );
   const assets = new Map();
   const wanted = (u) => assets.set(u.origin + u.pathname, true);
   const outside = new Set();
@@ -657,8 +693,10 @@ export async function checkCopy({
       }
     });
   }
-  if (truncated)
+  if (truncated) {
+    unread += 1;
     look.push(`read only the first ${maxPages} pages; check the rest of the site by hand`);
+  }
 
   // Files, then whatever the stylesheets ask for in turn.
   const missing = new Set();
@@ -667,7 +705,11 @@ export async function checkCopy({
   const checked = new Set();
   for (let round = 0; round < 5; round += 1) {
     const todo = [...assets.keys()].filter((u) => !checked.has(u));
-    if (!todo.length || late()) break;
+    if (!todo.length) break;
+    if (late()) {
+      todo.forEach((u) => unsure.add(new URL(u).pathname));
+      break;
+    }
     todo.forEach((u) => checked.add(u));
     await pool(todo, 8, async (url) => {
       if (late()) {
@@ -837,7 +879,7 @@ export async function checkCopy({
           .slice(7)
           .split('?')[0]
           .split(/[,;]|%2C/i)) {
-          const m = /(?:@|%40)([a-z0-9.-]+\.[a-z]{2,})\s*$/i.exec(one.trim());
+          const m = /(?:@|%(?:25)*40)([a-z0-9.-]+\.[a-z]{2,})\s*$/i.exec(one.trim());
           if (m) mail.add(m[1].toLowerCase());
         }
       if (/^tel:/i.test(a.href)) tel.add(a.href.replace(/\D/g, '').slice(-10));
@@ -868,14 +910,19 @@ export async function checkCopy({
     );
   if (mail.size) notes.push(`confirm a mailbox exists and is read at: ${sample([...mail], 8)}`);
   if (mailCheck)
-    for (const d of mail)
-      if ((await mailCheck(d)) === false)
+    for (const d of mail) {
+      const accepts = await mailCheck(d);
+      if (accepts === null) {
+        unread += 1;
+        look.push(`could not look up whether ${d} receives mail`);
+      }
+      if (accepts === false)
         block.push(
           `the pages offer an address at ${d}, which has no MX record: its mail goes wherever the naked domain points, so it stops at the switch`,
         );
+    }
 
   const alsoDead = [];
-  let unread = 0;
   // The live site, gently: one page at a time, and stop at the first refusal.
   if (live && start.mode === 'default') {
     let stopped = '';
@@ -912,7 +959,9 @@ export async function checkCopy({
       const want = new Map([['/', '/']]);
       const wantPage = (p) => p && !want.has(norm(p)) && want.set(norm(p), p);
       for (const f of ['wp-sitemap.xml', 'sitemap_index.xml', 'sitemap.xml']) {
-        const found = (await sitemapPaths(new URL(f, liveBase).href, '/', slow)).filter(Boolean);
+        const found = (await sitemapPaths(new URL(f, liveBase).href, '/', slow, domain)).filter(
+          Boolean,
+        );
         found.forEach(wantPage);
         if (found.length || stopped) break;
       }
@@ -943,7 +992,24 @@ export async function checkCopy({
         /\/(author|category|tag|[a-z_-]+[_-](category|cat|tag|type))\/|\/page\/\d+\/?$|^\/\d{4}\/(\d\d\/){0,2}$/i.test(
           p.replace(/\/?$/, '/'),
         );
-      const real = gone.filter((p) => !archive(p));
+      const real = [];
+      let asks = 0;
+      for (const p of gone.filter((g) => !archive(g))) {
+        // A live link that is dead, or leaves for another site, is no missing page.
+        if (!stopped && asks < 12) {
+          asks += 1;
+          const r = await slow(new URL(p.replace(/^\//, ''), liveBase).href);
+          const left = resolve(r.url, liveBase);
+          if (r.status === 404 || r.status === 410) continue;
+          if (!stopped && left && !sameSite(left, domain) && left.host !== new URL(liveBase).host) {
+            look.push(
+              `${p} forwards to ${left.hostname} on the live site; the copy has no such link`,
+            );
+            continue;
+          }
+        }
+        real.push(p);
+      }
       const lists = gone.filter(archive);
       if (real.length)
         block.push(`${real.length} live pages are not on the copy: ${sample(real, 10)}`);
@@ -989,8 +1055,11 @@ export async function checkCopy({
           alsoDead.push(p);
         }
       }
-      if (stopped) look.push(`stopped reading the live site after ${compared} pages: ${stopped}`);
-      else if (compared < mine.size && compared >= maxLivePages)
+      if (stopped) {
+        look.push(`stopped reading the live site after ${compared} pages: ${stopped}`);
+        // Its own request limit is expected on a large site; a refusal is not.
+        if (/^it (answered|showed)/.test(stopped)) unread += 1;
+      } else if (compared < mine.size && compared >= maxLivePages)
         look.push(`compared ${compared} of ${want.size} live pages; the rest were not read`);
       notes.push(`compared ${compared} pages with the live site by counting, not by looking`);
     }
@@ -1007,14 +1076,20 @@ export async function checkCopy({
   return { domain, mode: start.mode, block, look, notes, pages: pages.length, unread };
 }
 
+/** Page text must not become a log command, a heading or a link in the public summary. */
+const plain = (t) =>
+  String(t)
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/\]\(/g, '] (');
+
 export function report(r) {
   const head = r.block.length
     ? `BROKEN: ${r.block.length} fault${r.block.length === 1 ? '' : 's'} a script can see`
     : r.unread
-      ? 'NOT FULLY CHECKED: run it again'
+      ? 'NOT FULLY CHECKED: see "Look at", then run it again'
       : 'Nothing a script can find. NOT a match: do the side-by-side';
   const sec = (title, items) =>
-    items.length ? `\n**${title}**\n\n${items.map((i) => `- ${i}`).join('\n')}\n` : '';
+    items.length ? `\n**${title}**\n\n${items.map((i) => `- ${plain(i)}`).join('\n')}\n` : '';
   return redact(
     `### ${r.domain}: ${head}\n\n${r.pages} pages of the copy read.\n` +
       sec('Fix', r.block) +
@@ -1279,18 +1354,25 @@ async function selfTest() {
     '+44 20 7946 0958',
     '/447911123456/',
     '/555-1212/',
+    '/call8145551212/',
   ])
     assert.doesNotMatch(redact(n), /\d{3}/, `redact left ${n}`);
   for (const n of ['/2018/03/19/winter/', 'jquery-3.7.1.min.js', '51136955149px', '/2019-01-14/'])
     assert.equal(redact(n), n);
   {
     const server = createServer((req, res) => {
-      res.writeHead(req.headers.host === 'held.example' ? 301 : 404);
-      res.end();
+      const host = req.headers.host;
+      res.writeHead(host === 'held.example' ? 301 : 404);
+      res.end(
+        host === 'free.example'
+          ? "<p><strong>There isn't a GitHub Pages site here.</strong></p>"
+          : '<p>The site configured at this address does not contain the requested file.</p>',
+      );
     });
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     const { port } = server.address();
     assert.equal(await heldOnPages('held.example', '127.0.0.1', port), true);
+    assert.equal(await heldOnPages('empty.example', '127.0.0.1', port), true);
     assert.equal(await heldOnPages('free.example', '127.0.0.1', port), false);
     server.close();
     assert.equal(await heldOnPages('x.example', '127.0.0.1', 1), null);
@@ -1425,7 +1507,8 @@ async function selfTest() {
     {
       '/': page('<h1>Welcome</h1><iframe src="https://www.youtube.com/embed/x"></iframe>'),
       '/wp-sitemap.xml':
-        '<urlset><url><loc>/gala/</loc></url><url><loc>/author/admin/</loc></url></urlset>',
+        '<urlset><url><loc>/gala/</loc></url><url><loc>/dead/</loc></url><url><loc>/author/admin/</loc></url></urlset>',
+      '/gala/': page('<h1>Gala</h1>'),
       404: 'no',
     },
     { bare: true },
@@ -1447,8 +1530,44 @@ async function selfTest() {
   console.log('PASS a video that is gone from the copy is reported');
   cases += 1;
 
+  // Anything the check could not read keeps the run red.
+  {
+    const half = await serve(good);
+    const at = { domain: 'example.org', repo, origin: half.origin, live: false };
+    for (const [why, more] of [
+      ['GitHub did not say who holds the domain', { heldCheck: async () => null }],
+      ['a repo file did not load', { readRepoFile: async () => null }],
+      ['the page limit was reached', { maxPages: 1 }],
+      ['time ran out', { budgetMs: 0 }],
+    ]) {
+      const res = await checkCopy({ ...at, ...more });
+      assert.doesNotMatch(report(res), /Nothing a script can find/, why);
+    }
+    half.server.close();
+  }
+  {
+    const only = async (u) => ({
+      status: /wp-sitemap/.test(u) ? 200 : 404,
+      body: '<urlset><url><loc>https://www.example.org/gala/</loc></url></urlset>',
+    });
+    assert.deepEqual(
+      await sitemapPaths('https://example.org/wp-sitemap.xml', '/', only, 'example.org'),
+      ['/gala/'],
+    );
+  }
   const out = report({ domain: 'x.org', pages: 1, block: [], look: [], notes: [] });
   assert.match(out, /NOT a match/);
+  assert.doesNotMatch(
+    report({
+      domain: 'x',
+      pages: 1,
+      block: ['a\n::error::b [c](https://e.example)'],
+      look: [],
+      notes: [],
+    }),
+    /^::|\]\(/m,
+  );
+  assert.equal(repoFaults({ cname: 'example.org\n::error::x' }).cname, 'example.org');
   assert.equal(
     classifyStart({ status: 301, location: 'https://x.org/', domain: 'x.org', onPages: true }).mode,
     'live',
@@ -1494,6 +1613,14 @@ async function main() {
     console.error('--origin and --repo need a single domain');
     process.exit(2);
   }
+  const origin = arg('origin');
+  if (
+    origin &&
+    (URL.parse?.(origin) ?? resolve(origin, 'https://x.invalid/'))?.host !== PAGES_HOST
+  ) {
+    console.error(`--origin must be an address on https://${PAGES_HOST}/`);
+    process.exit(2);
+  }
   let failed = false;
   for (const domain of domains) {
     // The repository's real name: some hold capitals, and Pages paths are case-sensitive.
@@ -1512,14 +1639,15 @@ async function main() {
     }
     const readRepoFile = async (file) => {
       const res = await get(`https://raw.githubusercontent.com/${ORG}/${repo}/HEAD/${file}`);
-      return res.status === 200 ? res.body : '';
+      // Not there is an answer; no answer is not.
+      return res.status === 200 ? res.body : res.status === 404 ? '' : null;
     };
     const result = await checkCopy({
       mailCheck: acceptsMail,
       heldCheck: heldOnPages,
       domain,
       repo,
-      origin: arg('origin') || undefined,
+      origin: origin || undefined,
       live: !process.argv.includes('--no-live'),
       readRepoFile,
     }).catch((err) => ({

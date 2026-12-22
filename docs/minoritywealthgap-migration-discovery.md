@@ -189,8 +189,8 @@ exception.
    the step that takes the site down if it is run before the replacement is ready.** Cloudflare can
    host the zone while records still point at Wix, so do this early and cut over later.
 3. **Add `minoritywealthgap.org` to `sites_list.csv`** so the fleet tooling can see it.
-4. **Decide mail.** Google Workspace today. M365 (301–305) is FFC standard, but a working mail
-   system is not a thing to migrate casually alongside a website. Separate change window.
+4. **Decide mail.** Google Workspace today, and it stays: a charity's mail lives in its own tenant,
+   never in FFC's (301 to 305).
 5. **Provision the repo** (701) → `FFC-EX-minoritywealthgap.org`, maintainer added.
 6. **Capture + port.** Wix server-renders its content (~7.6 KB of real text on the homepage, 54
    distinct images), so a `requests`-based capture works for text and structure. Wix's layout

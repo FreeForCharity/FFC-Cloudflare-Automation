@@ -92,9 +92,11 @@ No waiting period applies to a nameserver change.
 - Run `110. DNS - Create Zone (Admin) [CF]`.
 - Recreate every stage-0 record in the Cloudflare zone **before** switching nameservers.
 - Verify MX/SPF/DKIM/DMARC match the stage-0 capture exactly.
-- Set nameservers to the Cloudflare pair at eNom.
-- Run `102. Domain - Add to FFC Cloudflare + WHMCS Nameservers (Admin) [CF+WHMCS]`.
-- Run `103. Domain - Enforce Standard (GitHub Apex + M365) [CF+M365]` once the zone is active.
+- Set nameservers to the Cloudflare pair at eNom. 102 can do it, but only with
+  `enforce_dry_run=true`: without it, 102 writes GitHub's addresses over the records you just
+  copied.
+- Don't run 103. The website stays on Wix until its copy is finished; then the
+  [`ffc-cutover` skill](../.claude/skills/ffc-cutover/SKILL.md) moves it.
 
 ### Stage 4 — eNom → Cloudflare Registrar (later, optional)
 

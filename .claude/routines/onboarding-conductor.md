@@ -250,14 +250,18 @@ queueing a charity in step 3, a `[CHARITY-LANE]` item already held by a voluntee
    - **Brand-new domain** (the zone exists in FFC Cloudflare and nothing serves the apex yet): run
      `python3 scripts/charity_lane_gate.py live-site <domain>` first. If it reports not live, run
      rule `103-pages-apex` (`domain`, `github_pages_only=true`, `dry_run=false`), then rule
-     `120-cname-new-domain` (`domains=<domain>`, `skip_dns=true`, `dry_run=false`). Confirm
-     `https://<domain>/` answers from GitHub, then label the item `lane:live` (remove the previous
-     lane label).
+     `120-cname-new-domain` (`domains=<domain>`, `skip_dns=true`, `dry_run=false`). Then open
+     `https://<domain>/`: it must answer **200 with the charity's own title**. GitHub's own 404 page
+     also "answers from GitHub" and means that no repo holds the name. Rule 120 runs with
+     `skip_dns=true`, which **skips the step that sets the domain on the repo**, so expect that 404
+     and post `DECISION NEEDED: set <domain> in the repo's Settings → Pages`. Only after the 200,
+     label the item `lane:live` (remove the previous lane label).
    - **Existing live site** (step 3 found one, or the live-site check says live): stop at **ready
      for cutover**. Run `121` (ungated preflight) for the domain. A site still on the default Pages
      URL always shows one expected blocker, "Artifact apex-ready (no project-basePath refs)": the
-     build switches to the custom domain only when `120` flips the CNAME at cutover. So the charity
-     is ready for cutover when "Pages origin healthy" passes and that is the only blocker; post
+     build switches to the custom domain only when the site's `public/CNAME` pull request merges,
+     right before `120`. So the charity is ready for cutover when "Pages origin healthy" passes and
+     that is the only blocker; post
      `DECISION NEEDED: cutover <domain> (121 run <link>: origin healthy, only the expected basePath blocker; preview approved <date>)`.
      Any other blocker is reported with the decision. This is about plumbing only: the switch also
      waits for the finished side-by-side in the `ffc-cutover` skill, so say in the post whether that

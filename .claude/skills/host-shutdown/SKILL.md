@@ -117,12 +117,13 @@ hold the better copy, and a re-run drops fixes made by hand (L512).
 Use the decision table in the
 [`wordpress-to-pages-migration` skill, section 0](../wordpress-to-pages-migration/SKILL.md). In
 short: **702 faithful clone** for a live WordPress/Divi site, 705 for its page inventory, 706 only
-when a clone can't render, 111 for redirect-only domains.
+when a clone can't render, and for redirect-only domains the four steps in
+[`docs/redirect-rules.md`](../../../docs/redirect-rules.md).
 
 Classify the repo before dispatching: a Next app, a **plain static mirror** (July 2026 repos with
-`index.html` at the root and no `package.json`; seed them from FFC-IN-Footer_Only_Template through a
-PR first, or 702 fails at `npm ci` after the gate tap), or a scaffold. After seeding, fill the site
-config and both `security.txt` files from the WHMCS application, unknowns marked pending.
+`index.html` at the root and no `package.json`; 702 finds these before its gate and seeds them from
+FFC-IN-Footer_Only_Template itself), or a scaffold. After seeding, fill the site config and both
+`security.txt` files from the WHMCS application, unknowns marked pending.
 
 When 702 was just fixed, prove **one site end to end** before fanning out (an ungated, secret-less
 test workflow on your branch can run clone, build and the gate without spending taps). Before asking
@@ -229,8 +230,9 @@ form.**
   some DKIM and SPF values and still reports success (L474, L486).
 - MX and SPF records do not prove an address works. Resolve the mail server's name, and prefer the
   address the old form really delivered to (L473).
-- 102 with its defaults moves live nameservers and applies Microsoft 365 mail records. It is not a
-  record-keeping step (L475).
+- 102 with its defaults writes GitHub's addresses into a zone that holds none of the old records,
+  and then moves the live nameservers to it: site and mail both stop. It is not a record-keeping
+  step (L475).
 - Email or other services may be billed through the old host. Ask before the charity closes the
   account.
 - List the media library before deleting the old copy; files no page links to are not in the copy

@@ -122,9 +122,10 @@ plugin settings behind these scripts are gone, so these break quietly:
 ## Step 3. The comparison table
 
 One row per page. Open the live naked domain and the copy's default URL side by side, in a real
-browser, at desktop **and** phone width. Every cell says `matches`, `fixed`,
-`differs on purpose (why)` or `not checked (why)`. **Never `matches` for something you didn't
-open.** Record the commit the table was made on; changes made on purpose come after it.
+browser, at desktop **and** phone width, and look once at 820 and 1024 wide. Every cell says
+`matches`, `fixed`, `differs on purpose (why)` or `not checked (why)`. **Never `matches` for
+something you didn't open.** Record the commit the table was made on; changes made on purpose come
+after it.
 
 | Column            | What you do                                                                                                                                                                                                                                                                              |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -132,7 +133,7 @@ open.** Record the commit the table was made on; changes made on purpose come af
 | Images            | Every one shows, none blank, blurry or a placeholder                                                                                                                                                                                                                                     |
 | Videos and embeds | **Press play** on every video, both sides, in a tab you can see (a background tab won't play). Work every map, slideshow, gallery and calendar: each view, category and month arrow                                                                                                      |
 | Menu and links    | Click every menu item and button. At phone width reach **every page** from the menu. **Open every outside link and read the page it lands on**: it may be a casino, or a campaign that has ended. A call button dials the number printed beside it                                       |
-| Forms             | Click into and out of each field, press the button empty, then fix the error and press it once. Compare the messages. Never send a test to a charity                                                                                                                                     |
+| Forms             | Click into and out of each field, press the button with the boxes untouched (one took "+1" for a phone number), then fix the error and press it once. Compare the messages. Never send a test to a charity                                                                               |
 | Products, booking | Open each choice on the live page. The copy shows every option and price                                                                                                                                                                                                                 |
 | Donate, contact   | Each way to give or make contact ends somewhere that works. The donate button lands on the same payment page; go no further                                                                                                                                                              |
 | Footer            | "Free For Charity" to https://freeforcharity.org/ and "Manage this site" to the repo's own instructions, in plain words for someone who isn't a programmer. Look at the **published** page, not the code. Readable on their real background, and nothing floats over them at phone width |
@@ -149,9 +150,15 @@ Rows people forget, each missed at least once:
       the site's own "not found" page with its menu and readable text, and answers 404.
 - [ ] The added policy pages, in the **site's own design**, with wording that fits the owner. A
       business is not a charity: no tax-deductible lines, no donation policy link, on the "not
-      found" page either. Added pages must not inherit a menu item that links to itself.
+      found" page either. Read them: the template's terms follow **North Carolina** law and some
+      name Free For Charity as the organization, and its privacy page describes comments, sign-ins
+      and services the site doesn't have. Clarke wants the owner's own state; if you can't settle
+      it, name none. Look at one list, the first line under the banner and the menu: these pages
+      borrow the home page's frame, so bullets go missing and Home is marked as the current page.
 - [ ] The cookie notice: both buttons readable, not covered by a floating call button, gone after a
       reload. The privacy page says the same as the notice does.
+- [ ] Share picture and page address start with `https://` in the page's code, and the picture
+      opens.
 - [ ] The browser-tab icon, share picture, site name, EIN, email, phone and address belong to the
       charity, not to Free For Charity or "Awaiting information". Look a missing fact up (IRS,
       Candid, the application) before you ask Clarke. Check tax status against the IRS lists,
@@ -212,7 +219,9 @@ Get ready, with nothing changed yet:
       down in the middle of its switch while 121 said READY. "Copy check" asks GitHub. Also search
       all of GitHub, not only this organization, for a `CNAME` file with the domain
       (`gh api -X GET search/code -f q='<domain> filename:CNAME'`). A personal account still holds
-      pages for some domains. Its owner frees the name first.
+      pages for some domains. Its owner frees the name first. Surest of all: once the site is
+      matched, set the domain in the repo's Settings → Pages **before** 120 moves any DNS. If GitHub
+      refuses, the old site is still up.
 - [ ] **Where does mail land today?** If the MX is the domain itself or a name that follows it, or
       there is no MX, mail follows the naked domain's A record and stops at the switch. Move it
       first: a real mailbox, or free forwarding with 127. For 127 the zone must be active, no other
@@ -317,6 +326,10 @@ zone and does the Pages step, still with both approvals.
 | After the switch the site had no styling: built for the repo's folder                     | friendsof362                             | script + eyes |
 | A form's hidden payment step was lost                                                     | browncanyon                              | eyes          |
 | Footer link in the code but not on the published page                                     | many copies                              | script        |
+| Shared links show no picture: the copy tool made the picture's address relative           | armstrong                                | script        |
+| Policy pages name the wrong state, or things the site doesn't have                        | most copies                              | script + eyes |
+| Added pages lost their list bullets and mark Home as the current page                     | focus-on-free                            | eyes          |
+| Text collides at tablet width                                                             | armstrong                                | eyes          |
 
 ## A new lesson goes in the same day
 

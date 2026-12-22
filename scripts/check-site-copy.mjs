@@ -570,7 +570,9 @@ export async function checkCopy({
       block.push(`the site settles on ${new URL(root).hostname}, not on the naked domain`);
   }
   if (heldCheck && start.mode === 'default') {
-    const held = await heldCheck(domain);
+    const bare = await heldCheck(domain);
+    const www = bare || (await heldCheck(`www.${domain}`));
+    const held = bare || www || (bare === null || www === null ? null : false);
     if (held)
       block.push(
         `GitHub already serves ${domain} from another repository, maybe in another account. Free it before any switch, or the site goes down (if this repo was bound in the last few minutes, wait 10 and run again)`,
@@ -828,6 +830,37 @@ export async function checkCopy({
   const waiting = on((h) => /awaiting information/i.test(textOf(withoutScripts(h))));
   if (waiting.length)
     look.push(`${waiting.length} pages say "Awaiting information": ${sample(waiting)}`);
+  // A shared link shows no picture when its address is not a full one.
+  const share = on((h) =>
+    [...h.matchAll(OPEN('meta'))].some(
+      ([t]) =>
+        /^(og:(image|url)|twitter:image)$/i.test(attr(t, 'property') || attr(t, 'name') || '') &&
+        !/^https?:\/\//i.test((attr(t, 'content') || 'https://').trim()),
+    ),
+  );
+  if (share.length)
+    block.push(
+      `${share.length} pages give their share picture or address without https://, so a shared link shows no picture: ${sample(share)}`,
+    );
+  if (domain !== 'freeforcharity.org') {
+    const says = (path, words) =>
+      pages
+        .filter(([q, v]) => path.test(q) && words.test(textOf(withoutScripts(v.html))))
+        .map(([q]) => q);
+    const state = says(/terms/i, /State of North Carolina/i);
+    if (state.length)
+      look.push(
+        `the terms follow North Carolina law, the template's own state; is the owner based there? ${sample(state)}`,
+      );
+    const extras = says(
+      /privacy|cookie/i,
+      /gravatar|charity application process|edit or publish an article/i,
+    );
+    if (extras.length)
+      look.push(
+        `the policy pages describe comments, sign-ins or Free For Charity's own application, which a copied site doesn't have: ${sample(extras)}`,
+      );
+  }
   const canonical = [...home.matchAll(OPEN('link'))]
     .map(([t]) => (/canonical/i.test(attr(t, 'rel') || '') ? attr(t, 'href') : null))
     .find(Boolean);
@@ -1400,6 +1433,25 @@ async function selfTest() {
         '<html><head><meta http-equiv="refresh" content="0; url=https://example.org/"></head></html>',
     },
     /forward to the live site: \/about\//,
+  );
+  await run(
+    'a share picture with a relative address',
+    {
+      ...good,
+      '/about/': up(page('<h1>A</h1>', { head: '<meta property="og:image" content="../a.png">' })),
+    },
+    /share picture.*\/about\//,
+  );
+  await run(
+    'policy pages left as the template wrote them',
+    {
+      ...good,
+      '/': good['/'].replace('</body>', '<a href="terms/">T</a><a href="privacy/">P</a></body>'),
+      '/terms/': up(page('<p>the laws of the State of North Carolina</p>')),
+      '/privacy/': up(page('<p>An anonymized string goes to the Gravatar service</p>')),
+    },
+    null,
+    { look: /North Carolina[\s\S]*comments, sign-ins/ },
   );
   await run(
     'a home page that names another site as its address',

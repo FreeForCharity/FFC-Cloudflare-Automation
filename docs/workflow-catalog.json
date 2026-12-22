@@ -3608,6 +3608,27 @@
       "categoryCode": "GH"
     },
     {
+      "number": 759,
+      "title": "Repo - CodeQL Scan Switch",
+      "apis": [
+        "GH"
+      ],
+      "file": "759-repo-codeql-scan-switch.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "github-prod",
+        "github-prod-read"
+      ],
+      "description": "Moves named public FFC repos from GitHub's CodeQL default setup to a CodeQL workflow in the repo itself, or back again.  Why this exists: since 2026-12-22 default setup no longer starts a scan when a pull request opens in some FFC repos; only a later push starts one. Two repos with matching settings behave differently, so no setting of ours fixes it (GitHub ticket #5191402). A workflow in the repo does scan on opening, but GitHub rejects its results while default setup is on, so one has to go off before the other can work. The organization's security configuration allows this (\"Enabled with advanced setup allowed\") and is never changed here.  Two jobs, one script (`scripts/codeql-scan-switch.py`): plan   ungated, github-prod-read, READ PAT. Always runs. Per repo: public, default setup on, and a `.github/workflows/codeql.yml` on `scan_branch` that scans at least the same languages on pull requests, pushes and a schedule. Prints the exact current setup. apply  github-prod (approval gate), WRITE PAT, only when dry_run=false. Per repo: turn default setup off, check it stayed off, re-run the repo's own scan and wait for it to pass. If any of that fails, or the run is cancelled, the last step turns default setup back on as it was.  The repo has no CodeQL scan between the switch and its own scan passing, usually a few minutes. Existing alerts and required checks are not touched. Nothing is merged here: merge the scan branch right after a successful run. The way back later is mode=restore.",
+      "safetyLevel": "Writes (dry-run default)",
+      "approvalEnv": "\u2705 github-prod (apply job only)",
+      "guard": "dry_run default true; at most 5 named public `FFC-EX-*`/`FFC-IN-*` repos per run; ungated `plan` on `github-prod-read` records each repo's exact CodeQL default setup and blocks unless its own `codeql.yml` scans at least the same languages on pull requests, pushes and a schedule; `apply` turns default setup off, confirms it stayed off, re-runs the repo's own scan and waits for it to pass; an `always()` step turns default setup back on as it was on any failure or cancel; mode=restore is the later way back; never edits an organization security configuration, ruleset, branch or PR, and never merges",
+      "category": "GitHub (Website + Repo)",
+      "categoryCode": "GH"
+    },
+    {
       "number": 801,
       "title": "Candid - Charity Check (EIN)",
       "apis": [

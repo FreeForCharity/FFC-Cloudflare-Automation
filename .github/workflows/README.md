@@ -690,6 +690,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 756 | Repo - Fleet Test and Build Rollout [Org] | `756-fleet-test-and-build-rollout.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
 | 757 | Repo - Fleet Font Source Audit [Org] | `757-fleet-font-source-audit.yml` | schedule, workflow_dispatch | Reads | — |
 | 758 | Website - Fleet SEO Audit [Org] | `758-website-fleet-seo-audit.yml` | schedule, workflow_dispatch | Reads | — |
+| 759 | Repo - CodeQL Scan Switch [GH] | `759-repo-codeql-scan-switch.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
 ### 8xx — Candid (GuideStar)
 
 | # | Workflow | File | Triggers | Safety | Approval env |

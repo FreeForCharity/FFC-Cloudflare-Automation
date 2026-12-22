@@ -74,7 +74,7 @@ or its smoke test stays red.
 
 Run each from a place that can reach the site: an Actions runner, or Clarke's PC through Remote
 Control (`curl.exe -sI`). Whether a cloud session can reach charity domains depends on its
-environment, so try once before saying it cannot (L528). In the restricted one they are refused, and
+environment, so try once before saying it cannot (L467). In the restricted one they are refused, and
 so is the Pages API (`403 path not permitted`). Use the PC's `gh` for `/pages` reads and writes.
 
 1. **DNS** (DoH or `nslookup` against 1.1.1.1):

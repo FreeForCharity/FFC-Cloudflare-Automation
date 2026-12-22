@@ -72,8 +72,6 @@ DNS change and billing change needs Clarke's own yes.
 
 ## 4. Parity review with Clarke
 
-- [ ] The [site copy review checklist](site-copy-review-checklist.md) has been worked through on the
-      published preview until one whole round found nothing.
 - [ ] Every page in the live inventory is in the copy, with the same text (a one-page copy of a
       multi-page site is a failed capture, often a bot challenge).
 - [ ] Same design, images, embeds (YouTube, maps), links; compare each page visually (Divi
@@ -81,36 +79,22 @@ DNS change and billing change needs Clarke's own yes.
 - [ ] `scripts/verify-no-legacy.mjs` passes. When it fails, fix capture, never the guard.
 - [ ] Only FFC additions: footer ("Supported by Free For Charity"), six policy pages, cookie notice.
       Site config and `security.txt` filled from the WHMCS application; unknowns marked pending.
-- [ ] Every script on the copy listed and interpreted: keep, replace or remove (Clarke, 2026-12-20).
 - [ ] Forms, logins and password walls listed with a proposed replacement, each on a decision card.
-      Donation forms checked for test mode or live donors; `donationScope` set if there are none.
-- [ ] The published preview scrolled top to bottom in a real browser, desktop and phone width, with
-      every menu, form, map and embed clicked.
-- [ ] Tax status looked up today (exempt list and revocation list) before the copy states it.
-- [ ] No FFC analytics, icons, share card, 404 page or placeholder text left; no spam in the config.
 - [ ] Clarke picks sites **one by one** after seeing the side by side.
 
 ## 5. Cutover (gated)
 
-- [ ] Each target repo has `public/CNAME`, `security.txt` and the site URL committed on main, and
-      that deploy is green. **120 skips a missing `public/CNAME` and still moves DNS** (#2029).
-- [ ] The repo's smoke test matches the template and has passed once on the preview.
-- [ ] The repo is named exactly `FFC-EX-<domain>`; 120 finds it by that name.
-- [ ] The copy was published and reviewed first; this yes is for DNS only, and shows both addresses.
-- [ ] No other 120 run is queued or waiting; a third dispatch cancels the second.
+- [ ] Each target repo has `public/CNAME`, `security.txt` and the site URL committed on main.
 - [ ] 121 preflight, then 120 cutover. A READY is plumbing only.
 - [ ] For broad or destructive steps, ask Clarke for one written line naming the action and every
       target; a card tap or a relayed yes is not accepted by the safety check.
-- [ ] Stay on the run through all three gates. The site is a 404 from the DNS change until the last
-      gate is approved.
-- [ ] Follow the `pages-custom-domain-https` skill until all four URLs pass; load one inner page.
 - [ ] Keep the old site reachable until the new one is confirmed live.
-- [ ] **Capture, before the next site:** tracker stage and sites list row updated; every hand fix
-      either added to the ledger and a skill, or, if it was already there, filed as an issue for a
-      workflow check; the owner told, on a draft Clarke approves.
 
 ## 6. Cancel and record
 
+- [ ] After **each** cutover, before the next: tracker stage and sites list row updated; every hand
+      fix either added to the ledger and a skill, or, if it was already there, filed as an issue for
+      a workflow check.
 - [ ] Every site is live with parity or retired with Clarke's yes, and every backup is verified.
 - [ ] One proof pack per site before its old copy is deleted: live DNS, who serves it now, pages and
       media, mail host, backup date against last change, recent mail and tickets.

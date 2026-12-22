@@ -134,39 +134,9 @@ Stub sites (workflow 732) need `public/CNAME` (plus `security.txt` and `siteConf
 
 Show Clarke each site side by side with the old one: every page, images, embeds (YouTube!), links,
 no call back to WordPress (`scripts/verify-no-legacy.mjs`). FFC adds only the footer, the six policy
-pages and cookie consent. Before you ask for that yes, finish the pre-cutover list in
-[section 0 of the migration skill](../wordpress-to-pages-migration/SKILL.md): every script
-interpreted, forms and donations settled, the published preview scrolled in a real browser. Only
-after his yes: 121 preflight → 120 cutover (gated). **A READY from 121 means the plumbing works, not
-that the site is right.** Keep the old site reachable until parity is confirmed live.
-
-The review itself runs from one shared list,
-[`docs/runbooks/site-copy-review-checklist.md`](../../../docs/runbooks/site-copy-review-checklist.md),
-repeated until a whole round after the last deployed fix finds nothing (L514). **Publishing the copy
-and moving DNS are two separate yeses**, and each cutover question shows both addresses (L497).
-
-When the DNS also changes provider, move the nameservers first with every record still pointing at
-the old host, and the website on another day. Compare every name (certificate logs help when the old
-nameserver hides its list), keep the old provider's records complete as the way back, and set short
-TTLs a day before (L488-L490).
-
-**Order for each cutover** (each step was missed at least once in December, L465-L468, L481-L485):
-
-1. Check that the repo is named exactly `FFC-EX-<domain>`. 120 finds it by that name and only warns
-   when it is missing, after DNS has moved (L483).
-2. List 120's queued and waiting runs. It runs one at a time and a third dispatch cancels the
-   second.
-3. Merge the repo's cutover PR (`public/CNAME`, site URL, both `security.txt` files) and wait for
-   its deploy to go green. **120 does not create a missing `public/CNAME`; it skips it and still
-   moves DNS** (#2029).
-4. Dispatch 120, and tell Clarke before the first tap that there are three gates. Stay on the run
-   and hand him the last `github-prod` gate the moment it appears: the site shows a GitHub 404 from
-   the DNS change until that job binds the domain, so never leave between the two.
-5. Follow the `pages-custom-domain-https` skill until all four URLs pass, and open one inner page
-   and its scripts, not only the home page.
-6. After the last merge, read the repo's deploy run, smoke run and open alert issues yourself, and
-   close the alerts you have explained (L496).
-7. Do the capture step below before starting the next site.
+pages and cookie consent. Only after his yes: 121 preflight → 120 cutover (gated). **A READY from
+121 means the plumbing works, not that the site is right.** Keep the old site reachable until parity
+is confirmed live.
 
 Read each 120 run's Pages binding step by name: the run ends red whenever an advisory smoke test
 fails, so a red run does not tell you the binding failed, and a red binding hides among the others.
@@ -174,6 +144,11 @@ Before switching nameservers, export the old authoritative zone and diff it agai
 www, SPF); then verify with the nameservers the registry delegates to, not the zone export. A revert
 undoes three things: the DNS record, the repo's `CNAME` file and the Pages binding. After a server
 is deleted, sweep every zone for its IP in A and SPF records (L454-L458).
+
+When the DNS also changes provider, move the nameservers first with every record still pointing at
+the old host, and the website on another day. Compare every name (certificate logs help when the old
+nameserver hides its list), load the records with 105's records list rather than 128 (L486), keep
+the old provider's records complete as the way back, and set short TTLs a day before (L488-L490).
 
 ## 5. Cancel
 
@@ -198,10 +173,10 @@ Do this per site, in the same session, even when nothing went wrong:
    row and the step to the skill that would have prevented it. **Already there:** it was missed
    again, so file an issue for a check in the workflow rather than adding words (L465).
 3. If the fix belongs in the template or 702, search the fleet for the old version and list the
-   repos still carrying it (L467).
+   repos still carrying it.
 4. Ask whether the lesson would help another organization that moves sites. If yes, add it to the
    public skills too, as section 7 says.
-5. Give each open question only the charity can answer its own issue on the site repo (L527).
+5. Give each open question only the charity can answer its own issue on the site repo (L469).
 6. Tell the owner, on a draft Clarke approves: the live link, <https://ffcadmin.org/site-owner/> and
    the repo's "Manage this site" link. Changes go through the repo, not by email. Check each thing
    the message names is really on the live site.

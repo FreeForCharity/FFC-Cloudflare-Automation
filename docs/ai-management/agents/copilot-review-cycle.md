@@ -54,7 +54,7 @@ unresolvable cases below, so the recipe that names it can never arm anything.
 The route returns **`201 Created` with `requested_reviewers: []`** when the reviewer cannot be
 resolved at all — measured twice, nine days apart, arming nothing either time (#1971). A `>= 400`
 status is evidence; a `2xx` is not. The `2>/dev/null || true` this snippet used to carry made it
-worse, because a `4xx` — the one informative case — was discarded along with it (ledger L42, L465).
+worse, because a `4xx` — the one informative case — was discarded along with it (ledger L42, L482).
 
 Note: Copilot review may trigger automatically on push. Check if a review is already in progress
 before requesting one — re-requesting a head that already holds a review can replace it with a

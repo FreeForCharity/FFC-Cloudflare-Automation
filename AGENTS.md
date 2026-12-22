@@ -296,7 +296,7 @@ the PR merges; see section 6 of that runbook.
         is evidence and a `2xx` is not, the same trap as `PATCH {"draft": false}` answering `200`
         with `"draft": true` (`CLAUDE.md`). **Confirm from the head's check run.** Never re-request
         a head that already holds a usable review or has one in flight: it can replace a real review
-        with a refusal. `--rerequest` enforces both. Ledger **L465**; the measurements are in the
+        with a refusal. `--rerequest` enforces both. Ledger **L482**; the measurements are in the
         script's docstring.
 
       - **A fresh push does NOT re-arm it.** #1589's `b8b480c1` was an empty chore commit pushed at

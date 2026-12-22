@@ -470,6 +470,8 @@ function heldOnPages(domain, host = '185.199.108.153', port = 80) {
       (res) => {
         let body = '';
         res.setEncoding('utf8');
+        // A cut or stalled answer never ends; without this the run would stop, and stop green.
+        res.on('close', () => done(null));
         res.on('data', (d) => {
           if (body.length < 20000) body += d;
         });
@@ -1403,6 +1405,11 @@ async function selfTest() {
   {
     const server = createServer((req, res) => {
       const host = req.headers.host;
+      if (host === 'cut.example') {
+        res.writeHead(200, { 'content-length': 100 });
+        res.write('half');
+        return setTimeout(() => res.destroy(), 20);
+      }
       res.writeHead(host === 'held.example' ? 301 : 404);
       res.end(
         host === 'free.example'
@@ -1413,6 +1420,7 @@ async function selfTest() {
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     const { port } = server.address();
     assert.equal(await heldOnPages('held.example', '127.0.0.1', port), true);
+    assert.equal(await heldOnPages('cut.example', '127.0.0.1', port), null);
     assert.equal(await heldOnPages('empty.example', '127.0.0.1', port), true);
     assert.equal(await heldOnPages('free.example', '127.0.0.1', port), false);
     server.close();
@@ -1678,6 +1686,8 @@ function arg(name) {
 
 async function main() {
   if (process.argv.includes('--self-test')) return selfTest();
+  // Red until the end is reached: Node leaves with 0 when an await never settles.
+  process.exitCode = 1;
   const domains = parseDomains(arg('domain'));
   const bad = domains.filter((d) => !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d));
   if (!domains.length || bad.length) {

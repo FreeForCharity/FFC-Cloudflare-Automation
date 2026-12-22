@@ -182,6 +182,9 @@ export async function followsAny(name, site, lookup = doh) {
   let at = name;
   for (let hops = 0; hops < 8; hops += 1) {
     if (site.has(at)) return true;
+    // A mail host outside the domain (Google, Microsoft) is not ours to follow, and Microsoft's
+    // answers this question with an error.
+    if (![...site].some((name) => at.endsWith(`.${name}`))) return false;
     at = (await lookup(at, 'CNAME')).find((r) => r.type === 5)?.data.toLowerCase() || '';
     if (!at) return false;
   }
@@ -394,7 +397,9 @@ async function selfTest() {
   const alias = { 'mail.x.org': 'mx1.x.org', 'mx1.x.org': 'x.org' };
   const lookup = async (n) => (alias[n] ? [{ type: 5, data: alias[n] }] : []);
   assert.equal(await followsAny('mail.x.org', new Set(['x.org']), lookup), true);
-  assert.equal(await followsAny('mx.example.net', new Set(['x.org']), lookup), false);
+  const refuses = async () => assert.fail('a host outside the domain must not be looked up');
+  assert.equal(await followsAny('x-org.mail.example.net', new Set(['x.org']), refuses), false);
+  assert.equal(await followsAny('mx2.x.org', new Set(['x.org']), lookup), false);
   assert.equal(anyHeld([null, true]), true);
   assert.equal(anyHeld([null, false]), null);
   assert.equal(anyHeld([false, false]), false);

@@ -59,7 +59,6 @@ Every step below was missed once on one site, and each miss read as success some
 - **120 cannot always start that deploy.** A repo whose `deploy.yml` runs only on `workflow_run` has
   no manual trigger, and 120 only warns. Re-run the repo's latest "Deploy to GitHub Pages" run, or
   add `workflow_dispatch` before the cutover.
-
 - **The repo's name does not match the domain.** 120 looks for `FFC-EX-<domain>` exactly, warns when
   it is missing and carries on. The domain is a 404 until the repo is renamed and bound (L483).
 - **A `skip_dns` re-run is green and binds nothing.** Read `/pages` `.cname` after it (L484).

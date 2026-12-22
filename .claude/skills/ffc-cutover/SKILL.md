@@ -111,9 +111,12 @@ plugin settings behind these scripts are gone, so these break quietly:
 - **A payment step hidden in a form.** On a form with a total, read the words around it ("if you
   prefer to pay by check") and look for a payment add-on. The copy must still say how to pay.
 - Comments, sort menus, share buttons, sliders, pop-ups.
+- **Raw shortcodes.** Search every page's visible text for `[name ...]`: one site went live with a
+  bracketed code where its donate button should be.
+- The old site's own cookie banner comes back on every page and covers ours. Take it out.
 - **Search.** A rebuilt search is a new feature: try about 15 searches on both sides, an empty one,
-  a quoted phrase and and the title of every page among them, and compare the lists and their order.
-  No page may turn up for every word.
+  a quoted phrase and the title of every page among them, and compare the lists and their order. No
+  page may turn up for every word.
 - Menus: old scroll plugins stop a menu click and then do nothing. Click every menu item.
 - **Click targets that exist only in a script** (Divi footer entries, picture tiles). On one live
   site they opened demo pictures and dialed a wrong number.
@@ -167,6 +170,17 @@ Rows people forget, each missed at least once:
       officer's home address: ask before you publish one.
 - [ ] Every "email us" replacement goes to a mailbox that exists. Ask who reads it.
 - [ ] A site in two languages: both, everywhere.
+- [ ] **Search engines.** Sitemap, canonical address, description and index setting match the live
+      page. If the live site hides itself from search (`noindex`), ask the owner before carrying
+      that over.
+- [ ] Old addresses that still get visitors, from the old site's traffic report and search results:
+      each lands somewhere.
+- [ ] Pictures browsers can't show (HEIC, QuickTime), social-media pictures whose links expire,
+      blocked pinch-zoom, white text on white. The live site may have the same fault.
+- [ ] **Dead on both sides is still worth a try**: the picture may be in the media library. Correct
+      what time has overtaken, like a finished event called upcoming.
+- [ ] A site that was hacked: search the whole repo and the build, settings and policy pages too,
+      for the spam. No lists of children's names in a public repo.
 
 How to look without causing trouble: open live pages **one at a time**, seconds apart, and slower
 still when two sites share one hosting account. Fast checking locked Clarke's own address out of a
@@ -196,9 +210,11 @@ Get ready, with nothing changed yet:
       status must be active, and the registry must name that pair **or**
       `ns1`/`ns2.freeforcharity.org`. 120 edits any zone it can see, a pending one too, and reports
       DNS as done while visitors stay on the old host. If the old host still serves the DNS, move
-      that first: get every record from the old host → 110 makes our zone → 128 imports the records
-      → compare MX, `www`, SPF, DKIM and verification records → switch DNSSEC off at the registrar →
-      change the nameservers → wait for active.
+      that first: get every record from the old host → 110 makes our zone (it can come up empty and
+      still say success) → load them with 105's `records` list, not 128, which cuts some DKIM and
+      SPF values and still says success → compare every name with the old nameserver's answer →
+      switch DNSSEC off at the registrar → replace **all** the nameservers → wait for active. Leave
+      the website on the old host that day and switch it on another.
 - [ ] Save a fresh copy of the zone (109) and write three lists in the site's notes: records that
       will be removed, records that will be added, and records that must be identical afterwards
       (mail, SPF, DKIM, DMARC, verification).
@@ -229,6 +245,13 @@ Get ready, with nothing changed yet:
 - [ ] Read 126's list of redirects. The old host's end with it, and Cloudflare's own rules on the
       naked domain and `www` stop too, because the new records are DNS-only. Rebuild the ones people
       use as pages in the repo, not with 111.
+- [ ] The repo is called exactly `FFC-EX-<domain>`. 120 finds it by that name only, warns after DNS
+      has moved, and carries on.
+- [ ] Its `deploy.yml` has `workflow_dispatch`, or 120 can't start the deploy it needs after the
+      bind.
+- [ ] The smoke test knows how this site takes donations: `donationScope` in
+      `.github/smoke.config.json`. Open the donate page and reach the payment step; a security tag
+      can block it.
 - [ ] Run 121. Before the pull request merges, "Artifact apex-ready" may show as a blocker, and that
       one is expected. Any other blocker is real.
 - [ ] Run the command below once **without** `dry_run=false`, everything else the same: it changes
@@ -254,8 +277,9 @@ sometimes 20 or more) browsers can show a security warning. Pick a quiet hour fo
      -f skip_cname=true -f legacy_apex_ip=<old IP> -f dry_run=false
    ```
 
-   Always name the domain: blank means the whole fleet list. Never use `skip_dns`; it skips the
-   Pages step too. Without `skip_cname`, 120 can change DNS for a repo whose `CNAME` it never wrote.
+   Always name the domain: blank means the whole fleet list. Start one 120 at a time: a third one
+   cancels the second without a word. Never use `skip_dns`; it skips the Pages step too. Without
+   `skip_cname`, 120 can change DNS for a repo whose `CNAME` it never wrote.
 
 3. Send him the run's full link. He taps Review deployments, ticks **cloudflare-prod-write**,
    Approve and deploy; then the same for **github-prod**.
@@ -291,6 +315,7 @@ zone and does the Pages step, still with both approvals.
       `post-deploy-smoke.yml` from the footer-only template before the switch); it can test the
       build from before the switch, and re-running it tests the same old build, so dispatch a new
       one on `main`.
+- [ ] Close the "Production deployment failed" issues the switch opened, once you know why.
 - [ ] Leave the old site running until Clarke has looked at the new one.
 
 ## Faults earlier moves shipped
@@ -332,6 +357,7 @@ zone and does the Pages step, still with both approvals.
 | Footer link in the code but not on the published page                                     | many copies                              | script        |
 | Shared links show no picture: the copy tool made the picture's address relative           | armstrong                                | script        |
 | Policy pages name the wrong state, or things the site doesn't have                        | most copies                              | script + eyes |
+| A bracketed shortcode where the donate button should be                                   | one live site                            | script        |
 | Added pages lost their list bullets and mark Home as the current page                     | focus-on-free                            | eyes          |
 | Text collides at tablet width                                                             | armstrong                                | eyes          |
 

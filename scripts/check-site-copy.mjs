@@ -829,6 +829,37 @@ export async function checkCopy({
         `${gtm.length + gtmFiles.size} pages or scripts load Free For Charity's own analytics ID`,
       );
   }
+  const codes = on((h) =>
+    /\[\/?[a-z][a-z0-9-]*_[a-z0-9_-]+(\s[^\]]*)?\]|\[\/[a-z][a-z0-9-]+\]|\[[a-z][a-z0-9_-]*\s+[a-z_-]+=[^\]]*\]/i.test(
+      textOf(withoutScripts(h)),
+    ),
+  );
+  if (codes.length)
+    block.push(`${codes.length} pages show a raw [shortcode] to visitors: ${sample(codes)}`);
+  const hidden = on((h) =>
+    [...h.matchAll(OPEN('meta'))].some(
+      ([t]) =>
+        /^(robots|googlebot)$/i.test(attr(t, 'name') || '') &&
+        /noindex/i.test(attr(t, 'content') || ''),
+    ),
+  );
+  if (hidden.length)
+    look.push(
+      `${hidden.length} pages ask search engines to stay away (noindex); did the live ones? ${sample(hidden)}`,
+    );
+  const digits = (t) => t.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  const misdial = on((h) =>
+    anchors(h).some((a) => {
+      if (!/^tel:/i.test(a.href)) return false;
+      const shown = digits(a.text);
+      return shown.length === 10 && digits(decode(a.href)) !== shown;
+    }),
+  );
+  if (misdial.length)
+    block.push(`${misdial.length} pages dial another number than they show: ${sample(misdial)}`);
+  const odd = [...assets.keys()].filter((u) => /\.(heic|heif|mov)$/i.test(new URL(u).pathname));
+  if (odd.length)
+    look.push(`${odd.length} pictures or films are in a format most browsers can't show`);
   const waiting = on((h) => /awaiting information/i.test(textOf(withoutScripts(h))));
   if (waiting.length)
     look.push(`${waiting.length} pages say "Awaiting information": ${sample(waiting)}`);
@@ -1457,6 +1488,30 @@ async function selfTest() {
     /forward to the live site: \/about\//,
   );
   await run(
+    'a raw shortcode, a wrong number behind a call link, and a hidden page',
+    {
+      ...good,
+      '/about/': up(
+        page(
+          '<p>[give_form id="7"]</p><a href="tel:+18145550000">(814) 555-1212</a><p>[1] a note [see below]</p>',
+          { head: '<meta name="robots" content="noindex, follow">' },
+        ),
+      ),
+    },
+    /raw \[shortcode\].*\/about\/[\s\S]*dial another number.*\/about\//,
+    { look: /noindex/ },
+  );
+  await run(
+    'bracketed words and matching numbers are fine',
+    {
+      ...good,
+      '/about/': up(
+        page('<p>[1] [see below] [a-b] [sic]</p><a href="tel:8145551212">+1 814-555-1212</a>'),
+      ),
+    },
+    null,
+  );
+  await run(
     'a share picture with a relative address',
     {
       ...good,
@@ -1716,6 +1771,7 @@ async function main() {
   for (const domain of domains) {
     // The repository's real name: some hold capitals, and Pages paths are case-sensitive.
     let repo = arg('repo');
+    let noRepo = false;
     if (!repo) {
       const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
       const res = await fetch(`https://api.github.com/repos/${ORG}/FFC-EX-${domain}`, {
@@ -1727,6 +1783,8 @@ async function main() {
       }).catch(() => null);
       const info = res?.ok ? await res.json().catch(() => null) : null;
       repo = info?.name || `FFC-EX-${domain}`;
+      // 120 finds the repo by this exact name, and only warns after DNS has moved.
+      if (res?.status === 404) noRepo = true;
     }
     const readRepoFile = async (file) => {
       const res = await get(`https://raw.githubusercontent.com/${ORG}/${repo}/HEAD/${file}`);
@@ -1748,6 +1806,10 @@ async function main() {
       notes: [],
       pages: 0,
     }));
+    if (noRepo)
+      result.block.unshift(
+        `there is no public repository called exactly FFC-EX-${domain}, the only name 120 looks for`,
+      );
     const text = report(result);
     console.log(text);
     if (process.env.GITHUB_STEP_SUMMARY)

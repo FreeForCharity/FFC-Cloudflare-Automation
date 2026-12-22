@@ -118,7 +118,65 @@ L376 #1839
 L377 #1839
 L378 #1874
 L379 #1874
-L465 #1973
+L465 #2087
+L466 #2087
+L467 #2087
+L468 #2087
+L469 #2087
+L470 #2087
+L471 #2087
+L472 #2087
+L473 #2087
+L474 #2087
+L475 #2087
+L476 #2087
+L477 #2087
+L478 #2087
+L479 #2087
+L480 #2087
+L481 #2087
+L482 #1973
+L483 #2087
+L484 #2087
+L485 #2087
+L486 #2087
+L487 #2087
+L488 #2087
+L489 #2087
+L490 #2087
+L491 #2087
+L492 #2087
+L493 #2087
+L494 #2087
+L495 #2087
+L496 #2087
+L497 #2087
+L498 #2087
+L499 #2087
+L500 #2087
+L501 #2087
+L502 #2087
+L503 #2087
+L504 #2087
+L505 #2087
+L506 #2087
+L507 #2087
+L508 #2087
+L509 #2087
+L510 #2087
+L511 #2087
+L512 #2087
+L513 #2087
+L514 #2087
+L515 #2087
+L516 #2087
+L517 #2087
+L518 #2087
+L519 #2087
+L520 #2087
+L521 #2087
+L522 #2087
+L523 #2087
 -->
 
 ## Verification and monitoring
@@ -613,16 +671,16 @@ told to start, and the row says what would make it mechanical.
 | L462 | **A monitor that cannot see must not report green.** What happened: the WHMCS email monitor concluded success on every run it could not verify, so the failure showed only in its rolling issue; two PRs then chased the wrong cause because the classifier labelled valid JSON "non-JSON". Rule: print the parser's own (scrubbed) message before classifying, and fail after a few consecutive unverifiable runs. | #1898, #1906, #1917 | doc — 243 does not yet fail on repeated unverifiable runs; recorded in the merged-code review for a follow-up |
 | L463 | **A workflow cloned from another inherits its weaknesses.** What happened: the Zeffy gateway deploy was built from two older workflows and inherited a disabled certificate check. Rule: review a cloned workflow by diffing it against its source and questioning each inherited setting. | https://github.com/FreeForCharity/FFC-Cloudflare-Automation/blob/main/.github/workflows/244-whmcs-zeffy-gateway-deploy.yml (merged-code review 2026-12-06) | doc — a reviewer habit for cloned workflows; no guard rejects a disabled certificate check yet |
 | L464 | **An org-wide audit on `GITHUB_TOKEN` sees only public repos.** What happened: the fleet font audit reported a complete fleet while private repos were invisible to it. Rule: an org-wide audit prints the expected repo count next to the count it read, or uses the fleet read token. | https://github.com/FreeForCharity/FFC-Cloudflare-Automation/blob/main/.github/workflows/757-fleet-font-source-audit.yml (merged-code review 2026-12-06) | doc — 757 does not yet print an expected repo count; the merged-code review lists it as a follow-up |
-| L466 | **A copy is reviewed on its published default URL, or it is not reviewed.** What happened: through Dec 21, 2026 copies were judged from code, CI pictures and staging hosts and called cutover ready; on Dec 22 Clarke opened them and videos, fonts and links were broken. On seven HostPapa repos the default URL redirected to WordPress or staging, because 701, and 720 when it turns Pages on, bind the domain when they create a repo. Rule: no custom domain and no `public/CNAME` before the switch, and both sides open in a real browser. | https://github.com/FreeForCharity/FFC-EX-armstrongacesbaseball.org/pull/105, https://github.com/FreeForCharity/FFC-EX-makeacalendarinvite.org/pull/48 | `scripts/check-site-copy.mjs`, `.claude/skills/ffc-cutover/SKILL.md` |
-| L467 | **Clearing a Pages custom domain opens the name to anyone.** What happened: after two copies gave up their staging domain, the staging CNAMEs still pointed at GitHub and showed a page FFC does not own. Rule: delete the DNS record first, then clear the domain, and verify each domain in the organization so no other account can claim it. | #2089 | doc — organization domain verification and the order of two manual steps are not visible to a repo check; the order is in `.claude/skills/ffc-cutover/SKILL.md` |
-| L468 | **A test server that answers every address with the home page passes every inner page.** What happened: the template previews with `serve -s out`, so end-to-end tests stayed green while policy pages and inner pages were 404 on GitHub Pages. Rule: serve a static export without the single-page fallback, and open inner pages on the published address. | https://github.com/FreeForCharity/FFC-EX-coronadonationalforestheritagesociety.org/pull/106 | `scripts/check-site-copy.mjs`, `tests/workflow-logic/test_site_copy_check.py` |
-| L469 | **A deploy input can silently replace the site's own configuration.** What happened: `static_site_generator: next` in `deploy.yml` makes `configure-pages` write a `next.config.js` that wins over `next.config.ts`; `trailingSlash` was lost and every policy link ending in `/` failed. Each site found it again by hand, and one stood unstyled for three days after its switch because its style links still named the repo's folder. Rule: leave the input out. | https://github.com/FreeForCharity/FFC-EX-browncanyonranch.org/pull/97 | `scripts/check-site-copy.mjs` |
-| L470 | **One clean pass is not a match.** What happened: a full pass called one copy a match, and five more rounds found seven faults, a frozen calendar and lost prices among them; that day every second pass that finished, on every site, found something. Rule: after the last fix start again with an empty table, and finish only when a whole round finds nothing. | https://github.com/FreeForCharity/FFC-EX-instituteofforgiveness.org/pull/117, https://github.com/FreeForCharity/FFC-EX-instituteofforgiveness.org/pull/118 | doc — whether a person looked again is not machine-readable; `.claude/skills/ffc-cutover/SKILL.md` step 3 asks for the count of rounds |
-| L471 | **Every script on a copy has lost its server.** What happened: lazy-load placeholders left a blank band on a home page, and a contact form, a newsletter sign-up and a home menu died, each because a WordPress script had nothing behind it. Clarke, Dec 20, 2026: any script must be fully looked at and interpreted. Rule: list each script, say what it did, then keep, replace or remove it. | https://github.com/FreeForCharity/FFC-EX-letsdanceactivities.org/pull/39, https://github.com/FreeForCharity/FFC-EX-letsdanceactivities.org/pull/40, https://github.com/FreeForCharity/FFC-EX-nochaos.org/pull/37 | `scripts/check-site-copy.mjs` lists the scripts and flags dead forms and placeholders; the reading is a person's |
-| L472 | **A lesson written beside the skill is a lesson the next session misses.** What happened: from Dec 6 to Dec 22, 2026 host-move lessons went into `AGENTS.md`, the 702 catalogue, site pull requests, project notes and this ledger, while the `host-shutdown` skill and playbook that a session opens first did not change; the same faults were fixed by hand on site after site. Rule: per-site cutover lessons have one home, `ffc-cutover`, updated the day they are found; everything else points there. | #1892, #2077 | `tests/workflow-logic/test_site_copy_check.py` |
-| L473 | **A fix in the pipeline does not reach the copies already made, and an unmerged one reaches nobody.** What happened: 702's fixes of Dec 14, 2026 never touched the copies from Dec 6, and the pull request that gives the not-found page the site's own design waited while four more sites were fixed by hand. Rule: after a 702 or template fix, list the earlier copies and re-check them, and put a waiting fix in front of Clarke with the sites it is costing. | #2034, #2025 | doc — which copies predate a fix depends on each repo's build commit; `scripts/check-site-copy.mjs` finds the faults themselves |
-| L474 | **A domain can already belong to a repository nobody remembers.** What happened: on Dec 22, 2026 a switch moved DNS, and GitHub then refused the new repo because an old page in a personal account still held the domain; the site was down until the setting was moved. 121 had said READY and 120 printed only a warning. Rule: before any switch ask GitHub's own address for the name, and search all of GitHub for a `CNAME` file with it. | #2089, https://github.com/FreeForCharity/FFC-EX-aprilunlimited.com/pull/19 | `scripts/check-site-copy.mjs` |
-| L475 | **Template policy pages are drafts until someone reads them for this owner.** What happened: on Dec 22, 2026 a review of 111 site repos found every terms page following North Carolina law while only six owners are based there, 26 naming Free For Charity as the organization, and about 100 privacy pages describing comments, sign-ins and an application form the sites don't have. Rule: the state, the name and every service on a policy page are read against the owner before the copy is called matched. | #2089 | `scripts/check-site-copy.mjs` |
+| L524 | **A copy is reviewed on its published default URL, or it is not reviewed.** What happened: through Dec 21, 2026 copies were judged from code, CI pictures and staging hosts and called cutover ready; on Dec 22 Clarke opened them and videos, fonts and links were broken. On seven HostPapa repos the default URL redirected to WordPress or staging, because 701, and 720 when it turns Pages on, bind the domain when they create a repo. Rule: no custom domain and no `public/CNAME` before the switch, and both sides open in a real browser. | https://github.com/FreeForCharity/FFC-EX-armstrongacesbaseball.org/pull/105, https://github.com/FreeForCharity/FFC-EX-makeacalendarinvite.org/pull/48 | `scripts/check-site-copy.mjs`, `.claude/skills/ffc-cutover/SKILL.md` |
+| L525 | **Clearing a Pages custom domain opens the name to anyone.** What happened: after two copies gave up their staging domain, the staging CNAMEs still pointed at GitHub and showed a page FFC does not own. Rule: delete the DNS record first, then clear the domain, and verify each domain in the organization so no other account can claim it. | #2089 | doc — organization domain verification and the order of two manual steps are not visible to a repo check; the order is in `.claude/skills/ffc-cutover/SKILL.md` |
+| L526 | **A test server that answers every address with the home page passes every inner page.** What happened: the template previews with `serve -s out`, so end-to-end tests stayed green while policy pages and inner pages were 404 on GitHub Pages. Rule: serve a static export without the single-page fallback, and open inner pages on the published address. | https://github.com/FreeForCharity/FFC-EX-coronadonationalforestheritagesociety.org/pull/106 | `scripts/check-site-copy.mjs`, `tests/workflow-logic/test_site_copy_check.py` |
+| L527 | **A deploy input can silently replace the site's own configuration.** What happened: `static_site_generator: next` in `deploy.yml` makes `configure-pages` write a `next.config.js` that wins over `next.config.ts`; `trailingSlash` was lost and every policy link ending in `/` failed. Each site found it again by hand, and one stood unstyled for three days after its switch because its style links still named the repo's folder. Rule: leave the input out. | https://github.com/FreeForCharity/FFC-EX-browncanyonranch.org/pull/97 | `scripts/check-site-copy.mjs` |
+| L528 | **One clean pass is not a match.** What happened: a full pass called one copy a match, and five more rounds found seven faults, a frozen calendar and lost prices among them; that day every second pass that finished, on every site, found something. Rule: after the last fix start again with an empty table, and finish only when a whole round finds nothing. | https://github.com/FreeForCharity/FFC-EX-instituteofforgiveness.org/pull/117, https://github.com/FreeForCharity/FFC-EX-instituteofforgiveness.org/pull/118 | doc — whether a person looked again is not machine-readable; `.claude/skills/ffc-cutover/SKILL.md` step 3 asks for the count of rounds |
+| L529 | **Every script on a copy has lost its server.** What happened: lazy-load placeholders left a blank band on a home page, and a contact form, a newsletter sign-up and a home menu died, each because a WordPress script had nothing behind it. Clarke, Dec 20, 2026: any script must be fully looked at and interpreted. Rule: list each script, say what it did, then keep, replace or remove it. | https://github.com/FreeForCharity/FFC-EX-letsdanceactivities.org/pull/39, https://github.com/FreeForCharity/FFC-EX-letsdanceactivities.org/pull/40, https://github.com/FreeForCharity/FFC-EX-nochaos.org/pull/37 | `scripts/check-site-copy.mjs` lists the scripts and flags dead forms and placeholders; the reading is a person's |
+| L530 | **A lesson written beside the skill is a lesson the next session misses.** What happened: from Dec 6 to Dec 22, 2026 host-move lessons went into `AGENTS.md`, the 702 catalogue, site pull requests, project notes and this ledger, while the `host-shutdown` skill and playbook that a session opens first did not change; the same faults were fixed by hand on site after site. Rule: per-site cutover lessons have one home, `ffc-cutover`, updated the day they are found; everything else points there. | #1892, #2077 | `tests/workflow-logic/test_site_copy_check.py` |
+| L531 | **A fix in the pipeline does not reach the copies already made, and an unmerged one reaches nobody.** What happened: 702's fixes of Dec 14, 2026 never touched the copies from Dec 6, and the pull request that gives the not-found page the site's own design waited while four more sites were fixed by hand. Rule: after a 702 or template fix, list the earlier copies and re-check them, and put a waiting fix in front of Clarke with the sites it is costing. | #2034, #2025 | doc — which copies predate a fix depends on each repo's build commit; `scripts/check-site-copy.mjs` finds the faults themselves |
+| L532 | **A domain can already belong to a repository nobody remembers.** What happened: on Dec 22, 2026 a switch moved DNS, and GitHub then refused the new repo because an old page in a personal account still held the domain; the site was down until the setting was moved. 121 had said READY and 120 printed only a warning. Rule: before any switch ask GitHub's own address for the name, and search all of GitHub for a `CNAME` file with it. | #2089, https://github.com/FreeForCharity/FFC-EX-aprilunlimited.com/pull/19 | `scripts/check-site-copy.mjs` |
+| L533 | **Template policy pages are drafts until someone reads them for this owner.** What happened: on Dec 22, 2026 a review of 111 site repos found every terms page following North Carolina law while only six owners are based there, 26 naming Free For Charity as the organization, and about 100 privacy pages describing comments, sign-ins and an application form the sites don't have. Rule: the state, the name and every service on a policy page are read against the owner before the copy is called matched. | #2089 | `scripts/check-site-copy.mjs` |
 
 ## Related reading
 

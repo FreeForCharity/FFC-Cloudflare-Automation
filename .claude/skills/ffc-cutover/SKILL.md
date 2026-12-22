@@ -219,9 +219,7 @@ Get ready, with nothing changed yet:
       down in the middle of its switch while 121 said READY. "Copy check" asks GitHub. Also search
       all of GitHub, not only this organization, for a `CNAME` file with the domain
       (`gh api -X GET search/code -f q='<domain> filename:CNAME'`). A personal account still holds
-      pages for some domains. Its owner frees the name first. Surest of all: once the site is
-      matched, set the domain in the repo's Settings → Pages **before** 120 moves any DNS. If GitHub
-      refuses, the old site is still up.
+      pages for some domains. Its owner frees the name first.
 - [ ] **Where does mail land today?** If the MX is the domain itself or a name that follows it, or
       there is no MX, mail follows the naked domain's A record and stops at the switch. Move it
       first: a real mailbox, or free forwarding with 127. For 127 the zone must be active, no other
@@ -245,6 +243,9 @@ sometimes 20 or more) browsers can show a security warning. Pick a quiet hour fo
 1. Merge the pull request and wait for its deploy. The default URL now looks unstyled, and that
    deploy's own smoke check may go red because the domain isn't there yet; both are expected. What
    counts is that the site itself was published, so visitors get a page built for the domain root.
+   Then, as the **last** thing before 120, set the domain in the repo's Settings → Pages. If GitHub
+   refuses, stop: the old site is still up. If it accepts, the default URL redirects to the old site
+   and 121 tells you to clear the domain; don't.
 2. Start 120. Leave out `dry_run=false` and it only pretends, in green:
 
    ```bash

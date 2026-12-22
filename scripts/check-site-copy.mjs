@@ -976,6 +976,9 @@ export async function checkCopy({
         u = next.href;
         r = await once(u, { method, redirect: 'manual' });
       }
+      // An outside site's answer (a payment page that refuses robots) says nothing about this host.
+      const at = new URL(u);
+      if (!sameSite(at, domain) && at.host !== new URL(liveBase).host) return r;
       if (r.status === 0 || r.status === 202 || [401, 403, 406, 418, 429].includes(r.status))
         stopped = `it answered ${r.status || 'nothing'}`;
       else if (r.status >= 500) stopped = `it answered ${r.status}`;
@@ -1055,7 +1058,8 @@ export async function checkCopy({
       const emptied = [];
       for (const [k, p] of want) {
         if (stopped || compared >= maxLivePages) break;
-        if (!mine.has(k)) continue;
+        // A page that only forwards has no words to compare.
+        if (!mine.has(k) || forwardsTo(mine.get(k)) !== null) continue;
         const r = k === '/' ? liveHome : await slow(new URL(p.replace(/^\//, ''), liveBase).href);
         if (stopped) break;
         compared += 1;
@@ -1170,6 +1174,10 @@ async function selfTest() {
       const hit = key !== null && files[key] !== undefined;
       if (hit && typeof files[key] === 'number') {
         res.writeHead(files[key]);
+        return res.end();
+      }
+      if (hit && files[key].to) {
+        res.writeHead(302, { location: files[key].to });
         return res.end();
       }
       const type = /\.css$/.test(p)
@@ -1555,18 +1563,29 @@ async function selfTest() {
   }
 
   // Against a "live" site: a missing page, and a page that lost its video.
+  const pay = createServer((_, res) => {
+    res.writeHead(403);
+    res.end('no robots');
+  });
+  await new Promise((r) => pay.listen(0, '127.0.0.1', r));
   const liveSite = await serve(
     {
+      '/pay/': { to: `http://localhost:${pay.address().port}/` },
+      '/about/': page(`<p>${'words '.repeat(80)}</p>`),
       '/': page('<h1>Welcome</h1><iframe src="https://www.youtube.com/embed/x"></iframe>'),
       '/wp-sitemap.xml':
-        '<urlset><url><loc>/gala/</loc></url><url><loc>/dead/</loc></url><url><loc>/author/admin/</loc></url></urlset>',
+        '<urlset><url><loc>/gala/</loc></url><url><loc>/dead/</loc></url><url><loc>/pay/</loc></url><url><loc>/author/admin/</loc></url></urlset>',
       '/gala/': page('<h1>Gala</h1>'),
       404: 'no',
     },
     { bare: true },
   );
   const liveBase = new URL('/', liveSite.origin).href;
-  const site = await serve(good);
+  const site = await serve({
+    ...good,
+    '/about/':
+      '<html><head><meta http-equiv="refresh" content="0;url=../give/"></head><body>Moved</body></html>',
+  });
   const r = await checkCopy({
     domain: '127.0.0.1',
     repo,
@@ -1575,6 +1594,10 @@ async function selfTest() {
     liveDelayMs: 0,
   });
   liveSite.server.close();
+  pay.close();
+  assert.match(r.look.join('\n'), /\/pay\/ forwards to localhost/);
+  assert.doesNotMatch(r.block.join('\n'), /lost most of their words/);
+  assert.equal(r.unread, 0);
   site.server.close();
   assert.match(r.look.join('\n'), /videos and embeds 1 live, 0 on the copy/);
   assert.match(r.block.join('\n'), /1 live pages are not on the copy: \/gala\//);

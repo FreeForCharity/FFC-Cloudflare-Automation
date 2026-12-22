@@ -1778,7 +1778,22 @@ def test_the_satellite_list_is_not_bound_to_the_FFC_IN_prefix():
     )
 
 
-def test_every_satellite_watches_the_one_pinned_workflow_name():
+# The outage monitor's `name:` in FFC-IN-freeforcharity.org's cpanel-backup-freshness.yml.
+OUTAGE_MONITOR = (
+    "FreeForCharity/FFC-IN-freeforcharity.org",
+    "cPanel upload and backup outage monitor",
+)
+
+
+def test_the_hosting_outage_monitor_is_watched():
+    # From 2026-12-18 to 12-22 five backup copies and a production deploy failed
+    # with no alert here. The monitor that now reports such an outage must itself
+    # be watched, or its own breakage is the next silence.
+    entries = {tuple(line.split(" :: ", 1)) for line in _satellites()}
+    assert OUTAGE_MONITOR in entries, sorted(entries)
+
+
+def test_every_satellite_watches_a_pinned_workflow_name():
     # Pins the literal every satellite line targets. It does NOT assert that
     # the name resolves in the target repo -- nothing here reaches GitHub; the
     # sweep's behaviour on an unresolvable name is asserted by
@@ -1790,11 +1805,11 @@ def test_every_satellite_watches_the_one_pinned_workflow_name():
     # for_in`). So a typo in a line added here does not degrade coverage by one
     # repo, it takes the whole monitor down -- including the four repos that were
     # already watched. That asymmetry is why the shipped names are pinned: every
-    # satellite line today targets `Security Audit`, which is the display name
-    # `security-audit.yml` declares in all five repos.
+    # satellite line targets `Security Audit`, which is the display name
+    # `security-audit.yml` declares in all five repos, except OUTAGE_MONITOR.
     for line in _satellites():
-        _, _, name = line.partition(" :: ")
-        assert name == SATELLITE_WF, (
+        slug, _, name = line.partition(" :: ")
+        assert name == SATELLITE_WF or (slug, name) == OUTAGE_MONITOR, (
             f"{line!r} watches {name!r}; add it to this guard deliberately and "
             f"verify the name byte-exactly against that repo's workflow list"
         )

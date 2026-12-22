@@ -3617,6 +3617,12 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "dry_run",
+        "mode",
+        "scan_branch",
+        "target_repos"
+      ],
       "environments": [
         "github-prod",
         "github-prod-read"

@@ -17,6 +17,9 @@ DNS change and billing change needs Clarke's own yes.
 ## 1. Inventory (from the host and live DNS, not the sheet)
 
 - [ ] List accounts and domains from the panel (WHM `listaccts`, DirectAdmin, hPanel).
+- [ ] **Before any copy is built**, one table for the whole host: domain, registrar and expiry, live
+      nameservers, zone owner, where mail lands, and how the live site behaves today.
+- [ ] Ask each charity whether it has another site or a DNS plan of its own.
 - [ ] For each domain: does the apex resolve to this host now, and does the panel show traffic this
       month? A file copy with no traffic is not a hosted site.
 - [ ] A site is on GitHub only if the apex resolves to Pages **and** the response carries
@@ -66,21 +69,39 @@ DNS change and billing change needs Clarke's own yes.
 - [ ] `scripts/verify-no-legacy.mjs` passes. When it fails, fix capture, never the guard.
 - [ ] Only FFC additions: footer ("Supported by Free For Charity"), six policy pages, cookie notice.
       Site config and `security.txt` filled from the WHMCS application; unknowns marked pending.
+- [ ] Every script on the copy listed and interpreted: keep, replace or remove (Clarke, 2026-12-20).
 - [ ] Forms, logins and password walls listed with a proposed replacement, each on a decision card.
+      Donation forms checked for test mode or live donors; `donationScope` set if there are none.
+- [ ] The published preview scrolled top to bottom in a real browser, desktop and phone width, with
+      every menu, form, map and embed clicked.
+- [ ] Tax status looked up today (exempt list and revocation list) before the copy states it.
+- [ ] No FFC analytics, icons, share card, 404 page or placeholder text left; no spam in the config.
 - [ ] Clarke picks sites **one by one** after seeing the side by side.
 
 ## 5. Cutover (gated)
 
-- [ ] Each target repo has `public/CNAME`, `security.txt` and the site URL committed on main.
+- [ ] Each target repo has `public/CNAME`, `security.txt` and the site URL committed on main, and
+      that deploy is green. **120 skips a missing `public/CNAME` and still moves DNS** (#2029).
+- [ ] The repo's smoke test matches the template and has passed once on the preview.
+- [ ] No other 120 run is queued or waiting; a third dispatch cancels the second.
 - [ ] 121 preflight, then 120 cutover. A READY is plumbing only.
 - [ ] For broad or destructive steps, ask Clarke for one written line naming the action and every
       target; a card tap or a relayed yes is not accepted by the safety check.
+- [ ] Stay on the run through all three gates. The site is a 404 from the DNS change until the last
+      gate is approved.
+- [ ] Follow the `pages-custom-domain-https` skill until all four URLs pass; load one inner page.
 - [ ] Keep the old site reachable until the new one is confirmed live.
+- [ ] **Capture, before the next site:** tracker stage and sites list row updated; every hand fix
+      either added to the ledger and a skill, or, if it was already there, filed as an issue for a
+      workflow check; the owner told, on a draft Clarke approves.
 
 ## 6. Cancel and record
 
 - [ ] Every site is live with parity or retired with Clarke's yes, and every backup is verified.
 - [ ] Present service id, IP, price and renewal date; cancel only on Clarke's explicit yes.
+- [ ] List each site's media library and have someone decide on files no page links to, before the
+      old copy is deleted.
+- [ ] Ask whether the charity's email or anything else is billed through the old account.
 - [ ] Revert temporary changes (quotas, test workflows). Delete server-side backups only on his
       word.
 - [ ] Update the host entry and site stages in `sites-list/host_shutdown.json` (no prices or email

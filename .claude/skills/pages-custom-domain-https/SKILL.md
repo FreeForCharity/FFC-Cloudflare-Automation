@@ -48,6 +48,21 @@ Every step below was missed once on one site, and each miss read as success some
 5. The post-cutover smoke failed on the **shared PAT's hourly rate limit**, not the site. Thread API
    calls draw on the same pool, so polling from threads during a cutover starves the workflow.
 
+## Three ways a bound site still fails (2026-12-13 to 12-20)
+
+- **The wait before the bind.** 120 binds in its last job, behind its own approval that appears only
+  after the DNS job ends. The site is a GitHub 404 for that whole wait: under a minute to 27 minutes
+  across the December cutovers. Give Clarke that gate as soon as it shows (L466).
+- **A build made before the bind keeps the `/FFC-EX-<domain>/` prefix.** The page answers 200 while
+  its links and scripts point at paths that do not exist. After the bind, get a fresh deploy and
+  then load one script and one inner link from the live HTML (L471).
+- **120 cannot always start that deploy.** A repo whose `deploy.yml` runs only on `workflow_run` has
+  no manual trigger, and 120 only warns. Re-run the repo's latest "Deploy to GitHub Pages" run, or
+  add `workflow_dispatch` before the cutover.
+
+A site served from a subdomain has no `www`, so set the repo variable `SMOKE_REQUIRE_WWW` to `false`
+or its smoke test stays red.
+
 ## The checks, in order
 
 Run each from a place that can reach the site: an Actions runner, or Clarke's PC through Remote

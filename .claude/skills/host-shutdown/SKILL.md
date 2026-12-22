@@ -23,6 +23,13 @@ service by **id and IP**, never by name (InterServer "RS ONE" is not the sheet's
 
 ## 1. Inventory what actually lives on the host
 
+**Before any copy is built, make one table for the whole host:** domain, registrar and expiry, live
+nameservers, whose account holds the zone, where the mail lands, and how the live site behaves today
+(which pages fail, since when). On Krystal eight copies were finished before anyone saw that none of
+the domains was in FFC's Cloudflare and two had DNS and mail on the server itself (L472). Ask the
+charity in the same pass whether it has another site or a DNS plan of its own, and invite the owner
+to the zone (122) early (L479).
+
 - List accounts from the host panel (WHM `json-api/listaccts`; cPanel; vendor dashboard).
 - For every domain, check **live DNS** (DoH), not the curated sheet: `sites-list/sites_list.csv`
   lags. A domain whose apex no longer points at the host does not depend on it.
@@ -100,9 +107,25 @@ Stub sites (workflow 732) need `public/CNAME` (plus `security.txt` and `siteConf
 
 Show Clarke each site side by side with the old one: every page, images, embeds (YouTube!), links,
 no call back to WordPress (`scripts/verify-no-legacy.mjs`). FFC adds only the footer, the six policy
-pages and cookie consent. Only after his yes: 121 preflight → 120 cutover (gated). **A READY from
-121 means the plumbing works, not that the site is right.** Keep the old site reachable until parity
-is confirmed live.
+pages and cookie consent. Before you ask for that yes, finish the pre-cutover list in
+[section 0 of the migration skill](../wordpress-to-pages-migration/SKILL.md): every script
+interpreted, forms and donations settled, the published preview scrolled in a real browser. Only
+after his yes: 121 preflight → 120 cutover (gated). **A READY from 121 means the plumbing works, not
+that the site is right.** Keep the old site reachable until parity is confirmed live.
+
+**Order for each cutover** (each step was missed at least once in December, L465-L468, L481):
+
+1. List 120's queued and waiting runs. It runs one at a time and a third dispatch cancels the
+   second.
+2. Merge the repo's cutover PR (`public/CNAME`, site URL, both `security.txt` files) and wait for
+   its deploy to go green. **120 does not create a missing `public/CNAME`; it skips it and still
+   moves DNS** (#2029).
+3. Dispatch 120, and tell Clarke before the first tap that there are three gates. Stay on the run
+   and hand him the last `github-prod` gate the moment it appears: the site shows a GitHub 404 from
+   the DNS change until that job binds the domain, so never leave between the two.
+4. Follow the `pages-custom-domain-https` skill until all four URLs pass, and open one inner page
+   and its scripts, not only the home page.
+5. Do the capture step below before starting the next site.
 
 Read each 120 run's Pages binding step by name: the run ends red whenever an advisory smoke test
 fails, so a red run does not tell you the binding failed, and a red binding hides among the others.
@@ -116,6 +139,35 @@ is deleted, sweep every zone for its IP in A and SPF records (L454-L458).
 After every site is live or retired and the backups are verified: present the plan's cost and
 renewal date, and get Clarke's explicit yes before cancelling. Then revert any temporary changes
 (raised disk quotas) and delete server-side backup files only with his word.
+
+## 6. Capture after every cutover, before the next one
+
+Do this per site, in the same session, even when nothing went wrong:
+
+1. Set the site's stage in `sites-list/host_shutdown.json` and fix its `sites-list/sites_list.csv`
+   row. On 2026-12-22 two sites that had been live for days still read "todo", and 13 moved sites
+   were still listed under Hostinger (#2081).
+2. Write down what had to be fixed by hand. For each item, search the ledger first. **New:** add a
+   row and the step to the skill that would have prevented it. **Already there:** it was missed
+   again, so file an issue for a check in the workflow rather than adding words (L465).
+3. If the fix belongs in the template or 702, search the fleet for the old version and list the
+   repos still carrying it (L467).
+4. Tell the owner, on a draft Clarke approves: the live link, <https://ffcadmin.org/site-owner/> and
+   the repo's "Manage this site" link. Changes go through the repo, not by email. Check each thing
+   the message names is really on the live site.
+
+## Lessons from 2026-12-13 to 12-22 (Hostinger, InterServer, Krystal, single sites)
+
+- A new zone can come up empty and still report success (110, twice). Compare it with the old
+  nameservers name by name before they change; load the old zone file with 128 (L474).
+- MX and SPF records do not prove an address works. Resolve the mail server's name, and prefer the
+  address the old form really delivered to (L473).
+- 102 with its defaults moves live nameservers and applies Microsoft 365 mail records. It is not a
+  record-keeping step (L475).
+- Email or other services may be billed through the old host. Ask before the charity closes the
+  account.
+- List the media library before deleting the old copy; files no page links to are not in the copy
+  (L480).
 
 ## Lessons from 2026-12-06 (HostPapa, Krystal, Hostinger, InterServer)
 

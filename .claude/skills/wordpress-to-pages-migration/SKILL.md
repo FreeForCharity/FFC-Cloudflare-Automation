@@ -60,7 +60,29 @@ YouTube embed and were reverted the same night. Tracked in
 3. `scripts/verify-no-legacy.mjs` passes: no request to the old host or `wp-content`.
 4. FFC additions only: footer standard ("supported by" FFC, never "A project of"), the six policy
    pages, cookie consent.
-5. Clarke's yes on the comparison. A green 121 is necessary, never sufficient.
+5. **Every script on the copy has been read and interpreted** (Clarke, 2026-12-20; full rule in
+   `AGENTS.md`). List each inline and `src` script, say what it did on the live site, and keep,
+   replace or remove it. Then click every form, signup, donate button, menu, search box, map and
+   embed on both sites (L469).
+6. **The published preview has been scrolled top to bottom in a real browser** beside the live site,
+   at desktop and phone width. A local build or a set of screenshots is not this step. If you cannot
+   reach the preview, say so; never report "clean" (L470).
+7. **Forms and donations are settled.** No form still posts to WordPress. Clarke's default is an
+   email link; newsletter signups and donations go to Zeffy. Check whether a donation form is in
+   test mode or live before replacing it: a live one may have recurring donors. Set `donationScope`
+   in `.github/smoke.config.json` when the site takes no donations, and run the smoke test once on
+   the preview (L468).
+8. **Nothing of FFC's is left as the charity's:** analytics container, share card, icons, 404 page,
+   manifest, robots sitemap host, "Awaiting information" text, and policy pages naming tools the
+   site does not run (L440).
+9. **Tax status looked up today**, in the IRS exempt list and the automatic revocation list, before
+   the copy says 501(c)(3) or tax-deductible (L476).
+10. **No spam in the settings.** If the old site was hacked, search the site config, manifest,
+    policy pages and build output as well as the pages (L477).
+11. **The smoke test is the current one.** Compare the repo's `post-deploy-smoke.yml` with the
+    template: copies seeded before 2026-12-14 read only the first footer and fail on a WordPress
+    theme (L467).
+12. Clarke's yes on the comparison. A green 121 is necessary, never sufficient.
 
 If the old host's DNS already moved, view the WordPress site at the host's per-account URL (cPanel:
 `https://<server-hostname>/~<cpuser>/`, REST works there) or pin the old IP in a runner (see the
@@ -107,7 +129,8 @@ shutdowns; ledger L380 onward, checklist in
    (`In Cloudflare = Yes`). The ~59 non-Cloudflare sites are the next wave — do not start them
    early.
 3. **Not excluded.** Check the exclusion list on epic #702 before starting. Known exclusions:
-   - **ptuganda.org** — non-US wind-down (term-eligible 2026-09-27). Do not migrate.
+   - **ptuganda.org** — non-US wind-down (term-eligible 2026-09-27). A static copy was made in
+     December 2026 so its host can close; do not cut its DNS over without Clarke's word.
    - **Tier-5 needs-triage and tier-6 inactive sites** — triage before any migration work.
    - For-profit / personal sites are included **only** as host-exit necessities; flag scope
      questions to the operator rather than silently migrating them.
@@ -402,9 +425,11 @@ A site is **DNS-ready** when both of these hold:
    and ungated: confirms the Pages origin is healthy, reads live apex/www DNS over DoH, checks CAA
    permits Let's Encrypt, and probes HTTPS.
 2. **Cutover artifacts are staged, not merged** (Catnip pattern, its PR #25): a PR adding
-   `public/CNAME` (+ any basePath-integrity guard) is opened and **held open** — merging it is the
-   cutover trigger and happens only under the separately-gated cutover step (workflow 120 /
-   `ffc-cutover` skill). Do not merge the CNAME PR as part of this skill.
+   `public/CNAME`, the site URL and both `security.txt` files (+ any basePath-integrity guard) is
+   opened and **held open**. Do not merge it as part of this skill. At cutover it is merged
+   **first**, its deploy finishes, and only then is workflow 120 approved: 120 does not create a
+   missing `public/CNAME`, it skips it and still moves DNS (L465, #2029). Merging it does not move
+   the live site, but the github.io preview stops working from then on, so finish the review before.
 
 ## 7. Verification
 

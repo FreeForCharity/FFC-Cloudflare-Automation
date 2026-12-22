@@ -34,7 +34,8 @@ Four scripts in `scripts/`, plus the repo's own `next build`:
 2. **`integrate-clone-into-nextjs.mjs`** — drops the clone into the repo's `public/` and moves the
    template's `src/app/**/page.*` routes aside (to a `_disabled_template_routes/` backup) so they
    don't collide with the clone's pages. With `output: 'export'`, `next build` copies `public/`
-   verbatim into `out/`, so the export ships the exact clone. Writes `public/CNAME` (apex).
+   verbatim into `out/`, so the export ships the exact clone. It keeps an existing `public/CNAME`
+   and never writes one: the copy is reviewed on the default URL first.
 
    The end state is a repo with **zero app routes**, and that is correct — `next build` succeeds
    with `src/app` holding only `layout.tsx` (verified on Next 16.2.12; the route table is just the

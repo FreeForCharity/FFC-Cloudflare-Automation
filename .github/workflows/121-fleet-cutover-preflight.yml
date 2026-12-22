@@ -108,13 +108,20 @@ jobs:
       - name: Check the published copy
         env:
           INPUT_DOMAINS: ${{ inputs.domains }}
+          INPUT_ORIGIN: ${{ inputs.origin }}
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           count=$(tr ',' '\n' <<<"$INPUT_DOMAINS" | grep -c '[^[:space:]]' || true)
-          if [ "$count" -gt 5 ]; then
-            echo "::notice::Copy check skipped: it takes at most 5 domains, $count were given."
+          if [ "$count" -lt 1 ] || [ "$count" -gt 5 ]; then
+            msg="Copies NOT checked: name 1 to 5 domains ($count given)."
+            echo "::warning::$msg"
+            echo "**$msg**" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          node scripts/check-site-copy.mjs --domain="$INPUT_DOMAINS"
+          args=("--domain=$INPUT_DOMAINS")
+          if [ -n "${INPUT_ORIGIN:-}" ]; then
+            args+=("--origin=$INPUT_ORIGIN")
+          fi
+          node scripts/check-site-copy.mjs "${args[@]}"

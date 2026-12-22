@@ -107,9 +107,12 @@ No repo yet? Create it with workflow **720** yourself; never ask Clarke to make 
 2026-12-06 two 720 runs created their repos but failed at the Pages custom-domain step ("Invalid
 cname"), so check Pages settings after a 720 run.
 
-Stub sites (workflow 732) need `public/CNAME` (plus `security.txt` and `siteConfig.url`) committed
-**before** a 120 cutover: 120 skips the CNAME on a stub that lacks it but still flips DNS
-(FFC-WHM-01 retirement, 2026-12-06).
+For a **copy** of a live site, pass 720 `PagesDomainType=github-default`. Its default binds the
+naked domain, and then the default URL redirects to the old host and nobody can see the copy.
+
+Stub sites (workflow 732), which have no `skip_cname` step, need `public/CNAME` (plus `security.txt`
+and `siteConfig.url`) committed **before** a 120 cutover: 120 skips the CNAME on a stub that lacks
+it but still flips DNS (FFC-WHM-01 retirement, 2026-12-06).
 
 ## 4. Each site: compare, switch, check
 

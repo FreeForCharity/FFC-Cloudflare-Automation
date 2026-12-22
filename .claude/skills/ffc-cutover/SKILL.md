@@ -33,38 +33,53 @@ This is the one home for per-site cutover lessons. Other files point here:
    about DNS changes."
 4. "For cutovers, any script must be fully looked at and interpreted to identify what we have to do
    on the static site."
-5. "All the footers need to get the free for charity link and the how to edit this site link."
+5. Every footer gets the Free For Charity link and the edit link, and on the edit link's label:
+   "Manage this site is better use that and make it the" canonical wording (Dec 22, 2026, 1:24 PM).
+6. "Do the full DNS cutover and post deployment live chrome tab checks."
 
 What they mean for you: no DNS, www or cutover question goes to Clarke until the comparison is done.
 **"Ready" is a word for a finished table (step 3), never for green CI, a merged pull request or a
 121 READY.** He picks the sites one at a time.
 
+## Where to work
+
+The cloud sandbox's shell can't open github.io, charity domains or a repo's Pages settings. Look at
+sites with the session's own browser tool or in Clarke's Chrome. Run scripts that need the web
+through a workflow. A blank area in a sandbox screenshot may be the sandbox.
+
 ## Step 1. Get the copy where it can be seen
 
 - [ ] Say what a merge would publish. In several repos `main` holds a redesign and the faithful copy
       sits in a draft pull request. The copy has to be on `main` before anything points at the repo.
-- [ ] `public/CNAME` is **absent** and Settings → Pages has **no custom domain**. With either one
-      set, `freeforcharity.github.io/FFC-EX-<domain>/` redirects away, usually to the live WordPress
-      site, and you compare WordPress with itself.
-- [ ] Before clearing a custom domain: does anything live, `www` included, already resolve to Pages
-      through it? If so, stop and plan that name first.
-- [ ] Clearing it leaves any `staging.` or `www` CNAME to `freeforcharity.github.io` **open to
-      takeover**: anyone on GitHub can claim a name that no repo holds. So write down the record,
-      **delete the staging record first (105, gated), then clear the custom domain.** The undo is to
-      type the domain back in. A record in the charity's own DNS account is theirs to delete.
-- [ ] Open the default URL in a fresh browser. A browser that saw the old redirect keeps it; give
-      people the address with `/index.html` on the end.
-- [ ] The build works under the repo's path: the site's own fonts, pictures and policy links load at
-      the default URL, not only at a domain root. GitHub's cache is about 10 minutes, so re-check
-      after a deploy before you call a fix missing.
+- [ ] Settings → Pages has **no custom domain**. With one set, `freeforcharity.github.io/<repo>/`
+      redirects away, usually to the live WordPress site, and you compare WordPress with itself. It
+      gets set by default: 720 binds the naked domain unless `PagesDomainType=github-default`, and
+      701 binds it when FFC holds the zone.
+- [ ] `public/CNAME` is absent too, unless the repo's `deploy.yml` takes its folder from the Pages
+      setting. With the file there, most repos build for a domain root and the default URL loses its
+      styles.
+- [ ] Clearing a custom domain needs Clarke's yes; he removes it on his phone in the repo's Settings
+      → Pages. First check that nothing live, `www` included, reaches Pages through it.
+- [ ] Clearing it can open the name to **takeover**: any GitHub user may claim a name that still
+      points at GitHub and that no repo holds. So, in this order: save the `staging.` record with
+      109, **delete the staging record first**, look at 109 again to see that it is gone, then clear
+      the domain. 105 reports success even when it found nothing to delete, so give it every field:
+      `bash     gh workflow run 105-manage-record.yml -f domain=<domain> -f record_type=CNAME \       -f record_name=staging -f record_content=freeforcharity.github.io \       -f record_action=remove -f dry_run=false     `
+      The lasting protection is a **verified domain**: organization Settings → Pages → Add a domain,
+      put the TXT record it shows into DNS, press Verify, and leave the record there. Only an
+      organization owner can do it. A record in a charity's own DNS account is theirs to change.
+- [ ] Open the default URL in a fresh browser. One that saw the old redirect keeps it; give people
+      the address with `/index.html` on the end. GitHub's cache is about 10 minutes.
 
-Then run the script check (read-only, no gate). It finds the faults a script can find; it cannot say
-two pages look alike:
+Then run the script check (read-only, no gate, no approval). It finds the faults a script can find.
+It can't say that two pages look alike:
 
 ```bash
-gh workflow run 121-fleet-cutover-preflight.yml -f domains=<domain>   # job "Copy check"
-node scripts/check-site-copy.mjs --domain=<domain>                    # same check, from a PC
+gh workflow run 121-fleet-cutover-preflight.yml -f domains=<domain>   # read the job "Copy check"
+node scripts/check-site-copy.mjs --domain=<domain>                    # the same, from a PC
 ```
+
+A clean result never means "matches": it can't see a frozen calendar, a lost price or a dead search.
 
 ## Step 2. Read every script before you compare
 
@@ -73,10 +88,14 @@ is it **kept** (works alone), **replaced** (its result written into the page, or
 or **removed**? Put the table in the pull request. The WordPress server, its AJAX addresses and the
 plugin settings behind these scripts are gone, so these break quietly:
 
-- Lazy loaders (Smush, a3, lazysizes): the page holds 1x1 placeholders until the script runs. Write
-  the real picture into `src`.
-- Forms, newsletter sign-ups, comments, search, sort menus, share buttons, sliders, pop-ups.
+- Lazy loaders (Smush, a3, lazysizes): the page holds placeholders until the script runs. Write the
+  real picture into `src`.
+- Forms, newsletter sign-ups, comments, sort menus, share buttons, sliders, pop-ups.
+- **Search.** A rebuilt search is a new feature: try about 15 searches on both sides, an empty one,
+  a quoted phrase and a page's title among them, and compare the lists and their order.
 - Menus: old scroll plugins stop a menu click and then do nothing. Click every menu item.
+- **Click targets that exist only in a script** (Divi footer entries, picture tiles). On one live
+  site they opened demo pictures and dialed a wrong number.
 - Donation plugins (GiveWP and similar), even when the live one is only in test mode.
 - Trackers: remove WordPress ones and any Free For Charity analytics ID the template left behind.
 
@@ -85,79 +104,106 @@ plugin settings behind these scripts are gone, so these break quietly:
 One row per page. Open the live naked domain and the copy's default URL side by side, in a real
 browser, at desktop **and** phone width. Every cell says `matches`, `fixed`,
 `differs on purpose (why)` or `not checked (why)`. **Never `matches` for something you didn't
-open.**
+open.** Record the commit the table was made on; changes made on purpose come after it.
 
-| Column            | What you do                                                                                                                                      |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Look              | Scroll top to bottom. Layout, sections, headings, fonts, colors. At phone width also check that no **section** is missing, not only that it fits |
-| Images            | Every one shows, none blank, blurry or a placeholder                                                                                             |
-| Videos and embeds | **Press play** on every video, both sides. Work every map, slideshow, gallery and calendar: each view, category and month arrow                  |
-| Menu and links    | Click every menu item and button. **Open every outside link and look at the page it lands on**                                                   |
-| Forms             | What happens on submit on the copy. Never send a test message to a charity                                                                       |
-| Products, booking | Open each choice on the live page. The copy shows every option and price                                                                         |
-| Donate            | The button lands on the same payment page. Go no further                                                                                         |
-| Footer            | "Free For Charity" to https://freeforcharity.org/ and "How to edit this site" to the repo's README; both open and are readable at phone width    |
+| Column            | What you do                                                                                                                                                                                                       |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Look              | Scroll both sides top to bottom, slowly. Layout, sections, headings, fonts, colors. At phone width check that no **section** is missing, not only that it fits                                                    |
+| Images            | Every one shows, none blank, blurry or a placeholder                                                                                                                                                              |
+| Videos and embeds | **Press play** on every video, both sides, in a tab you can see (a background tab won't play). Work every map, slideshow, gallery and calendar: each view, category and month arrow                               |
+| Menu and links    | Click every menu item and button. At phone width reach **every page** from the menu. **Open every outside link and read the page it lands on**: it may be a casino, or a campaign that has ended                  |
+| Forms             | Click into and out of each field, press the button empty, then fix the error and press it once. Compare the messages. Never send a test to a charity                                                              |
+| Products, booking | Open each choice on the live page. The copy shows every option and price                                                                                                                                          |
+| Donate, contact   | Each way to give or make contact ends somewhere that works. The donate button lands on the same payment page; go no further                                                                                       |
+| Footer            | "Free For Charity" to https://freeforcharity.org/ and "Manage this site" to the repo's own instructions, in plain words for someone who isn't a programmer. Readable, and nothing floats over them at phone width |
 
-Rows people forget, each of which was missed at least once:
+Rows people forget, each missed at least once:
 
-- [ ] Pages that no menu or sitemap lists: past events, search-only pages, old `/?page_id=N`
-      addresses, archive pages, product categories. Get the list from WordPress itself (705).
-- [ ] The six policy pages, in the **site's own design**, and with wording that fits the owner. A
-      business is not a charity: no tax-deductible lines, no donation policy link.
-- [ ] A **made-up address**, one folder deep and three folders deep. It shows the site's own "not
-      found" page with its menu, and it answers 404.
-- [ ] The cookie notice: both buttons readable, not covered by a floating call button, and still
-      gone after a reload. The privacy page says the same as the notice does.
+- [ ] Pages that no menu or sitemap lists: past events, search-only pages, archives, product
+      categories, unlinked pages. 705 with `mode=capture` and `include_posts=true` gives pages and
+      posts; look for the other kinds by hand (`/wp-json/wp/v2/types` names them).
+- [ ] Old addresses. WordPress forwards near misses and Pages doesn't: try `/?page_id=N`, a
+      shortened address, one in capitals, `/home/` and `/index.php` on both sides.
+- [ ] A **made-up address**, one folder deep and three folders deep, on both sides. The copy shows
+      the site's own "not found" page with its menu and readable text, and answers 404.
+- [ ] The added policy pages, in the **site's own design**, with wording that fits the owner. A
+      business is not a charity: no tax-deductible lines, no donation policy link, on the "not
+      found" page either. Added pages must not inherit a menu item that links to itself.
+- [ ] The cookie notice: both buttons readable, not covered by a floating call button, gone after a
+      reload. The privacy page says the same as the notice does.
 - [ ] The browser-tab icon, share picture, site name, EIN, email, phone and address belong to the
-      charity, not to Free For Charity or "Awaiting information". Check tax status against the IRS
-      lists, including revocations, before a page says gifts are deductible.
-- [ ] Every "email us" replacement goes to a mailbox that exists. A domain with no MX record can't
-      receive mail. Ask who reads it.
+      charity, not to Free For Charity or "Awaiting information". Look a missing fact up (IRS,
+      Candid, the application) before you ask Clarke. Check tax status against the IRS lists,
+      revocations included, before a page says gifts are deductible. A public record can hold an
+      officer's home address: ask before you publish one.
+- [ ] Every "email us" replacement goes to a mailbox that exists. Ask who reads it.
+- [ ] A site in two languages: both, everywhere.
 
-How to look without causing trouble: open live pages **one at a time**, seconds apart. Fast checking
-locked Clarke out of a host and copies "you are locked out" pages. If the live site itself is broken
-or over its bandwidth, compare with the verified backup and say so in the table.
+How to look without causing trouble: open live pages **one at a time**, seconds apart, and slower
+still when two sites share one hosting account. Fast checking locked Clarke's own address out of a
+host for minutes, and saves "you are locked out" pages into copies. If the live site itself is
+broken or over its bandwidth, compare with the verified backup and say so in the table. A live-site
+fault that visitors would thank you for fixing goes on Clarke's list, not into the copy in silence.
 
 ### Then do it again, fresh
 
-One pass is not a match. The first pass on one site called it a match, and five more rounds found
-seven faults. After the last fix, start a **new round from the top with an empty table**, ideally by
-a session that did not build the copy. Finish when a whole round finds nothing. Record how many
-rounds you did and what each one found.
+**One pass is never a match.** On Dec 22, 2026 every second pass that finished found at least one
+fault on a copy already called a match. After the last fix, start a **new round from the top with an
+empty table**, ideally by a session that did not build the copy. Finish when a whole round finds
+nothing. Record how many rounds you did and what each one found.
 
 Then report to Clarke with both addresses, the table's exceptions in plain words, and the number of
 rounds. Ask for his yes on that site only.
 
 ## Step 4. The switch (each part gated on Clarke's yes)
 
-- [ ] One pull request on `main` adds `public/CNAME` with the naked domain, the site address in the
-      site config, canonical links, the sitemap and **both** `security.txt` files. Hold it until the
-      yes: once it merges, the default URL loses its styles.
-- [ ] Verify the domain in the GitHub organization (Settings → Pages) if it isn't yet, and leave its
-      TXT record in place. It stops the takeover in step 1.
-- [ ] Save a fresh copy of the zone (109). Write three lists in the site's notes: records that will
-      be removed, records that will be added, and records that must be identical afterwards (mail,
-      SPF, DKIM, DMARC, verification records). A zone in the charity's own account is a dashboard
-      edit, not a workflow.
+Get ready, with nothing changed yet:
+
+- [ ] One pull request adds `public/CNAME` with the naked domain and sets the site address in the
+      site config, canonical links, sitemap, `public/site-profile.json` and **both** `security.txt`
+      files. If the repo has picture tests, bump `refresh` in `.github/visual-baselines.json`, or
+      the changed address fails them and the deploy is skipped. Green, and held until the yes.
+- [ ] Save a fresh copy of the zone (109) and write three lists in the site's notes: records that
+      will be removed, records that will be added, and records that must be identical afterwards
+      (mail, SPF, DKIM, DMARC, verification).
+- [ ] Read the naked domain's **A and AAAA** records there. 120 removes only A records equal to
+      `legacy_apex_ip`, which defaults to HostPapa's 216.222.200.253. Any other host needs its own
+      IP given. An old AAAA record is not touched: remove it first, or visitors split.
+- [ ] Save full desktop and phone pictures of every live page. After the switch WordPress is out of
+      reach.
 - [ ] Domain renewal is more than 60 days away, or renewed first. The registry's date counts, not
       WHMCS's.
-- [ ] Write the way back before you need it: DNS record, repo CNAME and Pages binding, all three. It
-      only works while the old host still runs.
-- [ ] Run 121. Before the switch pull request merges, "Artifact apex-ready" is an expected blocker
-      (the build still sits in the repo's folder); any other blocker is real.
-- [ ] Run 120 with this one domain named (blank means the whole fleet list), and merge the switch
-      pull request **right after it binds**, back to back. When that pull request carries the
-      `CNAME`, set `skip_cname=true`. **120 changes DNS even when it skipped a repo that has no
-      `public/CNAME`**, so look for the file first.
-- [ ] Clarke approves a gate in the run: Review deployments, tick the environment, Approve and
-      deploy. Give him the full link. Read the Pages step by name; a red run may only be the smoke
-      test, and a green one is not the end.
+- [ ] Write the way back: the old records' exact values, to put back **in the Cloudflare dashboard**
+      (105 can't restore a proxied record or tell four A records apart), the repo's `CNAME`, and the
+      Pages binding. It only works while the old host still runs.
+- [ ] Run 121. Before the pull request merges, "Artifact apex-ready" is an expected blocker. Any
+      other blocker is real.
+
+Then, with Clarke there for **two approvals a few minutes apart** (between them the domain shows a
+GitHub 404):
+
+1. Merge the pull request and wait for its deploy. The default URL now looks unstyled; tell him so
+   first. The copy is then already built for the domain root when visitors arrive.
+2. Start 120. Leave out `dry_run=false` and it only pretends, in green:
+   ```bash
+   gh workflow run 120-bulk-cutover-to-github-pages.yml -f domains=<domain> \
+     -f skip_cname=true -f legacy_apex_ip=<old IP> -f dry_run=false
+   ```
+   Always name the domain: blank means the whole fleet list. Never use `skip_dns`; it skips the
+   Pages step too. Without `skip_cname`, 120 can change DNS for a repo whose `CNAME` it never wrote.
+3. Send him the run's full link. He taps Review deployments, ticks **cloudflare-prod-write**,
+   Approve and deploy; then the same for **github-prod**.
+4. Read the Pages step by name. A red run may only be the smoke test, and a green one is not the
+   end.
+
+A domain in the **charity's own** Cloudflare account: change the records in their dashboard first,
+then run 120 the same way. It finds no zone, skips DNS and still does the Pages step.
 
 ## Step 5. After the switch
 
-- [ ] Wait for the deploy of the CNAME commit, then open the **live naked domain** in real browser
-      tabs, page by page, with step 3's table again. Clarke: "make sure to check the actual live
-      site on apex after and fix any issues."
+- [ ] Open the **live naked domain** in real Chrome tabs, page by page, with step 3's table again.
+      Clarke: "make sure to check the actual live site on apex after and fix any issues." Run 121
+      again too: "Copy check" now reads the live domain.
 - [ ] Follow [`pages-custom-domain-https`](../pages-custom-domain-https/SKILL.md) until all four
       addresses pass.
 - [ ] Old deep links, short addresses printed on the site (`/give`) and `/?page_id=N` links still
@@ -172,28 +218,35 @@ rounds. Ask for his yes on that site only.
 
 `script` means `scripts/check-site-copy.mjs` reports it. `eyes` means only step 3 catches it.
 
-| Fault                                                                                     | Seen on                                        | Caught by     |
-| ----------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------- |
-| Default URL redirects to WordPress or staging, so nobody could see the copy               | 7 HostPapa repos                               | script        |
-| Inner pages broken while CI is green: `serve -s` answers every address with the home page | coronado and the template                      | script        |
-| `static_site_generator: next` in `deploy.yml` drops `trailingSlash`; policy links 404     | browncanyon, fallout, armstrong, canada        | script        |
-| Fonts, pictures or links start at the domain root or climb above it, and fail on the path | every Hostinger copy, fallout, institute       | script        |
-| "Not found" page is the template's, or has no menu                                        | browncanyon, coronado, nochaos, my-missions    | script + eyes |
-| Footer links missing, or the old label "Manage this site"                                 | most copies                                    | script        |
-| Forms, comments or sign-ups still post to WordPress                                       | letsdance, education, nochaos                  | script        |
-| Pictures are lazy-load placeholders; blank band at the top of the home page               | letsdance                                      | script + eyes |
-| Free For Charity's analytics ID, share card or icons on a charity's site                  | letsdance, facinggiants, my-missions           | script + eyes |
-| A lockout or "one moment" page saved as content                                           | cvrs, nochaos                                  | script        |
-| Pages on the live site missing from the copy                                              | education, institute, fallout                  | script + eyes |
-| Home page stylesheet never linked, layout collapsed                                       | armstrong                                      | eyes          |
-| Calendar was a frozen picture; past events gone                                           | institute                                      | eyes          |
-| Prices lost because the live page builds them from a drop-down                            | institute                                      | eyes          |
-| Menu items that do nothing when clicked                                                   | canada                                         | eyes          |
-| Outside link now goes to a casino, a parked page or a 404                                 | browncanyon, coronado                          | eyes          |
-| Cookie "Accept" button white on white, or "Decline" hidden behind a call button           | browncanyon, fallout, letsdance, anbministries | eyes          |
-| Call button dials a different number than the footer shows                                | letsdance                                      | eyes          |
-| Policy page says gifts are deductible; the IRS had revoked the status                     | one copy                                       | eyes          |
-| Contact address on a domain that receives no mail                                         | two copies                                     | script + eyes |
+| Fault                                                                                     | Seen on                                  | Caught by     |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------- | ------------- |
+| Default URL redirects to WordPress or staging, so nobody could see the copy               | 7 HostPapa repos                         | script        |
+| Inner pages broken while CI is green: `serve -s` answers every address with the home page | coronado and the template                | script        |
+| `static_site_generator: next` in `deploy.yml` drops `trailingSlash`; policy links 404     | browncanyon, fallout, armstrong, canada  | script        |
+| Fonts, pictures or links start at the domain root or climb above it                       | every Hostinger copy, fallout, institute | script        |
+| Pictures still asked from the live site, over `http://`, or from a host that is ending    | institute, focus-on-free                 | script        |
+| "Not found" page is the template's, has no menu, or is unreadable                         | browncanyon, coronado, nochaos, fallout  | script + eyes |
+| Footer links missing                                                                      | most copies                              | script        |
+| Something floats over the footer links or cookie buttons on a phone                       | fallout, letsdance, anbministries        | eyes          |
+| Forms, comments or sign-ups still post to WordPress                                       | letsdance, education, nochaos            | script        |
+| Form lost its messages, or its button moves as you press it                               | coronado, april                          | eyes          |
+| Rebuilt search misses pages or orders them differently                                    | fallout, focus-on-free                   | eyes          |
+| Pictures are lazy-load placeholders; blank band at the top of the home page               | letsdance                                | script + eyes |
+| Live pages go blank while scrolling, and the copy keeps the fault                         | institute                                | eyes          |
+| Free For Charity's analytics ID, share card or icons on a charity's site                  | letsdance, facinggiants, my-missions     | script + eyes |
+| A lockout, "one moment" or host 404 page saved as content                                 | cvrs, nochaos, focus-on-free             | script        |
+| Pages on the live site missing from the copy                                              | education, institute, focus-on-free      | script + eyes |
+| Near-miss addresses that WordPress forwarded now fail                                     | fallout                                  | eyes          |
+| A stylesheet never linked, or its first rules broken by the capture                       | armstrong, makeacalendarinvite           | eyes          |
+| Calendar was a frozen picture; past events gone                                           | institute                                | eyes          |
+| Prices lost because the live page builds them from a drop-down                            | institute                                | eyes          |
+| Menu items that do nothing, or a page a phone can't reach                                 | canada, fallout                          | eyes          |
+| Outside link now goes to a casino, a parked page, a 404 or an ended campaign              | browncanyon, coronado, armstrong         | eyes          |
+| Cookie "Accept" button white on white                                                     | browncanyon, fallout                     | eyes          |
+| Call button dials a different number than the footer shows                                | letsdance, coronado                      | script + eyes |
+| Policy page says gifts are deductible; the IRS had revoked the status                     | one copy                                 | eyes          |
+| Contact address on a domain that receives no mail                                         | two copies                               | script        |
+| After the switch, the site still names github.io as its address                           | one site                                 | script        |
 
 ## A new lesson goes in the same day
 

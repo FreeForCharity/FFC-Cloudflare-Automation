@@ -62,7 +62,8 @@ comparison table, on the published default URL). The copy this skill hands over 
    pages, cookie consent.
 5. Every script read and kept, replaced or removed, and both footer links on every page.
 
-Clarke's yes comes on the finished comparison. A green 121 is necessary, never sufficient.
+Clarke's yes comes on the finished comparison. 121 with no real blocker is necessary, never
+sufficient.
 
 If the old host's DNS already moved, view the WordPress site at the host's per-account URL (cPanel:
 `https://<server-hostname>/~<cpuser>/`, REST works there) or pin the old IP in a runner (see the
@@ -400,14 +401,15 @@ A site is **DNS-ready** when both of these hold:
 
 0. **Parity with the live site is proven and Clarke has seen the side-by-side** (section 0). 121
    cannot detect a scaffold.
-1. **Workflow `121. DNS + GH Pages - Fleet Cutover Preflight`** returns a **READY verdict** for the
-   domain (dispatch with `domains=<domain>`, optionally `marker=<charity name>`). It is read-only
-   and ungated: confirms the Pages origin is healthy, reads live apex/www DNS over DoH, checks CAA
-   permits Let's Encrypt, and probes HTTPS.
+1. **Workflow `121. DNS + GH Pages - Fleet Cutover Preflight`** shows **no blocker other than
+   "Artifact apex-ready"** (expected while the copy is built for the default URL), and its "Copy
+   check" job finds nothing, for the domain (dispatch with `domains=<domain>`, optionally
+   `marker=<charity name>`). It is read-only and ungated: confirms the Pages origin is healthy,
+   reads live apex/www DNS over DoH, checks CAA permits Let's Encrypt, and probes HTTPS.
 2. **Cutover artifacts are staged, not merged** (Catnip pattern, its PR #25): a PR adding
-   `public/CNAME` (+ any basePath-integrity guard) is opened and **held open** — merging it is the
-   cutover trigger and happens only in step 4 of the [`ffc-cutover` skill](../ffc-cutover/SKILL.md).
-   Do not merge the CNAME PR as part of this skill.
+   `public/CNAME` (+ any basePath-integrity guard) is opened and **held open** — it merges only in
+   step 4 of the [`ffc-cutover` skill](../ffc-cutover/SKILL.md). Do not merge the CNAME PR as part
+   of this skill.
 
 ## 7. Verification
 

@@ -148,8 +148,9 @@ Pick the path that matches the domain's origin:
 Use this when the `FFC-EX-<repo>` site is already live on its default `freeforcharity.github.io` URL
 and the domain is new or newly in FFC Cloudflare. Validated end to end on 2026-11-03 for
 `shawspousesclub.org`. If the charity has an **existing live site** that this one replaces, do the
-`ffc-cutover` skill's comparison first (`.claude/skills/ffc-cutover/SKILL.md`). Buy the domain
-**after** the site works on the default URL.
+`ffc-cutover` skill (`.claude/skills/ffc-cutover/SKILL.md`) instead of steps 4 to 7: comparison
+first, and the site pull request merges **before** 120, so visitors never get a half-built page. Buy
+the domain **after** the site works on the default URL.
 
 1. **Register** with **113**. Even `mode=check` waits on `cloudflare-prod-write`, so to avoid a
    second approval go straight to `mode=execute-register` with `confirm_domain`, `auto_renew=true`

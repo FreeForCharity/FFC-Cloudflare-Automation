@@ -218,12 +218,11 @@ Get ready, with nothing changed yet:
       DNS as done while visitors stay on the old host. If the old host still serves the DNS, move
       that first: get every record from the old host → 110 makes our zone (it can come up empty and
       still say success) → load them with 105's `records` list, one short line each
-      (`TXT name value`), because 105 cuts a DKIM value in a pasted zone file at its first semicolon
-      and still says success (128 takes a zone file, and refuses a line it can't read whole) →
-      compare every name with the old nameserver's answer → ask where each address forwards, because
-      rules kept at the old DNS provider stop with it → switch DNSSEC off at the registrar and wait
-      a day → replace **all** the nameservers → wait for active. Leave the website on the old host
-      that day and switch it on another.
+      (`TXT name value`), because 105 cuts a DKIM value in a pasted zone file at the first semicolon
+      and still says success → compare every name with the old nameserver's answer → ask where each
+      address forwards, because rules kept at the old DNS provider stop with it → switch DNSSEC off
+      at the registrar and wait a day → replace **all** the nameservers → wait for active. Leave the
+      website on the old host that day and switch it on another.
 - [ ] Save a fresh copy of the zone (109) and write three lists in the site's notes: records that
       will be removed, records that will be added, and records that must be identical afterwards
       (mail, SPF, DKIM, DMARC, verification).

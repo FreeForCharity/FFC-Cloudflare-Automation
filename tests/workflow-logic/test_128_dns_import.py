@@ -111,6 +111,19 @@ def test_an_indented_line_does_not_name_a_record_after_its_ttl():
     _raises(imp.parse_records, text, ZONE, contains="gives no name")
     recs = imp.parse_records("  www 300 IN A 192.0.2.5\n", ZONE)
     assert recs[0]["name"] == "www.example.org"
+    _raises(imp.parse_records, "\t1H IN A 192.0.2.5\n", ZONE, contains="gives no name")
+    recs = imp.parse_records("  mx A 192.0.2.5\n  ns 300 IN A 192.0.2.6\n", ZONE)
+    assert [r["name"] for r in recs] == ["mx.example.org", "ns.example.org"]
+
+
+def test_an_escaped_semicolon_loses_its_backslash():
+    recs = imp.parse_records('_dmarc 300 IN TXT "v=DMARC1\\; p=none"\n', ZONE)
+    assert recs[0]["content"] == "v=DMARC1; p=none"
+
+
+def test_a_comment_after_a_caa_value_is_dropped():
+    recs = imp.parse_records('@ 300 IN CAA 0 issue "letsencrypt.org" ; note\n', ZONE)
+    assert recs[0]["content"] == '0 issue "letsencrypt.org"'
 
 
 def test_an_empty_list_is_refused():

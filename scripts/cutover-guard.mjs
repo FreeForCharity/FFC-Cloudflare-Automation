@@ -88,20 +88,22 @@ export function judge(f) {
   else {
     if (!f.hasPages)
       refuse.push('GitHub Pages is off in the repository, so the domain would show a 404');
-    const switchStyle = /custom_domain/.test(f.deployYml || '');
+    const switchStyle = /custom_domain/i.test(f.deployYml || '');
     const willWrite = !f.skipCname && (switchStyle || f.cname === `staging.${domain}`);
-    if (f.cname === null) refuse.push('public/CNAME could not be read');
+    if (f.cname === null || f.deployYml === null)
+      refuse.push('GitHub did not answer about public/CNAME or deploy.yml');
     else if (f.cname !== domain && !willWrite)
       refuse.push(
         f.cname
           ? `public/CNAME names ${f.cname}, not ${domain}`
           : 'public/CNAME is missing on the default branch. 120 does not create it here, and the next deploy drops the domain',
       );
-    if (f.held === true && !f.ours)
+    if (f.held === null || (f.held === true && f.ours === null))
+      refuse.push('GitHub did not say whether another repository holds the domain');
+    else if (f.held === true && !f.ours)
       refuse.push(
         'GitHub Pages already serves this domain (or its www) from another repository, and will refuse this one',
       );
-    else if (f.held === null) refuse.push('GitHub did not say whether another repository holds it');
   }
 
   if (f.skipDns) return { refuse, note };
@@ -111,14 +113,22 @@ export function judge(f) {
     refuse.push(`public DNS could not be read (${f.dnsError})`);
     return { refuse, note };
   }
-  // A site already on GitHub is a re-run, often to repair one that is down. Holding it back would
-  // keep it down, so from here on it only mentions what it finds.
-  const already = f.a.some((ip) => GH_PAGES_IPV4.has(ip));
+  // A site already on GitHub, or with no address at all, is a re-run to repair one that is down.
+  // Holding it back would keep it down, so from here on it only mentions what it finds.
+  const already =
+    f.a.some((ip) => GH_PAGES_IPV4.has(ip)) ||
+    f.aaaa.some((ip) => GH_PAGES_IPV6.has(ip)) ||
+    f.onPages === true ||
+    (!f.a.length && !f.aaaa.length);
   const stop = already ? note : refuse;
 
-  if (!f.ns.some(ourZone))
+  if (!f.ns.length || !f.ns.every(ourZone))
     stop.push(
-      `visitors do not use a Cloudflare zone: the nameservers are ${f.ns.join(', ') || 'unknown'}. 120 would change records nobody reads`,
+      `the nameservers are ${f.ns.join(', ') || 'unknown'}, so some or all visitors do not use a Cloudflare zone. 120 would change records they never read`,
+    );
+  else if (!f.ns.some((ns) => /freeforcharity\.org$/i.test(ns)))
+    note.push(
+      'Cloudflare runs the DNS, but this can\'t tell whose account. Read the DNS job\'s result line: "CF zone not found" is green and moves nothing',
     );
 
   const old = f.a.filter((ip) => !GH_PAGES_IPV4.has(ip) && !isCloudflare(ip));
@@ -138,12 +148,17 @@ export function judge(f) {
     stop.push(
       `the IPv6 (AAAA) address ${strayAaaa.join(', ')} would stay, and 120 never removes one. Remove it in the Cloudflare dashboard right before 120`,
     );
-  if (f.a.some(isCloudflare))
+  const proxied = f.a.some(isCloudflare) || f.aaaa.some(isCloudflareV6);
+  if (proxied && !f.legacyIp)
+    stop.push(
+      'the domain is behind the Cloudflare proxy, so its real address is hidden, and no legacy_apex_ip was given. Read it in 126 and give it, or it stays beside GitHub',
+    );
+  else if (proxied)
     note.push(
-      'the domain is behind the Cloudflare proxy, so its real address is not visible here. Read it in 126 and compare it with legacy_apex_ip',
+      'the domain is behind the Cloudflare proxy, so its real addresses are hidden. In 126, check that legacy_apex_ip is the only A record and that there is no AAAA',
     );
 
-  const nullMx = f.mx.some((m) => m.host === '' || m.host === '.');
+  const nullMx = f.mx.length === 1 && ['', '.'].includes(f.mx[0].host);
   const follows = f.mx.filter((m) => m.host === domain || m.host === www || m.followsSite);
   if (!f.mx.length) {
     if (f.noMail) note.push('no mail record, and the run says this domain receives no mail');
@@ -162,18 +177,40 @@ export function judge(f) {
   return { refuse, note };
 }
 
-const cnameOf = async (name) =>
-  (await doh(name, 'CNAME')).find((r) => r.type === 5)?.data.toLowerCase() || '';
+/** Does this name end at the site through its aliases, however many there are? */
+export async function followsAny(name, site, lookup = doh) {
+  let at = name;
+  for (let hops = 0; hops < 8; hops += 1) {
+    if (site.has(at)) return true;
+    at = (await lookup(at, 'CNAME')).find((r) => r.type === 5)?.data.toLowerCase() || '';
+    if (!at) return false;
+  }
+  return true;
+}
 const values = async (name, type, number) =>
   (await doh(name, type)).filter((r) => r.type === number).map((r) => r.data.toLowerCase());
 
-async function readRepoFile(repo, file) {
+/** Through the API, not raw.githubusercontent.com: that one repeats "missing" for five minutes. */
+async function readRepoFile(repo, file, token) {
+  const res = await githubJson(
+    `https://api.github.com/repos/${ORG}/${encodeURIComponent(repo)}/contents/${file}`,
+    token,
+  );
+  if (res.status === 404) return '';
+  return typeof res.json?.content === 'string'
+    ? Buffer.from(res.json.content, 'base64').toString('utf8')
+    : null;
+}
+
+/** GitHub names itself in the answer even through a proxy. null when nothing answered. */
+async function servedByPages(domain) {
   try {
-    const res = await fetch(`https://raw.githubusercontent.com/${ORG}/${repo}/HEAD/${file}`, {
+    const res = await fetch(`https://${domain}/`, {
+      method: 'HEAD',
+      redirect: 'manual',
       signal: AbortSignal.timeout(15000),
     });
-    if (res.status === 200) return await res.text();
-    return res.status === 404 ? '' : null;
+    return res.headers.has('x-github-request-id');
   } catch {
     return null;
   }
@@ -193,7 +230,7 @@ async function heldByUs(domain) {
     const to = new URL(res.headers.get('location') || 'http://none.invalid').hostname;
     return to === domain || to === `www.${domain}`;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -207,11 +244,11 @@ async function gather(domain, opts) {
   f.repoStatus = repo.status || 0;
   if (repo.json) {
     f.hasPages = repo.json.has_pages === true;
-    const cname = await readRepoFile(repo.json.name, 'public/CNAME');
+    const cname = await readRepoFile(repo.json.name, 'public/CNAME', token);
     f.cname = cname === null ? null : cname.trim().toLowerCase();
-    f.deployYml = await readRepoFile(repo.json.name, '.github/workflows/deploy.yml');
+    f.deployYml = await readRepoFile(repo.json.name, '.github/workflows/deploy.yml', token);
     f.held = anyHeld([await heldOnPages(domain), await heldOnPages(`www.${domain}`)]);
-    f.ours = f.held === true && (await heldByUs(domain));
+    f.ours = f.held === true ? await heldByUs(domain) : false;
   }
   if (opts.skipDns) return f;
   try {
@@ -221,10 +258,11 @@ async function gather(domain, opts) {
     const site = new Set([domain, `www.${domain}`]);
     for (const data of await values(domain, 'MX', 15)) {
       const host = data.split(/\s+/)[1] || '';
-      f.mx.push({ host, followsSite: host ? site.has(await cnameOf(host)) : false });
+      f.mx.push({ host, followsSite: host ? await followsAny(host, site) : false });
     }
     for (const name of SERVICE_NAMES)
-      if (site.has(await cnameOf(`${name}.${domain}`))) f.following.push(`${name}.${domain}`);
+      if (await followsAny(`${name}.${domain}`, site)) f.following.push(`${name}.${domain}`);
+    if (f.a.some(isCloudflare)) f.onPages = await servedByPages(domain);
   } catch (err) {
     f.dnsError = err?.message || 'no answer';
   }
@@ -242,6 +280,11 @@ export function render(rows, reportOnly) {
       '',
     );
   }
+  if (rows.some((r) => r.refuse.length))
+    out.push(
+      'Fixed a DNS record a moment ago? Public DNS repeats the old answer until it expires, up to an hour. Wait, then run this again.',
+      '',
+    );
   out.push('This reads DNS, mail records and the repository. It does not look at the copy.');
   return out.join('\n');
 }
@@ -279,11 +322,16 @@ async function selfTest() {
     ],
     ['staging file with skip_cname', { cname: 'staging.x.org' }, /names staging\.x\.org/],
     ['staging file that 120 flips', { cname: 'staging.x.org', skipCname: false }, null],
-    ['domain file unread', { cname: null }, /could not be read/],
+    ['domain file unread', { cname: null }, /did not answer/],
     ['another repo holds it', { held: true }, /from another repository/],
     ['our own repo holds it', { held: true, ours: true }, null],
     ['GitHub would not say who holds it', { held: null }, /did not say/],
-    ['old host still runs the DNS', { ns: ['ns1.oldhost.com'] }, /do not use a Cloudflare zone/],
+    ['old host still runs the DNS', { ns: ['ns1.oldhost.com'] }, /some or all visitors/],
+    [
+      "one of ours among another provider's",
+      { ns: ['ada.ns.cloudflare.com', 'ns1.oldhost.com'] },
+      /some or all visitors/,
+    ],
     ['our own nameserver names count', { ns: ['ns1.freeforcharity.org'] }, null],
     [
       'a second address stays',
@@ -303,6 +351,21 @@ async function selfTest() {
     ['next to a proxy range is not in it', { a: ['104.28.0.1'] }, /would stay/],
     ['no mail record', { mx: [] }, /no mail \(MX\) record/],
     ['no mail record, owner agrees', { mx: [], noMail: true }, null],
+    ['behind the proxy with no old address given', { a: ['104.21.3.4'], legacyIp: '' }, /hidden/],
+    [
+      'repair of a site on GitHub by IPv6 only',
+      { a: [], aaaa: ['2606:50c0:8000::153'], mx: [] },
+      null,
+    ],
+    ['repair of a domain with no address left', { a: [], mx: [] }, null],
+    [
+      'repair of a proxied site on GitHub',
+      { a: ['104.21.3.4'], legacyIp: '', onPages: true, mx: [] },
+      null,
+    ],
+    ['GitHub would not say if we hold it', { held: true, ours: null }, /did not say/],
+    ['deploy.yml unread', { deployYml: null }, /did not answer/],
+    ['a null MX beside a real one', { mx: [{ host: '' }, { host: 'x.org' }] }, /stops at/],
     ['mail to the domain itself', { mx: [{ host: 'x.org' }] }, /stops at the switch/],
     [
       'mail host that is an alias of the site',
@@ -328,6 +391,10 @@ async function selfTest() {
   const look = judge({ ...ok, following: ['mail.x.org'], a: ['104.21.3.4'] }).note.join('\n');
   assert.match(look, /mail\.x\.org follows/);
   assert.match(look, /behind the Cloudflare proxy/);
+  const alias = { 'mail.x.org': 'mx1.x.org', 'mx1.x.org': 'x.org' };
+  const lookup = async (n) => (alias[n] ? [{ type: 5, data: alias[n] }] : []);
+  assert.equal(await followsAny('mail.x.org', new Set(['x.org']), lookup), true);
+  assert.equal(await followsAny('mx.example.net', new Set(['x.org']), lookup), false);
   assert.equal(anyHeld([null, true]), true);
   assert.equal(anyHeld([null, false]), null);
   assert.equal(anyHeld([false, false]), false);
@@ -356,6 +423,10 @@ async function main() {
     noMail: flag('no-mail'),
     legacyIp: arg('legacy-ip').trim(),
   };
+  if (opts.noMail && domains.length > 1) {
+    console.error('no_mail is one owner speaking for one domain: run that domain by itself');
+    process.exit(2);
+  }
   const rows = [];
   for (const domain of domains) rows.push({ domain, ...judge(await gather(domain, opts)) });
   const text = render(rows, flag('report-only'));

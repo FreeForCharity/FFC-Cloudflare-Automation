@@ -542,6 +542,12 @@ export async function doh(name, type) {
         continue;
       }
       const json = await res.json();
+      // 0 is an answer and 3 is "no such name". Anything else (2, SERVFAIL) is a failed lookup,
+      // and an empty list from it would read as "there is no such record".
+      if (json.Status !== 0 && json.Status !== 3) {
+        lastErr = `DNS status ${json.Status}`;
+        continue;
+      }
       return (json.Answer || []).map((a) => ({ type: a.type, data: a.data.replace(/\.$/, '') }));
     } catch (err) {
       lastErr = err?.message || String(err);

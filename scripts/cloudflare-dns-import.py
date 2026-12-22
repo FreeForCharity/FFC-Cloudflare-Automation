@@ -88,12 +88,34 @@ def _txt_value(rest: str) -> str:
         parts = shlex.split(quoted, posix=True)
     except ValueError as exc:
         raise PlanError(f"unbalanced quotes in TXT value: {rest}") from exc
-    return "".join(parts)
+    # Zone files escape a semicolon even inside quotes; shlex leaves that backslash in the value.
+    return "".join(parts).replace("\\;", ";")
+
+
+def _is_ttl(field: str) -> bool:
+    return re.fullmatch(r"\d+[smhdw]?", field, re.IGNORECASE) is not None
+
+
+def _is_type(field: str) -> bool:
+    return field.upper() == "IN" or field.upper() in SUPPORTED
+
+
+def _has_no_name(fields: list[str]) -> bool:
+    """True when an indented line starts at its TTL, class or type instead of a name."""
+    if _is_ttl(fields[0]) or fields[0].upper() == "IN":
+        return True
+    if not _is_type(fields[0]):
+        return False
+    # "mx A 192.0.2.1" names a host called mx; "MX 10 mail" does not.
+    after = fields[2:] if len(fields) > 1 and _is_ttl(fields[1]) else fields[1:]
+    return not (after and _is_type(after[0]))
 
 
 def _is_txt(line: str) -> bool:
-    fields = line.split()[1:4]
-    return any(f.upper() == "TXT" for f in fields)
+    fields = [f for f in line.split()[1:4]]
+    while fields and (_is_ttl(fields[0]) or fields[0].upper() == "IN"):
+        fields.pop(0)
+    return bool(fields) and fields[0].upper() == "TXT"
 
 
 def parse_records(text: str, zone: str) -> list[dict]:
@@ -114,8 +136,7 @@ def parse_records(text: str, zone: str) -> list[dict]:
         tokens = stripped.split(None, 1)
         # In a zone file an indented line means "the same name as the line above". Read as a name,
         # its TTL or type became the record's name.
-        first = tokens[0].upper()
-        if line[:1].isspace() and (first.isdigit() or first == "IN" or first in SUPPORTED):
+        if line[:1].isspace() and _has_no_name(stripped.split()):
             errors.append(f"line {lineno}: starts with a space and gives no name, write the name out")
             continue
         if '"' not in line and ";" in line and _is_txt(stripped):
@@ -165,8 +186,14 @@ def parse_records(text: str, zone: str) -> list[dict]:
             rec["content"] = value.split()[0].rstrip(".").lower()
         elif rtype == "TXT":
             rec["content"] = _txt_value(value)
+        elif rtype == "CAA":
+            caa = re.match(r'(\d+\s+\S+\s+(?:"[^"]*"|[^\s;]+))\s*(?:;.*)?$', value)
+            if not caa:
+                errors.append(f"line {lineno}: CAA needs '<flags> <tag> <value>': {value}")
+                continue
+            rec["content"] = caa.group(1)
         else:
-            rec["content"] = value.split()[0] if rtype in ("A", "AAAA") else value
+            rec["content"] = value.split()[0]
         if rtype in ("A", "AAAA", "CNAME"):
             rec["proxied"] = False
         records.append(rec)

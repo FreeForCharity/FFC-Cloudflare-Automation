@@ -68,6 +68,13 @@ Put these in the same table; each was found late at least once:
   first (Clarke's priority).
 - Run workflow 126 on each domain: a redirect that lives on the old origin dies with it.
 - Fix every wrong `sites-list/sites_list.csv` row you find, in a data PR, as you go.
+- **Look for sites hiding inside another account**: addon domains, WHM's plus sign beside an
+  account, the Softaculous installs list, and folders with their own `wp-config.php`. On HostPapa
+  one account held three live sites and another held a second charity's.
+- **A site that needs PHP or a database does not go to Pages** (logins, bookings, custom apps). It
+  moves to hosting its owner controls; decide that before anyone copies it.
+- **If the host's nameservers serve the domain, the DNS ends with the plan.** Move the zone first.
+- Check every domain's registry expiry date against the shutdown date.
 
 ## 2. Final backups first (Clarke's rule)
 
@@ -78,6 +85,14 @@ because several downloads started in one tab can cancel each other), then copy t
 `1-Backups\<Host>\` in the Free For Charity OneDrive on Clarke's PC. **Verify every file's size
 against the server listing** before you call it done. Keep the backups even after the copies go
 live.
+
+Before anything is deleted, save what a copy of the public pages misses: media nobody links to,
+unlisted pages, and drafts. List what was saved, and what could not be seen, in the site's repo or
+the archive.
+
+- **A broken staging install can print its PHP source, database password included.** Test an old
+  staging address with a harmless file such as `wp-includes/version.php`. If the code shows as text,
+  remove its DNS record once its content is saved, and tell Clarke that the password was exposed.
 
 - **Size is not integrity.** A 9.8 GB copy into OneDrive matched in size and was corrupt. Copy in
   chunks of 1 GiB or less (`dd` ranges) and `cmp` every file against the download, or keep a sha256
@@ -126,29 +141,45 @@ No repo yet? Create it with workflow **720** yourself; never ask Clarke to make 
 2026-12-06 two 720 runs created their repos but failed at the Pages custom-domain step ("Invalid
 cname"), so check Pages settings after a 720 run.
 
-Stub sites (workflow 732) need `public/CNAME` (plus `security.txt` and `siteConfig.url`) committed
-**before** a 120 cutover: 120 skips the CNAME on a stub that lacks it but still flips DNS
-(FFC-WHM-01 retirement, 2026-12-06).
+For a **copy** of a live site, pass 720 `EnablePages=true` and `PagesDomainType=github-default`.
+With `EnablePages=true` alone it binds the naked domain, and then the default URL redirects to the
+old host and nobody can see the copy.
 
-## 4. Parity review, then cutover
+Stub sites (workflow 732), which have no `skip_cname` step, need `public/CNAME` (plus `security.txt`
+and `siteConfig.url`) committed **before** a 120 cutover: 120 skips the CNAME on a stub that lacks
+it but still flips DNS (FFC-WHM-01 retirement, 2026-12-06).
 
-Show Clarke each site side by side with the old one: every page, images, embeds (YouTube!), links,
-no call back to WordPress (`scripts/verify-no-legacy.mjs`). FFC adds only the footer, the six policy
-pages and cookie consent. Only after his yes: 121 preflight → 120 cutover (gated). **A READY from
-121 means the plumbing works, not that the site is right.** Keep the old site reachable until parity
-is confirmed live.
+## 4. Each site: compare, switch, check
 
-Read each 120 run's Pages binding step by name: the run ends red whenever an advisory smoke test
-fails, so a red run does not tell you the binding failed, and a red binding hides among the others.
-Before switching nameservers, export the old authoritative zone and diff it against the new one (MX,
-www, SPF); then verify with the nameservers the registry delegates to, not the zone export. A revert
-undoes three things: the DNS record, the repo's `CNAME` file and the Pages binding. After a server
-is deleted, sweep every zone for its IP in A and SPF records (L454-L458).
+**Every site goes through the [`ffc-cutover` skill](../ffc-cutover/SKILL.md), start to finish.** It
+holds Clarke's rules, the comparison table, the faults earlier moves shipped, the order of the
+switch and the checks afterwards. Give each site's session that skill by name. In short: the copy is
+published on its GitHub Pages default URL (no staging address), every page is opened beside the live
+naked domain in a real browser, a second fresh round finds nothing, Clarke says yes to that site,
+then 121 → 120. **A READY from 121 means the plumbing works, not that the site is right.** Keep the
+old site reachable until parity is confirmed live.
+
+For the host as a whole:
+
+- Never end an account until every site in it has moved, not only the one it is named after.
+- Site sessions run side by side, so give one session the shared parts (footer standard, template,
+  702 fixes). A fault seen on one site is checked on all of them the same day.
+- A fix made in 702 or the template doesn't reach copies made before it. List those copies and
+  re-check them.
+
+Read the log of each 120 run's Pages binding step: a failed bind prints only a warning and the step
+stays green, while the run ends red whenever an advisory smoke test fails. Before switching
+nameservers, export the old authoritative zone, make ours with 110, load it with 105's `records`
+list, one short line each (128 and pasted zone files cut some DKIM and SPF values) and compare every
+name, and switch DNSSEC off at the registrar a day before; then verify with the nameservers the
+registry delegates to, not the zone export. A revert undoes three things: the DNS record, the repo's
+`CNAME` file and the Pages binding. After a server is deleted, sweep every zone for its IP in A and
+SPF records (L454-L458).
 
 When the DNS also changes provider, move the nameservers first with every record still pointing at
-the old host, and the website on another day. Compare every name (certificate logs help when the old
-nameserver hides its list), load the records with 105's records list rather than 128 (L486), keep
-the old provider's records complete as the way back, and set short TTLs a day before (L488-L490).
+the old host, and the website on another day. When the old nameserver hides its list, collect the
+names from certificate logs. Keep the old provider's records complete as the way back, and set short
+TTLs a day before (L486, L488-L490).
 
 ## 5. Cancel
 
@@ -162,24 +193,18 @@ After every site is live or retired and the backups are verified: present the pl
 renewal date, and get Clarke's explicit yes before cancelling. Then revert any temporary changes
 (raised disk quotas) and delete server-side backup files only with his word.
 
-## 6. Capture after every cutover, before the next one
+## 6. After every site's cutover, before the next one
 
-Do this per site, in the same session, even when nothing went wrong:
+The site's own lessons go into [`ffc-cutover`](../ffc-cutover/SKILL.md) the same day; its last
+section says how. For the host, in the same session and even when nothing went wrong:
 
 1. Set the site's stage in `sites-list/host_shutdown.json` and fix its `sites-list/sites_list.csv`
    row. On 2026-12-22 two sites that had been live for days still read "todo", and 13 moved sites
    were still listed under Hostinger (#2081).
-2. Write down what had to be fixed by hand. For each item, search the ledger first. **New:** add a
-   row and the step to the skill that would have prevented it. **Already there:** it was missed
-   again, so file an issue for a check in the workflow rather than adding words (L465).
-3. If the fix belongs in the template or 702, search the fleet for the old version and list the
-   repos still carrying it.
-4. Ask whether the lesson would help another organization that moves sites. If yes, add it to the
+2. Search the ledger for each thing that had to be fixed by hand. If it is already there, it was
+   missed again, so file an issue for a check in the workflow rather than adding words (L465).
+3. Ask whether the lesson would help another organization that moves sites. If yes, add it to the
    public skills too, as section 7 says.
-5. Give each open question only the charity can answer its own issue on the site repo (L469).
-6. Tell the owner, on a draft Clarke approves: the live link, <https://ffcadmin.org/site-owner/> and
-   the repo's "Manage this site" link. Changes go through the repo, not by email. Check each thing
-   the message names is really on the live site.
 
 ## 7. Keep the public skills in step
 
@@ -197,7 +222,7 @@ form.**
 - A correction that arrives in the public repo from someone else is checked here first, then added
   to the ledger with its link.
 
-## Lessons from 2026-12-13 to 12-22 (Hostinger, InterServer, Krystal, single sites)
+## Lessons from 2026-12-13 to 12-22 (Hostinger, InterServer, Krystal)
 
 - A new zone can come up empty and still report success (110, twice). Compare it with the old
   nameservers name by name before they change; load them with 105's records list, because 128 cuts
@@ -211,7 +236,10 @@ form.**
 - List the media library before deleting the old copy; files no page links to are not in the copy
   (L480).
 
-## Lessons from 2026-12-06 (HostPapa, Krystal, Hostinger, InterServer)
+## Host lessons from 2026-12-06 (HostPapa, Krystal, Hostinger, InterServer)
+
+Lessons about one site's copy or switch belong in [`ffc-cutover`](../ffc-cutover/SKILL.md), which
+also says how a new one gets there the same day. This list is for the host account itself.
 
 - Four sites were cut over on a 121 READY and reverted the same night: the repos were redesigns that
   lost design, pages and a YouTube embed. The fidelity audit had already said so in June.

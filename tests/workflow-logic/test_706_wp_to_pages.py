@@ -3521,10 +3521,11 @@ def test_ffc_footer_links_to_the_repos_manage_this_site_section():
         ({"GITHUB_REPOSITORY": 'x/y"><script>'}, None),
     ]
     for env, want in cases:
-        base = {k: v for k, v in os.environ.items() if "GITHUB_REPOSITORY" not in k}
+        # CI itself sets GITHUB_REPOSITORY, so both names are blanked explicitly.
+        overrides = {"GITHUB_REPOSITORY": "", "NEXT_PUBLIC_GITHUB_REPOSITORY": "", **env}
         out = subprocess.run(
             ["node", "-e", js + "process.stdout.write(JSON.stringify(manageThisSiteHref()))"],
-            capture_output=True, text=True, encoding="utf-8", env={**base, **env},
+            capture_output=True, text=True, encoding="utf-8", env=child_env(**overrides),
         )
         assert out.returncode == 0, out.stderr
         assert json.loads(out.stdout) == want, (env, out.stdout)

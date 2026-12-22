@@ -136,10 +136,11 @@ For the host as a whole:
 Read the log of each 120 run's Pages binding step: a failed bind prints only a warning and the step
 stays green, while the run ends red whenever an advisory smoke test fails. Before switching
 nameservers, export the old authoritative zone, make ours with 110, load it with 105's `records`
-list (128 cuts some DKIM and SPF values) and compare every name, and switch DNSSEC off at the
-registrar; then verify with the nameservers the registry delegates to, not the zone export. A revert
-undoes three things: the DNS record, the repo's `CNAME` file and the Pages binding. After a server
-is deleted, sweep every zone for its IP in A and SPF records (L454-L458).
+list, one short line each (128 and pasted zone files cut some DKIM and SPF values) and compare every
+name, and switch DNSSEC off at the registrar a day before; then verify with the nameservers the
+registry delegates to, not the zone export. A revert undoes three things: the DNS record, the repo's
+`CNAME` file and the Pages binding. After a server is deleted, sweep every zone for its IP in A and
+SPF records (L454-L458).
 
 ## 5. Cancel
 

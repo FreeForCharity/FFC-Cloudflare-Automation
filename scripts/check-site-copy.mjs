@@ -848,11 +848,21 @@ export async function checkCopy({
       `${hidden.length} pages ask search engines to stay away (noindex); did the live ones? ${sample(hidden)}`,
     );
   const digits = (t) => t.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  // Extensions and country codes are not a different number.
+  const dialled = (href) => {
+    let t = href;
+    try {
+      t = decodeURIComponent(href);
+    } catch {
+      // not percent-encoded after all
+    }
+    return digits(t.slice(4).split(/[,;x]|ext/i)[0]);
+  };
   const misdial = on((h) =>
     anchors(h).some((a) => {
       if (!/^tel:/i.test(a.href)) return false;
       const shown = digits(a.text);
-      return shown.length === 10 && digits(decode(a.href)) !== shown;
+      return shown.length === 10 && !dialled(a.href).endsWith(shown.replace(/^0/, ''));
     }),
   );
   if (misdial.length)
@@ -1506,7 +1516,9 @@ async function selfTest() {
     {
       ...good,
       '/about/': up(
-        page('<p>[1] [see below] [a-b] [sic]</p><a href="tel:8145551212">+1 814-555-1212</a>'),
+        page(
+          '<p>[1] [see below] [a-b] [sic]</p><a href="tel:8145551212">+1 814-555-1212</a><a href="tel:(814)%20555-1212,9">814 555 1212</a><a href="tel:+33142685300">01 42 68 53 00</a>',
+        ),
       ),
     },
     null,

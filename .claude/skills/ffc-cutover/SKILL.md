@@ -211,10 +211,12 @@ Get ready, with nothing changed yet:
       `ns1`/`ns2.freeforcharity.org`. 120 edits any zone it can see, a pending one too, and reports
       DNS as done while visitors stay on the old host. If the old host still serves the DNS, move
       that first: get every record from the old host → 110 makes our zone (it can come up empty and
-      still say success) → load them with 105's `records` list, not 128, which cuts some DKIM and
-      SPF values and still says success → compare every name with the old nameserver's answer →
-      switch DNSSEC off at the registrar → replace **all** the nameservers → wait for active. Leave
-      the website on the old host that day and switch it on another.
+      still say success) → load them with 105's `records` list, one short line each
+      (`TXT name value`), because 128 and pasted zone files cut a DKIM value at its first semicolon
+      and still say success → compare every name with the old nameserver's answer → ask where each
+      address forwards, because rules kept at the old DNS provider stop with it → switch DNSSEC off
+      at the registrar and wait a day → replace **all** the nameservers → wait for active. Leave the
+      website on the old host that day and switch it on another.
 - [ ] Save a fresh copy of the zone (109) and write three lists in the site's notes: records that
       will be removed, records that will be added, and records that must be identical afterwards
       (mail, SPF, DKIM, DMARC, verification).

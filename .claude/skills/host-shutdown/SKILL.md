@@ -43,6 +43,13 @@ service by **id and IP**, never by name (InterServer "RS ONE" is not the sheet's
   first (Clarke's priority).
 - Run workflow 126 on each domain: a redirect that lives on the old origin dies with it.
 - Fix every wrong `sites-list/sites_list.csv` row you find, in a data PR, as you go.
+- **Look for sites hiding inside another account**: addon domains, WHM's plus sign beside an
+  account, the Softaculous installs list, and folders with their own `wp-config.php`. On HostPapa
+  one account held three live sites and another held a second charity's.
+- **A site that needs PHP or a database does not go to Pages** (logins, bookings, custom apps). It
+  moves to hosting its owner controls; decide that before anyone copies it.
+- **If the host's nameservers serve the domain, the DNS ends with the plan.** Move the zone first.
+- Check every domain's registry expiry date against the shutdown date.
 
 ## 2. Final backups first (Clarke's rule)
 
@@ -53,6 +60,14 @@ because several downloads started in one tab can cancel each other), then copy t
 `1-Backups\<Host>\` in the Free For Charity OneDrive on Clarke's PC. **Verify every file's size
 against the server listing** before you call it done. Keep the backups even after the copies go
 live.
+
+Before anything is deleted, save what a copy of the public pages misses: media nobody links to,
+unlisted pages, and drafts. List what was saved, and what could not be seen, in the site's repo or
+the archive.
+
+- **A broken staging install can print its PHP source, database password included.** Test an old
+  staging address with a harmless file such as `wp-includes/version.php`. If the code shows as text,
+  remove its DNS record once its content is saved, and tell Clarke that the password was exposed.
 
 - **Size is not integrity.** A 9.8 GB copy into OneDrive matched in size and was corrupt. Copy in
   chunks of 1 GiB or less (`dd` ranges) and `cmp` every file against the download, or keep a sha256
@@ -96,13 +111,23 @@ Stub sites (workflow 732) need `public/CNAME` (plus `security.txt` and `siteConf
 **before** a 120 cutover: 120 skips the CNAME on a stub that lacks it but still flips DNS
 (FFC-WHM-01 retirement, 2026-12-06).
 
-## 4. Parity review, then cutover
+## 4. Each site: compare, switch, check
 
-Show Clarke each site side by side with the old one: every page, images, embeds (YouTube!), links,
-no call back to WordPress (`scripts/verify-no-legacy.mjs`). FFC adds only the footer, the six policy
-pages and cookie consent. Only after his yes: 121 preflight → 120 cutover (gated). **A READY from
-121 means the plumbing works, not that the site is right.** Keep the old site reachable until parity
-is confirmed live.
+**Every site goes through the [`ffc-cutover` skill](../ffc-cutover/SKILL.md), start to finish.** It
+holds Clarke's rules, the comparison table, the faults earlier moves shipped, the order of the
+switch and the checks afterwards. Give each site's session that skill by name. In short: the copy is
+published on its GitHub Pages default URL (no staging address), every page is opened beside the live
+naked domain in a real browser, a second fresh round finds nothing, Clarke says yes to that site,
+then 121 → 120. **A READY from 121 means the plumbing works, not that the site is right.** Keep the
+old site reachable until parity is confirmed live.
+
+For the host as a whole:
+
+- Never end an account until every site in it has moved, not only the one it is named after.
+- Site sessions run side by side, so give one session the shared parts (footer standard, template,
+  702 fixes). A fault seen on one site is checked on all of them the same day.
+- A fix made in 702 or the template doesn't reach copies made before it. List those copies and
+  re-check them.
 
 Read each 120 run's Pages binding step by name: the run ends red whenever an advisory smoke test
 fails, so a red run does not tell you the binding failed, and a red binding hides among the others.
@@ -117,7 +142,10 @@ After every site is live or retired and the backups are verified: present the pl
 renewal date, and get Clarke's explicit yes before cancelling. Then revert any temporary changes
 (raised disk quotas) and delete server-side backup files only with his word.
 
-## Lessons from 2026-12-06 (HostPapa, Krystal, Hostinger, InterServer)
+## Host lessons from 2026-12-06 (HostPapa, Krystal, Hostinger, InterServer)
+
+Lessons about one site's copy or switch belong in [`ffc-cutover`](../ffc-cutover/SKILL.md), which
+also says how a new one gets there the same day. This list is for the host account itself.
 
 - Four sites were cut over on a 121 READY and reverted the same night: the repos were redesigns that
   lost design, pages and a YouTube embed. The fidelity audit had already said so in June.

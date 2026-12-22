@@ -24,10 +24,9 @@ Read alongside:
   httrack-based clone pipeline validated end-to-end on browncanyonranch.org.
 - [`docs/ffc-ex-clone-fidelity-audit.md`](../../../docs/ffc-ex-clone-fidelity-audit.md) — why
   "template scaffold" ≠ "clone"; the fidelity bar.
-- The 2026-05 wave summary (`C:\vscode\FFC-MIGRATION-WAVE-SUMMARY.md` locally) — 13 sites migrated
-  in parallel, easy-first; the fix-up patterns below come from it.
-- For an already-migrated site's cutover: workflow **120** (bulk cutover) and **121** (preflight),
-  and the `ffc-cutover` skill where available.
+- [`ffc-cutover` skill](../ffc-cutover/SKILL.md) — **from the moment a copy exists**: comparing it
+  with the live site, the switch and the checks after it. Read its fault table before you make a
+  copy too; most of those faults are cheaper to avoid here.
 
 ## 0. Pick the pipeline first (read before anything else)
 
@@ -52,7 +51,8 @@ flagged in June ("Cutover is on hold pending real clones"). The sites lost their
 YouTube embed and were reverted the same night. Tracked in
 [#1892](https://github.com/FreeForCharity/FFC-Cloudflare-Automation/issues/1892).
 
-**Before any cutover, all of these, and show Clarke the side-by-side:**
+**Before any cutover, work through the [`ffc-cutover` skill](../ffc-cutover/SKILL.md)** (the
+comparison table, on the published default URL). The copy this skill hands over must already have:
 
 1. Every page in the live site's WordPress inventory (705, or `?rest_route=/wp/v2/pages`) exists in
    the copy, with the same text.
@@ -60,7 +60,9 @@ YouTube embed and were reverted the same night. Tracked in
 3. `scripts/verify-no-legacy.mjs` passes: no request to the old host or `wp-content`.
 4. FFC additions only: footer standard ("supported by" FFC, never "A project of"), the six policy
    pages, cookie consent.
-5. Clarke's yes on the comparison. A green 121 is necessary, never sufficient.
+5. Every script read and kept, replaced or removed, and both footer links on every page.
+
+Clarke's yes comes on the finished comparison. A green 121 is necessary, never sufficient.
 
 If the old host's DNS already moved, view the WordPress site at the host's per-account URL (cPanel:
 `https://<server-hostname>/~<cpuser>/`, REST works there) or pin the old IP in a runner (see the
@@ -382,7 +384,8 @@ Inject the FFC footer standard per the ffcadmin checklist:
 ## 5. Enable Pages on the DEFAULT URL
 
 Target for this phase is `https://freeforcharity.github.io/FFC-EX-<domain>/` — **not** a custom
-domain. The `staging.<domain>` / apex custom-domain stage comes later, with cutover.
+domain. There is no `staging.<domain>` stage: Clarke compares on the default URL, and the naked
+domain is set only at the switch (Dec 22, 2026).
 
 - Repos created by workflow 701 already have Pages enabled (Actions build). Otherwise:
   `gh api -X POST repos/FreeForCharity/FFC-EX-<domain>/pages -f build_type=workflow`.
@@ -403,8 +406,8 @@ A site is **DNS-ready** when both of these hold:
    permits Let's Encrypt, and probes HTTPS.
 2. **Cutover artifacts are staged, not merged** (Catnip pattern, its PR #25): a PR adding
    `public/CNAME` (+ any basePath-integrity guard) is opened and **held open** — merging it is the
-   cutover trigger and happens only under the separately-gated cutover step (workflow 120 /
-   `ffc-cutover` skill). Do not merge the CNAME PR as part of this skill.
+   cutover trigger and happens only in step 4 of the [`ffc-cutover` skill](../ffc-cutover/SKILL.md).
+   Do not merge the CNAME PR as part of this skill.
 
 ## 7. Verification
 

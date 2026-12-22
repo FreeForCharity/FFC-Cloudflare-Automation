@@ -134,7 +134,10 @@ Full runbook: **Phase 3b** in `docs/charity-onboarding-lifecycle.md`. The traps,
   the site PR carries `public/CNAME`, and DNS left on (its success gates the bind + smoke job).
 - Merging the CNAME PR before 120 binds the domain breaks the `github.io/<repo>/` URL and fails that
   deploy's smoke check. Bind and merge back to back, then re-run the deploy if it went red.
-- **No workflow sets Enforce HTTPS.** A human ticks it in Settings → Pages after the cert issues.
+- 120's last step sets Enforce HTTPS once the certificate covers the apex and `www`; if it can't
+  within 10 minutes the run goes red. Finish it with the `pages-custom-domain-https` skill.
+- Replacing an **existing live site**? The comparison in the
+  [`ffc-cutover` skill](../ffc-cutover/SKILL.md) comes first.
 - Verify with `121` (`marker=<charity name>`), the http→https and www→apex 301s, and a green deploy
   smoke check on `main`.
 

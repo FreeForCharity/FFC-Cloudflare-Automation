@@ -86,6 +86,10 @@ Pages API (`403 path not permitted`). Use the PC's `gh` for `/pages` reads and w
 - Never call a cutover done from a 120 run's green status, a 121 READY, or an apex 200 alone.
 - Never force Enforce HTTPS before the certificate lists both names. GitHub refuses it, and a
   refused PUT can look like a transient error.
+- **Never leave a name pointing at GitHub that no repo holds.** Clearing a custom domain while
+  `staging.` or `www` still has a CNAME to `freeforcharity.github.io` lets any GitHub user claim
+  that name. Delete the DNS record first, then clear the domain. The lasting protection is a
+  verified domain in the organization's Pages settings, with its TXT record left in place.
 - Keep polling cheap: one `/pages` read per check, spaced 10+ minutes, and stop after a few checks
   with no change. Then escalate with the exact state and how long it has held, not "still waiting".
 - A warning in a workflow log ("www … left untouched", "HTTPS NOT enforced yet") is an open item.

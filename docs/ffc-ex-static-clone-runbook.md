@@ -87,7 +87,7 @@ npm ci && npm run build      # produces out/ (the static clone)
 node ../FFC-Cloudflare-Automation/scripts/verify-no-legacy.mjs \
   --domain browncanyonranch.org --dir out
 
-npx serve out                # spot-check vs the live site, then commit + PR
+npx serve out                # quick look only (never `serve -s`); then commit + PR
 ```
 
 ## Verification gate (before any cutover)
@@ -104,6 +104,8 @@ npx serve out                # spot-check vs the live site, then commit + PR
 - `remainingExternalHosts` reviewed: outbound `<a>` links are fine; asset hosts (fonts/CDN images)
   should be localized or consciously accepted. Note this field is a static scan of `src`/`href` only
   — treat a clean value as necessary, not sufficient.
+- Publish it on the GitHub Pages default URL and finish the comparison in the
+  [`ffc-cutover` skill](../.claude/skills/ffc-cutover/SKILL.md). A local build is never the review.
 - Only then run the cutover (workflow 120). **Do not bulk-cut-over** until each domain passes this
   gate.
 

@@ -8,6 +8,11 @@ run-name: 'Fleet cutover preflight (domains=${{ inputs.domains }})'
 # prints one verdict table (also written to the job summary). It changes nothing
 # and loads no credentials, so it needs no environment approval gate. Run it
 # before 120 to confirm readiness and after 120 to confirm the cutover landed.
+#
+# READY is about plumbing only. The second job, "Copy check", reads the published
+# copy itself (scripts/check-site-copy.mjs, issue 1892) and goes red on the faults
+# earlier moves shipped. Neither job can say a copy looks like the live site: that
+# is the side-by-side in .claude/skills/ffc-cutover/SKILL.md.
 on:
   workflow_dispatch:
     inputs:
@@ -84,3 +89,32 @@ jobs:
           fi
 
           node scripts/preflight-cutover.mjs "${args[@]}"
+
+  copy-check:
+    name: Copy check
+    # Crawls each copy and, one page at a time, its live site: named domains only.
+    if: ${{ inputs.domains != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Check the published copy
+        env:
+          INPUT_DOMAINS: ${{ inputs.domains }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          count=$(tr ',' '\n' <<<"$INPUT_DOMAINS" | grep -c '[^[:space:]]' || true)
+          if [ "$count" -gt 5 ]; then
+            echo "::notice::Copy check skipped: it takes at most 5 domains, $count were given."
+            exit 0
+          fi
+          node scripts/check-site-copy.mjs --domain="$INPUT_DOMAINS"

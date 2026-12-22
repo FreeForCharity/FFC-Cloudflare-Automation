@@ -137,7 +137,7 @@ Pick the path that matches the domain's origin:
   created only after the DNS repoint is approved (`cloudflare-prod-write` + `github-prod` gates).
 - **Gotcha:** in issue-form bodies, keep all prose **above** the `###` field headings — trailing
   text is slurped into the last field and can silently drop the maintainer login.
-- **Optional (migrating an existing WordPress site):** **27. FFC-EX - Clone Deploy** mirrors the
+- **Optional (migrating an existing WordPress site):** **702. FFC-EX Clone + Deploy** mirrors the
   live site into the repo and opens a **draft PR** (never pushes to the default branch). See
   [ffc-ex-static-clone-runbook.md](ffc-ex-static-clone-runbook.md) and the
   [fidelity audit](ffc-ex-clone-fidelity-audit.md) before cutover.
@@ -147,7 +147,9 @@ Pick the path that matches the domain's origin:
 
 Use this when the `FFC-EX-<repo>` site is already live on its default `freeforcharity.github.io` URL
 and the domain is new or newly in FFC Cloudflare. Validated end to end on 2026-11-03 for
-`shawspousesclub.org`. Buy the domain **after** the site works on the default URL.
+`shawspousesclub.org`. If the charity has an **existing live site** that this one replaces, do the
+`ffc-cutover` skill's comparison first (`.claude/skills/ffc-cutover/SKILL.md`). Buy the domain
+**after** the site works on the default URL.
 
 1. **Register** with **113**. Even `mode=check` waits on `cloudflare-prod-write`, so to avoid a
    second approval go straight to `mode=execute-register` with `confirm_domain`, `auto_renew=true`

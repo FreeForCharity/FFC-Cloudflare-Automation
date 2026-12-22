@@ -112,7 +112,8 @@ plugin settings behind these scripts are gone, so these break quietly:
   prefer to pay by check") and look for a payment add-on. The copy must still say how to pay.
 - Comments, sort menus, share buttons, sliders, pop-ups.
 - **Search.** A rebuilt search is a new feature: try about 15 searches on both sides, an empty one,
-  a quoted phrase and a page's title among them, and compare the lists and their order.
+  a quoted phrase and and the title of every page among them, and compare the lists and their order.
+  No page may turn up for every word.
 - Menus: old scroll plugins stop a menu click and then do nothing. Click every menu item.
 - **Click targets that exist only in a script** (Divi footer entries, picture tiles). On one live
   site they opened demo pictures and dialed a wrong number.
@@ -127,16 +128,16 @@ browser, at desktop **and** phone width, and look once at 820 and 1024 wide. Eve
 something you didn't open.** Record the commit the table was made on; changes made on purpose come
 after it.
 
-| Column            | What you do                                                                                                                                                                                                                                                                              |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Look              | Scroll both sides top to bottom, slowly. Layout, sections, headings, fonts, colors. At phone width check that no **section** is missing, not only that it fits                                                                                                                           |
-| Images            | Every one shows, none blank, blurry or a placeholder                                                                                                                                                                                                                                     |
-| Videos and embeds | **Press play** on every video, both sides, in a tab you can see (a background tab won't play). Work every map, slideshow, gallery and calendar: each view, category and month arrow                                                                                                      |
-| Menu and links    | Click every menu item and button. At phone width reach **every page** from the menu. **Open every outside link and read the page it lands on**: it may be a casino, or a campaign that has ended. A call button dials the number printed beside it                                       |
-| Forms             | Click into and out of each field, press the button with the boxes untouched (one took "+1" for a phone number), then fix the error and press it once. Compare the messages. Never send a test to a charity                                                                               |
-| Products, booking | Open each choice on the live page. The copy shows every option and price                                                                                                                                                                                                                 |
-| Donate, contact   | Each way to give or make contact ends somewhere that works. The donate button lands on the same payment page; go no further                                                                                                                                                              |
-| Footer            | "Free For Charity" to https://freeforcharity.org/ and "Manage this site" to the repo's own instructions, in plain words for someone who isn't a programmer. Look at the **published** page, not the code. Readable on their real background, and nothing floats over them at phone width |
+| Column            | What you do                                                                                                                                                                                                                                                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Look              | Scroll both sides top to bottom, slowly. Layout, sections, headings, fonts, colors. At phone width check that no **section** is missing, not only that it fits                                                                                                                                                         |
+| Images            | Every one shows, none blank, blurry or a placeholder                                                                                                                                                                                                                                                                   |
+| Videos and embeds | **Press play** on every video, both sides, in a tab you can see (a background tab won't play). Work every map, slideshow, gallery and calendar: each view, category and month arrow                                                                                                                                    |
+| Menu and links    | Click every menu item and button. At phone width reach **every page** from the menu. **Open every outside link and read the page it lands on**: it may be a casino, or a campaign that has ended. A call button dials the number printed beside it                                                                     |
+| Forms             | Click into and out of each field, press the button with the boxes untouched (one took "+1" for a phone number), then fix the error and press it once. Compare the messages. Never send a test to a charity                                                                                                             |
+| Products, booking | Open each choice on the live page. The copy shows every option and price                                                                                                                                                                                                                                               |
+| Donate, contact   | Each way to give or make contact ends somewhere that works. The donate button lands on the same payment page; go no further                                                                                                                                                                                            |
+| Footer            | "Free For Charity" to https://freeforcharity.org/ and "Manage this site" to the repo's own instructions, in plain words for someone who isn't a programmer. Look at the **published** page, not the code. Readable on their real background; at phone width no link splits over two lines and nothing floats over them |
 
 Rows people forget, each missed at least once:
 
@@ -285,9 +286,11 @@ zone and does the Pages step, still with both approvals.
 - [ ] Old deep links, short addresses printed on the site (`/give`) and `/?page_id=N` links still
       land.
 - [ ] Compare the zone with the "must be identical" list. Mail still arrives.
-- [ ] Smoke test red? Read which check. Known false alarms: Zeffy answers 403 to robots; the test
-      reads the first `<footer>`, which can be the old theme's; it can test the build from before
-      the switch, and re-running it tests the same old build, so dispatch a new one on `main`.
+- [ ] Smoke test red? Read which check. Known false alarms: Zeffy answers 403 to robots; older
+      copies' test reads the first `<footer>`, which can be the old theme's (take the footer part of
+      `post-deploy-smoke.yml` from the footer-only template before the switch); it can test the
+      build from before the switch, and re-running it tests the same old build, so dispatch a new
+      one on `main`.
 - [ ] Leave the old site running until Clarke has looked at the new one.
 
 ## Faults earlier moves shipped

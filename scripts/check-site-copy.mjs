@@ -996,13 +996,19 @@ export async function checkCopy({
     } else {
       const want = new Map([['/', '/']]);
       const wantPage = (p) => p && !want.has(norm(p)) && want.set(norm(p), p);
+      let listed = false;
       for (const f of ['wp-sitemap.xml', 'sitemap_index.xml', 'sitemap.xml']) {
         const found = (await sitemapPaths(new URL(f, liveBase).href, '/', slow, domain)).filter(
           Boolean,
         );
         found.forEach(wantPage);
-        if (found.length || stopped) break;
+        listed ||= found.length > 0;
+        if (listed || stopped) break;
       }
+      if (!listed && !stopped)
+        look.push(
+          'the live site gave no sitemap, so only pages linked from its home page were looked for; list its pages with 705',
+        );
       for (const a of anchors(visibleMarkup(liveHome.body))) {
         const u = resolve(a.href, liveBase);
         if (u && sameSite(u, domain) && !u.search && !TRAP.test(u.pathname))

@@ -120,7 +120,11 @@ plugin settings behind these scripts are gone, so these break quietly:
 - Menus: old scroll plugins stop a menu click and then do nothing. Click every menu item.
 - **Click targets that exist only in a script** (Divi footer entries, picture tiles). On one live
   site they opened demo pictures and dialed a wrong number.
-- Donation plugins (GiveWP and similar), even when the live one is only in test mode.
+- Donation plugins (GiveWP and similar), even when the live one is only in test mode. Find out which
+  it is, and whether anyone gives monthly through it: ending the old site ends those gifts, so the
+  charity decides first (L468).
+- **Where the old form's answers go today.** One had stored nothing for two years. Save what is
+  there, and learn who really reads them, before you replace the form (L470).
 - Trackers: remove WordPress ones and any Free For Charity analytics ID the template left behind.
 
 ## Step 3. The comparison table
@@ -159,6 +163,8 @@ Rows people forget, each missed at least once:
       and services the site doesn't have. Clarke wants the owner's own state; if you can't settle
       it, name none. Look at one list, the first line under the banner and the menu: these pages
       borrow the home page's frame, so bullets go missing and Home is marked as the current page.
+- [ ] `/.well-known/security.txt` answers 200 on the published copy, and `/404/` and `/_not-found/`
+      are not pages of their own (L516).
 - [ ] The cookie notice: both buttons readable, not covered by a floating call button, gone after a
       reload. The privacy page says the same as the notice does.
 - [ ] Share picture and page address start with `https://` in the page's code, and the picture
@@ -318,6 +324,10 @@ zone and does the Pages step, still with both approvals.
       build from before the switch, and re-running it tests the same old build, so dispatch a new
       one on `main`.
 - [ ] Close the "Production deployment failed" issues the switch opened, once you know why.
+- [ ] Each question only the charity can answer has its own issue on the site repo (L469).
+- [ ] Tell the owner, on a draft Clarke approves: the live link, <https://ffcadmin.org/site-owner/>
+      and the repo's "Manage this site" link. Check that each thing the message names is really on
+      the live site.
 - [ ] Leave the old site running until Clarke has looked at the new one.
 
 ## Faults earlier moves shipped

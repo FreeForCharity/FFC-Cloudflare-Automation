@@ -49,11 +49,34 @@ Every step below was missed once on one site, and each miss read as success some
 5. The post-cutover smoke failed on the **shared PAT's hourly rate limit**, not the site. Thread API
    calls draw on the same pool, so polling from threads during a cutover starves the workflow.
 
+## Ways a bound site still fails (2026-12-13 to 12-20)
+
+- **The wait before the bind.** 120 binds in its last job, behind its own approval that appears only
+  after the DNS job ends. The site is a GitHub 404 for that whole wait: under a minute to 27 minutes
+  across the December cutovers. Give Clarke that gate as soon as it shows (L466).
+- **A build made before the bind keeps the `/FFC-EX-<domain>/` prefix.** The page answers 200 while
+  its links and scripts point at paths that do not exist. After the bind, get a fresh deploy and
+  then load one script and one inner link from the live HTML (L471).
+- **120 cannot always start that deploy.** A repo whose `deploy.yml` runs only on `workflow_run` has
+  no manual trigger, and 120 only warns. Add `workflow_dispatch` before the cutover; re-running an
+  old run afterwards fails.
+- **The repo's name does not match the domain.** 120 looks for `FFC-EX-<domain>` exactly, warns when
+  it is missing and carries on. The domain is a 404 until the repo is renamed and bound (L483).
+- **A `skip_dns` re-run is green and binds nothing.** Read `/pages` `.cname` after it (L484).
+- **The page is bare, with no styling.** Usually the certificate is not issued yet and the page asks
+  for its files over https. Check binding, certificate and build in that order, and tell Clarke to
+  expect it before he opens the site. Do not blame his cache, and do not use a caching fetch tool as
+  proof (L495).
+
+A site served from a subdomain has no `www`, so set the repo variable `SMOKE_REQUIRE_WWW` to `false`
+or its smoke test stays red.
+
 ## The checks, in order
 
 Run each from a place that can reach the site: an Actions runner, or Clarke's PC through Remote
-Control (`curl.exe -sI`). The cloud sandbox cannot reach charity domains, and its proxy refuses the
-Pages API (`403 path not permitted`). Use the PC's `gh` for `/pages` reads and writes.
+Control (`curl.exe -sI`). Whether a cloud session can reach charity domains depends on its
+environment, so try once before saying it cannot (L467). In the restricted one they are refused, and
+so is the Pages API (`403 path not permitted`). Use the PC's `gh` for `/pages` reads and writes.
 
 1. **DNS** (DoH or `nslookup` against 1.1.1.1):
    - Apex: exactly the four GitHub A records `185.199.108-111.153`, **DNS-only**. Optional AAAA

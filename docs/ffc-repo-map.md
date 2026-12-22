@@ -65,7 +65,7 @@ files as pointer stubs.
 | Change a footer, or check site parity                      | `docs/footer-standard-adoption-checklist.md`, `docs/standards/`                                                                                                                     |
 | Explain which template to use, or why a footer item exists | The public explainers: <https://ffcadmin.org/guides/website-templates-and-footer-standard/> (volunteer-facing) and <https://freeforcharity.org/website-templates/> (charity-facing) |
 | Count or list FFC's volunteers                             | ffcadmin's volunteer roster: `src/data/github-volunteers.json` and `/volunteer-roster` (see `docs/data-contracts.md` there)                                                         |
-| Do a DNS cutover for a live site                           | `docs/dns-cutover-runbook.md` — alongside this repo's own runbooks                                                                                                                  |
+| Do a DNS cutover for a charity's site                      | **Here**: the `ffc-cutover` skill. ffcadmin's `docs/dns-cutover-runbook.md` is only about freeforcharity.org's own 2026 split                                                       |
 
 **The one rule worth internalizing:** this repo is authoritative for _how the automation runs_.
 FFCadmin is authoritative for _how FFC works_. When they appear to disagree about process, FFCadmin

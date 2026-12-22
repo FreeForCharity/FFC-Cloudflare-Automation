@@ -27,6 +27,9 @@ DNS change and billing change needs Clarke's own yes.
 - [ ] Record mail: MX on the host, **or no MX at all** (mail then lands in a host mailbox). Plan
       Email Routing (workflow 127) and get the destination's verification click early.
 - [ ] Run redirect forensics (workflow 126): a redirect living on the old origin dies with it.
+- [ ] Look inside each account for other live sites (addon domains, Softaculous list, extra
+      `wp-config.php` folders), and mark sites that need PHP or a database: those don't go to Pages.
+- [ ] Note each domain's registry expiry date and whether the host's own nameservers serve it.
 - [ ] Fix wrong `sites-list/sites_list.csv` rows in a small data PR.
 
 ## 2. Final backups (before anything is deleted)
@@ -57,25 +60,22 @@ DNS change and billing change needs Clarke's own yes.
       of rerunning.
 - [ ] Walled, WAF-blocked or bot-challenged sites: build from the verified backup rendered locally.
 
-## 4. Parity review with Clarke
+## 4. Compare, switch and check each site
 
-- [ ] Every page in the live inventory is in the copy, with the same text (a one-page copy of a
-      multi-page site is a failed capture, often a bot challenge).
-- [ ] Same design, images, embeds (YouTube, maps), links; compare each page visually (Divi
-      animations, lazy page-builder CSS and fonts hide content from a link check).
-- [ ] `scripts/verify-no-legacy.mjs` passes. When it fails, fix capture, never the guard.
-- [ ] Only FFC additions: footer ("Supported by Free For Charity"), six policy pages, cookie notice.
-      Site config and `security.txt` filled from the WHMCS application; unknowns marked pending.
-- [ ] Forms, logins and password walls listed with a proposed replacement, each on a decision card.
-- [ ] Clarke picks sites **one by one** after seeing the side by side.
-
-## 5. Cutover (gated)
-
-- [ ] Each target repo has `public/CNAME`, `security.txt` and the site URL committed on main.
-- [ ] 121 preflight, then 120 cutover. A READY is plumbing only.
+- [ ] One session per site, working through the
+      [`ffc-cutover` skill](../../.claude/skills/ffc-cutover/SKILL.md) from top to bottom. That is
+      the only per-site checklist; this page doesn't repeat it.
+- [ ] Shared faults (footer, template, 702) have one owner. A fault found on one site is checked on
+      every other copy the same day.
+- [ ] Clarke picks sites **one by one** after seeing the finished comparison.
 - [ ] For broad or destructive steps, ask Clarke for one written line naming the action and every
       target; a card tap or a relayed yes is not accepted by the safety check.
-- [ ] Keep the old site reachable until the new one is confirmed live.
+
+## 5. Before the account goes
+
+- [ ] Every site **inside** each account has moved, addon domains and hidden installs included.
+- [ ] Media, drafts and unlisted pages that no copy shows are saved and listed.
+- [ ] No DNS record anywhere still names the host's IP, and no domain still uses its nameservers.
 
 ## 6. Cancel and record
 
@@ -84,5 +84,5 @@ DNS change and billing change needs Clarke's own yes.
 - [ ] Revert temporary changes (quotas, test workflows). Delete server-side backups only on his
       word.
 - [ ] Update the host entry and site stages in `sites-list/host_shutdown.json` (no prices or email
-      addresses: the file is public) and the private tracker; write any new lesson into the skill
-      and the ledger before you finish.
+      addresses: the file is public) and the private tracker. New lessons were already added the day
+      they were found (`ffc-cutover`, "A new lesson goes in the same day"); check none is missing.

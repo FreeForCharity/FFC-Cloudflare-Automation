@@ -544,6 +544,8 @@
         "domains",
         "dry_run",
         "legacy_apex_ip",
+        "no_mail",
+        "purpose",
         "skip_cname",
         "skip_dns"
       ],
@@ -770,6 +772,10 @@
       "file": "129-pages-domain-challenge.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "domains",
+        "dry_run"
       ],
       "environments": [
         "cloudflare-prod-read",
@@ -3666,6 +3672,9 @@
         "pull_request",
         "schedule",
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "report_issue"
       ],
       "environments": [],
       "description": "Finds pull requests that are stuck, and keeps ONE issue about them, assigned to Clarke, that closes by itself once nothing is stuck.  Why: on 2026-12-21 GitHub stopped starting CodeQL when a pull request opened in some FFC repos, and separately the ffcadmin.org merge queue held entries whose checks never started. Neither left a failed run, so 740 (which watches run results) had nothing to see. This workflow looks for what is missing: a check that never started, a queue that does not move, runs waiting for approval, and pull requests set to merge by themselves that do not.  Pull requests that only wait for a person are counted and not reported. Ones kept on purpose are listed in config/stuck-pull-request-exceptions.json, each with an end date.  Credentials: the ambient GITHUB_TOKEN only. The repos it reads are public; the four private ones are NOT covered, and the issue says so. A repo it cannot read fails the run (which 740 then reports) and never counts as healthy.  Logic and thresholds: scripts/stuck-pull-request-watch.py, tested in tests/workflow-logic/test_760_stuck_pull_request_watch.py.",

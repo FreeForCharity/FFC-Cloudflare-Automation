@@ -1,0 +1,11 @@
+{
+  "_comment": "Pull requests that workflow 760 leaves alone on purpose. Each needs repo, number, reason and until (YYYY-MM-DD); after that day it is reported again.",
+  "exceptions": [
+    {
+      "repo": "FFC-IN-freeforcharity.org",
+      "number": 606,
+      "reason": "Kept as GitHub Support's example of a CodeQL scan that never started (ticket #5191402)",
+      "until": "2027-01-15"
+    }
+  ]
+}

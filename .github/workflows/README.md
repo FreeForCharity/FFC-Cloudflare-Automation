@@ -543,7 +543,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 117 | Domain - Post-Transfer Verification (Report) [CF] | `117-domain-transfer-verify.yml` | workflow_dispatch | Reads | cloudflare-prod-read |
 | 118 | Domain - Registrar Lock / Unlock [WHMCS] | `118-whmcs-domain-lock.yml` | workflow_dispatch | Writes (dry-run default) | ✅ whmcs-prod |
 | 119 | DNS - Bulk Staging CNAME -> GitHub Pages (FFC-EX) [CF] | `119-bulk-staging-cname-github-pages.yml` | workflow_dispatch | Writes (dry-run default) | ✅ cloudflare-prod-write |
-| 120 | DNS + GH Pages - Bulk Cutover staging -> Apex (FFC-EX) [CF+GH] | `120-bulk-cutover-to-github-pages.yml` | workflow_dispatch | Writes (dry-run default) | ✅ cloudflare-prod-write / ✅ github-prod |
+| 120 | Go live - Point a domain at its GitHub Pages site, or repair one [CF+GH] | `120-bulk-cutover-to-github-pages.yml` | workflow_dispatch | Writes (dry-run default) | ✅ cloudflare-prod-write / ✅ github-prod |
 | 121 | DNS + GH Pages - Fleet Cutover Preflight (FFC-EX) | `121-fleet-cutover-preflight.yml` | workflow_dispatch | Reads | none (no credentials) |
 | 122 | Cloudflare - Zone Member Add (Domain Admin) [CF] | `122-cloudflare-zone-member-add.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
 | 123 | Domain - Inbound Transfer Preflight (Report) | `123-domain-inbound-transfer-preflight.yml` | workflow_dispatch | Reads | none (no credentials) |
@@ -552,6 +552,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 126 | Domain - Redirect Forensics (Read-only) [CF] | `126-domain-redirect-forensics.yml` | workflow_dispatch | Reads | cloudflare-prod-read |
 | 127 | Cloudflare - Email Routing Setup (Admin) [CF] | `127-cloudflare-email-routing.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
 | 128 | DNS - Import Records into Zone (Admin) [CF] | `128-dns-import-records.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
+| 129 | DNS - GitHub Pages Domain Challenge (Bulk) (Admin) [CF] | `129-pages-domain-challenge.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
 ### 2xx — WHMCS
 
 | # | Workflow | File | Triggers | Safety | Approval env |
@@ -691,6 +692,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 757 | Repo - Fleet Font Source Audit [Org] | `757-fleet-font-source-audit.yml` | schedule, workflow_dispatch | Reads | — |
 | 758 | Website - Fleet SEO Audit [Org] | `758-website-fleet-seo-audit.yml` | schedule, workflow_dispatch | Reads | — |
 | 759 | Repo - CodeQL Scan Switch [GH] | `759-repo-codeql-scan-switch.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
+| 760 | Repo - Stuck Pull Request Watch [Org] | `760-stuck-pull-request-watch.yml` | pull_request, schedule, workflow_dispatch | Reads | — |
 ### 8xx — Candid (GuideStar)
 
 | # | Workflow | File | Triggers | Safety | Approval env |

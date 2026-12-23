@@ -117,12 +117,13 @@ hold the better copy, and a re-run drops fixes made by hand (L512).
 Use the decision table in the
 [`wordpress-to-pages-migration` skill, section 0](../wordpress-to-pages-migration/SKILL.md). In
 short: **702 faithful clone** for a live WordPress/Divi site, 705 for its page inventory, 706 only
-when a clone can't render, 111 for redirect-only domains.
+when a clone can't render, and for redirect-only domains the four steps in
+[`docs/redirect-rules.md`](../../../docs/redirect-rules.md).
 
 Classify the repo before dispatching: a Next app, a **plain static mirror** (July 2026 repos with
-`index.html` at the root and no `package.json`; seed them from FFC-IN-Footer_Only_Template through a
-PR first, or 702 fails at `npm ci` after the gate tap), or a scaffold. After seeding, fill the site
-config and both `security.txt` files from the WHMCS application, unknowns marked pending.
+`index.html` at the root and no `package.json`; 702 finds these before its gate and seeds them from
+FFC-IN-Footer_Only_Template itself), or a scaffold. After seeding, fill the site config and both
+`security.txt` files from the WHMCS application, unknowns marked pending.
 
 When 702 was just fixed, prove **one site end to end** before fanning out (an ungated, secret-less
 test workflow on your branch can run clone, build and the gate without spending taps). Before asking
@@ -170,11 +171,11 @@ For the host as a whole:
 Read the log of each 120 run's Pages binding step: a failed bind prints only a warning and the step
 stays green, while the run ends red whenever an advisory smoke test fails. Before switching
 nameservers, export the old authoritative zone, make ours with 110, load it with 105's `records`
-list, one short line each (128 and pasted zone files cut some DKIM and SPF values) and compare every
-name, and switch DNSSEC off at the registrar a day before; then verify with the nameservers the
-registry delegates to, not the zone export. A revert undoes three things: the DNS record, the repo's
-`CNAME` file and the Pages binding. After a server is deleted, sweep every zone for its IP in A and
-SPF records (L454-L458).
+list, one short line each (105 cuts some DKIM and SPF values in a pasted zone file) and compare
+every name, and switch DNSSEC off at the registrar a day before; then verify with the nameservers
+the registry delegates to, not the zone export. A revert undoes three things: the DNS record, the
+repo's `CNAME` file and the Pages binding. After a server is deleted, sweep every zone for its IP in
+A and SPF records (L454-L458).
 
 When the DNS also changes provider, move the nameservers first with every record still pointing at
 the old host, and the website on another day. When the old nameserver hides its list, collect the
@@ -225,12 +226,13 @@ form.**
 ## Lessons from 2026-12-13 to 12-22 (Hostinger, InterServer, Krystal)
 
 - A new zone can come up empty and still report success (110, twice). Compare it with the old
-  nameservers name by name before they change; load them with 105's records list, because 128 cuts
-  some DKIM and SPF values and still reports success (L474, L486).
+  nameservers name by name before they change; load them with 105's records list, or with 128, which
+  now refuses a line it can't read whole (L474, L486).
 - MX and SPF records do not prove an address works. Resolve the mail server's name, and prefer the
   address the old form really delivered to (L473).
-- 102 with its defaults moves live nameservers and applies Microsoft 365 mail records. It is not a
-  record-keeping step (L475).
+- 102 with its defaults writes GitHub's addresses into a zone that holds none of the old records,
+  and then moves the live nameservers to it: site and mail both stop. It is not a record-keeping
+  step (L475).
 - Email or other services may be billed through the old host. Ask before the charity closes the
   account.
 - List the media library before deleting the old copy; files no page links to are not in the copy

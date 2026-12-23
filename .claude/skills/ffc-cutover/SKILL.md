@@ -127,9 +127,10 @@ plugin settings behind these scripts are gone, so these break quietly:
 - **Where the old form's answers go today.** One had stored nothing for two years. Save what is
   there, and learn who really reads them, before you replace the form (L470).
 - **A shop, a booking page or a member sign-in.** A copy looks right and can't take an order. Walk
-  the live checkout without ordering, tell Clarke plainly what stops, and hold the switch until
-  something replaces it. Orders and customer records live only in the WordPress database, so save
-  them before the host closes (L534).
+  the live checkout without ordering, tell Clarke plainly what stops, and hold the switch until it
+  is replaced or the owner agrees to close it. Orders and customer records live only in the
+  WordPress database, so save them before the host closes, in private storage and never in a repo
+  (L534).
 - Trackers: remove WordPress ones and any Free For Charity analytics ID the template left behind.
 
 ## Step 3. The comparison table

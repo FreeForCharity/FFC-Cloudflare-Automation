@@ -460,7 +460,7 @@ the run pauses for approval, even if the action itself only reads.
    `existing`/`skipped`).
 4. **Dispatch with `dry_run=false`**, then **approve the environment gate** when the run pauses at
    `status: waiting` (a reviewer must approve `*-write` / `whmcs-prod` / `github-prod`).
-5. For **bulk DNS (112/119/120)**: cut over in the staging→apex order, and verify a single domain
+5. For **bulk DNS (112/119/120)**: verify a single domain (the `ffc-cutover` skill for 120)
    end-to-end before running the full list. All three are now serialized (a second dispatch queues
    behind the first), but the **blast radius is large** — **112** rewrites A records across **all**
    zones, and **119/120** default to the full ~13-domain FFC-EX list. Read the dry-run preview

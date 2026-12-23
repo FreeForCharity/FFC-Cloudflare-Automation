@@ -166,11 +166,20 @@ jobs:
           # `security-audit.yml`") is cheap rather than speculative -- 741 measures whether
           # detection EXISTS, 740 measures whether anyone is told when it fires, and only the
           # first of those two is derived today. Tracked as the open half of #1533.
+          #
+          # THE ONE ENTRY THAT IS NOT `Security Audit` watches a watcher. From 2026-12-18 to
+          # 12-22 freeforcharity.org's daily backup copy failed five times and one production
+          # deploy failed, because the host stopped answering on its passive FTP ports, and
+          # nothing here said so: only that repo's Security Audit was listed. That repo's
+          # outage monitor now opens and closes its own single issue for such an outage and
+          # stays GREEN while doing it. It goes red only when it could not check at all, and
+          # that is what this entry reports, so one outage never raises two issues.
           WATCHED_SATELLITE_WORKFLOWS: |
             FreeForCharity/FFC-IN-FFC_Single_Page_Template :: Security Audit
             FreeForCharity/FFC-IN-Footer_Only_Template :: Security Audit
             FreeForCharity/FFC-IN-ffcadmin.org :: Security Audit
             FreeForCharity/FFC-IN-freeforcharity.org :: Security Audit
+            FreeForCharity/FFC-IN-freeforcharity.org :: cPanel upload and backup outage monitor
             FreeForCharity/FFC-EX-canary :: Security Audit
           # Empty on a schedule, so scheduled sweeps always write. This inverts the repo's usual
           # `dry_run` default (true on write workflows) on purpose: 740 is a monitor whose whole

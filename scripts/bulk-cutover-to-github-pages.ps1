@@ -675,9 +675,9 @@ if ($dnsManual -gt 0) {
 # ---------------------------------------------------------------------------
 if ($env:GITHUB_STEP_SUMMARY) {
     $lines = @(
-        '# Bulk cutover: staging -> apex (GH Pages + Cloudflare)',
+        "# $(if ($DryRun) { 'Preview of' } else { 'Result of' }) $(if ($SkipDns) { 'step 2: the domain name in the repository' } elseif ($SkipCname) { 'step 3: the DNS switch' } else { 'the switch to GitHub Pages' })",
         '',
-        "**Mode:** $(if ($DryRun) { 'DRY-RUN' } else { 'APPLY' })  ",
+        "**Mode:** $(if ($DryRun) { 'preview, nothing was changed' } else { 'live' })  ",
         "**Skip DNS:** $($SkipDns.IsPresent)  ",
         "**Domains:** $($domainList.Count)  ",
         "**CNAME Result:** OK=$cnameOk DRY-RUN=$cnameDry FAIL=$cnameFail SKIP=$cnameSkip  ",

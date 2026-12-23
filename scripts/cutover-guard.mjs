@@ -2,7 +2,8 @@
 /**
  * cutover-guard.mjs: refuse a cutover that would take a site or its email down.
  *
- * Workflow 120 runs this before its first approval. Every refusal here is a fault
+ * Workflow 120 runs this before its first approval, with --plan, so that the run's page says what
+ * will happen while the first approval is still waiting. Every refusal here is a fault
  * that reached a live charity site while the rule against it was only written down
  * (ledger L407, L465, L473, L483, L493, L532): the domain file missing, the repo
  * under another name, the domain held by a forgotten repo, a second address left
@@ -17,7 +18,7 @@
  * and the side-by-side in .claude/skills/ffc-cutover/SKILL.md.
  *
  *   node scripts/cutover-guard.mjs --domains=a.org,b.org [--legacy-ip=1.2.3.4]
- *        [--skip-dns] [--skip-cname] [--no-mail] [--report-only]
+ *        [--skip-dns] [--skip-cname] [--no-mail] [--report-only] [--plan [--purpose=text]]
  *        (--legacy-ip=ask names the old address instead of refusing it)
  *   node scripts/cutover-guard.mjs --self-test
  *
@@ -121,6 +122,7 @@ export function judge(f) {
     f.onPages === true ||
     (!f.a.length && !f.aaaa.length);
   const stop = already ? note : refuse;
+  const now = !f.a.length && !f.aaaa.length ? 'nowhere' : already ? 'GitHub Pages' : 'its old host';
 
   if (!f.ns.length || !f.ns.every(ourZone))
     stop.push(
@@ -174,7 +176,7 @@ export function judge(f) {
     note.push(
       `${name} follows the website address and moves to GitHub with it. If anyone uses it, give it its own record first`,
     );
-  return { refuse, note };
+  return { refuse, note, now };
 }
 
 /** Does this name end at the site through its aliases, however many there are? */
@@ -272,12 +274,67 @@ async function gather(domain, opts) {
   return f;
 }
 
+/** What this run will do, in words for somebody who has never seen workflow 120. */
+export function plan(domains, opts) {
+  const { dryRun, skipDns, skipCname, wholeFleet, purpose } = opts;
+  const many = domains.length > 1;
+  const steps = [];
+  if (!skipCname)
+    steps.push([
+      `Put the domain name in ${many ? "each site's" : "the site's"} repository, if it isn't there yet`,
+      'github-prod',
+      'The run stops and nothing has changed',
+    ]);
+  if (!skipDns)
+    steps.push([
+      `Switch the DNS in Cloudflare: the old website address goes, GitHub's addresses come in, for ${many ? 'each domain' : 'the domain'} and its www`,
+      'cloudflare-prod-write',
+      'The run stops before DNS changes, and the website stays where it is today',
+    ]);
+  if (!skipDns && !dryRun)
+    steps.push([
+      `Connect the domain to the site on GitHub, ask for its HTTPS certificate, turn HTTPS on and test the live site`,
+      'github-prod',
+      'DNS has already moved, so after a first switch visitors see a GitHub 404 until this step runs',
+    ]);
+  return [
+    dryRun
+      ? '# PREVIEW: this run changes nothing'
+      : `# LIVE: this run changes ${many ? `${domains.length} websites` : domains[0]}`,
+    '',
+    wholeFleet
+      ? `- **Domains:** all ${domains.length} on the fleet list, because no domain was named: ${domains.join(', ')}`
+      : `- **${many ? `${domains.length} domains` : 'Domain'}:** ${domains.join(', ')}`,
+    `- **What for:** ${purpose || 'reason not stated'}`,
+    `- **In short:** ${
+      skipDns
+        ? 'only the domain name in the repository is set. DNS stays as it is'
+        : `the domain is pointed at the site's copy on GitHub Pages. Running it again on a site that is already there repairs its DNS, connection and HTTPS`
+    }`,
+    '',
+    `## ${steps.length ? 'What happens, in this order' : 'Nothing: both halves are switched off'}`,
+    '',
+    ...(steps.length
+      ? [
+          '| | Step | Approval it waits for | If you decline |',
+          '| --- | --- | --- | --- |',
+          ...steps.map(([what, gate, no], i) => `| ${i + 1} | ${what} | \`${gate}\` | ${no} |`),
+          '',
+        ]
+      : []),
+    ...(dryRun && steps.length
+      ? ['In a preview the approvals only let it look. It lists what a live run would change.', '']
+      : []),
+  ].join('\n');
+}
+
 export function render(rows, reportOnly) {
   const out = ['## Is this switch safe to start?', ''];
-  for (const { domain, refuse, note } of rows) {
+  for (const { domain, refuse, note, now } of rows) {
     out.push(
       `### ${domain}: ${refuse.length ? (reportOnly ? 'would be REFUSED' : 'REFUSED') : 'nothing refused'}`,
       '',
+      ...(now ? [`- Points today at: ${now}`] : []),
       ...refuse.map((t) => `- **Stop:** ${t}`),
       ...note.map((t) => `- Look: ${t}`),
       '',
@@ -406,6 +463,26 @@ async function selfTest() {
   const row = [{ domain: 'x.org', refuse: ['a'], note: [] }];
   assert.match(render(row, true), /would be REFUSED/);
   assert.match(render(row, false), /x\.org: REFUSED/);
+  assert.equal(judge(ok).now, 'its old host');
+  assert.equal(judge({ ...ok, a: live }).now, 'GitHub Pages');
+  assert.match(
+    render([{ ...row[0], now: 'GitHub Pages' }], false),
+    /Points today at: GitHub Pages/,
+  );
+  const said = plan(['x.org'], { purpose: 'repair after go-live' });
+  assert.match(said, /^# LIVE: this run changes x\.org/);
+  assert.match(said, /What for:\*\* repair after go-live/);
+  assert.deepEqual(said.match(/`[a-z-]+`/g), [
+    '`github-prod`',
+    '`cloudflare-prod-write`',
+    '`github-prod`',
+  ]);
+  const look2 = plan(['x.org', 'y.org'], { dryRun: true, wholeFleet: true, skipCname: true });
+  assert.match(look2, /^# PREVIEW: this run changes nothing/);
+  assert.match(look2, /all 2 on the fleet list, because no domain was named: x\.org, y\.org/);
+  assert.deepEqual(look2.match(/`[a-z-]+`/g), ['`cloudflare-prod-write`']);
+  assert.match(plan(['x.org'], { skipDns: true }), /DNS stays as it is/);
+  assert.match(plan(['x.org'], { skipDns: true, skipCname: true }), /both halves are switched off/);
   console.log(`self-test OK (${cases.length + 2} cases)`);
 }
 
@@ -415,7 +492,13 @@ async function main() {
     process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) || '';
   if (flag('self-test')) return selfTest();
   let domains = parseDomains(arg('domains').replace(/\s+/g, ','));
-  if (!domains.length && flag('fleet-default'))
+  // 120 reads a value of spaces as "no domain named", which means every domain on the list.
+  if (!domains.length && arg('domains')) {
+    console.error('domains holds no name: type one, or leave it empty for the whole fleet list');
+    process.exit(2);
+  }
+  const wholeFleet = !domains.length && flag('fleet-default');
+  if (wholeFleet)
     domains = JSON.parse(readFileSync('config/ffc-ex-cutover-domains.json', 'utf8')).domains;
   const bad = domains.filter((d) => !/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(d));
   if (!domains.length || bad.length) {
@@ -432,11 +515,19 @@ async function main() {
     console.error('no_mail is one owner speaking for one domain: run that domain by itself');
     process.exit(2);
   }
+  const say = (text) => {
+    console.log(text);
+    if (process.env.GITHUB_STEP_SUMMARY)
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
+  };
+  // First, so that a lookup that hangs or fails still leaves the plan on the run's page.
+  if (flag('plan'))
+    say(
+      plan(domains, { ...opts, dryRun: flag('report-only'), wholeFleet, purpose: arg('purpose') }),
+    );
   const rows = [];
   for (const domain of domains) rows.push({ domain, ...judge(await gather(domain, opts)) });
-  const text = render(rows, flag('report-only'));
-  console.log(text);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
+  say(render(rows, flag('report-only')));
   const refused = rows.filter((r) => r.refuse.length).length;
   if (refused)
     console.log(

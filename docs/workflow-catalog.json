@@ -415,7 +415,7 @@
     },
     {
       "number": 120,
-      "title": "DNS + GH Pages - Bulk Cutover staging -> Apex (FFC-EX)",
+      "title": "Go live - Point a domain at its GitHub Pages site, or repair one",
       "apis": [
         "CF",
         "GH"
@@ -431,7 +431,7 @@
       "description": "Serialize cutover runs: parallel dispatches would race on the same FFC-EX CNAMEs / Cloudflare DNS.",
       "safetyLevel": "Writes (dry-run default)",
       "approvalEnv": "\u2705 cloudflare-prod-write / \u2705 github-prod",
-      "guard": "`dry_run` (default true); serialized",
+      "guard": "`dry_run` (default true); serialized; ungated first job writes the plan (domains, purpose, steps, approvals) to the run summary",
       "category": "Cloudflare / DNS / Domain",
       "categoryCode": "CF"
     },

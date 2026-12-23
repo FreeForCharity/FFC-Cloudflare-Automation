@@ -62,6 +62,29 @@ def test_only_a_dry_run_reports_instead_of_refusing():
     assert 'if [ "$IN_DRY_RUN" = true ]; then args+=(--report-only); fi' in body
 
 
+def test_the_plan_is_on_the_page_before_the_first_approval():
+    """A waiting job has written no summary, so the plan must come from the ungated first job."""
+    body = _body(_jobs(W120)["ready-check"])
+    assert '"--purpose=$IN_PURPOSE" --plan' in body
+    out = subprocess.run(
+        ["node", str(GUARD), "--plan", "--fleet-default", "--domains= "],
+        capture_output=True, encoding="utf-8", timeout=60, cwd=ROOT,
+    )
+    assert out.returncode == 2, "a value of spaces must not become the whole fleet unseen"
+
+
+def test_the_plan_names_the_approval_each_job_really_waits_for():
+    """The plan's table is prose in the script; the gates are in the workflow. They must agree."""
+    jobs = _jobs(W120)
+    gates = [jobs[j]["environment"] for j in ("cname-flip", "dns-flip", "post-cutover-smoke")]
+    assert gates == ["github-prod", "cloudflare-prod-write", "github-prod"]
+
+
+def test_every_job_has_a_name_a_person_can_read():
+    for job_id, job in _jobs(W120).items():
+        assert " " in job.get("name", ""), f"{job_id} shows its id on the run's page"
+
+
 def test_121_shows_the_same_answer_early_and_never_goes_red_for_it():
     job = _jobs(W121)["switch-check"]
     assert "environment" not in job

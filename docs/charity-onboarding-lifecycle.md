@@ -89,9 +89,12 @@ Pick the path that matches the domain's origin:
   `mode=execute-register` **and** a typed `confirm_domain` match. See
   [cloudflare-domain-registration.md](cloudflare-domain-registration.md).
 - **Existing domain (transfer in / point NS):** file template **03**, then **102. Domain - Add to
-  FFC Cloudflare + WHMCS Nameservers** creates the zone and (optionally) repoints WHMCS nameservers.
-  For full registrar transfers, see [domain-transfer-automation.md](domain-transfer-automation.md)
-  (preflight **14** → EPP probe **16** → post-transfer verify **25**).
+  FFC Cloudflare + WHMCS Nameservers** creates the zone and, unless told not to, repoints the
+  nameservers. **Only for a domain with no live website and no mail in use.** 102 copies no old
+  records, so a live site and its email stop. For a live one follow step 4 of the `ffc-cutover`
+  skill (`.claude/skills/ffc-cutover/SKILL.md`). For full registrar transfers, see
+  [domain-transfer-automation.md](domain-transfer-automation.md) (preflight **14** → EPP probe
+  **16** → post-transfer verify **25**).
 - **Done when:** the Cloudflare zone exists and is active (nameservers delegated). Re-run **01** to
   confirm.
 
@@ -137,7 +140,7 @@ Pick the path that matches the domain's origin:
   created only after the DNS repoint is approved (`cloudflare-prod-write` + `github-prod` gates).
 - **Gotcha:** in issue-form bodies, keep all prose **above** the `###` field headings — trailing
   text is slurped into the last field and can silently drop the maintainer login.
-- **Optional (migrating an existing WordPress site):** **27. FFC-EX - Clone Deploy** mirrors the
+- **Optional (migrating an existing WordPress site):** **702. FFC-EX Clone + Deploy** mirrors the
   live site into the repo and opens a **draft PR** (never pushes to the default branch). See
   [ffc-ex-static-clone-runbook.md](ffc-ex-static-clone-runbook.md) and the
   [fidelity audit](ffc-ex-clone-fidelity-audit.md) before cutover.
@@ -147,7 +150,10 @@ Pick the path that matches the domain's origin:
 
 Use this when the `FFC-EX-<repo>` site is already live on its default `freeforcharity.github.io` URL
 and the domain is new or newly in FFC Cloudflare. Validated end to end on 2026-11-03 for
-`shawspousesclub.org`. Buy the domain **after** the site works on the default URL.
+`shawspousesclub.org`. If the charity has an **existing live site** that this one replaces, do the
+`ffc-cutover` skill (`.claude/skills/ffc-cutover/SKILL.md`) instead of steps 4 to 7: comparison
+first, and the site pull request merges **before** 120, so visitors never get a half-built page. Buy
+the domain **after** the site works on the default URL.
 
 1. **Register** with **113**. Even `mode=check` waits on `cloudflare-prod-write`, so to avoid a
    second approval go straight to `mode=execute-register` with `confirm_domain`, `auto_renew=true`
@@ -227,8 +233,9 @@ and the domain is new or newly in FFC Cloudflare. Validated end to end on 2026-1
 
 ## Unhappy paths
 
-- **Zone already exists** (Phase 0/1 shows a Cloudflare zone): skip creation and go straight to
-  Phase 2 enforce-standard to true-up the records. Don't re-run 02/09 against an existing zone.
+- **Zone already exists** (Phase 0/1 shows a Cloudflare zone): skip creation. With no live website,
+  go to Phase 2 enforce-standard to true-up the records. With one, change nothing: 103 would point
+  it at GitHub, so use the `ffc-cutover` skill. Don't re-run 02/09 against an existing zone.
 - **Email domain verification pending** (Phase 2): the charity's own Microsoft 365 or Google
   Workspace admin console shows the domain unverified until the records FFC added with **105**
   propagate. Check the records with a public DNS lookup (not **101**, which queries the FFC tenant)
@@ -246,8 +253,10 @@ and the domain is new or newly in FFC Cloudflare. Validated end to end on 2026-1
 
 ## Rollback / recovery notes
 
-- **DNS:** every DNS-changing workflow previews first (`dry_run=true`); to revert, re-run **105.
-  DNS - Manage Record** (or **03**) with the prior values.
+- **DNS:** most DNS-changing workflows preview first (`dry_run=true`), but **102 does not**. Save
+  the zone with 109 before any change. To put records back, use the Cloudflare dashboard: 105 can't
+  restore a proxied record, and setting one A record rewrites every A record at that name. The full
+  way back is in the `ffc-cutover` skill, step 4.
 - **Website repo:** **27** and **15** never force the default branch — repo content lands via PR /
   template, so revert by closing the PR or deleting the repo before cutover.
 - **WHMCS:** onboarding is idempotent; a mistaken order is cancelled one at a time with **211.

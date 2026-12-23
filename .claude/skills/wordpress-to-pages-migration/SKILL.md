@@ -24,10 +24,9 @@ Read alongside:
   httrack-based clone pipeline validated end-to-end on browncanyonranch.org.
 - [`docs/ffc-ex-clone-fidelity-audit.md`](../../../docs/ffc-ex-clone-fidelity-audit.md) — why
   "template scaffold" ≠ "clone"; the fidelity bar.
-- The 2026-05 wave summary (`C:\vscode\FFC-MIGRATION-WAVE-SUMMARY.md` locally) — 13 sites migrated
-  in parallel, easy-first; the fix-up patterns below come from it.
-- For an already-migrated site's cutover: workflow **120** (bulk cutover) and **121** (preflight),
-  and the `ffc-cutover` skill where available.
+- [`ffc-cutover` skill](../ffc-cutover/SKILL.md) — **from the moment a copy exists**: comparing it
+  with the live site, the switch and the checks after it. Read its fault table before you make a
+  copy too; most of those faults are cheaper to avoid here.
 
 ## 0. Pick the pipeline first (read before anything else)
 
@@ -52,7 +51,8 @@ flagged in June ("Cutover is on hold pending real clones"). The sites lost their
 YouTube embed and were reverted the same night. Tracked in
 [#1892](https://github.com/FreeForCharity/FFC-Cloudflare-Automation/issues/1892).
 
-**Before any cutover, all of these, and show Clarke the side-by-side:**
+**Before any cutover, work through the [`ffc-cutover` skill](../ffc-cutover/SKILL.md)** (the
+comparison table, on the published default URL). The copy this skill hands over must already have:
 
 1. Every page in the live site's WordPress inventory (705, or `?rest_route=/wp/v2/pages`) exists in
    the copy, with the same text.
@@ -60,16 +60,40 @@ YouTube embed and were reverted the same night. Tracked in
 3. `scripts/verify-no-legacy.mjs` passes: no request to the old host or `wp-content`.
 4. FFC additions only: footer standard ("supported by" FFC, never "A project of"), the six policy
    pages, cookie consent.
-5. Clarke's yes on the comparison. A green 121 is necessary, never sufficient.
+5. Every script read and kept, replaced or removed, and both footer links on every page.
+
+Clarke's yes comes on the finished comparison. 121 with no real blocker is necessary, never
+sufficient.
 
 If the old host's DNS already moved, view the WordPress site at the host's per-account URL (cPanel:
 `https://<server-hostname>/~<cpuser>/`, REST works there) or pin the old IP in a runner (see the
 project's parity notes).
 
+**Before you choose at all, look at the live site itself** (L508-L511):
+
+- Name what serves the pages. A "WordPress" site turned out to be Weebly, another was plain files
+  behind a WordPress login, and 702 cannot copy Squarespace (plan a hand build).
+- Pages that all look the same can be a coming-soon screen with the real site unpublished behind it.
+  List the pages through the CMS.
+- A site that is mostly theme demo content, or an untouched default install, needs a question to the
+  charity, not a copy.
+- A broken site is repaired first (rename the failing plugin or file, never delete it), then copied
+  (L478). When only the copier fails, test the path from the runner over IPv4 and IPv6 before you
+  touch the live site (L507).
+- On a hacked site, copy from a list of real pages (`only_paths`), and check the front page setting:
+  the home page may be the attacker's (L506).
+
 **Before you dispatch 702, and while you review its draft PR** (learned on the 2026-12-06 host
 shutdowns; ledger L380 onward, checklist in
 [`docs/runbooks/host-shutdown-playbook.md`](../../../docs/runbooks/host-shutdown-playbook.md)):
 
+- **Read [`docs/702-failure-catalogue.md`](../../../docs/702-failure-catalogue.md) first**: every
+  way 702 has failed, and what is still open. Then:
+  - check that no other 702 run waits for the same site (`active-runs`, L442);
+  - on a host with Defender or Imunify, have the runners allowed before you crawl (L430);
+  - a re-seeded repo keeps its old site on a named branch, named in the pull request (L434);
+  - a red drift check on a copy means wrong content, often FFC's own name or EIN, not noise (L440);
+  - look at the copy once with the network blocked: what vanishes still depends on someone (L437).
 - **Classify the target repo.** Next app: dispatch. Plain static mirror (root `index.html`, no
   `package.json`): seed it from FFC-IN-Footer_Only_Template through a PR first, or 702 fails at
   `npm ci` after the gate tap; then fill the site config and both `security.txt` files from the
@@ -107,7 +131,8 @@ shutdowns; ledger L380 onward, checklist in
    (`In Cloudflare = Yes`). The ~59 non-Cloudflare sites are the next wave — do not start them
    early.
 3. **Not excluded.** Check the exclusion list on epic #702 before starting. Known exclusions:
-   - **ptuganda.org** — non-US wind-down (term-eligible 2026-09-27). Do not migrate.
+   - **ptuganda.org** — non-US wind-down (term-eligible 2026-09-27). A static copy was made in
+     December 2026 so its host can close; do not cut its DNS over without Clarke's word.
    - **Tier-5 needs-triage and tier-6 inactive sites** — triage before any migration work.
    - For-profit / personal sites are included **only** as host-exit necessities; flag scope
      questions to the operator rather than silently migrating them.
@@ -334,8 +359,10 @@ stay.
 ## 3. Repo: `FFC-EX-<domain>`, proven scaffold, CI green
 
 1. **Repo name is exactly `FFC-EX-<domain>`** (apex domain, no `www`). If it doesn't exist, create
-   it via **`701. Website - Provision`** (issue template 07 + assign; see the `charity-onboarding`
-   skill Phase 3) — gated on `github-prod` (+ `cloudflare-prod-write` when the zone is in FFC CF).
+   it with **`720`**, `EnablePages=true` and `PagesDomainType=github-default`. **Never with 701 or
+   issue template 07 while the domain has a live website:** when the zone is in FFC's Cloudflare,
+   701 points the live domain at GitHub as its first step, and the site is down before a copy
+   exists.
 2. **Scaffold from the proven repo pattern** — reference repos: `FFC-EX-southamptonfriends.org`
    (baseline) and `FFC-EX-catnipandcattitude.org` (current best practice). Workflow files to carry:
    `ci.yml` (Test and Build), `deploy.yml`, `lighthouse.yml`; Catnip adds `drift-check.yml` and
@@ -382,7 +409,8 @@ Inject the FFC footer standard per the ffcadmin checklist:
 ## 5. Enable Pages on the DEFAULT URL
 
 Target for this phase is `https://freeforcharity.github.io/FFC-EX-<domain>/` — **not** a custom
-domain. The `staging.<domain>` / apex custom-domain stage comes later, with cutover.
+domain. There is no `staging.<domain>` stage: Clarke compares on the default URL, and the naked
+domain is set only at the switch (Dec 22, 2026).
 
 - Repos created by workflow 701 already have Pages enabled (Actions build). Otherwise:
   `gh api -X POST repos/FreeForCharity/FFC-EX-<domain>/pages -f build_type=workflow`.
@@ -397,14 +425,15 @@ A site is **DNS-ready** when both of these hold:
 
 0. **Parity with the live site is proven and Clarke has seen the side-by-side** (section 0). 121
    cannot detect a scaffold.
-1. **Workflow `121. DNS + GH Pages - Fleet Cutover Preflight`** returns a **READY verdict** for the
-   domain (dispatch with `domains=<domain>`, optionally `marker=<charity name>`). It is read-only
-   and ungated: confirms the Pages origin is healthy, reads live apex/www DNS over DoH, checks CAA
-   permits Let's Encrypt, and probes HTTPS.
+1. **Workflow `121. DNS + GH Pages - Fleet Cutover Preflight`** shows **no blocker other than
+   "Artifact apex-ready"** (expected while the copy is built for the default URL), and its "Copy
+   check" job finds nothing, for the domain (dispatch with `domains=<domain>`, optionally
+   `marker=<charity name>`). It is read-only and ungated: confirms the Pages origin is healthy,
+   reads live apex/www DNS over DoH, checks CAA permits Let's Encrypt, and probes HTTPS.
 2. **Cutover artifacts are staged, not merged** (Catnip pattern, its PR #25): a PR adding
-   `public/CNAME` (+ any basePath-integrity guard) is opened and **held open** — merging it is the
-   cutover trigger and happens only under the separately-gated cutover step (workflow 120 /
-   `ffc-cutover` skill). Do not merge the CNAME PR as part of this skill.
+   `public/CNAME` (+ any basePath-integrity guard) is opened and **held open** — it merges only in
+   step 4 of the [`ffc-cutover` skill](../ffc-cutover/SKILL.md). Do not merge the CNAME PR as part
+   of this skill.
 
 ## 7. Verification
 

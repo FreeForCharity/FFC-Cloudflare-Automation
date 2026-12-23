@@ -145,8 +145,18 @@ You may see the misleading error `request is not authorized` if a PUT hits a non
 ### Source zone must be proxied
 
 If the source zone's A/AAAA records aren't proxied (orange cloud), Cloudflare never sees the request
-and can't apply the rule. Use `101. Domain - Status` or `106. DNS - Enforce Standard` first to
-ensure the apex/www records are proxied.
+and can't apply the rule. Run 111 with `proxy_source_records=true` and it proxies them. **Don't run
+106 or 103 for this:** they write GitHub's addresses unproxied, and the domain ends on GitHub's 404
+page with no redirect.
+
+### A domain that only redirects, on a host that is ending
+
+1. Its A record still names the old server. Replace it with a placeholder (`192.0.2.1`), on the
+   naked domain and `www`, with 105. Until step 2 the domain doesn't answer, so do both together.
+2. Run 111 with `proxy_source_records=true` and `dry_run=false`.
+3. Open the naked domain, `www` and one old deep link yourself. 111 ends green even when the answer
+   is wrong.
+4. Check that mail records didn't change.
 
 ### Subdomain sources (legacy subdomains after an apex cutover)
 
@@ -204,5 +214,4 @@ auto-detect tokens in `CLOUDFLARE_API_TOKEN_FFC` / `CLOUDFLARE_API_TOKEN_CM` env
 
 - **101. Domain - Status (All Sources)** — check the source zone is in Cloudflare and proxied.
 - **105. DNS - Manage Record** — if you need to create/update the DNS records first.
-- **106. DNS - Enforce Standard** — bulk apply the FFC standard (proxied apex + www) before setting
-  up the redirect.
+- **106. DNS - Enforce Standard** — not for a redirect domain: it points the domain at GitHub Pages.

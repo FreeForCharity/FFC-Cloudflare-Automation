@@ -33,7 +33,8 @@ Every step below was missed once on one site, and each miss read as success some
 
 1. 120 bound the domain at 07:40Z, but the apex served a GitHub **404 for 20 minutes** until the
    repo's "Deploy to GitHub Pages" run was re-run. An Actions-built site needs a fresh deploy after
-   its custom domain changes.
+   its custom domain changes (120 now starts one; if you must, start a **new** run, because
+   re-running an old one fails).
 2. 120's DNS step found a **pre-existing proxied `www` CNAME → apex** (WordPress era), logged "www
    has 1 unexpected record(s) — left untouched" as a warning, and the job still succeeded. www then
    returned a **Cloudflare 526** and GitHub could not issue a certificate for it.
@@ -48,11 +49,34 @@ Every step below was missed once on one site, and each miss read as success some
 5. The post-cutover smoke failed on the **shared PAT's hourly rate limit**, not the site. Thread API
    calls draw on the same pool, so polling from threads during a cutover starves the workflow.
 
+## Ways a bound site still fails (2026-12-13 to 12-20)
+
+- **The wait before the bind.** 120 binds in its last job, behind its own approval that appears only
+  after the DNS job ends. The site is a GitHub 404 for that whole wait: under a minute to 27 minutes
+  across the December cutovers. Give Clarke that gate as soon as it shows (L466).
+- **A build made before the bind keeps the `/FFC-EX-<domain>/` prefix.** The page answers 200 while
+  its links and scripts point at paths that do not exist. After the bind, get a fresh deploy and
+  then load one script and one inner link from the live HTML (L471).
+- **120 cannot always start that deploy.** A repo whose `deploy.yml` runs only on `workflow_run` has
+  no manual trigger, and 120 only warns. Add `workflow_dispatch` before the cutover; re-running an
+  old run afterwards fails.
+- **The repo's name does not match the domain.** 120 looks for `FFC-EX-<domain>` exactly, warns when
+  it is missing and carries on. The domain is a 404 until the repo is renamed and bound (L483).
+- **A `skip_dns` re-run is green and binds nothing.** Read `/pages` `.cname` after it (L484).
+- **The page is bare, with no styling.** Usually the certificate is not issued yet and the page asks
+  for its files over https. Check binding, certificate and build in that order, and tell Clarke to
+  expect it before he opens the site. Do not blame his cache, and do not use a caching fetch tool as
+  proof (L495).
+
+A site served from a subdomain has no `www`, so set the repo variable `SMOKE_REQUIRE_WWW` to `false`
+or its smoke test stays red.
+
 ## The checks, in order
 
 Run each from a place that can reach the site: an Actions runner, or Clarke's PC through Remote
-Control (`curl.exe -sI`). The cloud sandbox cannot reach charity domains, and its proxy refuses the
-Pages API (`403 path not permitted`). Use the PC's `gh` for `/pages` reads and writes.
+Control (`curl.exe -sI`). Whether a cloud session can reach charity domains depends on its
+environment, so try once before saying it cannot (L467). In the restricted one they are refused, and
+so is the Pages API (`403 path not permitted`). Use the PC's `gh` for `/pages` reads and writes.
 
 1. **DNS** (DoH or `nslookup` against 1.1.1.1):
    - Apex: exactly the four GitHub A records `185.199.108-111.153`, **DNS-only**. Optional AAAA
@@ -60,12 +84,13 @@ Pages API (`403 path not permitted`). Use the PC's `gh` for `/pages` reads and w
    - `www`: exactly one CNAME → `freeforcharity.github.io`, **DNS-only (grey cloud)**. A proxied
      www, or a www CNAME to the apex, blocks the www certificate. Fix it with **105**
      (`record_type=CNAME`, `record_name=www`, `record_content=freeforcharity.github.io`,
-     `record_action=set`, `dry_run=false`; gated `cloudflare-prod-write`).
+     `record_action=set`, `dry_run=false`; gated `cloudflare-prod-write`). If `www` holds an A
+     record, remove that with 105 first; an AAAA goes in the dashboard.
    - No CAA record that excludes `letsencrypt.org`.
 2. **Binding**: `/pages` `.cname` equals the apex. Settings → Pages shows "DNS check successful".
 3. **Content on the domain**: `https://<domain>/` is 200 with the site's own title. If it is a
-   GitHub 404 right after a bind, re-run the repo's latest "Deploy to GitHub Pages" run (or push a
-   commit if the re-run fails on a duplicate `github-pages` artifact).
+   GitHub 404 right after a bind, start a **new** "Deploy to GitHub Pages" run on `main` (120 does
+   this itself now; re-running an old run fails on a duplicate `github-pages` artifact).
 4. **Certificate**: read `.https_certificate.state` and `.https_certificate.domains`.
 
    | state                                                    | meaning                              | do                                                                                                   |
@@ -86,6 +111,10 @@ Pages API (`403 path not permitted`). Use the PC's `gh` for `/pages` reads and w
 - Never call a cutover done from a 120 run's green status, a 121 READY, or an apex 200 alone.
 - Never force Enforce HTTPS before the certificate lists both names. GitHub refuses it, and a
   refused PUT can look like a transient error.
+- **Never leave a name pointing at GitHub that no repo holds.** Clearing a custom domain while
+  `staging.` or `www` still has a CNAME to `freeforcharity.github.io` lets any GitHub user claim
+  that name. Delete the DNS record first, then clear the domain. The lasting protection is a
+  verified domain in the organization's Pages settings, with its TXT record left in place.
 - Keep polling cheap: one `/pages` read per check, spaced 10+ minutes, and stop after a few checks
   with no change. Then escalate with the exact state and how long it has held, not "still waiting".
 - A warning in a workflow log ("www … left untouched", "HTTPS NOT enforced yet") is an open item.

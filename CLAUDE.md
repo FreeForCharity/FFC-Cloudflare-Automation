@@ -1416,8 +1416,8 @@ This is the canonical way to "establish the repo for `<domain>` and add a GitHub
 maintainer". It runs **`701. Website - Provision`** (`.github/workflows/701-website-provision.yml`),
 which on `issues: [assigned]` creates `FFC-EX-<domain>` from the FFC template, enables GitHub Pages,
 adds the Technical POC as a `maintain` collaborator, and (only if the zone is controlled in FFC
-Cloudflare) enforces apex + `www` GitHub Pages DNS. All privileged steps run inside Actions with
-`secrets.CBM_TOKEN`, so this path needs **no** `actions: write` from the caller.
+Cloudflare) points apex + `www` at GitHub. **So never use it for a domain with a live website:**
+create that repo with 720 and follow the `ffc-cutover` skill. The caller needs no `actions: write`.
 
 From the web sandbox (works today), using the admin-minimal template
 (`.github/ISSUE_TEMPLATE/07-adminonly-provision-website.yml`) — create the issue **with an
@@ -1444,7 +1444,7 @@ Cloudflare**, the `dns` (`cloudflare-prod-write`) and `repo` (`github-prod`) job
 approve both gates (UI → _Review deployments_, or the `gh api … pending_deployments` flow below).
 
 From a `gh`-authed environment you can instead dispatch directly:
-`gh workflow run 701-website-provision.yml --ref main -f domain=<domain> -f technical_poc_github_username=<login>`.
+`gh workflow run 701-website-provision.yml --ref main -f domain=<domain> -f technical_poc_github_username=<login> -f dry_run=false`.
 
 ### Dispatch a workflow
 
@@ -2363,16 +2363,12 @@ worse — reads "works now" as "nothing to do" and leaves the durable half open.
 premise before implementing, not only the facts quoted in it**, which is the same rule this file
 already carries for a mechanism claimed dead and for a `path:line` citation carried across a rebase.
 
-## Cutovers: interpret every script on the copy before moving DNS (Clarke, 2026-12-20)
+## Cutovers: the cloud sandbox cannot see the sites
 
-Clarke: "for cutovers, any script must be fully looked at and interpreted to identify what we have
-to do on the static site." The full rule lives in **AGENTS.md** (host-shutdown paragraph): list
-every inline and `src` script on the copied site, state what it did on the live WordPress site, and
-keep, replace or remove each one so the static page works without the server behind it; then scroll
-the github.io copy top to bottom beside the live site in a real browser.
+The rules for comparing and switching a site are in the `ffc-cutover` skill
+(`.claude/skills/ffc-cutover/SKILL.md`), Clarke's script rule of 2026-12-20 included.
 
-Claude-specific note: a headless Playwright run from the cloud sandbox cannot load github.io,
-YouTube or most charity domains (proxy 403), so a blank area there can be the sandbox, not the site.
-The deciding scroll is the one in Clarke's Chrome tab group, or on a runner. Lazy-load plugins are
-the trap to check first: Smush, a3 Lazy Load and lazysizes leave a placeholder in `src` (real file
-in `data-src` / `data-bg-image`) until their script runs.
+Claude-specific note: a headless Playwright run or `curl` from the cloud sandbox cannot load
+github.io, YouTube or most charity domains (proxy 403), so a blank area there can be the sandbox,
+not the site. Look with the session's own browser tool or Clarke's Chrome tab group, and run
+`scripts/check-site-copy.mjs` through workflow 121.

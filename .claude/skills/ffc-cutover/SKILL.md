@@ -56,7 +56,8 @@ sandbox.
       redirects away, usually to the live WordPress site, and you compare WordPress with itself. It
       gets set by default: 720 with `EnablePages=true` binds the naked domain unless you add
       `PagesDomainType=github-default` (without `EnablePages`, Pages is off), and 701 binds it when
-      FFC holds the zone.
+      FFC holds the zone. **701 also moves the live DNS to GitHub there and then**, so never use 701
+      or issue template 07 for a domain that has a live website.
 - [ ] `public/CNAME` is absent too, unless the repo's `deploy.yml` takes its folder from the Pages
       setting. With the file there, most repos build for a domain root and the default URL loses its
       styles.
@@ -222,11 +223,13 @@ Get ready, with nothing changed yet:
       DNS as done while visitors stay on the old host. If the old host still serves the DNS, move
       that first: get every record from the old host → 110 makes our zone (it can come up empty and
       still say success) → load them with 105's `records` list, one short line each
-      (`TXT name value`), because 128 and pasted zone files cut a DKIM value at its first semicolon
-      and still say success → compare every name with the old nameserver's answer → ask where each
+      (`TXT name value`), because 105 cuts a DKIM value in a pasted zone file at the first semicolon
+      and still says success → compare every name with the old nameserver's answer → ask where each
       address forwards, because rules kept at the old DNS provider stop with it → switch DNSSEC off
-      at the registrar and wait a day → replace **all** the nameservers → wait for active. Leave the
-      website on the old host that day and switch it on another.
+      at the registrar and wait a day → replace **all** the nameservers, on the registrar's own
+      page, or for a domain FFC registered with 102 and `enforce_dry_run=true` → wait for active.
+      **Without `enforce_dry_run=true`, 102 writes GitHub's addresses into the zone you just
+      filled.** Leave the website on the old host that day and switch it on another.
 - [ ] Save a fresh copy of the zone (109) and write three lists in the site's notes: records that
       will be removed, records that will be added, and records that must be identical afterwards
       (mail, SPF, DKIM, DMARC, verification).
@@ -251,9 +254,18 @@ Get ready, with nothing changed yet:
       pages for some domains. Its owner frees the name first.
 - [ ] **Where does mail land today?** If the MX is the domain itself or a name that follows it, or
       there is no MX, mail follows the naked domain's A record and stops at the switch. Move it
-      first: a real mailbox, or free forwarding with 127. For 127 the zone must be active, no other
-      MX may exist, and until the owner clicks Cloudflare's confirmation email **mail is lost**. So
-      add and confirm that address in Cloudflare first, and save the old mailbox.
+      first: a real mailbox, or free forwarding with 127 (afterwards the domain has exactly **one**
+      `v=spf1` record; merge the old one into Cloudflare's if anything still sends as the domain).
+      For 127 the zone must be active, no other MX may exist, and until the owner clicks
+      Cloudflare's confirmation email **mail is lost**. So add and confirm that address in
+      Cloudflare first, and save the old mailbox.
+- [ ] In 126's list, find every other name that is a CNAME to the naked domain or `www` (`mail`,
+      `webmail`, `cpanel`, `ftp`, `shop`). Each moves to GitHub with the site. Ask which server name
+      people typed into their mail program, and give a used name its own record at the old address
+      first.
+- [ ] Does the live site send `strict-transport-security`? Then browsers that have seen it can't
+      click past a certificate warning, so visitors are locked out until the certificate arrives.
+      Tell Clarke, and turn it off at the old host well ahead if you can.
 - [ ] Read 126's list of redirects. The old host's end with it, and Cloudflare's own rules on the
       naked domain and `www` stop too, because the new records are DNS-only. Rebuild the ones people
       use as pages in the repo, not with 111.
@@ -264,13 +276,15 @@ Get ready, with nothing changed yet:
 - [ ] The smoke test knows how this site takes donations: `donationScope` in
       `.github/smoke.config.json`. Open the donate page and reach the payment step; a security tag
       can block it.
-- [ ] Run 121. Before the pull request merges, "Artifact apex-ready" may show as a blocker, and that
-      one is expected. Any other blocker is real.
+- [ ] Run 121. Its "Switch check" lists what 120 will refuse and names the old address to give it; a
+      missing `public/CNAME` is expected there until the pull request merges. Before that merge
+      "Artifact apex-ready" may show as a blocker, and that one is expected. Any other blocker is
+      real.
 - [ ] Run the command below once **without** `dry_run=false`, everything else the same: it changes
       nothing, costs one approval, and prints what it would remove and add at `www` and which A
       record goes. It doesn't mention an AAAA or CNAME on the naked domain. Compare that with your
-      three lists. The run's title doesn't name the domain, so send Clarke the link with the domain
-      beside it.
+      three lists. The run's title names the domain and says PREVIEW or LIVE, and its page lists the
+      steps and approvals: read both before you send Clarke the link.
 
 Tell Clarke before you start: there are **two approvals a few minutes apart**, and he should be free
 for both. Between them the domain shows a GitHub 404, and until the certificate arrives (minutes,
@@ -286,18 +300,24 @@ sometimes 20 or more) browsers can show a security warning. Pick a quiet hour fo
 
    ```bash
    gh workflow run 120-bulk-cutover-to-github-pages.yml -f domains=<domain> \
-     -f skip_cname=true -f legacy_apex_ip=<old IP> -f dry_run=false
+     -f purpose="first go-live" -f skip_cname=true -f legacy_apex_ip=<old IP> -f dry_run=false
    ```
 
-   Always name the domain: blank means the whole fleet list. Start one 120 at a time: a third one
-   cancels the second without a word. Never use `skip_dns`; it skips the Pages step too. Without
+   Always name the domain: blank means the whole fleet list. For a site that is already switched,
+   give `purpose="repair after go-live"`. Its first job, "Plan and safety check", writes what the
+   run will do on the run's page and refuses before anyone is asked to approve: no `public/CNAME`,
+   no repo by that name, a name another repo holds, a second address left beside GitHub's, a zone
+   nobody uses, or mail that follows the website. Fix what it names. Add `-f no_mail=true` only when
+   the owner has said nobody gets mail at the domain. Start one 120 at a time: a third one cancels
+   the second without a word. Never use `skip_dns`; it skips the Pages step too. Without
    `skip_cname`, 120 can change DNS for a repo whose `CNAME` it never wrote.
 
 3. Send him the run's full link. He taps Review deployments, ticks **cloudflare-prod-write**,
    Approve and deploy; then the same for **github-prod**.
-4. **Read the log** of the step that binds the domain. A failed bind prints only the warning "Could
-   not set Pages binding", and the step stays green. A red run may be nothing but the smoke test. A
-   repo that takes its folder from the Pages setting rebuilds only now, so wait for that deploy too.
+4. **Read the log** of the DNS job's result line (`CF zone not found` is green and moved nothing),
+   and of the step that binds the domain. A failed bind prints only the warning "Could not set Pages
+   binding", and the step stays green. A red run may be nothing but the smoke test. A repo that
+   takes its folder from the Pages setting rebuilds only now, so wait for that deploy too.
 5. **DNS job red:** the Pages step never ran, and `www` may have moved without the naked domain.
    Remove the record the log names, then run 120 again. **Bind failed:** the site is down, usually
    because another repository holds the domain. Free it there, then run 120 again; or Clarke sets
@@ -321,6 +341,8 @@ zone and does the Pages step, still with both approvals.
       addresses pass.
 - [ ] Old deep links, short addresses printed on the site (`/give`) and `/?page_id=N` links still
       land.
+- [ ] The naked domain has exactly GitHub's four A records and no foreign AAAA. One old address
+      beside them keeps sending some visitors to the old host.
 - [ ] Compare the zone with the "must be identical" list. Mail still arrives.
 - [ ] Smoke test red? Read which check. Known false alarms: Zeffy answers 403 to robots; older
       copies' test reads the first `<footer>`, which can be the old theme's (take the footer part of

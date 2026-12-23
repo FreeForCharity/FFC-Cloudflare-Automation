@@ -76,7 +76,7 @@
         "cloudflare-prod-write",
         "m365-prod"
       ],
-      "description": "HYBRID - Cloudflare DNS + optional FFC-tenant M365. The cloudflare_enforce job writes tenant-agnostic DNS (apex/www, MX/SPF/DMARC) and is safe for any domain. The exo_check/exo_enable jobs act on the FFC Microsoft tenant's Exchange Online (DKIM create/enable), so they are OFF by default and run only for an internal FFC-tenant domain dispatched with manage_m365=true (never together with github_pages_only=true). An external/charity domain needs no flag and never waits on the m365-prod gate. See docs/m365-domain-and-dkim.md (internal vs external).",
+      "description": "HYBRID - Cloudflare DNS + optional FFC-tenant M365. The cloudflare_enforce job writes tenant-agnostic DNS (apex/www, MX/SPF/DMARC). It points the domain at GitHub Pages, so never run it live for a domain whose website is still somewhere else. The exo_check/exo_enable jobs act on the FFC Microsoft tenant's Exchange Online (DKIM create/enable), so they are OFF by default and run only for an internal FFC-tenant domain dispatched with manage_m365=true (never together with github_pages_only=true). An external/charity domain needs no flag and never waits on the m365-prod gate. See docs/m365-domain-and-dkim.md (internal vs external).",
       "safetyLevel": "Writes (dry-run default)",
       "approvalEnv": "\u2705 cloudflare-prod-write / \u2705 m365-prod",
       "guard": "`dry_run` (default true); exo jobs act on FFC tenant \u2014 opt-in via `manage_m365=true`, internal domains only",
@@ -415,7 +415,7 @@
     },
     {
       "number": 120,
-      "title": "DNS + GH Pages - Bulk Cutover staging -> Apex (FFC-EX)",
+      "title": "Go live - Point a domain at its GitHub Pages site, or repair one",
       "apis": [
         "CF",
         "GH"
@@ -431,7 +431,7 @@
       "description": "Serialize cutover runs: parallel dispatches would race on the same FFC-EX CNAMEs / Cloudflare DNS.",
       "safetyLevel": "Writes (dry-run default)",
       "approvalEnv": "\u2705 cloudflare-prod-write / \u2705 github-prod",
-      "guard": "`dry_run` (default true); serialized",
+      "guard": "`dry_run` (default true); serialized; ungated first job writes the plan (domains, purpose, steps, approvals) to the run summary",
       "category": "Cloudflare / DNS / Domain",
       "categoryCode": "CF"
     },
@@ -444,7 +444,7 @@
         "workflow_dispatch"
       ],
       "environments": [],
-      "description": "Read-only go/no-go preflight for the FFC-EX DNS cutover \u2014 the checked companion to workflow 120 (bulk cutover staging -> apex). For each domain it confirms the GitHub Pages origin is healthy, reads live apex/www DNS over DoH, verifies CAA won't block Let's Encrypt issuance, and probes HTTPS on the target domain, then prints one verdict table (also written to the job summary). It changes nothing and loads no credentials, so it needs no environment approval gate. Run it before 120 to confirm readiness and after 120 to confirm the cutover landed.  READY is about plumbing only. The second job, \"Copy check\", reads the published copy itself (scripts/check-site-copy.mjs, issue 1892) and goes red on the faults earlier moves shipped. Neither job can say a copy looks like the live site: that is the side-by-side in .claude/skills/ffc-cutover/SKILL.md.",
+      "description": "Read-only go/no-go preflight for the FFC-EX DNS cutover \u2014 the checked companion to workflow 120 (bulk cutover staging -> apex). For each domain it confirms the GitHub Pages origin is healthy, reads live apex/www DNS over DoH, verifies CAA won't block Let's Encrypt issuance, and probes HTTPS on the target domain, then prints one verdict table (also written to the job summary). It changes nothing and loads no credentials, so it needs no environment approval gate. Run it before 120 to confirm readiness and after 120 to confirm the cutover landed.  READY is about plumbing only. The second job, \"Copy check\", reads the published copy itself (scripts/check-site-copy.mjs, issue 1892) and goes red on the faults earlier moves shipped. Neither job can say a copy looks like the live site: that is the side-by-side in .claude/skills/ffc-cutover/SKILL.md. The third job, \"Switch check\", lists what 120's own ready check would refuse (scripts/cutover-guard.mjs).",
       "safetyLevel": "Reads",
       "approvalEnv": "none (no credentials)",
       "guard": "read-only DoH/HTTPS probes; go/no-go for 120",

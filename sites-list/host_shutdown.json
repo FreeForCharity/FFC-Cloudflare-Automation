@@ -1093,7 +1093,7 @@
       "use": "Checks repo, Pages and DNS wiring. READY does not mean the site matches the old one."
     },
     {
-      "name": "120 Bulk cutover to GitHub Pages",
+      "name": "120 Point a domain at GitHub Pages",
       "kind": "workflow",
       "ref": ".github/workflows/120-bulk-cutover-to-github-pages.yml",
       "status": "In use, after parity",

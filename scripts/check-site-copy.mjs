@@ -463,7 +463,7 @@ const sameSite = (u, domain) => u.hostname.replace(/^www\./, '') === domain;
  * On 2026-12-22 a domain held by a forgotten repo in another account took a site
  * down: DNS moved, GitHub refused the new repo, and 121 had said READY.
  */
-function heldOnPages(domain, host = '185.199.108.153', port = 80) {
+export function heldOnPages(domain, host = '185.199.108.153', port = 80) {
   return new Promise((done) => {
     const req = request(
       { host, port, path: '/', method: 'GET', headers: { Host: domain }, timeout: 10000 },

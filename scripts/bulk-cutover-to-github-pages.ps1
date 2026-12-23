@@ -675,7 +675,7 @@ if ($dnsManual -gt 0) {
 # ---------------------------------------------------------------------------
 if ($env:GITHUB_STEP_SUMMARY) {
     $lines = @(
-        "# $(if ($DryRun) { 'Preview of' } else { 'Result of' }) $(if ($SkipDns) { 'step 2: the domain name in the repository' } elseif ($SkipCname) { 'step 3: the DNS switch' } else { 'the switch to GitHub Pages' })",
+        "# $(if ($DryRun) { 'Preview of' } else { 'Result of' }) $(if ($SkipDns) { 'job 2: the domain name in the repository' } elseif ($SkipCname) { 'job 3: the DNS switch' } else { 'the switch to GitHub Pages' })",
         '',
         "**Mode:** $(if ($DryRun) { 'preview, nothing was changed' } else { 'live' })  ",
         "**Skip DNS:** $($SkipDns.IsPresent)  ",

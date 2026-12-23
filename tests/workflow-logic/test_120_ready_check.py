@@ -81,8 +81,9 @@ def test_the_plan_names_the_approval_each_job_really_waits_for():
 
 
 def test_every_job_has_a_name_a_person_can_read():
-    for job_id, job in _jobs(W120).items():
-        assert " " in job.get("name", ""), f"{job_id} shows its id on the run's page"
+    for n, (job_id, job) in enumerate(_jobs(W120).items(), 1):
+        # The plan's table counts the jobs by the same number.
+        assert job.get("name", "").startswith(f"{n}. "), f"{job_id} is not named '{n}. ...'"
 
 
 def test_121_shows_the_same_answer_early_and_never_goes_red_for_it():

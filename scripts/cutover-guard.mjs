@@ -278,21 +278,25 @@ async function gather(domain, opts) {
 export function plan(domains, opts) {
   const { dryRun, skipDns, skipCname, wholeFleet, purpose } = opts;
   const many = domains.length > 1;
+  // The numbers are the ones in the job names of workflow 120.
   const steps = [];
   if (!skipCname)
     steps.push([
+      2,
       `Put the domain name in ${many ? "each site's" : "the site's"} repository, if it isn't there yet`,
       'github-prod',
       'The run stops and nothing has changed',
     ]);
   if (!skipDns)
     steps.push([
+      3,
       `Switch the DNS in Cloudflare: the old website address goes, GitHub's addresses come in, for ${many ? 'each domain' : 'the domain'} and its www`,
       'cloudflare-prod-write',
       'The run stops before DNS changes, and the website stays where it is today',
     ]);
   if (!skipDns && !dryRun)
     steps.push([
+      4,
       `Connect the domain to the site on GitHub, ask for its HTTPS certificate, turn HTTPS on and test the live site`,
       'github-prod',
       'DNS has already moved, so after a first switch visitors see a GitHub 404 until this step runs',
@@ -316,9 +320,9 @@ export function plan(domains, opts) {
     '',
     ...(steps.length
       ? [
-          '| | Step | Approval it waits for | If you decline |',
+          '| Job | What it does | Approval it waits for | If you decline |',
           '| --- | --- | --- | --- |',
-          ...steps.map(([what, gate, no], i) => `| ${i + 1} | ${what} | \`${gate}\` | ${no} |`),
+          ...steps.map(([job, what, gate, no]) => `| ${job} | ${what} | \`${gate}\` | ${no} |`),
           '',
         ]
       : []),

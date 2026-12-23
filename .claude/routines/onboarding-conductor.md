@@ -259,7 +259,9 @@ queueing a charity in step 3, a `[CHARITY-LANE]` item already held by a voluntee
      build switches to the custom domain only when `120` flips the CNAME at cutover. So the charity
      is ready for cutover when "Pages origin healthy" passes and that is the only blocker; post
      `DECISION NEEDED: cutover <domain> (121 run <link>: origin healthy, only the expected basePath blocker; preview approved <date>)`.
-     Any other blocker is reported with the decision. Never run `103` or `120` for it.
+     Any other blocker is reported with the decision. This is about plumbing only: the switch also
+     waits for the finished side-by-side in the `ffc-cutover` skill, so say in the post whether that
+     exists. Never run `103` or `120` for it.
 8. **Gates waiting that you did not dispatch:** list them on the ledger. Do nothing to them.
 9. **Report.** Post one comment on #1608:
    - header `<!-- ffc-routine:conductor -->` and

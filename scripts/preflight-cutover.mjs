@@ -272,7 +272,7 @@ export function computeVerdict({ originHealthy, pointedAtPages, blockerCount, ww
   }
   if (!pointedAtPages) {
     return blockerCount === 0
-      ? { code: 'READY', ok: true, label: 'READY TO CUT OVER' }
+      ? { code: 'READY', ok: true, label: 'PLUMBING READY: DNS and Pages only, not the copy' }
       : { code: 'NOT_READY', ok: false, label: `NOT READY — ${blockerCount} blocker(s)` };
   }
   return { code: 'NOT_READY', ok: false, label: `NOT READY — ${blockerCount} blocker(s)` };

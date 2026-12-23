@@ -847,6 +847,19 @@ export async function checkCopy({
     look.push(
       `${hidden.length} pages ask search engines to stay away (noindex); did the live ones? ${sample(hidden)}`,
     );
+  // A shop plugin's cart and checkout ran on the WordPress server.
+  const shop = on((h) =>
+    [...withoutScripts(h).matchAll(OPEN('body|a|button|form|div|input'))].some(
+      ([t]) =>
+        /(^|\s)(add_to_cart_button|single_add_to_cart_button|(wp-block-)?woocommerce-(cart|checkout)(-form)?)(\s|$)/i.test(
+          attr(t, 'class') || '',
+        ) || /[?&]add-to-cart=/i.test(attr(t, 'href') || ''),
+    ),
+  );
+  if (shop.length)
+    look.push(
+      `${shop.length} pages belong to a WordPress shop, which can't take an order on a copy; hold the switch until it is replaced or the owner agrees to close it: ${sample(shop)}`,
+    );
   const digits = (t) => t.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
   // Extensions and country codes are not a different number.
   const dialled = (href) => {
@@ -1510,6 +1523,25 @@ async function selfTest() {
     },
     /raw \[shortcode\].*\/about\/[\s\S]*dial another number.*\/about\//,
     { look: /noindex/ },
+  );
+  await run(
+    'a shop whose cart needs WordPress',
+    {
+      ...good,
+      '/about/': up(page('<button class="single_add_to_cart_button button">Add to cart</button>')),
+    },
+    null,
+    { look: /WordPress shop.*\/about\// },
+  );
+  await run(
+    'a block checkout, and an empty cart page',
+    {
+      ...good,
+      '/about/': up(page('<div class="wp-block-woocommerce-checkout alignwide"></div>')),
+      '/give/': good['/give/'].replace('<body>', '<body class="page woocommerce-cart">'),
+    },
+    null,
+    { look: /2 pages belong to a WordPress shop/ },
   );
   await run(
     'bracketed words and matching numbers are fine',

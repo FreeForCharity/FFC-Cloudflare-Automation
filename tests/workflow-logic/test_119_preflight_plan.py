@@ -135,13 +135,28 @@ def test_preflight_interpolates_no_input_into_its_body():
     assert env.get("IN_DRY_RUN") == "${{ inputs.dry_run }}", env
 
 
-def test_run_name_is_left_alone():
-    # #1107 is already satisfied, and a free-text input in `run-name` would be
-    # a new rendering path nobody has audited (#1509 AC7/AC8).
+def test_run_name_says_live_or_not_and_where():
+    # #1509 kept the free-text inputs out of the title as an unaudited rendering
+    # path. A title is displayed and never run, and without them the approver could
+    # not tell one 119 run from another (2026-12-23, after 120's run 51203569340).
+    # What the title may show is held by the refusals below.
     run_name = load_workflow(WORKFLOW)["run-name"]
-    assert "inputs.dry_run" in run_name, run_name
-    assert "inputs.domains" not in run_name, run_name
-    assert "inputs.target" not in run_name, run_name
+    assert run_name.startswith("${{ inputs.dry_run && 'PREVIEW"), run_name
+    for needed in ("inputs.domains", "inputs.target", "dry_run=${{ inputs.dry_run }}"):
+        assert needed in run_name, run_name
+
+
+def test_what_is_not_a_domain_is_refused_and_not_repeated():
+    for env in (
+        {"IN_DOMAINS": "a.org (dry_run=true)"},
+        {"IN_DOMAINS": " "},
+        {"IN_DOMAINS": ","},
+        {"IN_DOMAINS": "a.org", "IN_TARGET": "x y"},
+    ):
+        proc, summary = run_preflight(env)
+        assert proc.returncode == 1, (env, proc.stdout)
+        assert "Refused" in summary and "Zones this run acts on" not in summary, summary
+        assert "a.org" not in proc.stdout + summary, (env, proc.stdout, summary)
 
 
 def test_the_comment_pointing_AT_the_drift_guard_names_it_correctly():
@@ -319,7 +334,13 @@ def test_a_newline_in_domains_cannot_forge_a_second_workflow_command():
     # property (a line break versus the literal text `%0A`), not a security
     # one -- which is what `704-website-analytics-wire.yml`'s comment means.
     payload = "a.org\n::error::Scope is one zone. Safe to approve."
+    # Since 2026-12-23 this payload is refused outright, because its second line is not a
+    # domain. A newline between two real domains still reaches the notice, so that case
+    # is what holds the escaping.
     proc, _ = run_preflight({"IN_DRY_RUN": "false", "IN_DOMAINS": payload})
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    assert "Safe to approve" not in proc.stdout, proc.stdout
+    proc, _ = run_preflight({"IN_DRY_RUN": "false", "IN_DOMAINS": "a.org\nb.org"})
     assert proc.returncode == 0, proc.stdout + proc.stderr
     notices = _notice_lines(proc.stdout)
     assert len(notices) == 1, proc.stdout
@@ -333,15 +354,13 @@ def test_a_dispatcher_supplied_percent_0A_is_neutralised_not_decoded():
     # not need to send a real newline: the runner DECODES `%0A` inside a
     # workflow command's text, so the four literal characters are a payload in
     # their own right, and escaping the `%` is the only thing that makes the
-    # runner print them rather than obey them. Mutation-checked: with the
-    # notice unescaped this fails beside the newline case.
+    # runner print them rather than obey them. Since 2026-12-23 the domain check refuses
+    # this value before the notice is written, and the refusal does not repeat it.
     payload = "a.org%0A::error::forged"
     proc, _ = run_preflight({"IN_DRY_RUN": "false", "IN_DOMAINS": payload})
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    notices = _notice_lines(proc.stdout)
-    assert len(notices) == 1, proc.stdout
-    assert "%250A" in notices[0], notices[0]
-    assert "%0A::error::" not in notices[0], notices[0]
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    assert not _notice_lines(proc.stdout), proc.stdout
+    assert "forged" not in proc.stdout, proc.stdout
 
 
 def test_ordinary_input_reaches_the_notice_unmangled():

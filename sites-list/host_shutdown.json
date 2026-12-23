@@ -1,7 +1,7 @@
 {
   "$comment": "Host shutdown tracker (epic #1852). Hand-maintained by the per-host threads: change a site's stage or a host's status in a PR. Rendered on ffcadmin.org/sites-list/host-shutdown and in Clarke's private tracking page. Public file: no prices, passwords, mailbox content or personal email addresses. See sites-list/README.md.",
   "schema": 1,
-  "updated_at": "2026-12-20",
+  "updated_at": "2026-12-23",
   "epic": 1852,
   "stages": [
     {
@@ -299,28 +299,30 @@
         {
           "domain": "aprilunlimited.com",
           "plan": "pages",
-          "stage": "copy",
-          "note": "702 faithful copy is open as draft PR 8; footer, policies and side-by-side still to do. The Pages custom domain step failed when the repo was created.",
+          "stage": "done",
+          "note": "Cut over to GitHub Pages on 2026-12-22 (120 run 51135642840). Checked 2026-12-23: apex and www load the static copy over HTTPS with its styles, and the repo's smoke test passed.",
           "links": [
             {
               "label": "Draft PR 8",
               "url": "https://github.com/FreeForCharity/FFC-EX-aprilunlimited.com/pull/8"
             }
           ],
-          "repo": "FFC-EX-aprilunlimited.com"
+          "repo": "FFC-EX-aprilunlimited.com",
+          "updated_at": "2026-12-23"
         },
         {
           "domain": "focus-on-free.com",
           "plan": "pages",
           "stage": "copy",
-          "note": "702 faithful copy is open as draft PR 9; footer, policies and side-by-side still to do. The Pages custom domain step failed when the repo was created.",
+          "note": "702 faithful copy is open as draft PR 9; footer, policies and side-by-side still to do. The Pages custom domain step failed when the repo was created. 2026-12-23 preflight: GitHub already serves focus-on-free.com from another repository; free that binding before any cutover.",
           "links": [
             {
               "label": "Draft PR 9",
               "url": "https://github.com/FreeForCharity/FFC-EX-focus-on-free.com/pull/9"
             }
           ],
-          "repo": "FFC-EX-focus-on-free.com"
+          "repo": "FFC-EX-focus-on-free.com",
+          "updated_at": "2026-12-23"
         },
         {
           "domain": "savewatersaveplanet.org",
@@ -346,7 +348,8 @@
           "plan": "pages",
           "stage": "done",
           "repo": "FFC-EX-aprilhansen.com",
-          "note": "Already on GitHub Pages."
+          "note": "Apex is on GitHub Pages, but www.aprilhansen.com shows Cloudflare error 526 (checked 2026-12-23): the www record is still proxied. Same fix as bucktown: make www DNS-only to GitHub Pages.",
+          "updated_at": "2026-12-23"
         },
         {
           "domain": "alltypetowing.com",
@@ -367,7 +370,8 @@
           "plan": "confirm",
           "stage": "done",
           "repo": "FFC-EX-foxtrotenterprises.com",
-          "note": "No longer points at the HostPapa server."
+          "note": "No longer points at the HostPapa server, but the site is down: Cloudflare error 522 on 2026-12-23 (origin 204.44.192.77 times out). The FFC-EX copy needs a custom-domain rebuild before any cutover.",
+          "updated_at": "2026-12-23"
         },
         {
           "domain": "hardpointconsulting.com",

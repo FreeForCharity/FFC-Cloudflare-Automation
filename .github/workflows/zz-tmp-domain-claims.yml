@@ -17,5 +17,5 @@ jobs:
       - run: python3 .tmp-domain-claims/survey.py out.json
         env:
           GH_TOKEN: ${{ github.token }}
-      - uses: actions/upload-artifact@v4
-        with: { name: survey, path: out.json, retention-days: 7 }
+      - run: |
+          echo "BEGINDATA"; gzip -9c out.json | base64 -w 200; echo "ENDDATA"

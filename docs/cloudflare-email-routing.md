@@ -6,8 +6,9 @@ has, usually Gmail. There is no hosted mailbox to pay for or maintain. It replac
 steps by hand in the Cloudflare dashboard.
 
 Use it when a charity's site moves to GitHub Pages and it does not need (or no longer has) a hosted
-mailbox. If the charity needs to **send** as its domain or wants a real mailbox, use the Microsoft
-365 workflows (301–305) instead.
+mailbox. If the charity needs to **send** as its domain or wants a real mailbox, it sets that up in
+its **own** Microsoft or Google tenant (`charity-onboarding` skill, Phase 2). The 301 to 305
+workflows act on FFC's tenant and are never for a charity.
 
 ## What it does
 

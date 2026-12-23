@@ -84,7 +84,8 @@ so is the Pages API (`403 path not permitted`). Use the PC's `gh` for `/pages` r
    - `www`: exactly one CNAME → `freeforcharity.github.io`, **DNS-only (grey cloud)**. A proxied
      www, or a www CNAME to the apex, blocks the www certificate. Fix it with **105**
      (`record_type=CNAME`, `record_name=www`, `record_content=freeforcharity.github.io`,
-     `record_action=set`, `dry_run=false`; gated `cloudflare-prod-write`).
+     `record_action=set`, `dry_run=false`; gated `cloudflare-prod-write`). If `www` holds an A
+     record, remove that with 105 first; an AAAA goes in the dashboard.
    - No CAA record that excludes `letsencrypt.org`.
 2. **Binding**: `/pages` `.cname` equals the apex. Settings → Pages shows "DNS check successful".
 3. **Content on the domain**: `https://<domain>/` is 200 with the site's own title. If it is a

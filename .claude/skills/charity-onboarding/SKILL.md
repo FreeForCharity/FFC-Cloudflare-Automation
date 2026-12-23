@@ -46,7 +46,7 @@ file names — the two differ. Map display→file via
 
 ```
 (0) Find the application   → 221 (search by domain) → confirm client id → 219 (read full app)
-(1) Domain under CF        → 113 (buy) OR 102 (add existing)          ⏸ cloudflare-prod-write
+(1) Domain under CF        → 113 (buy) OR, no live site, 102 (add)    ⏸ cloudflare-prod-write
 (2) DNS + email records    → 103 (M365 off)        · 105 · 122          ⏸ cloudflare-prod-write
 (3) Website repo + Pages   → 701 (assign the issue)                   ⏸ github-prod, cloudflare-prod-write
 (4) Rebrand the site       → edit FFC-EX-<domain>/src/lib/site.config.ts from the application (PR)
@@ -74,7 +74,12 @@ file names — the two differ. Map display→file via
 
 - **FFC buys it:** **`113. Domain - Registrar Search / Check / Register`**. Live registration needs
   `mode=execute-register` **and** a typed `confirm_domain` exact match.
-- **Existing domain:** **`102. Domain - Add to FFC Cloudflare + WHMCS Nameservers`**.
+- **Existing domain with no website and no mail in use:**
+  **`102. Domain - Add to FFC Cloudflare + WHMCS Nameservers`**. It copies nothing from the old DNS:
+  it writes GitHub's addresses and then moves the nameservers.
+- **Existing domain with a live website or mail:** never 102 with its defaults, or both stop. Use
+  step 4 of the [`ffc-cutover` skill](../ffc-cutover/SKILL.md): 110, load every old record with
+  105's list, compare, then the nameservers.
 - After registrar purchase, the zone auto-creates. Verify with a **public DNS lookup** (NS reads
   `ns1.freeforcharity.org` and `ns2.freeforcharity.org`), **not** `101`: 101's `m365` job has no
   skip input and always queries the FFC tenant under `m365-prod`, and external charity domains never
@@ -98,13 +103,15 @@ file names — the two differ. Map display→file via
 > though the domain steps are listed earlier in the chain above. There is no rush.
 
 - **`103. Domain - Enforce Standard (GitHub Apex + M365)`** — GitHub Pages apex A/AAAA + `www`.
-  **Never set `manage_m365=true` for a charity** — that opt-in runs the `exo_check`/`exo_enable`
-  jobs against the FFC tenant's Exchange Online; the default leaves them off. Mail records
-  (MX/SPF/service records) are touched **only** for a domain listed in `data/mail-providers.json`,
-  and then for the provider listed there (`Microsoft365` or `Google`) — an unlisted domain's mail is
-  left alone. So list a charity's domain with **its own** provider before relying on 103 for mail,
-  or use `github_pages_only=true` and add their mail records with `105`. **Defaults to
-  `dry_run=true`** — read the preview, then re-run `dry_run=false` and approve the gate.
+  **Only for a domain with no live website:** it points the domain at GitHub, and at a second host
+  beside the old one when that record stays. **Never set `manage_m365=true` for a charity** — that
+  opt-in runs the `exo_check`/`exo_enable` jobs against the FFC tenant's Exchange Online; the
+  default leaves them off. Mail records (MX/SPF/service records) are touched **only** for a domain
+  listed in `data/mail-providers.json`, and then for the provider listed there (`Microsoft365` or
+  `Google`) — an unlisted domain's mail is left alone. So list a charity's domain with **its own**
+  provider before relying on 103 for mail, or use `github_pages_only=true` and add their mail
+  records with `105`. **Defaults to `dry_run=true`** — read the preview, then re-run `dry_run=false`
+  and approve the gate.
 - **Charity's own tenant records:** once the charity has added the domain in _their_ Microsoft or
   Google admin console, write the verification TXT / DKIM / MX records they are given with
   **`105`**, or invite their contact as a zone-scoped Cloudflare Domain Admin with
@@ -112,6 +119,8 @@ file names — the two differ. Map display→file via
 
 ## Phase 3 — Website repo + Pages ⏸
 
+- **The domain has a live website? Stop.** This phase points it at GitHub before there is a copy.
+  Use the `wordpress-to-pages-migration` skill, section 3, which creates the repo with 720.
 - File template **07** (admin-minimal) or **02** (full metadata) and **assign** it — assignment
   fires **`701. Website - Provision`**, which creates `FFC-EX-<domain>` from the template
   (`FFC-IN-Footer_Only_Template` by default; a dispatch may pass `template_repo` for the Single Page
@@ -206,7 +215,7 @@ Full runbook: **Phase 3b** in `docs/charity-onboarding-lifecycle.md`. The traps,
 ## Merged-application → shipped-charity checklist
 
 - [ ] `221` → confirmed client id (not a masked-name guess)
-- [ ] Domain in CF zone (`113`/`102`), active
+- [ ] Domain in CF zone (`113`, or `102` when nothing was live on it), active
 - [ ] `103` enforce-standard applied with M365 off (apex + `www` + mail DNS); the charity's own
       Microsoft/Google tenant records added via `105`/`122` — never the FFC tenant
 - [ ] `701` provisioned `FFC-EX-<domain>`, Pages live over HTTPS, maintainer added

@@ -131,6 +131,17 @@ plugin settings behind these scripts are gone, so these break quietly:
   is replaced or the owner agrees to close it. Orders and customer records live only in the
   WordPress database, so save them before the host closes, in private storage and never in a repo
   (L534).
+- **The shop replacement we offer is a shop in Zeffy** (Clarke, 2026-12-22). Ask the owner which
+  they want: close the shop, or move it to Zeffy.
+  - The charity makes it in its own Zeffy account, never in ours:
+    <https://ffcadmin.org/guides/zeffy-organization/> covers the account, then **New campaign** and
+    **online shop**.
+  - Zeffy takes the order and the payment. It doesn't make or ship anything, so ask who fills the
+    orders, above all when the old shop printed on demand.
+  - Embed it where the products were, with the code from the form's Share page in Zeffy, and put a
+    plain link under it. The merch page in FFC-EX-shawspousesclub.org does this.
+  - Point every old product, cart and checkout address at that page, and leave no "Add to cart"
+    button behind.
 - Trackers: remove WordPress ones and any Free For Charity analytics ID the template left behind.
 
 ## Step 3. The comparison table

@@ -858,7 +858,7 @@ export async function checkCopy({
   );
   if (shop.length)
     look.push(
-      `${shop.length} pages belong to a WordPress shop, which can't take an order on a copy; hold the switch until it is replaced or the owner agrees to close it: ${sample(shop)}`,
+      `${shop.length} pages belong to a WordPress shop, which can't take an order on a copy; hold the switch until it is replaced (we offer a shop in Zeffy) or the owner agrees to close it: ${sample(shop)}`,
     );
   const digits = (t) => t.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
   // Extensions and country codes are not a different number.

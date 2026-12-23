@@ -23,7 +23,7 @@ body:
         | RSS feed | Not generated | Drop unless someone subscribes to it. |
         | WordPress login / admin | Gone | Edits are made in the site's GitHub repo. |
         | Contact or donation form plugins | Removed | See the contact methods and donation system common issues. |
-        | Event calendars, memberships, shops | Removed | Move to Zeffy (events, memberships) or the charity's own tool. |
+        | Event calendars, memberships, shops | Removed | Move to Zeffy (events, memberships, a shop) or the charity's own tool, or close it. |
 
         ### Done when
 

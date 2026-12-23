@@ -311,15 +311,17 @@ export function plan(domains, opts) {
       : `- **${many ? `${domains.length} domains` : 'Domain'}:** ${domains.join(', ')}`,
     `- **What for:** ${purpose || 'reason not stated'}`,
     `- **In short:** ${
-      skipDns
-        ? 'only the domain name in the repository is set. DNS stays as it is'
-        : `the domain is pointed at the site's copy on GitHub Pages. Running it again on a site that is already there repairs its DNS, connection and HTTPS`
+      !steps.length
+        ? 'nothing. Both halves are switched off, so it only runs the safety check'
+        : skipDns
+          ? 'only the domain name in the repository is set. DNS stays as it is'
+          : `the domain is pointed at the site's copy on GitHub Pages. Running it again on a site that is already there repairs its DNS, connection and HTTPS`
     }`,
-    '',
-    `## ${steps.length ? 'What happens, in this order' : 'Nothing: both halves are switched off'}`,
     '',
     ...(steps.length
       ? [
+          '## What happens, in this order',
+          '',
           '| Job | What it does | Approval it waits for | If you decline |',
           '| --- | --- | --- | --- |',
           ...steps.map(([job, what, gate, no]) => `| ${job} | ${what} | \`${gate}\` | ${no} |`),
@@ -486,7 +488,7 @@ async function selfTest() {
   assert.match(look2, /all 2 on the fleet list, because no domain was named: x\.org, y\.org/);
   assert.deepEqual(look2.match(/`[a-z-]+`/g), ['`cloudflare-prod-write`']);
   assert.match(plan(['x.org'], { skipDns: true }), /DNS stays as it is/);
-  assert.match(plan(['x.org'], { skipDns: true, skipCname: true }), /both halves are switched off/);
+  assert.match(plan(['x.org'], { skipDns: true, skipCname: true }), /Both halves are switched off/);
   console.log(`self-test OK (${cases.length + 2} cases)`);
 }
 

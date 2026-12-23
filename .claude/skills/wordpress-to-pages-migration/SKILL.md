@@ -359,8 +359,10 @@ stay.
 ## 3. Repo: `FFC-EX-<domain>`, proven scaffold, CI green
 
 1. **Repo name is exactly `FFC-EX-<domain>`** (apex domain, no `www`). If it doesn't exist, create
-   it via **`701. Website - Provision`** (issue template 07 + assign; see the `charity-onboarding`
-   skill Phase 3) — gated on `github-prod` (+ `cloudflare-prod-write` when the zone is in FFC CF).
+   it with **`720`**, `EnablePages=true` and `PagesDomainType=github-default`. **Never with 701 or
+   issue template 07 while the domain has a live website:** when the zone is in FFC's Cloudflare,
+   701 points the live domain at GitHub as its first step, and the site is down before a copy
+   exists.
 2. **Scaffold from the proven repo pattern** — reference repos: `FFC-EX-southamptonfriends.org`
    (baseline) and `FFC-EX-catnipandcattitude.org` (current best practice). Workflow files to carry:
    `ci.yml` (Test and Build), `deploy.yml`, `lighthouse.yml`; Catnip adds `drift-check.yml` and

@@ -1418,8 +1418,8 @@ This is the canonical way to "establish the repo for `<domain>` and add a GitHub
 maintainer". It runs **`701. Website - Provision`** (`.github/workflows/701-website-provision.yml`),
 which on `issues: [assigned]` creates `FFC-EX-<domain>` from the FFC template, enables GitHub Pages,
 adds the Technical POC as a `maintain` collaborator, and (only if the zone is controlled in FFC
-Cloudflare) enforces apex + `www` GitHub Pages DNS. All privileged steps run inside Actions with
-`secrets.CBM_TOKEN`, so this path needs **no** `actions: write` from the caller.
+Cloudflare) points apex + `www` at GitHub. **So never use it for a domain with a live website:**
+create that repo with 720 and follow the `ffc-cutover` skill. The caller needs no `actions: write`.
 
 From the web sandbox (works today), using the admin-minimal template
 (`.github/ISSUE_TEMPLATE/07-adminonly-provision-website.yml`) — create the issue **with an
@@ -1446,7 +1446,7 @@ Cloudflare**, the `dns` (`cloudflare-prod-write`) and `repo` (`github-prod`) job
 approve both gates (UI → _Review deployments_, or the `gh api … pending_deployments` flow below).
 
 From a `gh`-authed environment you can instead dispatch directly:
-`gh workflow run 701-website-provision.yml --ref main -f domain=<domain> -f technical_poc_github_username=<login>`.
+`gh workflow run 701-website-provision.yml --ref main -f domain=<domain> -f technical_poc_github_username=<login> -f dry_run=false`.
 
 ### Dispatch a workflow
 

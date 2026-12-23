@@ -1463,8 +1463,9 @@ function integrate({
   // Before retireTemplateIdentity, which reads this path for url and security.txt.
   const driftProjectPath = alignDriftProjectPath(repo, repoName);
 
-  // Keep the CNAME the repo already published; otherwise write none. Workflow
-  // 120 writes it at cutover. A CNAME makes the build drop the
+  // Keep the CNAME the repo already published; otherwise write none. Nothing
+  // else writes it for this kind of repo: 120 only edits a file that is there, so
+  // the site's switch pull request has to add it (#2029). A CNAME makes the build drop the
   // /FFC-EX-<domain> base path, which breaks the github.io preview used for the
   // parity review and fails the drift check against a github.io url
   // (nu4children.org PR 48, 2026-12-06).

@@ -46,11 +46,12 @@ SMOKE_TSV = pathlib.Path(runner_temp()) / "smoke-dispatched.tsv"
 
 # Every step that consumes `domains` and the env var it must read it through.
 # `domains` is free text, so an interpolated `${{ }}` would be the dispatcher's
-# code pasted into the body and run after the approval (#1080). All four sites
-# moved to step-level `env:`; the two pwsh ones have no behavioural module, so
+# code pasted into the body and run after the approval (#1080). All these sites
+# use step-level `env:`; the two pwsh ones have no behavioural module, so
 # this list is the only thing standing between them and a silent regression.
 DOMAINS_ENV = "IN_DOMAINS"
 DOMAIN_CONSUMERS = (
+    ("ready-check", "Write the plan and refuse an unsafe switch"),
     ("cname-flip", "Flip public/CNAME"),
     ("dns-flip", "Flip Cloudflare apex DNS"),
     (JOB, "Bind Pages custom domain"),
@@ -272,15 +273,27 @@ def test_the_domains_input_is_not_interpolated_anywhere_in_120():
 
     The per-step check above can only see the steps this module already knows
     about; this one has no list to fall out of date. The only legal spelling of
-    `inputs.domains` in this file is the env: mapping itself.
+    `inputs.domains` in a job is the env: mapping itself. The run's title is the
+    one other place: GitHub displays it and never runs it, and without it an
+    approver could not read which site a live run was about (L346).
     """
     text = (REPO_ROOT / ".github" / "workflows" / WORKFLOW).read_text(encoding="utf-8")
     legal = DOMAINS_ENV + ": ${{ inputs.domains }}"
+    first_job = text.splitlines().index("jobs:") + 1
     sites = [
         (n, line.strip())
         for n, line in enumerate(text.splitlines(), 1)
+        if n > first_job and "inputs.domains" in line and not line.lstrip().startswith("#")
+    ]
+    above = [
+        line.strip()
+        for line in text.splitlines()[:first_job]
         if "inputs.domains" in line and not line.lstrip().startswith("#")
     ]
+    title = load_workflow(WORKFLOW)["run-name"]
+    assert len(above) == 1 and title.count("inputs.domains") == 1, (
+        f"above the jobs, `inputs.domains` belongs in run-name and nowhere else; found {above}"
+    )
     illegal = [f"{n}: {body}" for n, body in sites if body != legal]
     assert not illegal, (
         f"`inputs.domains` may only appear as `{legal}`; found {illegal}"

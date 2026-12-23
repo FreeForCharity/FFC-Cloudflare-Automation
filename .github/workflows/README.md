@@ -691,6 +691,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 757 | Repo - Fleet Font Source Audit [Org] | `757-fleet-font-source-audit.yml` | schedule, workflow_dispatch | Reads | — |
 | 758 | Website - Fleet SEO Audit [Org] | `758-website-fleet-seo-audit.yml` | schedule, workflow_dispatch | Reads | — |
 | 759 | Repo - CodeQL Scan Switch [GH] | `759-repo-codeql-scan-switch.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
+| 760 | Repo - Stuck Pull Request Watch [Org] | `760-stuck-pull-request-watch.yml` | pull_request, schedule, workflow_dispatch | Reads | — |
 ### 8xx — Candid (GuideStar)
 
 | # | Workflow | File | Triggers | Safety | Approval env |

@@ -2914,6 +2914,26 @@
       "categoryCode": "GH"
     },
     {
+      "number": 760,
+      "title": "Repo - Stuck Pull Request Watch",
+      "apis": [
+        "Org"
+      ],
+      "file": "760-stuck-pull-request-watch.yml",
+      "triggers": [
+        "pull_request",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "environments": [],
+      "description": "Finds pull requests that are stuck, and keeps ONE issue about them, assigned to Clarke, that closes by itself once nothing is stuck.  Why: on 2026-12-21 GitHub stopped starting CodeQL when a pull request opened in some FFC repos, and separately the ffcadmin.org merge queue held entries whose checks never started. Neither left a failed run, so 740 (which watches run results) had nothing to see. This workflow looks for what is missing: a check that never started, a queue that does not move, runs waiting for approval, and pull requests set to merge by themselves that do not.  Pull requests that only wait for a person are counted and not reported. Ones kept on purpose are listed in config/stuck-pull-request-exceptions.json, each with an end date.  Credentials: the ambient GITHUB_TOKEN only. The repos it reads are public; the four private ones are NOT covered, and the issue says so. A repo it cannot read fails the run (which 740 then reports) and never counts as healthy.  Logic and thresholds: scripts/stuck-pull-request-watch.py, tested in tests/workflow-logic/test_760_stuck_pull_request_watch.py.",
+      "safetyLevel": "Reads",
+      "approvalEnv": "\u2014",
+      "guard": "hourly read of every open pull request in the org's public repos with the ambient `GITHUB_TOKEN`: a required check or CodeQL that never started, a merge queue entry that does not move, runs waiting for approval, auto-merge that is held, and a repo with code but no CodeQL scan; keeps one hub issue assigned to Clarke that closes on recovery; pull requests kept on purpose are in `config/stuck-pull-request-exceptions.json` with an end date; an unread repo fails the run (740 watches it) and never closes the issue; private repos are not covered; never touches a pull request",
+      "category": "GitHub (Website + Repo)",
+      "categoryCode": "GH"
+    },
+    {
       "number": 801,
       "title": "Candid - Charity Check (EIN)",
       "apis": [

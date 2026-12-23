@@ -592,6 +592,27 @@
       "categoryCode": "CF"
     },
     {
+      "number": 129,
+      "title": "DNS - GitHub Pages Domain Challenge (Bulk) (Admin)",
+      "apis": [
+        "CF"
+      ],
+      "file": "129-pages-domain-challenge.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "cloudflare-prod-read",
+        "cloudflare-prod-write"
+      ],
+      "description": "Adds the TXT records that prove to GitHub that the FreeForCharity organization owns a domain, for many zones in one approved run. Wraps scripts/cloudflare-pages-challenge.py.  A Pages domain that no organization has verified can be taken by any other GitHub account that puts the same name on its own Pages site. Verifying needs one TXT record per domain, and the only writer was 105: one gated run per record, so 49 domains meant 49 approvals.  Order: enter each domain on the organization's Pages settings page (GitHub shows its code), run this with the domain/code list, then press Verify there. The records must stay in DNS afterwards. Do not list a domain whose live site runs from another GitHub account: verifying takes that site down.  Safety: writes TXT records at _github-pages-challenge-<org>.<domain> and nothing else, add-only (never edits or deletes a record), and refuses the whole run before any write when a line is bad or a domain has no zone. The plan is printed by an ungated read-only job first, so the approver sees exactly what the gated job will add.",
+      "safetyLevel": "Writes (dry-run default)",
+      "approvalEnv": "cloudflare-prod-read / \u2705 cloudflare-prod-write",
+      "guard": "`dry_run` (default true); preview job always runs read-only and prints every record; one approval covers up to 100 zones; writes only TXT records at `_github-pages-challenge-<org>.<domain>` holding a 30-hex code; add-only (never edits or deletes a record); refuses the whole run on a bad line, a repeated domain or a domain with no zone",
+      "category": "Cloudflare / DNS / Domain",
+      "categoryCode": "CF"
+    },
+    {
       "number": 201,
       "title": "WHMCS - Export Domains (Report)",
       "apis": [

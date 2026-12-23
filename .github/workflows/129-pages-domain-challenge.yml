@@ -1,0 +1,127 @@
+name: '129. DNS - GitHub Pages Domain Challenge (Bulk) (Admin) [CF]'
+run-name: 'GitHub Pages domain challenge records (dry_run=${{ inputs.dry_run }})'
+
+# Adds the TXT records that prove to GitHub that the FreeForCharity organization owns a domain, for
+# many zones in one approved run. Wraps scripts/cloudflare-pages-challenge.py.
+#
+# A Pages domain that no organization has verified can be taken by any other GitHub account that
+# puts the same name on its own Pages site. Verifying needs one TXT record per domain, and the only
+# writer was 105: one gated run per record, so 49 domains meant 49 approvals.
+#
+# Order: enter each domain on the organization's Pages settings page (GitHub shows its code), run
+# this with the domain/code list, then press Verify there. The records must stay in DNS afterwards.
+# Do not list a domain whose live site runs from another GitHub account: verifying takes that site
+# down.
+#
+# Safety: writes TXT records at _github-pages-challenge-<org>.<domain> and nothing else, add-only
+# (never edits or deletes a record), and refuses the whole run before any write when a line is bad
+# or a domain has no zone. The plan is printed by an ungated read-only job first, so the approver
+# sees exactly what the gated job will add.
+
+on:
+  workflow_dispatch:
+    inputs:
+      domains:
+        description:
+          'One "<domain> <code>" per line, codes from the organization Pages settings. Multi-line:
+          dispatch it through the API.'
+        required: true
+        type: string
+      dry_run:
+        description: 'Dry Run (print the plan, nothing is written)'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: 129-pages-domain-challenge
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    name: Preview (read-only, ungated) - print the records the run would add
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: cloudflare-prod-read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/cloudflare-tokens-from-kv
+        with:
+          scope: read
+          azure-client-id: ${{ secrets.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ secrets.READ_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Plan the records (always runs)
+        shell: bash
+        env:
+          IN_DOMAINS: ${{ inputs.domains }}
+        run: |
+          set -euo pipefail
+          # Fail closed on an empty mapping (#1150, ledger L214).
+          if [ -z "${IN_DOMAINS// /}" ]; then
+            echo '::error::IN_DOMAINS is empty: nothing to add.'
+            exit 1
+          fi
+          domains_file="$(mktemp "$RUNNER_TEMP/domains.XXXXXX")"
+          printf '%s\n' "$IN_DOMAINS" > "$domains_file"
+          rc=0
+          python3 scripts/cloudflare-pages-challenge.py --domains-file "$domains_file" \
+            > "$RUNNER_TEMP/plan.json" || rc=$?
+          cat "$RUNNER_TEMP/plan.json"
+          {
+            echo '### Domain challenge plan'
+            echo ''
+            echo '```json'
+            cat "$RUNNER_TEMP/plan.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+  apply:
+    needs: preview
+    if: inputs.dry_run != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: cloudflare-prod-write
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/cloudflare-tokens-from-kv
+        with:
+          scope: write
+          azure-client-id: ${{ secrets.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ secrets.WR_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Add the records
+        shell: bash
+        env:
+          IN_DOMAINS: ${{ inputs.domains }}
+        run: |
+          set -euo pipefail
+          # Fail closed on an empty mapping (#1150, ledger L214).
+          if [ -z "${IN_DOMAINS// /}" ]; then
+            echo '::error::IN_DOMAINS is empty: nothing to add.'
+            exit 1
+          fi
+          domains_file="$(mktemp "$RUNNER_TEMP/domains.XXXXXX")"
+          printf '%s\n' "$IN_DOMAINS" > "$domains_file"
+          rc=0
+          python3 scripts/cloudflare-pages-challenge.py --domains-file "$domains_file" --apply \
+            > "$RUNNER_TEMP/result.json" || rc=$?
+          cat "$RUNNER_TEMP/result.json"
+          {
+            echo '### Domain challenge result'
+            echo ''
+            echo '```json'
+            cat "$RUNNER_TEMP/result.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::Some records were not added (exit $rc); see the result above."
+            exit "$rc"
+          fi

@@ -1,14 +1,14 @@
-name: '120. DNS + GH Pages - Bulk Cutover staging -> Apex (FFC-EX) [CF+GH]'
-# `inputs.domains` is deliberately ABSENT from run-name. It is a free-text
-# dispatch input under a whole-file no-interpolation freeze (#1080, enforced by
-# test_120_cutover_gh_errors.py), whose only legal spelling in this file is the
-# `IN_DOMAINS:` env mapping. So the approver cannot read the domain list here by
-# design; a reviewed `dry_run=true` preview is the mechanism for that, not the
-# run title. See tests/workflow-logic/test_scope_inputs_visible_in_run_name.py.
+name: '120. Go live - Point a domain at its GitHub Pages site, or repair one [CF+GH]'
+# The title is what an approver reads first, so it says live or preview, which domain and why
+# (Clarke, 2026-12-23: "I cant tell what the run is for or what it is doing"). A title is text
+# that GitHub displays and never runs, so `inputs.domains` may stand here. It may not stand in a
+# script body: there its only spelling is the `IN_DOMAINS:` env mapping (#1080, held by
+# test_120_cutover_gh_errors.py). The first job refuses anything that is not a domain name.
 run-name:
-  "Bulk cutover staging->apex (legacy_apex_ip=${{ inputs.legacy_apex_ip || 'hostpapa-default' }},
-  dry_run=${{ inputs.dry_run }}, skip_dns=${{ inputs.skip_dns }}, skip_cname=${{ inputs.skip_cname
-  }})"
+  "${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: point ${{ inputs.domains || 'EVERY
+  domain on the fleet list' }} at GitHub Pages, ${{ inputs.purpose }} (dry_run=${{ inputs.dry_run
+  }}, legacy_apex_ip=${{ inputs.legacy_apex_ip || 'hostpapa-default' }}, skip_dns=${{
+  inputs.skip_dns }}, skip_cname=${{ inputs.skip_cname }})"
 
 on:
   workflow_dispatch:
@@ -20,6 +20,18 @@ on:
         required: false
         type: string
         default: ''
+      purpose:
+        description: >-
+          Why this run is needed. It goes in the run's title and summary, so whoever approves it can
+          tell a first go-live from a repair.
+        required: false
+        type: choice
+        default: reason not stated
+        options:
+          - reason not stated
+          - first go-live
+          - repair after go-live
+          - finish a half-done switch
       dry_run:
         description: >-
           Dry-run (discover only — no commits, no DNS changes). Default: true. Set to false only
@@ -50,6 +62,13 @@ on:
         required: false
         type: string
         default: ''
+      no_mail:
+        description: >-
+          The owner has said that nobody receives mail at this domain. Without it the ready check
+          refuses a domain that has no MX record, because its mail follows the website address.
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -62,10 +81,51 @@ concurrency:
 
 jobs:
   # ---------------------------------------------------------------------------
+  # JOB 0: Write what this run will do on the run's page, then refuse a switch that would
+  # take a site or its mail down. No secret, no environment, so both are there to read
+  # before the first approval is asked for. A dry run only reports. The rules, and why each exists, are in scripts/cutover-guard.mjs.
+  # ---------------------------------------------------------------------------
+  ready-check:
+    name: 1. Plan and safety check (no approval)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Write the plan and refuse an unsafe switch
+        shell: bash
+        env:
+          IN_DOMAINS: ${{ inputs.domains }}
+          IN_LEGACY_APEX_IP: ${{ inputs.legacy_apex_ip }}
+          IN_PURPOSE: ${{ inputs.purpose }}
+          IN_DRY_RUN: ${{ inputs.dry_run }}
+          IN_SKIP_DNS: ${{ inputs.skip_dns }}
+          IN_SKIP_CNAME: ${{ inputs.skip_cname }}
+          IN_NO_MAIL: ${{ inputs.no_mail }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -u -eo pipefail
+          args=("--domains=$IN_DOMAINS" "--legacy-ip=$IN_LEGACY_APEX_IP" --fleet-default)
+          args+=("--purpose=$IN_PURPOSE" --plan)
+          if [ "$IN_DRY_RUN" = true ]; then args+=(--report-only); fi
+          if [ "$IN_SKIP_DNS" = true ]; then args+=(--skip-dns); fi
+          if [ "$IN_SKIP_CNAME" = true ]; then args+=(--skip-cname); fi
+          if [ "$IN_NO_MAIL" = true ]; then args+=(--no-mail); fi
+          node scripts/cutover-guard.mjs "${args[@]}"
+
+  # ---------------------------------------------------------------------------
   # JOB 1: Flip public/CNAME in each FFC-EX repo (uses github-prod env's CBM_TOKEN).
   # Skipped entirely if skip_cname=true.
   # ---------------------------------------------------------------------------
   cname-flip:
+    name: 2. Put the domain name in the site's repository
+    needs: [ready-check]
     if: ${{ inputs.skip_cname != true }}
     runs-on: windows-latest
     timeout-minutes: 30
@@ -177,10 +237,11 @@ jobs:
   # Depends on cname-flip success (unless skipped). Skipped entirely if skip_dns=true.
   # ---------------------------------------------------------------------------
   dns-flip:
-    needs: [cname-flip]
+    name: 3. Switch the domain's DNS to GitHub Pages
+    needs: [ready-check, cname-flip]
     if:
-      ${{ always() && inputs.skip_dns != true && (needs.cname-flip.result == 'success' ||
-      needs.cname-flip.result == 'skipped') }}
+      ${{ always() && needs.ready-check.result == 'success' && inputs.skip_dns != true &&
+      (needs.cname-flip.result == 'success' || needs.cname-flip.result == 'skipped') }}
     runs-on: windows-latest
     timeout-minutes: 30
     environment: cloudflare-prod-write
@@ -250,6 +311,7 @@ jobs:
   # Skipped on dry-run (no DNS actually flipped) and on dns-flip failure.
   # ---------------------------------------------------------------------------
   post-cutover-smoke:
+    name: 4. Connect the domain, turn on HTTPS and test the live site
     needs: [cname-flip, dns-flip]
     if: ${{ always() && inputs.dry_run != true && needs.dns-flip.result == 'success' }}
     runs-on: ubuntu-latest
@@ -721,6 +783,12 @@ jobs:
             echo "::endgroup::"
           done
           echo "$not_enforced domain(s) not finished on HTTPS."
+          if [ "$not_enforced" -eq 0 ]; then
+            {
+              echo "## HTTPS is on"
+              echo "Both addresses, with and without www, have a certificate: ${domains}."
+            } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          fi
           [ "$not_enforced" -eq 0 ] && exit 0
 
           # #1990 item 5: a log warning is read by nobody. Leave a durable follow-up

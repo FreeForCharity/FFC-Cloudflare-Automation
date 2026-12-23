@@ -245,7 +245,9 @@ Create a comparison table (in Excel, Google Sheets, or PowerShell) with these co
 2. Compare `apex_a_ips` with expected values:
    - **GitHub Pages**: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
    - **WPMUDEV hosting**: Check WPMUDEV documentation for current IPs
-3. Run workflow: **103. Domain - Enforce Standard (GitHub Apex + M365) [CF+M365]** to correct DNS
+3. **Do not run 103 here.** It writes GitHub's addresses, so it takes a site hosted at WPMU DEV
+   down. If the site is really at WPMU DEV and its address is wrong, set that one record with **105.
+   DNS - Manage Record**. If the site is moving to GitHub, use the `ffc-cutover` skill
 4. Verify the site is accessible after DNS propagation
 
 **Outcome:** Cloudflare DNS updated to match WPMUDEV hosting requirements.

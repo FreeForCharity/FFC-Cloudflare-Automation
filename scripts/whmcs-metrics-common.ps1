@@ -108,6 +108,18 @@ function Get-ServiceSpanYears {
     return [PSCustomObject]@{ Start = [int]$start; End = [int]$end }
 }
 
+function Get-SiteLabel {
+    # The organization part of a domain: example for example.org, www.example.com
+    # and shop.example.org. Used to avoid counting one charity twice.
+    param([AllowNull()][AllowEmptyString()][string]$Domain)
+    $d = "$Domain".Trim().ToLowerInvariant() -replace '^https?://', '' -replace '/.*$', ''
+    $parts = @($d -split '\.' | Where-Object { $_ })
+    if ($parts.Count -lt 2) { return '' }
+    # Two-part public suffixes such as org.au and co.uk.
+    if ($parts.Count -ge 3 -and $parts[-1].Length -eq 2 -and @('org', 'com', 'co', 'net') -contains $parts[-2]) { return $parts[-3] }
+    return $parts[-2]
+}
+
 function Test-InternalDomain {
     # True when the domain is FFC's own, or a subdomain of one.
     param(

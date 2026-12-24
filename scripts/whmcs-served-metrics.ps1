@@ -139,6 +139,21 @@ try {
             [void]$charitySiteDomains.Add($rd)
         }
     }
+    # Live charity sites we run or keep a repository for, one per organization
+    # name (example.org and example.com are one). Same tests as the site's
+    # refresh-impact.mjs, without its hand-confirmed list.
+    $ourHosting = '^(GitHub Pages|Hostinger|HostPapa|Krystal\.io|InterServer( .*)?)$'
+    $liveSites = @{}
+    foreach ($row in (Get-Content -Raw -Path $SitesListPath | ConvertFrom-Json)) {
+        $rd = ("$($row.Domain)".Trim().ToLowerInvariant() -replace '^www\.', '') -replace '/.*$', ''
+        if ($row.'Site Health' -ne 'Live' -or @('For-Profit', 'Subdomain') -contains $row.Section) { continue }
+        if ($row.'Left FFC' -or $row.'Is Staging' -or @('Fraud', 'Transferred Away') -contains $row.Status) { continue }
+        if (Test-InternalDomain -Domain $rd -InternalDomains $internalDomains) { continue }
+        $hasRepo = "$($row.'Repo URL')" -match '/FFC-EX-' -and $row.'Repo Archived' -ne 'Yes'
+        if (-not $hasRepo -and "$($row.'Host Category')" -notmatch $ourHosting -and $row.'In WPMUDEV' -ne 'Yes') { continue }
+        $liveSites[$rd] = Get-SiteLabel -Domain $rd
+    }
+
     if ($charitySiteDomains.Count -le 0) { throw "No charity site repositories found in '$SitesListPath'." }
 
     # Client group 1 is WHMCS's native "For Profit Organization" label.
@@ -176,6 +191,14 @@ try {
     $domainActiveNow = New-Object 'System.Collections.Generic.HashSet[string]'
     $serviceTally = @{}
     $domainTally = @{}
+    $labelClients = @{}      # site label -> HashSet[clientid], any status
+    function Add-Label {
+        param([string]$Domain, [string]$Cid)
+        $l = Get-SiteLabel -Domain $Domain
+        if ([string]::IsNullOrWhiteSpace($l) -or [string]::IsNullOrWhiteSpace($Cid)) { return }
+        if (-not $labelClients.ContainsKey($l)) { $labelClients[$l] = New-Object 'System.Collections.Generic.HashSet[string]' }
+        [void]$labelClients[$l].Add($Cid)
+    }
     $script:supportingSpans = @()   # held until every nonprofit is known
     $script:svcCount = 0
 
@@ -193,6 +216,7 @@ try {
     Invoke-Paged -Action 'GetClientsProducts' -Container 'products' -Item 'product' -OnItem {
         param($s)
         $script:svcCount++
+        Add-Label -Domain ([string]$s.domain) -Cid "$($s.clientid)"
         $cid = "$($s.clientid)"
         Add-Bill -Cid $cid -Year (Get-YearFromDate ([string]$s.regdate))
         $class = [string]$catalog["$($s.pid)"]
@@ -222,6 +246,7 @@ try {
         $name = if ($d.domainname) { [string]$d.domainname } else { [string]$d.domain }
         $name = $name.Trim().ToLowerInvariant()
         Add-Bill -Cid $cid -Year (Get-YearFromDate ([string]$d.regdate))
+        Add-Label -Domain $name -Cid $cid
         if ([string]::IsNullOrWhiteSpace($name)) { Add-Tally $domainTally 'excluded-no-name'; return }
         if (Test-InternalDomain -Domain $name -InternalDomains $internalDomains) { Add-Tally $domainTally 'excluded-ffc-internal'; return }
         if ($forProfitClients.Contains($cid)) { Add-Tally $domainTally 'excluded-for-profit-client'; return }
@@ -299,30 +324,71 @@ try {
         }
     }
 
+    # Charities with a live site whose customer record is missing, or shows
+    # nothing active. The site is the proof of service, but it carries no start
+    # date, so it can be counted for today and this year, never for a past year.
+    $siteOnlyNow = New-Object 'System.Collections.Generic.HashSet[string]'
+    $siteOnlyYear = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($l in $liveSites.Values) {
+        $activeOwner = $false
+        $yearOwner = $false
+        $forProfitOwner = $false
+        if ($labelClients.ContainsKey($l)) {
+            foreach ($o in $labelClients[$l]) {
+                if ($forProfitClients.Contains($o)) { $forProfitOwner = $true }
+                if ($npClients.Contains($o)) {
+                    if ($clientActiveNow.Contains($o)) { $activeOwner = $true }
+                    if ($clientSubstantive.ContainsKey($o) -and $clientSubstantive[$o].Contains($currentYear)) { $yearOwner = $true }
+                }
+            }
+        }
+        if ($forProfitOwner) { continue }
+        if (-not $activeOwner) { [void]$siteOnlyNow.Add($l) }
+        if (-not $yearOwner) { [void]$siteOnlyYear.Add($l) }
+    }
+    $activeCustomers = @($servedClients | Where-Object { $clientActiveNow.Contains($_) }).Count
+
+    # What is still left out for lack of proof, as totals a person can judge.
+    $unproven = @{}
+    $unprovenOwners = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($n in $domainYears.Keys) {
+        if ($charityDomains -contains $n) { continue }
+        foreach ($o in $domainOwner[$n]) { [void]$unprovenOwners.Add($o) }
+        $state = if ($domainActiveNow.Contains($n)) { 'active' } else { 'ended' }
+        $tld = if ($n -like '*.org') { '.org' } else { 'other' }
+        Add-Tally $unproven "$state $tld"
+    }
+
     $sortTally = { param($t) $o = [ordered]@{}; foreach ($k in ($t.Keys | Sort-Object)) { $o[$k] = [int]$t[$k] }; $o }
 
     $result = [ordered]@{
-        schemaVersion  = 2
-        generatedAt    = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-        runId          = "$env:GITHUB_RUN_ID"
-        definition     = [ordered]@{
+        schemaVersion   = 2
+        generatedAt     = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+        runId           = "$env:GITHUB_RUN_ID"
+        definition      = [ordered]@{
             served         = 'Distinct nonprofit clients with a delivered service or registered domain in force at any time during the year. Onboarding alone does not count'
             delivered      = 'Fraud and pending records never count. A cancelled record counts only when its order was accepted. For-profit clients and FFC-owned domains are excluded'
             charityDomains = 'Distinct registered domains owned by those nonprofits and in force at any time during the year'
             caveat         = 'WHMCS exposes no termination date, so an ended service is taken to run to its next-due or expiry date'
         }
-        totals         = [ordered]@{
+        totals          = [ordered]@{
             services                          = $script:svcCount
             nonprofitClients                  = $npClients.Count
             nonprofitClientsServed            = $servedClients.Count
             nonprofitClientsActive            = @($servedClients | Where-Object { $clientActiveNow.Contains($_) }).Count
             deliveredDomainsOwnerNotNonprofit = @($domainYears.Keys | Where-Object { $charityDomains -notcontains $_ }).Count
+            liveCharitySites                  = @($liveSites.Values | Sort-Object -Unique).Count
+            siteOnlyActiveNow                 = $siteOnlyNow.Count
+            siteOnlyThisYear                  = $siteOnlyYear.Count
+            charitiesSupportedNow             = $activeCustomers + $siteOnlyNow.Count
+            unprovenDomainOwners              = $unprovenOwners.Count
             charityDomainsAllTime             = $charityDomains.Count
             charityDomainsActive              = @($charityDomains | Where-Object { $domainActiveNow.Contains($_) }).Count
         }
-        serviceRecords = & $sortTally $serviceTally
-        domainRecords  = & $sortTally $domainTally
-        years          = $years
+        serviceRecords  = & $sortTally $serviceTally
+        domainRecords   = & $sortTally $domainTally
+        unprovenDomains = & $sortTally $unproven
+        years           = $years
     }
 
     $dir = Split-Path -Parent $OutputFile
@@ -333,6 +399,8 @@ try {
         '## WHMCS served-per-year metrics (delivered services only, no PII)'
         ''
         "- Nonprofits served all-time: $($result.totals.nonprofitClientsServed); with something active now: $($result.totals.nonprofitClientsActive)"
+        "- Charities supported today: $($result.totals.charitiesSupportedNow) (customers above, plus $($result.totals.siteOnlyActiveNow) with a live site and no active customer record)"
+        "- Live-site charities to add to this year's served count: $($result.totals.siteOnlyThisYear) (of $($result.totals.liveCharitySites) organizations with a live site)"
         "- Charity domains active now: $($result.totals.charityDomainsActive)"
         ''
         '| Year | Served | Also accepted, onboarding only | New | Cumulative | Charity domains | Billing-active |'
@@ -347,6 +415,8 @@ try {
     $lines += '| ----------- | ------- | ------- |'
     foreach ($k in $result.serviceRecords.Keys) { $lines += "| service | $k | $($result.serviceRecords[$k]) |" }
     foreach ($k in $result.domainRecords.Keys) { $lines += "| domain | $k | $($result.domainRecords[$k]) |" }
+    foreach ($k in $result.unprovenDomains.Keys) { $lines += "| domain, owner not shown to be a nonprofit | $k | $($result.unprovenDomains[$k]) |" }
+    $lines += "| owners of those domains | distinct | $($result.totals.unprovenDomainOwners) |"
     $lines += "| domain | delivered, owner not a nonprofit client | $($result.totals.deliveredDomainsOwnerNotNonprofit) |"
     $lines += ''
 

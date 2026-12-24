@@ -50,6 +50,17 @@ Describe 'Get-ServiceSpanYears' {
     }
 }
 
+Describe 'Get-SiteLabel' {
+    It '<Domain> -> <Expected>' -ForEach @(
+        @{ Domain = 'www.example.org'; Expected = 'example' }
+        @{ Domain = 'https://shop.example.com/x'; Expected = 'example' }
+        @{ Domain = 'example.org.au'; Expected = 'example' }
+        @{ Domain = ''; Expected = '' }
+    ) {
+        Get-SiteLabel -Domain $Domain | Should -Be $Expected
+    }
+}
+
 Describe 'Test-InternalDomain' {
     It '<Domain> -> <Expected>' -ForEach @(
         @{ Domain = 'ffcadmin.org'; Expected = $true }
@@ -133,6 +144,11 @@ function Invoke-WhmcsApi {
         $sitesFile = Join-Path $dir 'sites.json'
         ConvertTo-Json @(
             @{ Domain = 'sitecharity.org'; Section = 'Active'; 'Repo URL' = 'https://github.com/FreeForCharity/FFC-EX-sitecharity.org' }
+            @{ Domain = 'orphan.org'; Section = 'Active'; 'Site Health' = 'Live'; 'Host Category' = 'Hostinger' }
+            @{ Domain = 'www.orphan.com'; Section = 'Active'; 'Site Health' = 'Live'; 'Host Category' = 'Hostinger' }
+            @{ Domain = 'good.org'; Section = 'Active'; 'Site Health' = 'Live'; 'Host Category' = 'GitHub Pages' }
+            @{ Domain = 'parked.org'; Section = 'Active'; 'Site Health' = 'Live'; 'Host Category' = 'Unresolved/Parked' }
+            @{ Domain = 'business.com'; Section = 'Active'; 'Site Health' = 'Live'; 'Host Category' = 'Hostinger' }
             @{ Domain = 'shop.com'; Section = 'For-Profit'; 'Repo URL' = 'https://github.com/FreeForCharity/FFC-EX-shop.com' }
         ) | Set-Content $sitesFile
         $common = @('-NoProfile', '-File', (Join-Path $dir 'whmcs-served-metrics.ps1'), '-InternalDomainsPath', (Join-Path $cfg 'metrics-internal-domains.json'), '-SitesListPath', $sitesFile)
@@ -171,6 +187,13 @@ function Invoke-WhmcsApi {
     It 'counts one charity domain: not the FFC, fraud, or business ones' {
         $script:R.years.($script:Y).charityDomains | Should -Be 1
         $script:R.totals.charityDomainsActive | Should -Be 1
+    }
+    It 'adds a live charity site with no customer record once, and nothing else' {
+        # orphan.org and orphan.com are one charity; good.org has a customer;
+        # parked.org has no hosting of ours; business.com is a for-profit client.
+        $script:R.totals.siteOnlyActiveNow | Should -Be 1
+        $script:R.totals.siteOnlyThisYear | Should -Be 1
+        $script:R.totals.charitiesSupportedNow | Should -Be ($script:R.totals.nonprofitClientsActive + 1)
     }
     It 'accounts for every service record exactly once' {
         $sum = ($script:R.serviceRecords.PSObject.Properties.Value | Measure-Object -Sum).Sum

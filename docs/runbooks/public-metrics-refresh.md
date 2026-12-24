@@ -35,8 +35,13 @@ that year. Do not label it "at the end of".
    gh workflow run 220-whmcs-served-metrics.yml --ref main
    ```
 
-2. Save its result. The run prints one line starting `SERVED_METRICS_JSON`; the same JSON is in the
-   run's artifact.
+2. Download its result, `whmcs_served_metrics.json`, from the run's artifact. Use the run id from
+   `gh run list --workflow 220-whmcs-served-metrics.yml`:
+
+   ```bash
+   gh run download <run-id> --name whmcs_served_metrics
+   ```
+
 3. In `FFC-IN-freeforcharity.org`, run the refresh script. It rewrites every data file the pages
    read, including the Candid paste sheet:
 

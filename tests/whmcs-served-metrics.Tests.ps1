@@ -173,8 +173,8 @@ function Invoke-WhmcsApi {
         $script:R.serviceRecords.'excluded-fraud' | Should -Be 1
         $script:R.serviceRecords.'excluded-pending' | Should -Be 1
     }
-    It 'prints the result on one line and leaks no domain or client name' {
-        $script:Log | Should -Match 'SERVED_METRICS_JSON \{'
+    It 'keeps the JSON result out of the log and leaks no domain or client name' {
+        $script:Log | Should -Not -Match 'schemaVersion'
         $script:Log | Should -Not -Match 'good\.org|business\.com'
     }
 }

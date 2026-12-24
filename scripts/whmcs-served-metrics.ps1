@@ -334,9 +334,6 @@ try {
     }
     $lines | ForEach-Object { Write-Host $_ }
 
-    # One line, so the site's refresh script can be fed from the log as well as
-    # from the artifact.
-    Write-Host ('SERVED_METRICS_JSON ' + ($result | ConvertTo-Json -Depth 6 -Compress))
     Write-Host ("Served matrix built: {0}-{1} -> {2}" -f $firstYear, $currentYear, $OutputFile)
     exit 0
 }

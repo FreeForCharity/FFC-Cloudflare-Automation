@@ -27,6 +27,10 @@ param(
     # Production hostname; when set, a hostname-filtered copy of the headline metrics is
     # emitted (metricsProduction) so CI/staging traffic can be excluded from public numbers.
     [string]$Hostname,
+    # Restrict EVERY figure (metrics, topPages, channels) to -Hostname. For a site whose tag
+    # reports to a property it shares with another site, where the whole-property totals would
+    # describe both sites.
+    [switch]$HostnameOnly,
     # Cap for the appended time-series history (~13 months of daily points).
     [int]$TimeseriesCap = 400,
     [switch]$DryRun
@@ -34,6 +38,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/google-api-common.ps1"
+
+if ($HostnameOnly -and [string]::IsNullOrWhiteSpace($Hostname)) {
+    throw '-HostnameOnly needs -Hostname: without it the report would cover the whole property.'
+}
 
 $startDate = "$Days" + 'daysAgo'
 $now = [DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
@@ -75,6 +83,12 @@ $uri = "https://analyticsdata.googleapis.com/v1beta/properties/${PropertyId}:run
 # extend the schema (schemaVersion 2) for outcome metrics alongside traffic.
 $metricNames = @('activeUsers', 'newUsers', 'sessions', 'screenPageViews', 'engagementRate', 'eventCount', 'keyEvents')
 
+function Get-HostnameFilter {
+    param([Parameter(Mandatory)][string]$FilterHostname)
+    # Match apex + www so both serving forms count as production traffic.
+    return @{ filter = @{ fieldName = 'hostName'; inListFilter = @{ values = @($FilterHostname, "www.$FilterHostname") } } }
+}
+
 function Get-HeadlineMetrics {
     param([string]$FilterHostname)
     $reqBody = @{
@@ -82,8 +96,7 @@ function Get-HeadlineMetrics {
         metrics    = @($metricNames | ForEach-Object { @{ name = $_ } })
     }
     if ($FilterHostname) {
-        # Match apex + www so both serving forms count as production traffic.
-        $reqBody.dimensionFilter = @{ filter = @{ fieldName = 'hostName'; inListFilter = @{ values = @($FilterHostname, "www.$FilterHostname") } } }
+        $reqBody.dimensionFilter = Get-HostnameFilter -FilterHostname $FilterHostname
     }
     $resp = Invoke-GoogleApi -Method POST -Uri $uri -AccessToken $token -Body $reqBody
     $respRows = Get-GoogleRows $resp
@@ -94,29 +107,33 @@ function Get-HeadlineMetrics {
     return $vals
 }
 
-$metrics = Get-HeadlineMetrics
 $metricsProduction = if ($Hostname) { Get-HeadlineMetrics -FilterHostname $Hostname } else { $null }
+$metrics = if ($HostnameOnly) { $metricsProduction } else { Get-HeadlineMetrics }
 
 # Top pages by views (pagePath is page-level, not user-level -> safe to publish).
-$pagesResp = Invoke-GoogleApi -Method POST -Uri $uri -AccessToken $token -Body @{
+$pagesBody = @{
     dateRanges = @(@{ startDate = $startDate; endDate = 'today' })
     dimensions = @(@{ name = 'pagePath' })
     metrics    = @(@{ name = 'screenPageViews' })
     orderBys   = @(@{ desc = $true; metric = @{ metricName = 'screenPageViews' } })
     limit      = 10
 }
+if ($HostnameOnly) { $pagesBody.dimensionFilter = Get-HostnameFilter -FilterHostname $Hostname }
+$pagesResp = Invoke-GoogleApi -Method POST -Uri $uri -AccessToken $token -Body $pagesBody
 $topPages = @()
 foreach ($r in (Get-GoogleRows $pagesResp)) {
     $topPages += [ordered]@{ path = $r.dimensionValues[0].value; views = $r.metricValues[0].value }
 }
 
 # Channel mix.
-$chResp = Invoke-GoogleApi -Method POST -Uri $uri -AccessToken $token -Body @{
+$channelsBody = @{
     dateRanges = @(@{ startDate = $startDate; endDate = 'today' })
     dimensions = @(@{ name = 'sessionDefaultChannelGroup' })
     metrics    = @(@{ name = 'sessions' })
     orderBys   = @(@{ desc = $true; metric = @{ metricName = 'sessions' } })
 }
+if ($HostnameOnly) { $channelsBody.dimensionFilter = Get-HostnameFilter -FilterHostname $Hostname }
+$chResp = Invoke-GoogleApi -Method POST -Uri $uri -AccessToken $token -Body $channelsBody
 $channels = @()
 foreach ($r in (Get-GoogleRows $chResp)) {
     $channels += [ordered]@{ channel = $r.dimensionValues[0].value; sessions = $r.metricValues[0].value }

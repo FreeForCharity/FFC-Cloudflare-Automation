@@ -46,6 +46,9 @@ param(
     [string]$ProductsPath = 'config/metrics-charity-products.json',
 
     [Parameter()]
+    [string]$SitesListPath = 'sites-list/sites_list.json',
+
+    [Parameter()]
     [string]$OutputFile = 'artifacts/whmcs/whmcs_served_metrics.json',
 
     [Parameter()]
@@ -126,6 +129,18 @@ try {
     if ($catalog.Count -le 0) { throw 'WHMCS returned no products.' }
     if ($unclassified.Count -gt 0) { throw "Unclassified WHMCS products: $($unclassified -join '; '). Add each one to $ProductsPath, then run again." }
 
+    # Second proof that a customer is a nonprofit: we keep a site repository for
+    # its domain and the inventory does not file that site as for-profit. Many
+    # hosting customers never filed an onboarding order, so product alone misses them.
+    $charitySiteDomains = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($row in (Get-Content -Raw -Path $SitesListPath | ConvertFrom-Json)) {
+        $rd = "$($row.Domain)".Trim().ToLowerInvariant() -replace '^www\.', ''
+        if ("$($row.'Repo URL')" -match '/FFC-EX-' -and $row.Section -ne 'For-Profit' -and -not (Test-InternalDomain -Domain $rd -InternalDomains $internalDomains)) {
+            [void]$charitySiteDomains.Add($rd)
+        }
+    }
+    if ($charitySiteDomains.Count -le 0) { throw "No charity site repositories found in '$SitesListPath'." }
+
     # Client group 1 is WHMCS's native "For Profit Organization" label.
     $forProfitClients = New-Object 'System.Collections.Generic.HashSet[string]'
     Invoke-Paged -Action 'GetClients' -Container 'clients' -Item 'client' -OnItem {
@@ -189,7 +204,7 @@ try {
         $span = Get-ServiceSpanYears -Status ([string]$s.status) -StartDate ([string]$s.regdate) -EndDate ([string]$s.nextduedate) -CurrentYear $currentYear
         if ($null -eq $span) { Add-Tally $serviceTally 'excluded-no-start-date'; return }
         if ($class -eq 'supporting') {
-            $script:supportingSpans += [PSCustomObject]@{ Cid = $cid; Span = $span; Active = ([string]$s.status -eq 'Active') }
+            $script:supportingSpans += [PSCustomObject]@{ Cid = $cid; Span = $span; Active = ([string]$s.status -eq 'Active'); Domain = ("$($s.domain)".Trim().ToLowerInvariant() -replace '^www\.', '') }
             return
         }
         Add-Tally $serviceTally "counted-$class"
@@ -199,14 +214,6 @@ try {
             Add-Span -Map $clientSubstantive -Key $cid -Span $span
             if ([string]$s.status -eq 'Active') { [void]$clientActiveNow.Add($cid) }
         }
-    }
-
-    foreach ($x in $supportingSpans) {
-        if (-not $npClients.Contains($x.Cid)) { Add-Tally $serviceTally 'excluded-supporting-product-not-a-known-nonprofit'; continue }
-        Add-Tally $serviceTally 'counted-supporting'
-        Add-Span -Map $clientServed -Key $x.Cid -Span $x.Span
-        Add-Span -Map $clientSubstantive -Key $x.Cid -Span $x.Span
-        if ($x.Active) { [void]$clientActiveNow.Add($x.Cid) }
     }
 
     Invoke-Paged -Action 'GetClientsDomains' -Container 'domains' -Item 'domain' -OnItem {
@@ -233,6 +240,20 @@ try {
         Add-Span -Map $clientServed -Key $cid -Span $span
         Add-Span -Map $clientSubstantive -Key $cid -Span $span
         if ([string]$d.status -eq 'Active') { [void]$domainActiveNow.Add($name); [void]$clientActiveNow.Add($cid) }
+    }
+
+    foreach ($x in $supportingSpans) {
+        if ($charitySiteDomains.Contains($x.Domain)) { [void]$npClients.Add($x.Cid) }
+    }
+    foreach ($n in $domainOwner.Keys) {
+        if ($charitySiteDomains.Contains($n)) { foreach ($o in $domainOwner[$n]) { [void]$npClients.Add($o) } }
+    }
+    foreach ($x in $supportingSpans) {
+        if (-not $npClients.Contains($x.Cid)) { Add-Tally $serviceTally 'excluded-supporting-product-not-a-known-nonprofit'; continue }
+        Add-Tally $serviceTally 'counted-supporting'
+        Add-Span -Map $clientServed -Key $x.Cid -Span $x.Span
+        Add-Span -Map $clientSubstantive -Key $x.Cid -Span $x.Span
+        if ($x.Active) { [void]$clientActiveNow.Add($x.Cid) }
     }
 
     Invoke-Paged -Action 'GetInvoices' -Container 'invoices' -Item 'invoice' -OnItem {

@@ -79,7 +79,7 @@ Describe 'whmcs-served-metrics.ps1 end to end against a stubbed API' {
                         @{ pid = 9; gid = 12; name = 'Business hosting' })
                 }
             }
-            GetClients         = @{ clients = @{ client = @(1..10 | ForEach-Object { @{ id = $_; groupid = $(if ($_ -eq 7) { 1 } else { 0 }) } }) } }
+            GetClients         = @{ clients = @{ client = @(1..11 | ForEach-Object { @{ id = $_; groupid = $(if ($_ -eq 7) { 1 } else { 0 }) } }) } }
             GetOrders          = @{ orders = @{ order = @(
                         @{ id = 11; userid = 1; status = 'Active'; date = "$p-01-01" }
                         @{ id = 12; userid = 2; status = 'Fraud'; date = "$p-01-01" }
@@ -97,7 +97,8 @@ Describe 'whmcs-served-metrics.ps1 end to end against a stubbed API' {
                         @{ clientid = 6; pid = 33; orderid = 16; status = 'Active'; regdate = "$y-02-01"; nextduedate = '0000-00-00' }
                         @{ clientid = 7; pid = 6; orderid = 17; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00' }
                         @{ clientid = 8; pid = 9; orderid = 18; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00' }
-                        @{ clientid = 9; pid = 24; orderid = 19; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00' }
+                        @{ clientid = 9; pid = 24; orderid = 19; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00'; domain = 'shop.com' }
+                        @{ clientid = 11; pid = 24; orderid = 22; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00'; domain = 'www.sitecharity.org' }
                         @{ clientid = 10; pid = 24; orderid = 20; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00' }
                         @{ clientid = 10; pid = 33; orderid = 21; status = 'Active'; regdate = "$y-02-01"; nextduedate = '0000-00-00' })
                 }
@@ -128,7 +129,13 @@ function Invoke-WhmcsApi {
         $script:Out = Join-Path $TestDrive 'out.json'
         $pwshExe = (Get-Process -Id $PID).Path
         $cfg = Join-Path $script:Root 'config'
-        $common = @('-NoProfile', '-File', (Join-Path $dir 'whmcs-served-metrics.ps1'), '-InternalDomainsPath', (Join-Path $cfg 'metrics-internal-domains.json'))
+        # sitecharity.org has a charity site repo; shop.com's repo is for-profit.
+        $sitesFile = Join-Path $dir 'sites.json'
+        ConvertTo-Json @(
+            @{ Domain = 'sitecharity.org'; Section = 'Active'; 'Repo URL' = 'https://github.com/FreeForCharity/FFC-EX-sitecharity.org' }
+            @{ Domain = 'shop.com'; Section = 'For-Profit'; 'Repo URL' = 'https://github.com/FreeForCharity/FFC-EX-shop.com' }
+        ) | Set-Content $sitesFile
+        $common = @('-NoProfile', '-File', (Join-Path $dir 'whmcs-served-metrics.ps1'), '-InternalDomainsPath', (Join-Path $cfg 'metrics-internal-domains.json'), '-SitesListPath', $sitesFile)
         $script:Log = & $pwshExe @common -OutputFile $script:Out -ProductsPath (Join-Path $cfg 'metrics-charity-products.json') 2>&1 | Out-String
         $script:Exit = $LASTEXITCODE
         # The same run with one product missing from the classification.
@@ -143,17 +150,17 @@ function Invoke-WhmcsApi {
     }
 
     It 'succeeds' { $script:Exit | Should -Be 0 -Because $script:Log }
-    It 'counts last year only the delivered services of nonprofits (clients 1, 5 and 10)' {
-        $script:R.years.($script:P).servedNonprofit | Should -Be 3
-        $script:R.years.($script:P).newNonprofit | Should -Be 3
+    It 'counts last year only the delivered services of nonprofits (clients 1, 5, 10 and 11)' {
+        $script:R.years.($script:P).servedNonprofit | Should -Be 4
+        $script:R.years.($script:P).newNonprofit | Should -Be 4
     }
     It 'drops the ended service this year and never counts onboarding alone (client 6)' {
-        $script:R.years.($script:Y).servedNonprofit | Should -Be 2
+        $script:R.years.($script:Y).servedNonprofit | Should -Be 3
         $script:R.years.($script:Y).onboardingOnly | Should -Be 1
         $script:R.years.($script:Y).newNonprofit | Should -Be 0
     }
-    It 'counts a supporting product only for a known nonprofit (10, not 9)' {
-        $script:R.serviceRecords.'counted-supporting' | Should -Be 1
+    It 'counts a supporting product only for a known nonprofit (10 by product, 11 by its site repo, not 9)' {
+        $script:R.serviceRecords.'counted-supporting' | Should -Be 2
         $script:R.serviceRecords.'excluded-supporting-product-not-a-known-nonprofit' | Should -Be 1
     }
     It 'stops, and writes nothing, when a product is not classified' {
@@ -168,7 +175,7 @@ function Invoke-WhmcsApi {
     It 'accounts for every service record exactly once' {
         $sum = ($script:R.serviceRecords.PSObject.Properties.Value | Measure-Object -Sum).Sum
         $sum | Should -Be $script:R.totals.services
-        $script:R.totals.services | Should -Be 11
+        $script:R.totals.services | Should -Be 12
         $script:R.serviceRecords.'excluded-never-activated' | Should -Be 1
         $script:R.serviceRecords.'excluded-fraud' | Should -Be 1
         $script:R.serviceRecords.'excluded-pending' | Should -Be 1

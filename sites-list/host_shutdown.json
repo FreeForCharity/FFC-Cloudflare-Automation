@@ -190,7 +190,7 @@
       "backup": "done",
       "backup_note": "Full cPanel backups of all 22 accounts are in OneDrive 1-Backups\\HostPapa, each byte-compared against the download.",
       "summary": "The first host worked end to end. Four sites were cut over on scaffold repos and reverted the same night; every site now gets a 702 faithful copy and a side-by-side review before any cutover.",
-      "next_step": "Confirm https on the seven sites now pointing at GitHub Pages, finish instituteofforgiveness.org, then remove the HostPapa copies only with Clarke's yes.",
+      "next_step": "All 21 HostPapa sites now point away from the server. Confirm https on the eight Dec 23-24 cutovers, then remove the HostPapa copies only with Clarke's yes.",
       "sites": [
         {
           "domain": "falloutshelterecovillage.org",
@@ -278,9 +278,9 @@
         {
           "domain": "instituteofforgiveness.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "cutover",
           "repo": "FFC-EX-instituteofforgiveness.org",
-          "note": "Checked 2026-12-24: the apex is behind the Cloudflare proxy and its origin wasn't confirmed. 702 faithful copy is open as draft PR 103; footer, policies and side-by-side still to do.",
+          "note": "Cut over to GitHub Pages on 2026-12-24 (120 run 51653641317). Checked 2026-12-24 21:41Z: public DNS points at GitHub Pages and the site loads over https, with http and www redirecting to it. The WordPress copy on HostPapa stays until its removal is approved.",
           "links": [
             {
               "label": "Draft PR 103",

@@ -336,9 +336,12 @@ function localizeLegacy(text) {
   );
 }
 
+/** Pages opened at once. One at a time, a 500-page blog outran the job limit. */
+const PAGE_WORKERS = 6;
+
 async function collectMisses(origin, browser, pages) {
   const misses = new Set();
-  for (const path of pages) {
+  const visit = async (path) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const tab = await ctx.newPage();
 
@@ -362,7 +365,12 @@ async function collectMisses(origin, browser, pages) {
       /* a page that fails to load simply yields no misses */
     }
     await ctx.close();
-  }
+  };
+  let next = 0;
+  const worker = async () => {
+    while (next < pages.length) await visit(pages[next++]);
+  };
+  await Promise.all(Array.from({ length: Math.min(PAGE_WORKERS, pages.length) }, worker));
   return misses;
 }
 

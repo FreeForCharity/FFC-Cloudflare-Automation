@@ -281,23 +281,23 @@ try {
     $sortTally = { param($t) $o = [ordered]@{}; foreach ($k in ($t.Keys | Sort-Object)) { $o[$k] = [int]$t[$k] }; $o }
 
     $result = [ordered]@{
-        schemaVersion = 2
-        generatedAt   = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-        runId         = "$env:GITHUB_RUN_ID"
-        definition    = [ordered]@{
+        schemaVersion  = 2
+        generatedAt    = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+        runId          = "$env:GITHUB_RUN_ID"
+        definition     = [ordered]@{
             served         = 'Distinct nonprofit clients with a delivered service or registered domain in force at any time during the year. Onboarding alone does not count'
             delivered      = 'Fraud and pending records never count. A cancelled record counts only when its order was accepted. For-profit clients and FFC-owned domains are excluded'
             charityDomains = 'Distinct registered domains owned by those nonprofits and in force at any time during the year'
             caveat         = 'WHMCS exposes no termination date, so an ended service is taken to run to its next-due or expiry date'
         }
-        totals        = [ordered]@{
-            services               = $script:svcCount
-            nonprofitClients       = $npClients.Count
-            nonprofitClientsServed = $servedClients.Count
-            nonprofitClientsActive = @($servedClients | Where-Object { $clientActiveNow.Contains($_) }).Count
+        totals         = [ordered]@{
+            services                          = $script:svcCount
+            nonprofitClients                  = $npClients.Count
+            nonprofitClientsServed            = $servedClients.Count
+            nonprofitClientsActive            = @($servedClients | Where-Object { $clientActiveNow.Contains($_) }).Count
             deliveredDomainsOwnerNotNonprofit = @($domainYears.Keys | Where-Object { $charityDomains -notcontains $_ }).Count
-            charityDomainsAllTime  = $charityDomains.Count
-            charityDomainsActive   = @($charityDomains | Where-Object { $domainActiveNow.Contains($_) }).Count
+            charityDomainsAllTime             = $charityDomains.Count
+            charityDomainsActive              = @($charityDomains | Where-Object { $domainActiveNow.Contains($_) }).Count
         }
         serviceRecords = & $sortTally $serviceTally
         domainRecords  = & $sortTally $domainTally

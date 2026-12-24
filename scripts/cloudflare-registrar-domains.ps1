@@ -72,5 +72,11 @@ $sorted | ConvertTo-Json -AsArray | Out-File -FilePath $OutputFile -Encoding utf
 Write-Host "Cloudflare registrar domains: $($sorted.Count) -> $OutputFile"
 
 # Every domain we pay for should have a site repository.
-. (Join-Path $PSScriptRoot 'domain-repo-coverage-common.ps1')
-Write-DomainRepoCoverage -Source 'cloudflare' -Coverage (Get-DomainRepoCoverage -Domains $sorted -RepoDomains (Get-FfcSiteRepoDomain))
+try {
+    . (Join-Path $PSScriptRoot 'domain-repo-coverage-common.ps1')
+    Write-DomainRepoCoverage -Source 'cloudflare' -Coverage (Get-DomainRepoCoverage -Domains $sorted -RepoDomains (Get-FfcSiteRepoDomain))
+}
+catch {
+    # The report is extra; the export above is already written.
+    Write-Warning "Repository coverage check skipped: $($_.Exception.Message)"
+}

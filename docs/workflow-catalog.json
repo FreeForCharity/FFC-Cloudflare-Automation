@@ -76,7 +76,7 @@
         "cloudflare-prod-write",
         "m365-prod"
       ],
-      "description": "HYBRID - Cloudflare DNS + optional FFC-tenant M365. The cloudflare_enforce job writes tenant-agnostic DNS (apex/www, MX/SPF/DMARC) and is safe for any domain. The exo_check/exo_enable jobs act on the FFC Microsoft tenant's Exchange Online (DKIM create/enable), so they are OFF by default and run only for an internal FFC-tenant domain dispatched with manage_m365=true (never together with github_pages_only=true). An external/charity domain needs no flag and never waits on the m365-prod gate. See docs/m365-domain-and-dkim.md (internal vs external).",
+      "description": "HYBRID - Cloudflare DNS + optional FFC-tenant M365. The cloudflare_enforce job writes tenant-agnostic DNS (apex/www, MX/SPF/DMARC). It points the domain at GitHub Pages, so never run it live for a domain whose website is still somewhere else. The exo_check/exo_enable jobs act on the FFC Microsoft tenant's Exchange Online (DKIM create/enable), so they are OFF by default and run only for an internal FFC-tenant domain dispatched with manage_m365=true (never together with github_pages_only=true). An external/charity domain needs no flag and never waits on the m365-prod gate. See docs/m365-domain-and-dkim.md (internal vs external).",
       "safetyLevel": "Writes (dry-run default)",
       "approvalEnv": "\u2705 cloudflare-prod-write / \u2705 m365-prod",
       "guard": "`dry_run` (default true); exo jobs act on FFC tenant \u2014 opt-in via `manage_m365=true`, internal domains only",
@@ -415,7 +415,7 @@
     },
     {
       "number": 120,
-      "title": "DNS + GH Pages - Bulk Cutover staging -> Apex (FFC-EX)",
+      "title": "Go live - Point a domain at its GitHub Pages site, or repair one",
       "apis": [
         "CF",
         "GH"
@@ -431,7 +431,7 @@
       "description": "Serialize cutover runs: parallel dispatches would race on the same FFC-EX CNAMEs / Cloudflare DNS.",
       "safetyLevel": "Writes (dry-run default)",
       "approvalEnv": "\u2705 cloudflare-prod-write / \u2705 github-prod",
-      "guard": "`dry_run` (default true); serialized",
+      "guard": "`dry_run` (default true); serialized; ungated first job writes the plan (domains, purpose, steps, approvals) to the run summary",
       "category": "Cloudflare / DNS / Domain",
       "categoryCode": "CF"
     },
@@ -444,7 +444,7 @@
         "workflow_dispatch"
       ],
       "environments": [],
-      "description": "Read-only go/no-go preflight for the FFC-EX DNS cutover \u2014 the checked companion to workflow 120 (bulk cutover staging -> apex). For each domain it confirms the GitHub Pages origin is healthy, reads live apex/www DNS over DoH, verifies CAA won't block Let's Encrypt issuance, and probes HTTPS on the target domain, then prints one verdict table (also written to the job summary). It changes nothing and loads no credentials, so it needs no environment approval gate. Run it before 120 to confirm readiness and after 120 to confirm the cutover landed.  READY is about plumbing only. The second job, \"Copy check\", reads the published copy itself (scripts/check-site-copy.mjs, issue 1892) and goes red on the faults earlier moves shipped. Neither job can say a copy looks like the live site: that is the side-by-side in .claude/skills/ffc-cutover/SKILL.md.",
+      "description": "Read-only go/no-go preflight for the FFC-EX DNS cutover \u2014 the checked companion to workflow 120 (bulk cutover staging -> apex). For each domain it confirms the GitHub Pages origin is healthy, reads live apex/www DNS over DoH, verifies CAA won't block Let's Encrypt issuance, and probes HTTPS on the target domain, then prints one verdict table (also written to the job summary). It changes nothing and loads no credentials, so it needs no environment approval gate. Run it before 120 to confirm readiness and after 120 to confirm the cutover landed.  READY is about plumbing only. The second job, \"Copy check\", reads the published copy itself (scripts/check-site-copy.mjs, issue 1892) and goes red on the faults earlier moves shipped. Neither job can say a copy looks like the live site: that is the side-by-side in .claude/skills/ffc-cutover/SKILL.md. The third job, \"Switch check\", lists what 120's own ready check would refuse (scripts/cutover-guard.mjs).",
       "safetyLevel": "Reads",
       "approvalEnv": "none (no credentials)",
       "guard": "read-only DoH/HTTPS probes; go/no-go for 120",
@@ -588,6 +588,27 @@
       "safetyLevel": "Writes (dry-run default)",
       "approvalEnv": "cloudflare-prod-read / \u2705 cloudflare-prod-write",
       "guard": "`dry_run` (default true); preview job always runs read-only and prints the plan; serialized per zone; add-only (never edits or deletes a record), every record DNS-only; refuses the whole run on a CNAME conflict, a duplicate or an unparseable line; refuses an ACTIVE zone unless `allow_active_zone=true`",
+      "category": "Cloudflare / DNS / Domain",
+      "categoryCode": "CF"
+    },
+    {
+      "number": 129,
+      "title": "DNS - GitHub Pages Domain Challenge (Bulk) (Admin)",
+      "apis": [
+        "CF"
+      ],
+      "file": "129-pages-domain-challenge.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "cloudflare-prod-read",
+        "cloudflare-prod-write"
+      ],
+      "description": "Adds the TXT records that prove to GitHub that the FreeForCharity organization owns a domain, for many zones in one approved run. Wraps scripts/cloudflare-pages-challenge.py.  A Pages domain that no organization has verified can be taken by any other GitHub account that puts the same name on its own Pages site. Verifying needs one TXT record per domain, and the only writer was 105: one gated run per record, so 49 domains meant 49 approvals.  Order: enter each domain on the organization's Pages settings page (GitHub shows its code), run this with the domain/code list, then press Verify there. The records must stay in DNS afterwards. Do not list a domain whose live site runs from another GitHub account: verifying takes that site down.  Safety: writes TXT records at _github-pages-challenge-<org>.<domain> and nothing else, add-only (never edits or deletes a record), and refuses the whole run before any write when a line is bad or a domain has no zone. The plan is printed by an ungated read-only job first, so the approver sees exactly what the gated job will add.",
+      "safetyLevel": "Writes (dry-run default)",
+      "approvalEnv": "cloudflare-prod-read / \u2705 cloudflare-prod-write",
+      "guard": "`dry_run` (default true); preview job always runs read-only and prints every record; one approval covers up to 100 zones; writes only TXT records at `_github-pages-challenge-<org>.<domain>` holding a 30-hex code; add-only (never edits or deletes a record); refuses the whole run on a bad line, a repeated domain or a domain with no zone",
       "category": "Cloudflare / DNS / Domain",
       "categoryCode": "CF"
     },
@@ -2930,6 +2951,26 @@
       "safetyLevel": "Writes (dry-run default)",
       "approvalEnv": "\u2705 github-prod (apply job only)",
       "guard": "dry_run default true; at most 5 named public `FFC-EX-*`/`FFC-IN-*` repos per run; ungated `plan` on `github-prod-read` records each repo's exact CodeQL default setup and blocks unless its own `codeql.yml` scans at least the same languages on pull requests, pushes and a schedule; `apply` turns default setup off, confirms it stayed off, re-runs the repo's own scan and waits for it to pass; an `always()` step turns default setup back on as it was on any failure or cancel; mode=restore is the later way back; never edits an organization security configuration, ruleset, branch or PR, and never merges",
+      "category": "GitHub (Website + Repo)",
+      "categoryCode": "GH"
+    },
+    {
+      "number": 760,
+      "title": "Repo - Stuck Pull Request Watch",
+      "apis": [
+        "Org"
+      ],
+      "file": "760-stuck-pull-request-watch.yml",
+      "triggers": [
+        "pull_request",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "environments": [],
+      "description": "Finds pull requests that are stuck, and keeps ONE issue about them, assigned to Clarke, that closes by itself once nothing is stuck.  Why: on 2026-12-21 GitHub stopped starting CodeQL when a pull request opened in some FFC repos, and separately the ffcadmin.org merge queue held entries whose checks never started. Neither left a failed run, so 740 (which watches run results) had nothing to see. This workflow looks for what is missing: a check that never started, a queue that does not move, runs waiting for approval, and pull requests set to merge by themselves that do not.  Pull requests that only wait for a person are counted and not reported. Ones kept on purpose are listed in config/stuck-pull-request-exceptions.json, each with an end date.  Credentials: the ambient GITHUB_TOKEN only. The repos it reads are public; the four private ones are NOT covered, and the issue says so. A repo it cannot read fails the run (which 740 then reports) and never counts as healthy.  Logic and thresholds: scripts/stuck-pull-request-watch.py, tested in tests/workflow-logic/test_760_stuck_pull_request_watch.py.",
+      "safetyLevel": "Reads",
+      "approvalEnv": "\u2014",
+      "guard": "hourly read of every open pull request in the org's public repos with the ambient `GITHUB_TOKEN`: a required check or CodeQL that never started, a merge queue entry that does not move, runs waiting for approval, auto-merge that is held, and a repo with code but no CodeQL scan; keeps one hub issue assigned to Clarke that closes on recovery; pull requests kept on purpose are in `config/stuck-pull-request-exceptions.json` with an end date; an unread repo fails the run (740 watches it) and never closes the issue; private repos are not covered; never touches a pull request",
       "category": "GitHub (Website + Repo)",
       "categoryCode": "GH"
     },

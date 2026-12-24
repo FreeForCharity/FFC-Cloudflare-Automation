@@ -18,6 +18,12 @@ count. A cancelled record counts only if its order was accepted. For-profit clie
 domains (`config/metrics-internal-domains.json`) are excluded. The rule is `Get-DeliveryVerdict` in
 `scripts/whmcs-metrics-common.ps1`, pinned by `tests/whmcs-served-metrics.Tests.ps1`.
 
+**Accepted is not served.** An applicant whose only record is an onboarding product has not received
+anything yet. The report lists those separately as `onboardingOnly`.
+
+Each WHMCS product is classified by id in `config/metrics-charity-products.json`. When someone adds
+a product, the report stops with an error until it is classified there.
+
 "In force during the year" is not a year-end count: a domain that lapsed in March still counts for
 that year. Do not label it "at the end of".
 

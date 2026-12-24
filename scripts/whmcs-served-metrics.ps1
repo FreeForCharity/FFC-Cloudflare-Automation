@@ -12,8 +12,8 @@
 #
 # Emitted per year:
 #   - servedNonprofit      nonprofits with a delivered service or domain in force
-#   - servedOnboardingOnly of those, the ones whose only evidence is an
-#                          onboarding product (no domain, hosting or email yet)
+#   - onboardingOnly       NOT in servedNonprofit: accepted applicants with no
+#                          domain, hosting, email or other service yet
 #   - newNonprofit         nonprofits whose first delivered service was that year
 #   - charityDomains       registered domains of nonprofits in force that year
 #   - billingActive        event-dated comparison series, not for publication
@@ -43,14 +43,19 @@ param(
     [string]$InternalDomainsPath = 'config/metrics-internal-domains.json',
 
     [Parameter()]
+    [string]$ProductsPath = 'config/metrics-charity-products.json',
+
+    [Parameter()]
     [string]$OutputFile = 'artifacts/whmcs/whmcs_served_metrics.json',
 
     [Parameter()]
     [ValidateRange(1, 250)]
     [int]$PageSize = 250,
 
+    # Retired: products are classified by id in $ProductsPath. Still accepted
+    # because workflow 220 passes it; the value is ignored, with a warning.
     [Parameter()]
-    [string]$CharityGids = '2,5,6,7,8'
+    [string]$CharityGids = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -62,7 +67,9 @@ try {
     $api = Resolve-WhmcsApiUrl -ApiUrlParam $ApiUrl
     $creds = Resolve-WhmcsCredentials -IdentifierParam $Identifier -SecretParam $Secret -CredentialsJsonParam $CredentialsJson
     $accessKey = Resolve-WhmcsAccessKey -AccessKeyParam $AccessKey
-    $charityGidSet = @($CharityGids -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if (-not [string]::IsNullOrWhiteSpace($CharityGids)) {
+        Write-Warning "charity_gids is ignored. Products are classified by id in $ProductsPath."
+    }
     $currentYear = (Get-Date).ToUniversalTime().Year
 
     function New-Body {
@@ -104,13 +111,20 @@ try {
     $internalDomains = @((Get-Content -Raw -Path $InternalDomainsPath | ConvertFrom-Json).domains | ForEach-Object { "$_".ToLowerInvariant() })
     if ($internalDomains.Count -le 0) { throw "No internal domains read from '$InternalDomainsPath'." }
 
+    # Products are classified by id. A product nobody has classified stops the
+    # run: skipping it is how most charities once dropped out of the count.
+    $classes = (Get-Content -Raw -Path $ProductsPath | ConvertFrom-Json).products
     $catalog = @{}
+    $unclassified = @()
     $rp = Invoke-WhmcsGet -ApiUrl $api -Body (New-Body 'GetProducts')
     foreach ($p in (Get-WhmcsListFromResponse -Response $rp -Container 'products' -Item 'product')) {
-        if ($null -ne $p.pid) {
-            $catalog["$($p.pid)"] = @{ gid = "$($p.gid)"; group = "$($p.groupname)"; onboarding = ("$($p.name)" -match 'onboard'); name = "$($p.name)" }
-        }
+        if ($null -eq $p.pid) { continue }
+        $class = [string]$classes."$($p.pid)".class
+        if (@('service', 'onboarding', 'supporting', 'excluded') -notcontains $class) { $unclassified += "$($p.pid) ($($p.name))" }
+        $catalog["$($p.pid)"] = $class
     }
+    if ($catalog.Count -le 0) { throw 'WHMCS returned no products.' }
+    if ($unclassified.Count -gt 0) { throw "Unclassified WHMCS products: $($unclassified -join '; '). Add each one to $ProductsPath, then run again." }
 
     # Client group 1 is WHMCS's native "For Profit Organization" label.
     $forProfitClients = New-Object 'System.Collections.Generic.HashSet[string]'
@@ -147,9 +161,8 @@ try {
     $domainActiveNow = New-Object 'System.Collections.Generic.HashSet[string]'
     $serviceTally = @{}
     $domainTally = @{}
-    $groupClients = @{}
-    $otherGroups = @{}       # product group -> records skipped as non-charity
-    $svcCount = 0
+    $script:supportingSpans = @()   # held until every nonprofit is known
+    $script:svcCount = 0
 
     function Add-Span {
         param([hashtable]$Map, [string]$Key, $Span)
@@ -167,25 +180,33 @@ try {
         $script:svcCount++
         $cid = "$($s.clientid)"
         Add-Bill -Cid $cid -Year (Get-YearFromDate ([string]$s.regdate))
-        $meta = $catalog["$($s.pid)"]
-        if ($null -eq $meta -or $charityGidSet -notcontains $meta.gid) {
-            Add-Tally $serviceTally 'excluded-not-a-charity-product'
-            Add-Tally $otherGroups $(if ($null -eq $meta) { 'product no longer in catalog' } else { "$($meta.gid) $($meta.group) - $($meta.name)".Trim() })
-            return
-        }
+        $class = [string]$catalog["$($s.pid)"]
+        if ([string]::IsNullOrWhiteSpace($class)) { Add-Tally $serviceTally 'excluded-product-deleted'; return }
+        if ($class -eq 'excluded') { Add-Tally $serviceTally 'excluded-for-profit-or-internal-product'; return }
         if ($forProfitClients.Contains($cid)) { Add-Tally $serviceTally 'excluded-for-profit-client'; return }
         $verdict = Get-DeliveryVerdict -Status ([string]$s.status) -OrderStatus ([string]$orderStatus["$($s.orderid)"])
         if ($verdict -ne 'counted') { Add-Tally $serviceTally $verdict; return }
         $span = Get-ServiceSpanYears -Status ([string]$s.status) -StartDate ([string]$s.regdate) -EndDate ([string]$s.nextduedate) -CurrentYear $currentYear
         if ($null -eq $span) { Add-Tally $serviceTally 'excluded-no-start-date'; return }
-        Add-Tally $serviceTally 'counted'
+        if ($class -eq 'supporting') {
+            $script:supportingSpans += [PSCustomObject]@{ Cid = $cid; Span = $span; Active = ([string]$s.status -eq 'Active') }
+            return
+        }
+        Add-Tally $serviceTally "counted-$class"
         [void]$npClients.Add($cid)
         Add-Span -Map $clientServed -Key $cid -Span $span
-        if (-not $meta.onboarding) { Add-Span -Map $clientSubstantive -Key $cid -Span $span }
-        if ([string]$s.status -eq 'Active') { [void]$clientActiveNow.Add($cid) }
-        $g = "$($meta.gid) $($meta.group)".Trim()
-        if (-not $groupClients.ContainsKey($g)) { $groupClients[$g] = New-Object 'System.Collections.Generic.HashSet[string]' }
-        [void]$groupClients[$g].Add($cid)
+        if ($class -eq 'service') {
+            Add-Span -Map $clientSubstantive -Key $cid -Span $span
+            if ([string]$s.status -eq 'Active') { [void]$clientActiveNow.Add($cid) }
+        }
+    }
+
+    foreach ($x in $supportingSpans) {
+        if (-not $npClients.Contains($x.Cid)) { Add-Tally $serviceTally 'excluded-supporting-product-not-a-known-nonprofit'; continue }
+        Add-Tally $serviceTally 'counted-supporting'
+        Add-Span -Map $clientServed -Key $x.Cid -Span $x.Span
+        Add-Span -Map $clientSubstantive -Key $x.Cid -Span $x.Span
+        if ($x.Active) { [void]$clientActiveNow.Add($x.Cid) }
     }
 
     Invoke-Paged -Action 'GetClientsDomains' -Container 'domains' -Item 'domain' -OnItem {
@@ -227,8 +248,12 @@ try {
             foreach ($o in $domainOwner[$_]) { if ($npClients.Contains($o)) { $hit = $true } }
             $hit
         })
+    # "Served" needs a delivered service beyond onboarding. An accepted
+    # applicant that is still waiting is reported on its own.
+    $servedClients = @($npClients | Where-Object { $clientSubstantive.ContainsKey($_) })
+    if ($servedClients.Count -le 0) { throw 'No nonprofit has a delivered service - refusing to write an empty metrics file.' }
     $firstServed = @{}
-    foreach ($cid in $npClients) { $firstServed[$cid] = (@($clientServed[$cid]) | Measure-Object -Minimum).Minimum }
+    foreach ($cid in $servedClients) { $firstServed[$cid] = (@($clientSubstantive[$cid]) | Measure-Object -Minimum).Minimum }
     $firstYear = [int]($firstServed.Values | Measure-Object -Minimum).Minimum
 
     $years = [ordered]@{}
@@ -236,52 +261,46 @@ try {
     for ($y = $firstYear; $y -le $currentYear; $y++) {
         $served = 0; $onb = 0; $new = 0; $bill = 0; $dom = 0
         foreach ($cid in $npClients) {
-            if ($clientServed[$cid].Contains($y)) {
-                $served++
-                if (-not ($clientSubstantive.ContainsKey($cid) -and $clientSubstantive[$cid].Contains($y))) { $onb++ }
-            }
-            if ($firstServed[$cid] -eq $y) { $new++ }
+            if ($clientSubstantive.ContainsKey($cid) -and $clientSubstantive[$cid].Contains($y)) { $served++ }
+            elseif ($clientServed[$cid].Contains($y)) { $onb++ }
+            if ($firstServed.ContainsKey($cid) -and $firstServed[$cid] -eq $y) { $new++ }
             if ($billActivity.ContainsKey($cid) -and $billActivity[$cid].Contains($y)) { $bill++ }
         }
         foreach ($n in $charityDomains) { if ($domainYears[$n].Contains($y)) { $dom++ } }
         $cum += $new
         $years["$y"] = [ordered]@{
-            servedNonprofit      = $served
-            servedOnboardingOnly = $onb
-            newNonprofit         = $new
-            cumulativeNonprofit  = $cum
-            charityDomains       = $dom
-            billingActive        = $bill
+            servedNonprofit     = $served
+            onboardingOnly      = $onb
+            newNonprofit        = $new
+            cumulativeNonprofit = $cum
+            charityDomains      = $dom
+            billingActive       = $bill
         }
     }
 
     $sortTally = { param($t) $o = [ordered]@{}; foreach ($k in ($t.Keys | Sort-Object)) { $o[$k] = [int]$t[$k] }; $o }
-    $groupsOut = [ordered]@{}
-    foreach ($g in ($groupClients.Keys | Sort-Object)) { $groupsOut[$g] = $groupClients[$g].Count }
 
     $result = [ordered]@{
         schemaVersion = 2
         generatedAt   = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
         runId         = "$env:GITHUB_RUN_ID"
         definition    = [ordered]@{
-            served         = 'Distinct nonprofit clients with a delivered charity service or registered domain in force at any time during the year'
+            served         = 'Distinct nonprofit clients with a delivered service or registered domain in force at any time during the year. Onboarding alone does not count'
             delivered      = 'Fraud and pending records never count. A cancelled record counts only when its order was accepted. For-profit clients and FFC-owned domains are excluded'
             charityDomains = 'Distinct registered domains owned by those nonprofits and in force at any time during the year'
             caveat         = 'WHMCS exposes no termination date, so an ended service is taken to run to its next-due or expiry date'
         }
-        charityGids   = $charityGidSet
         totals        = [ordered]@{
             services               = $script:svcCount
             nonprofitClients       = $npClients.Count
-            nonprofitClientsActive = @($npClients | Where-Object { $clientActiveNow.Contains($_) }).Count
+            nonprofitClientsServed = $servedClients.Count
+            nonprofitClientsActive = @($servedClients | Where-Object { $clientActiveNow.Contains($_) }).Count
             deliveredDomainsOwnerNotNonprofit = @($domainYears.Keys | Where-Object { $charityDomains -notcontains $_ }).Count
             charityDomainsAllTime  = $charityDomains.Count
             charityDomainsActive   = @($charityDomains | Where-Object { $domainActiveNow.Contains($_) }).Count
         }
         serviceRecords = & $sortTally $serviceTally
         domainRecords  = & $sortTally $domainTally
-        clientsByGroup = $groupsOut
-        skippedByGroup = & $sortTally $otherGroups
         years          = $years
     }
 
@@ -292,24 +311,22 @@ try {
     $lines = @(
         '## WHMCS served-per-year metrics (delivered services only, no PII)'
         ''
-        "- Nonprofits all-time: $($result.totals.nonprofitClients); with something active now: $($result.totals.nonprofitClientsActive)"
+        "- Nonprofits served all-time: $($result.totals.nonprofitClientsServed); with something active now: $($result.totals.nonprofitClientsActive)"
         "- Charity domains active now: $($result.totals.charityDomainsActive)"
         ''
-        '| Year | Served | Onboarding only | New | Cumulative | Charity domains | Billing-active |'
-        '| ---- | ------ | --------------- | --- | ---------- | --------------- | -------------- |'
+        '| Year | Served | Also accepted, onboarding only | New | Cumulative | Charity domains | Billing-active |'
+        '| ---- | ------ | ------------------------------ | --- | ---------- | --------------- | -------------- |'
     )
     foreach ($y in $years.Keys) {
         $m = $years[$y]
-        $lines += "| $y | $($m.servedNonprofit) | $($m.servedOnboardingOnly) | $($m.newNonprofit) | $($m.cumulativeNonprofit) | $($m.charityDomains) | $($m.billingActive) |"
+        $lines += "| $y | $($m.servedNonprofit) | $($m.onboardingOnly) | $($m.newNonprofit) | $($m.cumulativeNonprofit) | $($m.charityDomains) | $($m.billingActive) |"
     }
     $lines += ''
     $lines += '| Record type | Outcome | Records |'
     $lines += '| ----------- | ------- | ------- |'
     foreach ($k in $result.serviceRecords.Keys) { $lines += "| service | $k | $($result.serviceRecords[$k]) |" }
     foreach ($k in $result.domainRecords.Keys) { $lines += "| domain | $k | $($result.domainRecords[$k]) |" }
-    foreach ($k in $result.skippedByGroup.Keys) { $lines += "| service skipped, product group | $k | $($result.skippedByGroup[$k]) |" }
     $lines += "| domain | delivered, owner not a nonprofit client | $($result.totals.deliveredDomainsOwnerNotNonprofit) |"
-    foreach ($k in $groupsOut.Keys) { $lines += "| nonprofits by product group | $k | $($groupsOut[$k]) |" }
     $lines += ''
 
     if ($env:GITHUB_STEP_SUMMARY) {

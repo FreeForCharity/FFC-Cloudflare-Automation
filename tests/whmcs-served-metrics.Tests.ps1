@@ -71,12 +71,15 @@ Describe 'whmcs-served-metrics.ps1 end to end against a stubbed API' {
         $p = $y - 1
         $fixture = @{
             GetProducts        = @{ products = @{ product = @(
-                        @{ pid = 1; gid = 6; name = '501c3 Onboarding'; groupname = 'Charity' }
-                        @{ pid = 2; gid = 6; name = 'Nonprofit Hosting'; groupname = 'Charity' }
-                        @{ pid = 9; gid = 3; name = 'Business Hosting'; groupname = 'Business' })
+                        # Real product ids: 33 onboarding, 6 service, 24 supporting,
+                        # 9 excluded. All share a group, as in WHMCS today.
+                        @{ pid = 33; gid = 12; name = 'Onboarding' }
+                        @{ pid = 6; gid = 12; name = 'Charity hosting' }
+                        @{ pid = 24; gid = 12; name = 'Premium hosting' }
+                        @{ pid = 9; gid = 12; name = 'Business hosting' })
                 }
             }
-            GetClients         = @{ clients = @{ client = @(1..8 | ForEach-Object { @{ id = $_; groupid = $(if ($_ -eq 7) { 1 } else { 0 }) } }) } }
+            GetClients         = @{ clients = @{ client = @(1..10 | ForEach-Object { @{ id = $_; groupid = $(if ($_ -eq 7) { 1 } else { 0 }) } }) } }
             GetOrders          = @{ orders = @{ order = @(
                         @{ id = 11; userid = 1; status = 'Active'; date = "$p-01-01" }
                         @{ id = 12; userid = 2; status = 'Fraud'; date = "$p-01-01" }
@@ -86,14 +89,17 @@ Describe 'whmcs-served-metrics.ps1 end to end against a stubbed API' {
                 }
             }
             GetClientsProducts = @{ products = @{ product = @(
-                        @{ clientid = 1; pid = 2; orderid = 11; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00' }
-                        @{ clientid = 2; pid = 1; orderid = 12; status = 'Fraud'; regdate = "$p-02-01"; nextduedate = "$y-02-01" }
-                        @{ clientid = 3; pid = 1; orderid = 13; status = 'Pending'; regdate = "$p-02-01"; nextduedate = "$y-02-01" }
-                        @{ clientid = 4; pid = 1; orderid = 14; status = 'Cancelled'; regdate = "$p-02-01"; nextduedate = "$y-02-01" }
-                        @{ clientid = 5; pid = 2; orderid = 15; status = 'Cancelled'; regdate = "$p-02-01"; nextduedate = "$p-12-01" }
-                        @{ clientid = 6; pid = 1; orderid = 16; status = 'Active'; regdate = "$y-02-01"; nextduedate = '0000-00-00' }
-                        @{ clientid = 7; pid = 2; orderid = 17; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00' }
-                        @{ clientid = 8; pid = 9; orderid = 18; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00' })
+                        @{ clientid = 1; pid = 6; orderid = 11; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00' }
+                        @{ clientid = 2; pid = 33; orderid = 12; status = 'Fraud'; regdate = "$p-02-01"; nextduedate = "$y-02-01" }
+                        @{ clientid = 3; pid = 33; orderid = 13; status = 'Pending'; regdate = "$p-02-01"; nextduedate = "$y-02-01" }
+                        @{ clientid = 4; pid = 33; orderid = 14; status = 'Cancelled'; regdate = "$p-02-01"; nextduedate = "$y-02-01" }
+                        @{ clientid = 5; pid = 6; orderid = 15; status = 'Cancelled'; regdate = "$p-02-01"; nextduedate = "$p-12-01" }
+                        @{ clientid = 6; pid = 33; orderid = 16; status = 'Active'; regdate = "$y-02-01"; nextduedate = '0000-00-00' }
+                        @{ clientid = 7; pid = 6; orderid = 17; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00' }
+                        @{ clientid = 8; pid = 9; orderid = 18; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00' }
+                        @{ clientid = 9; pid = 24; orderid = 19; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00' }
+                        @{ clientid = 10; pid = 24; orderid = 20; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00' }
+                        @{ clientid = 10; pid = 33; orderid = 21; status = 'Active'; regdate = "$y-02-01"; nextduedate = '0000-00-00' })
                 }
             }
             GetClientsDomains  = @{ domains = @{ domain = @(
@@ -121,20 +127,39 @@ function Invoke-WhmcsApi {
 '@ | Set-Content (Join-Path $dir 'whmcs-api-common.ps1')
         $script:Out = Join-Path $TestDrive 'out.json'
         $pwshExe = (Get-Process -Id $PID).Path
-        $script:Log = & $pwshExe -NoProfile -File (Join-Path $dir 'whmcs-served-metrics.ps1') -OutputFile $script:Out -InternalDomainsPath (Join-Path $script:Root 'config/metrics-internal-domains.json') 2>&1 | Out-String
+        $cfg = Join-Path $script:Root 'config'
+        $common = @('-NoProfile', '-File', (Join-Path $dir 'whmcs-served-metrics.ps1'), '-InternalDomainsPath', (Join-Path $cfg 'metrics-internal-domains.json'))
+        $script:Log = & $pwshExe @common -OutputFile $script:Out -ProductsPath (Join-Path $cfg 'metrics-charity-products.json') 2>&1 | Out-String
         $script:Exit = $LASTEXITCODE
+        # The same run with one product missing from the classification.
+        $partial = Get-Content -Raw (Join-Path $cfg 'metrics-charity-products.json') | ConvertFrom-Json
+        $partial.products.PSObject.Properties.Remove('24')
+        $partial | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $dir 'partial.json')
+        $script:PartialOut = Join-Path $TestDrive 'partial-out.json'
+        $script:PartialLog = & $pwshExe @common -OutputFile $script:PartialOut -ProductsPath (Join-Path $dir 'partial.json') 2>&1 | Out-String
+        $script:PartialExit = $LASTEXITCODE
         $script:R = if (Test-Path $script:Out) { Get-Content -Raw $script:Out | ConvertFrom-Json }
         $script:Y = "$y"; $script:P = "$p"
     }
 
     It 'succeeds' { $script:Exit | Should -Be 0 -Because $script:Log }
-    It 'counts last year only the delivered services of nonprofits (clients 1 and 5)' {
-        $script:R.years.($script:P).servedNonprofit | Should -Be 2
-        $script:R.years.($script:P).newNonprofit | Should -Be 2
+    It 'counts last year only the delivered services of nonprofits (clients 1, 5 and 10)' {
+        $script:R.years.($script:P).servedNonprofit | Should -Be 3
+        $script:R.years.($script:P).newNonprofit | Should -Be 3
     }
-    It 'drops the ended service this year and separates onboarding-only (client 6)' {
+    It 'drops the ended service this year and never counts onboarding alone (client 6)' {
         $script:R.years.($script:Y).servedNonprofit | Should -Be 2
-        $script:R.years.($script:Y).servedOnboardingOnly | Should -Be 1
+        $script:R.years.($script:Y).onboardingOnly | Should -Be 1
+        $script:R.years.($script:Y).newNonprofit | Should -Be 0
+    }
+    It 'counts a supporting product only for a known nonprofit (10, not 9)' {
+        $script:R.serviceRecords.'counted-supporting' | Should -Be 1
+        $script:R.serviceRecords.'excluded-supporting-product-not-a-known-nonprofit' | Should -Be 1
+    }
+    It 'stops, and writes nothing, when a product is not classified' {
+        $script:PartialExit | Should -Be 1
+        Test-Path $script:PartialOut | Should -Be $false
+        $script:PartialLog | Should -Match 'Unclassified WHMCS products: 24'
     }
     It 'counts one charity domain: not the FFC, fraud, or business ones' {
         $script:R.years.($script:Y).charityDomains | Should -Be 1
@@ -143,7 +168,7 @@ function Invoke-WhmcsApi {
     It 'accounts for every service record exactly once' {
         $sum = ($script:R.serviceRecords.PSObject.Properties.Value | Measure-Object -Sum).Sum
         $sum | Should -Be $script:R.totals.services
-        $script:R.totals.services | Should -Be 8
+        $script:R.totals.services | Should -Be 11
         $script:R.serviceRecords.'excluded-never-activated' | Should -Be 1
         $script:R.serviceRecords.'excluded-fraud' | Should -Be 1
         $script:R.serviceRecords.'excluded-pending' | Should -Be 1

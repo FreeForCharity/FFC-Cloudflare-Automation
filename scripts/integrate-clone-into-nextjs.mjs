@@ -728,7 +728,10 @@ export function retireTemplateIdentity(repo, domain, homeHtml, cname = domain) {
     phone: "{ display: '', tel: '' }",
     addresses: '[]',
     taxStatusLabel: "''",
-    guidestar: "{ sealUrl: '', profileUrl: '', directProfileUrl: '' }",
+    // sealUrl only where this template declares it: an older one rejects the key.
+    guidestar: /\bsealUrl\b/.test(src)
+      ? "{ sealUrl: '', profileUrl: '', directProfileUrl: '' }"
+      : "{ profileUrl: '', directProfileUrl: '' }",
     // Single Page template: FFC's own donation form, Idealist, Facebook and form.
     integrations: [
       '{',

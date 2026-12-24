@@ -15,6 +15,10 @@
         ("Error generating JSON encoded response"). PowerShell property access
         works the same on the parsed XML root, so callers are format-agnostic.
       - Get-YearFromDate: safe YYYY extraction from WHMCS date strings.
+      - Get-DeliveryVerdict: whether a service/domain record was ever delivered
+        (the rule that keeps fraud, pending and never-accepted orders out).
+      - Get-ServiceSpanYears: first and last year a delivered record was in force.
+      - Test-InternalDomain: whether a domain is FFC's own infrastructure.
 #>
 
 function Get-WhmcsListFromResponse {
@@ -50,6 +54,71 @@ function Get-YearFromDate {
     param([string]$Date)
     if ($Date -match '^(\d{4})-\d{2}-\d{2}') { return [int]$Matches[1] }
     return $null
+}
+
+function Get-DeliveryVerdict {
+    # Decides whether a WHMCS service or domain record was ever DELIVERED.
+    # Returns 'counted', or 'excluded-<reason>' so every exclusion is tallied.
+    #
+    # WHY: every record carries a regdate from the moment it is ORDERED, so
+    # counting on regdate alone counts fraud orders, unanswered applications
+    # and cancelled signups as nonprofits served.
+    #
+    # Cancelled is the one ambiguous status: it covers both a signup that was
+    # never accepted and a service that ran and then ended. The parent order
+    # separates them. An accepted order is Active and stays Active when one of
+    # its services is cancelled later; an order that was never accepted is
+    # itself Cancelled, Pending or Fraud. No readable order = not counted.
+    param(
+        [AllowNull()][AllowEmptyString()][string]$Status,
+        [AllowNull()][AllowEmptyString()][string]$OrderStatus
+    )
+    $delivered = @('Active', 'Suspended', 'Completed', 'Terminated', 'Expired', 'Grace', 'Redemption', 'Transferred Away')
+    $s = "$Status".Trim()
+    if ($s -eq 'Fraud') { return 'excluded-fraud' }
+    if ($s -like 'Pending*') { return 'excluded-pending' }
+    if ("$OrderStatus".Trim() -eq 'Fraud') { return 'excluded-fraud' }
+    if ($delivered -contains $s) { return 'counted' }
+    if ($s -eq 'Cancelled') {
+        if ("$OrderStatus".Trim() -eq 'Active') { return 'counted' }
+        return 'excluded-never-activated'
+    }
+    return 'excluded-unknown-status'
+}
+
+function Get-ServiceSpanYears {
+    # First and last calendar year a DELIVERED record was in force, or $null
+    # when it has no usable start date. Active and Suspended records run through
+    # the current year; ended ones run to their end date, floored at the start
+    # and never past the current year.
+    param(
+        [AllowNull()][AllowEmptyString()][string]$Status,
+        [AllowNull()][AllowEmptyString()][string]$StartDate,
+        [AllowNull()][AllowEmptyString()][string]$EndDate,
+        [Parameter(Mandatory = $true)][int]$CurrentYear
+    )
+    $start = Get-YearFromDate $StartDate
+    if ($null -eq $start -or $start -lt 1990 -or $start -gt $CurrentYear) { return $null }
+    if (@('Active', 'Suspended') -contains "$Status".Trim()) { $end = $CurrentYear }
+    else {
+        $end = Get-YearFromDate $EndDate
+        if ($null -eq $end -or $end -lt $start) { $end = $start }
+        if ($end -gt $CurrentYear) { $end = $CurrentYear }
+    }
+    return [PSCustomObject]@{ Start = [int]$start; End = [int]$end }
+}
+
+function Test-InternalDomain {
+    # True when the domain is FFC's own, or a subdomain of one.
+    param(
+        [AllowNull()][AllowEmptyString()][string]$Domain,
+        [AllowEmptyCollection()][string[]]$InternalDomains = @()
+    )
+    $d = "$Domain".Trim().ToLowerInvariant()
+    foreach ($i in $InternalDomains) {
+        if ($d -eq $i -or $d.EndsWith(".$i")) { return $true }
+    }
+    return $false
 }
 
 function ConvertFrom-WhmcsXml {

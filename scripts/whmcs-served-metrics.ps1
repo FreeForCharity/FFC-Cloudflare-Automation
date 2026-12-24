@@ -48,6 +48,11 @@ param(
     [Parameter()]
     [string]$SitesListPath = 'sites-list/sites_list.json',
 
+    # Read support tickets and GitHub to report on accepted applicants with no
+    # recorded service: who was helped, and who is still waiting for a site.
+    [Parameter()]
+    [switch]$SkipApplicants,
+
     [Parameter()]
     [string]$OutputFile = 'artifacts/whmcs/whmcs_served_metrics.json',
 
@@ -65,6 +70,8 @@ $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'whmcs-api-common.ps1')
 . (Join-Path $PSScriptRoot 'whmcs-metrics-common.ps1')
+. (Join-Path $PSScriptRoot 'whmcs-applicants-common.ps1')
+. (Join-Path $PSScriptRoot 'domain-repo-coverage-common.ps1')
 
 try {
     $api = Resolve-WhmcsApiUrl -ApiUrlParam $ApiUrl
@@ -158,8 +165,10 @@ try {
 
     # Client group 1 is WHMCS's native "For Profit Organization" label.
     $forProfitClients = New-Object 'System.Collections.Generic.HashSet[string]'
+    $clientNameKey = @{}
     Invoke-Paged -Action 'GetClients' -Container 'clients' -Item 'client' -OnItem {
         param($c)
+        $clientNameKey["$($c.id)"] = Get-NameKey -Name ([string]$c.companyname)
         if ("$($c.groupid)" -eq '1') { [void]$forProfitClients.Add("$($c.id)") }
     }
 
@@ -192,6 +201,9 @@ try {
     $serviceTally = @{}
     $domainTally = @{}
     $labelClients = @{}      # site label -> HashSet[clientid], any status
+    $applicantLabels = @{}   # clientid -> HashSet[label] from the application's domain answers
+    $applicantYear = @{}     # clientid -> first year of an accepted application
+    $applicantOpen = New-Object 'System.Collections.Generic.HashSet[string]' # application still active
     function Add-Label {
         param([string]$Domain, [string]$Cid)
         $l = Get-SiteLabel -Domain $Domain
@@ -233,6 +245,15 @@ try {
         }
         Add-Tally $serviceTally "counted-$class"
         [void]$npClients.Add($cid)
+        if ($class -eq 'onboarding') {
+            if (-not $applicantYear.ContainsKey($cid) -or $span.Start -lt $applicantYear[$cid]) { $applicantYear[$cid] = $span.Start }
+            if ([string]$s.status -eq 'Active') { [void]$applicantOpen.Add($cid) }
+            if (-not $applicantLabels.ContainsKey($cid)) { $applicantLabels[$cid] = New-Object 'System.Collections.Generic.HashSet[string]' }
+            foreach ($f in (Get-WhmcsListFromResponse -Response $s -Container 'customfields' -Item 'customfield')) {
+                if ("$($f.name) $($f.fieldname)" -notmatch 'domain|website') { continue }
+                foreach ($h in (Get-HostnameList -Text ([string]$f.value))) { [void]$applicantLabels[$cid].Add((Get-SiteLabel -Domain $h)) }
+            }
+        }
         Add-Span -Map $clientServed -Key $cid -Span $span
         if ($class -eq 'service') {
             Add-Span -Map $clientSubstantive -Key $cid -Span $span
@@ -348,6 +369,82 @@ try {
     }
     $activeCustomers = @($servedClients | Where-Object { $clientActiveNow.Contains($_) }).Count
 
+    # Accepted applicants with no recorded service. Two questions: did we help
+    # them anyway, and do they still need a site?
+    $applicants = [ordered]@{}
+    $applicantYears = [ordered]@{}
+    if (-not $SkipApplicants) {
+        $repoLabels = @{}
+        $repoDomains = Get-FfcSiteRepoDomain
+        foreach ($d in $repoDomains.Keys) { if ($repoDomains[$d] -eq 'live') { $repoLabels[(Get-SiteLabel -Domain $d)] = $true } }
+        $repoKeys = @{}
+        foreach ($l in $repoLabels.Keys) { $repoKeys[($l -replace '[^a-z0-9]', '' -replace '^the', '')] = $l }
+        $liveLabels = @($liveSites.Values)
+
+        $talk = @{}       # clientid -> HashSet[int] years staff wrote in a two-way ticket
+        $staffOnly = New-Object 'System.Collections.Generic.HashSet[string]'
+        $ticketIds = New-Object 'System.Collections.Generic.List[object]'
+        Invoke-Paged -Action 'GetTickets' -Container 'tickets' -Item 'ticket' -OnItem {
+            param($t)
+            if ($npClients.Contains("$($t.userid)")) { $ticketIds.Add([PSCustomObject]@{ Id = "$($t.id)"; Cid = "$($t.userid)" }) }
+        }
+        $unread = 0
+        foreach ($t in $ticketIds) {
+            $b = New-Body 'GetTicket'
+            $b.ticketid = $t.Id
+            try { $h = Get-TicketHelpEntry -Ticket (Invoke-WhmcsGet -ApiUrl $api -Body $b) }
+            catch { $unread++; continue }
+            if ($h.StaffYears.Count -le 0) { continue }
+            if (-not $h.ClientWrote) { [void]$staffOnly.Add($t.Cid); continue }
+            if (-not $talk.ContainsKey($t.Cid)) { $talk[$t.Cid] = New-Object 'System.Collections.Generic.HashSet[int]' }
+            foreach ($hy in $h.StaffYears) { [void]$talk[$t.Cid].Add($hy) }
+        }
+
+        $labelsByClient = @{}
+        foreach ($l in $labelClients.Keys) { foreach ($o in $labelClients[$l]) { $labelsByClient[$o] = @($labelsByClient[$o]) + $l } }
+        foreach ($k in 'accepted, no recorded service', 'site repository, matched by domain', 'site repository, matched by name only', 'site repository and site is live',
+            'no repository, application open (build backlog)', 'no repository, application closed',
+            'helped: two-way support conversation', 'staff wrote, applicant did not reply', 'no staff message on record',
+            'backlog, two-way support conversation', 'backlog, gave a domain') { $applicants[$k] = 0 }
+        $backlogYears = @{}
+        foreach ($cid in $npClients) {
+            if ($clientSubstantive.ContainsKey($cid)) { continue }
+            $applicants['accepted, no recorded service']++
+            $labels = @(@($labelsByClient[$cid]) + @($applicantLabels[$cid]) | Where-Object { $_ })
+            $match = @($labels | Where-Object { $repoLabels.ContainsKey($_) }) | Select-Object -First 1
+            if ($match) { $applicants['site repository, matched by domain']++ }
+            elseif ($clientNameKey[$cid] -and $repoKeys.ContainsKey($clientNameKey[$cid])) {
+                $match = $repoKeys[$clientNameKey[$cid]]
+                $applicants['site repository, matched by name only']++
+            }
+            $talked = $talk.ContainsKey($cid)
+            if ($talked) { $applicants['helped: two-way support conversation']++ }
+            elseif ($staffOnly.Contains($cid)) { $applicants['staff wrote, applicant did not reply']++ }
+            else { $applicants['no staff message on record']++ }
+            if ($match) { if ($liveLabels -contains $match) { $applicants['site repository and site is live']++ }; continue }
+            if (-not $applicantOpen.Contains($cid)) { $applicants['no repository, application closed']++; continue }
+            $applicants['no repository, application open (build backlog)']++
+            if ($talked) { $applicants['backlog, two-way support conversation']++ }
+            if ($labels.Count -gt 0) { $applicants['backlog, gave a domain']++ }
+            $by = "$($applicantYear[$cid])"
+            $backlogYears[$by] = 1 + [int]$backlogYears[$by]
+        }
+        foreach ($k in ($backlogYears.Keys | Sort-Object)) { $applicants["backlog accepted in $k"] = $backlogYears[$k] }
+        $applicants['tickets read'] = $ticketIds.Count - $unread
+        $applicants['tickets that could not be read'] = $unread
+
+        # Per year: application help that the served count above does not hold.
+        for ($y = $firstYear; $y -le $currentYear; $y++) {
+            $extra = 0; $acceptedOnly = 0
+            foreach ($cid in $npClients) {
+                if ($clientSubstantive.ContainsKey($cid) -and $clientSubstantive[$cid].Contains($y)) { continue }
+                if ($talk.ContainsKey($cid) -and $talk[$cid].Contains($y)) { $extra++ }
+                elseif ($applicantYear.ContainsKey($cid) -and $applicantYear[$cid] -eq $y) { $acceptedOnly++ }
+            }
+            $applicantYears["$y"] = [ordered]@{ helpedNotServed = $extra; acceptedNoConversation = $acceptedOnly }
+        }
+    }
+
     # What is still left out for lack of proof, as totals a person can judge.
     $unproven = @{}
     $unprovenOwners = New-Object 'System.Collections.Generic.HashSet[string]'
@@ -388,6 +485,8 @@ try {
         serviceRecords  = & $sortTally $serviceTally
         domainRecords   = & $sortTally $domainTally
         unprovenDomains = & $sortTally $unproven
+        applicants      = $applicants
+        applicantYears  = $applicantYears
         years           = $years
     }
 
@@ -419,6 +518,16 @@ try {
     $lines += "| owners of those domains | distinct | $($result.totals.unprovenDomainOwners) |"
     $lines += "| domain | delivered, owner not a nonprofit client | $($result.totals.deliveredDomainsOwnerNotNonprofit) |"
     $lines += ''
+    if ($applicants.Count -gt 0) {
+        $lines += '| Accepted applicants with no recorded service | Charities |'
+        $lines += '| -------------------------------------------- | --------- |'
+        foreach ($k in $applicants.Keys) { $lines += "| $k | $($applicants[$k]) |" }
+        $lines += ''
+        $lines += '| Year | Helped in a support conversation, not in the served count | Application accepted, no conversation on record |'
+        $lines += '| ---- | --------------------------------------------------------- | ----------------------------------------------- |'
+        foreach ($y in $applicantYears.Keys) { $lines += "| $y | $($applicantYears[$y].helpedNotServed) | $($applicantYears[$y].acceptedNoConversation) |" }
+        $lines += ''
+    }
 
     if ($env:GITHUB_STEP_SUMMARY) {
         $lines -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8

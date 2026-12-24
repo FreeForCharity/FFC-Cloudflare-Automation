@@ -297,9 +297,61 @@ def main(argv=None):
         return 2
 
     try:
-        result = evaluate_pr(args.pr, token, owner=args.owner, repo=args.repo)
+        # `get=_get` is passed explicitly rather than left to `evaluate_pr`'s
+        # default, which is bound at def time and therefore not substitutable.
+        # Resolving it here, in `main`'s body, keeps the network the only thing
+        # a test has to replace -- and a test that cannot replace it is a test
+        # that silently makes live API calls. Found that way twice on this PR:
+        # a probe that set the module attribute and called `main` read live
+        # rulesets while looking hermetic.
+        result = evaluate_pr(
+            args.pr, token, owner=args.owner, repo=args.repo, get=_get
+        )
     except urllib.error.HTTPError as e:
         print(f"HTTP {e.code} reading PR #{args.pr}: {e.reason}", file=sys.stderr)
+        return 2
+    # `HTTPError` subclasses `URLError`, so it must be caught FIRST (above) or a
+    # server response would be reported as a transport failure. The order here
+    # is load-bearing, not stylistic.
+    #
+    # Without this clause a timeout, DNS failure or connection reset left the
+    # exception uncaught, and Python exits **1** for an uncaught exception --
+    # which this module defines as `UNREACHABLE`: "NOT_ARMED is terminal, the
+    # remedy is a ruleset change, escalate to @clarkemoyer". So a read that
+    # never happened rendered as an org-level configuration finding. `2` and
+    # `1` are not interchangeable here, and this module exists to keep "could
+    # not tell" from rendering as an answer -- in either direction.
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        print(
+            f"transport failure reading PR #{args.pr} ({type(e).__name__}: {e})",
+            file=sys.stderr,
+        )
+        return 2
+    # A malformed body -- not valid UTF-8, or truncated JSON -- raises
+    # `UnicodeDecodeError` / `json.JSONDecodeError` out of `_get`. Both subclass
+    # `ValueError`, and neither is an `OSError`, so the clause above does not
+    # reach them.
+    except ValueError as e:
+        print(
+            f"unreadable response body for PR #{args.pr} ({type(e).__name__}: {e})",
+            file=sys.stderr,
+        )
+        return 2
+    # Backstop, and the clause that actually makes the contract hold.
+    #
+    # Enumerating exception types is whack-a-mole: every new type `_get` can
+    # raise is another silent exit 1, and exit 1 is this module's word for a
+    # verdict. A verdict must be reachable ONLY from an evaluation that
+    # completed, and a list of types cannot guarantee that -- inverting the
+    # default can. The specific clauses above stay because they produce better
+    # messages, not because they are load-bearing. A test asserts this property
+    # over an arbitrary exception type so a future reader is not tempted to
+    # "tighten" it back into a list. Same rule as `review_threads_rest.py`.
+    except Exception as e:  # noqa: BLE001 -- see above: 2 is the safe default
+        print(
+            f"could not evaluate PR #{args.pr} ({type(e).__name__}: {e})",
+            file=sys.stderr,
+        )
         return 2
 
     if args.json:

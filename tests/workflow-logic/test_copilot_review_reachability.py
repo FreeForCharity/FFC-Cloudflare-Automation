@@ -39,9 +39,13 @@ Pure Python against the module's own helpers -- no `gh`, no network, no
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import json
+import os
 import pathlib
 import sys
+import urllib.error
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from wf_report import harden_report_streams
@@ -318,6 +322,148 @@ def test_the_ruleset_list_endpoint_shape_yields_no_candidates():
     verdict, _ = assess(listing_shape, "admin")
     assert verdict == UNVERIFIED, (
         f"the list-endpoint shape must be UNVERIFIED, got {verdict}"
+    )
+
+
+# ---------------------------------------------------------------------------
+# `main()`'s exit contract: a read that never happened must not render as a
+# verdict. Exit 1 is this module's word for UNREACHABLE -- "NOT_ARMED is
+# terminal, the remedy is a ruleset change, escalate to @clarkemoyer" -- and
+# Python exits 1 for an uncaught exception, so every way `evaluate_pr` can fail
+# to complete has to land on 2 instead. Found by review on this PR.
+
+
+@contextlib.contextmanager
+def _seam(fake_get):
+    """Replace the module's network reader and neutralise its base URL.
+
+    Two things, deliberately. `_get` is what `main` must resolve at call time;
+    pointing `API` at a closed local port is a second line of defence, so that
+    if the seam ever regresses to the def-time default this test still cannot
+    reach the network. A test that silently makes live API calls is exactly the
+    defect being fixed here -- asserting it is not enough, it has to be
+    impossible.
+    """
+    saved_get, saved_api = _mod._get, _mod.API
+    saved_token = os.environ.get("GH_TOKEN")
+    _mod._get, _mod.API = fake_get, "http://127.0.0.1:1"
+    os.environ["GH_TOKEN"] = "dummy-token-for-an-offline-test"
+    try:
+        yield
+    finally:
+        _mod._get, _mod.API = saved_get, saved_api
+        if saved_token is None:
+            os.environ.pop("GH_TOKEN", None)
+        else:
+            os.environ["GH_TOKEN"] = saved_token
+
+
+def _raiser(exc):
+    calls = []
+
+    def fake_get(path, token):
+        calls.append(path)
+        raise exc
+
+    return fake_get, calls
+
+
+def _exit_code(argv):
+    """Call `main` and report an escaping exception as a value, not a crash.
+
+    This matters for how the failure *reads*, which is the whole point of the
+    contract under test. With the fix reverted, `main` lets the exception
+    propagate -- and this harness catches only `AssertionError`, so the module
+    dies partway through its roster and prints **no `FAIL` line at all**. A
+    reader grepping `FAIL` scores that as a passing module (ledger L194); only
+    `run_all.py`'s roster guard catches it. Converting the escape into a
+    sentinel turns the same defect into a named, legible failure here.
+    """
+    try:
+        return _mod.main(argv)
+    except BaseException as exc:  # noqa: BLE001 -- the escape IS the finding
+        return f"ESCAPED {type(exc).__name__}: {exc}"
+
+
+def test_main_resolves_the_network_seam_at_call_time_so_a_test_can_replace_it():
+    """`main` must pass `get=_get`, not leave `evaluate_pr`'s def-time default.
+
+    A default argument is bound when the `def` executes, so replacing the
+    module attribute cannot reach it. The assertion that discriminates is that
+    the substitute was *called* -- not the exit code, which is 2 either way
+    (unfixed, a real request to a dummy token answers 401 and that is also 2).
+    Without the fix this records zero calls while quietly reading live
+    rulesets, which is how the defect was found: twice, by probes that looked
+    hermetic.
+    """
+    fake_get, calls = _raiser(urllib.error.URLError("connection reset"))
+    with _seam(fake_get):
+        rc = _exit_code(["--pr", "1874"])
+    assert calls, (
+        "main() never called the substituted reader -- the network seam is "
+        "still bound at def time, so a test cannot replace it and this module "
+        "makes live API calls while appearing offline"
+    )
+    assert rc == 2, f"expected exit 2 from a failed read, got {rc}"
+
+
+def test_a_transport_failure_is_exit_2_not_the_unreachable_verdict():
+    """A reset/timeout/DNS failure must not exit 1 (= UNREACHABLE).
+
+    `1` says *NOT_ARMED is terminal, change the ruleset*; `2` says *could not
+    evaluate*. A caller branching on the status -- which the docstring invites
+    by assigning the codes meanings -- would turn a connection reset into an
+    org-level configuration escalation.
+    """
+    for exc in (
+        urllib.error.URLError("connection reset"),
+        TimeoutError("timed out"),
+        ConnectionResetError("reset by peer"),
+    ):
+        fake_get, _ = _raiser(exc)
+        with _seam(fake_get):
+            rc = _exit_code(["--pr", "1874"])
+        assert rc == 2, (
+            f"{type(exc).__name__} must exit 2 (could not evaluate), got {rc}"
+            + (" -- 1 is UNREACHABLE, a verdict" if rc == 1 else "")
+        )
+
+
+def test_an_unreadable_response_body_is_exit_2():
+    """A truncated or non-UTF-8 body raises out of `_get` as a `ValueError`.
+
+    `UnicodeDecodeError` and `json.JSONDecodeError` both subclass `ValueError`
+    and neither is an `OSError`, so the transport clause does not reach them.
+    """
+    for exc in (
+        json.JSONDecodeError("Expecting value", "", 0),
+        UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte"),
+    ):
+        fake_get, _ = _raiser(exc)
+        with _seam(fake_get):
+            rc = _exit_code(["--pr", "1874"])
+        assert rc == 2, f"{type(exc).__name__} must exit 2, got {rc}"
+
+
+def test_an_unexpected_exception_type_is_exit_2_not_a_verdict():
+    """The backstop, asserted over a type no clause enumerates.
+
+    The specific clauses were each added for a separate review finding, which
+    is the shape of whack-a-mole: every new exception type `_get` can raise is
+    another silent exit 1, and exit 1 is a verdict. This asserts the structural
+    property -- anything that stops `evaluate_pr` completing is 2 -- so that a
+    future reader is not tempted to tighten the backstop into a list.
+    """
+
+    class SomethingNobodyEnumerated(Exception):
+        pass
+
+    fake_get, _ = _raiser(SomethingNobodyEnumerated("new failure mode"))
+    with _seam(fake_get):
+        rc = _exit_code(["--pr", "1874"])
+    assert rc == 2, (
+        "an exception type no clause names must still exit 2 (could not "
+        f"evaluate), got {rc} -- 1 would render a failed read as UNREACHABLE"
     )
 
 

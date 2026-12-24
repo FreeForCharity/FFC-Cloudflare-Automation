@@ -27,8 +27,9 @@ active in WHMCS. The report matches live sites to customers by organization name
 unmatched ones to today's count and this year's count. Nothing dates them, so past years are a
 little low. Creating their WHMCS records is the lasting fix.
 
-**Accepted is not served.** An applicant whose only record is an onboarding product has not received
-anything yet. The report lists those separately as `onboardingOnly`.
+**Accepted is served, in the year of acceptance** (Clarke, 2026-12-24). Accepting an application
+means FFC worked with the charity to form and formalize. It does not repeat in later years while the
+record stays open. `onboardingOnly` is the part of the served count that rests on this alone.
 
 Each WHMCS product is classified by id in `config/metrics-charity-products.json`. When someone adds
 a product, the report stops with an error until it is classified there.

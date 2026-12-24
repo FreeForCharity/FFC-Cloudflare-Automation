@@ -199,10 +199,10 @@ function Invoke-WhmcsApi {
         $script:R.years.($script:P).servedNonprofit | Should -Be 4
         $script:R.years.($script:P).newNonprofit | Should -Be 4
     }
-    It 'drops the ended service this year and never counts onboarding alone (client 6)' {
-        $script:R.years.($script:Y).servedNonprofit | Should -Be 3
+    It 'drops the ended service and counts an application accepted this year (clients 6, 12 and 13)' {
+        $script:R.years.($script:Y).servedNonprofit | Should -Be 6
         $script:R.years.($script:Y).onboardingOnly | Should -Be 3
-        $script:R.years.($script:Y).newNonprofit | Should -Be 0
+        $script:R.years.($script:Y).newNonprofit | Should -Be 3
     }
     It 'counts a supporting product only for a known nonprofit (10 by product, 11 by its site repo, not 9)' {
         $script:R.serviceRecords.'counted-supporting' | Should -Be 2
@@ -236,6 +236,7 @@ function Invoke-WhmcsApi {
         $a.'tickets read' | Should -Be 2
         $script:R.applicantYears.($script:Y).helpedNotServed | Should -Be 1
         $script:R.applicantYears.($script:Y).acceptedNoConversation | Should -Be 2
+        # applied.org has a repository, so it is not on the missing list either.
         $script:Log | Should -Not -Match 'secret-text|applied\.org|The Applied'
     }
     It 'accounts for every service record exactly once' {

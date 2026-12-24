@@ -108,7 +108,7 @@ try {
     $rp = Invoke-WhmcsGet -ApiUrl $api -Body (New-Body 'GetProducts')
     foreach ($p in (Get-WhmcsListFromResponse -Response $rp -Container 'products' -Item 'product')) {
         if ($null -ne $p.pid) {
-            $catalog["$($p.pid)"] = @{ gid = "$($p.gid)"; group = "$($p.groupname)"; onboarding = ("$($p.name)" -match 'onboard') }
+            $catalog["$($p.pid)"] = @{ gid = "$($p.gid)"; group = "$($p.groupname)"; onboarding = ("$($p.name)" -match 'onboard'); name = "$($p.name)" }
         }
     }
 
@@ -148,6 +148,7 @@ try {
     $serviceTally = @{}
     $domainTally = @{}
     $groupClients = @{}
+    $otherGroups = @{}       # product group -> records skipped as non-charity
     $svcCount = 0
 
     function Add-Span {
@@ -167,7 +168,11 @@ try {
         $cid = "$($s.clientid)"
         Add-Bill -Cid $cid -Year (Get-YearFromDate ([string]$s.regdate))
         $meta = $catalog["$($s.pid)"]
-        if ($null -eq $meta -or $charityGidSet -notcontains $meta.gid) { Add-Tally $serviceTally 'excluded-not-a-charity-product'; return }
+        if ($null -eq $meta -or $charityGidSet -notcontains $meta.gid) {
+            Add-Tally $serviceTally 'excluded-not-a-charity-product'
+            Add-Tally $otherGroups $(if ($null -eq $meta) { 'product no longer in catalog' } else { "$($meta.gid) $($meta.group) - $($meta.name)".Trim() })
+            return
+        }
         if ($forProfitClients.Contains($cid)) { Add-Tally $serviceTally 'excluded-for-profit-client'; return }
         $verdict = Get-DeliveryVerdict -Status ([string]$s.status) -OrderStatus ([string]$orderStatus["$($s.orderid)"])
         if ($verdict -ne 'counted') { Add-Tally $serviceTally $verdict; return }
@@ -269,12 +274,14 @@ try {
             services               = $script:svcCount
             nonprofitClients       = $npClients.Count
             nonprofitClientsActive = @($npClients | Where-Object { $clientActiveNow.Contains($_) }).Count
+            deliveredDomainsOwnerNotNonprofit = @($domainYears.Keys | Where-Object { $charityDomains -notcontains $_ }).Count
             charityDomainsAllTime  = $charityDomains.Count
             charityDomainsActive   = @($charityDomains | Where-Object { $domainActiveNow.Contains($_) }).Count
         }
         serviceRecords = & $sortTally $serviceTally
         domainRecords  = & $sortTally $domainTally
         clientsByGroup = $groupsOut
+        skippedByGroup = & $sortTally $otherGroups
         years          = $years
     }
 
@@ -300,6 +307,8 @@ try {
     $lines += '| ----------- | ------- | ------- |'
     foreach ($k in $result.serviceRecords.Keys) { $lines += "| service | $k | $($result.serviceRecords[$k]) |" }
     foreach ($k in $result.domainRecords.Keys) { $lines += "| domain | $k | $($result.domainRecords[$k]) |" }
+    foreach ($k in $result.skippedByGroup.Keys) { $lines += "| service skipped, product group | $k | $($result.skippedByGroup[$k]) |" }
+    $lines += "| domain | delivered, owner not a nonprofit client | $($result.totals.deliveredDomainsOwnerNotNonprofit) |"
     foreach ($k in $groupsOut.Keys) { $lines += "| nonprofits by product group | $k | $($groupsOut[$k]) |" }
     $lines += ''
 

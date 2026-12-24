@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import contextlib
 import importlib.util
+import io
 import json
 import os
 import pathlib
@@ -385,6 +386,29 @@ def _exit_code(argv):
         return f"ESCAPED {type(exc).__name__}: {exc}"
 
 
+def _exit_code_and_stderr(argv):
+    """`_exit_code`, plus what `main` wrote to stderr.
+
+    The exit code alone cannot tell a specific clause from the backstop: both
+    answer 2, so deleting the transport or malformed-body clause leaves every
+    exit-code assertion green. A mutation run measured exactly that -- those two
+    deletions were the only ones of seven not caught. CLAUDE.md already states
+    the rule ("a test that asserts a failure exit code must also assert
+    something about stdout/stderr, or it cannot distinguish the system under
+    test from its harness"); here the indistinguishable thing is the backstop
+    rather than a harness, which is the same shape one layer in.
+
+    The message is not cosmetic. `2` tells a caller only "could not evaluate",
+    and the operator reading it has to decide whether to retry (a reset), fix a
+    feed (a truncated body) or look at something new (an unenumerated type).
+    That distinction lives solely in this text.
+    """
+    buf = io.StringIO()
+    with contextlib.redirect_stderr(buf):
+        rc = _exit_code(argv)
+    return rc, buf.getvalue()
+
+
 def test_main_resolves_the_network_seam_at_call_time_so_a_test_can_replace_it():
     """`main` must pass `get=_get`, not leave `evaluate_pr`'s def-time default.
 
@@ -422,10 +446,16 @@ def test_a_transport_failure_is_exit_2_not_the_unreachable_verdict():
     ):
         fake_get, _ = _raiser(exc)
         with _seam(fake_get):
-            rc = _exit_code(["--pr", "1874"])
+            rc, err = _exit_code_and_stderr(["--pr", "1874"])
         assert rc == 2, (
             f"{type(exc).__name__} must exit 2 (could not evaluate), got {rc}"
             + (" -- 1 is UNREACHABLE, a verdict" if rc == 1 else "")
+        )
+        # The exit code is 2 from the backstop too, so it cannot show that THIS
+        # clause ran. Deleting the clause is caught only here.
+        assert "transport failure" in err, (
+            f"{type(exc).__name__} exited 2 but was not reported as a transport "
+            f"failure -- the backstop caught it, so the clause is gone: {err!r}"
         )
 
 
@@ -441,8 +471,12 @@ def test_an_unreadable_response_body_is_exit_2():
     ):
         fake_get, _ = _raiser(exc)
         with _seam(fake_get):
-            rc = _exit_code(["--pr", "1874"])
+            rc, err = _exit_code_and_stderr(["--pr", "1874"])
         assert rc == 2, f"{type(exc).__name__} must exit 2, got {rc}"
+        assert "unreadable response body" in err, (
+            f"{type(exc).__name__} exited 2 but was not reported as an "
+            f"unreadable body -- the backstop caught it, clause gone: {err!r}"
+        )
 
 
 def test_an_unexpected_exception_type_is_exit_2_not_a_verdict():
@@ -460,10 +494,15 @@ def test_an_unexpected_exception_type_is_exit_2_not_a_verdict():
 
     fake_get, _ = _raiser(SomethingNobodyEnumerated("new failure mode"))
     with _seam(fake_get):
-        rc = _exit_code(["--pr", "1874"])
+        rc, err = _exit_code_and_stderr(["--pr", "1874"])
     assert rc == 2, (
         "an exception type no clause names must still exit 2 (could not "
         f"evaluate), got {rc} -- 1 would render a failed read as UNREACHABLE"
+    )
+    # Names the type, so an operator can see what the new failure mode was
+    # rather than only that the evaluation did not finish.
+    assert "SomethingNobodyEnumerated" in err, (
+        f"the backstop must name the exception type it caught: {err!r}"
     )
 
 

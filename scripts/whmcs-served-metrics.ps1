@@ -175,9 +175,15 @@ try {
         $Map[$Key] = 1 + [int]$Map[$Key]
     }
 
+    $script:diagSvc = @()
+    $script:diagDom = @{}
     Invoke-Paged -Action 'GetClientsProducts' -Container 'products' -Item 'product' -OnItem {
         param($s)
         $script:svcCount++
+        $txt = ((@($s.customfields.customfield) | ForEach-Object { "$($_.value)" }) -join ' ') + ' ' + "$($s.domain)"
+        $txt = $txt.ToLowerInvariant() -replace '[a-z0-9._%+-]+@[a-z0-9.-]+', ' '
+        $doms = @([regex]::Matches($txt, '(?:[a-z0-9-]+\.)+[a-z]{2,}') | ForEach-Object { $_.Value -replace '^www\.', '' } | Sort-Object -Unique)
+        $script:diagSvc += [PSCustomObject]@{ Cid = "$($s.clientid)"; Pid2 = "$($s.pid)"; Class = [string]$catalog["$($s.pid)"]; Status = "$($s.status)"; Order = "$($orderStatus["$($s.orderid)"])"; Reg = "$($s.regdate)"; Doms = $doms; FP = $forProfitClients.Contains("$($s.clientid)") }
         $cid = "$($s.clientid)"
         Add-Bill -Cid $cid -Year (Get-YearFromDate ([string]$s.regdate))
         $class = [string]$catalog["$($s.pid)"]
@@ -215,6 +221,7 @@ try {
         $name = if ($d.domainname) { [string]$d.domainname } else { [string]$d.domain }
         $name = $name.Trim().ToLowerInvariant()
         Add-Bill -Cid $cid -Year (Get-YearFromDate ([string]$d.regdate))
+        $script:diagDom[$cid] = @($script:diagDom[$cid]) + @($name)
         if ([string]::IsNullOrWhiteSpace($name)) { Add-Tally $domainTally 'excluded-no-name'; return }
         if (Test-InternalDomain -Domain $name -InternalDomains $internalDomains) { Add-Tally $domainTally 'excluded-ffc-internal'; return }
         if ($forProfitClients.Contains($cid)) { Add-Tally $domainTally 'excluded-for-profit-client'; return }
@@ -303,6 +310,47 @@ try {
         domainRecords  = & $sortTally $domainTally
         years          = $years
     }
+
+    # --- TEMPORARY diagnostic: TOTALS ONLY. No client id, name or domain. ---
+    $inv = @{}
+    foreach ($row in (Get-Content -Raw 'sites-list/sites_list.json' | ConvertFrom-Json)) { $inv["$($row.Domain)".ToLowerInvariant()] = $row }
+    function Get-SiteState {
+        param($Doms)
+        foreach ($x in @($Doms)) {
+            if ($x -and $inv.ContainsKey($x) -and -not (Test-InternalDomain -Domain $x -InternalDomains $internalDomains)) {
+                $v = $inv[$x]; $repo = if ("$($v.'Repo URL')" -match 'FFC-EX-') { 'with site repo' } else { 'no site repo' }
+                return "$($v.'Site Health'), $repo"
+            }
+        }
+        return 'no site in our inventory'
+    }
+    $t = @{}
+    foreach ($cid in $npClients) {
+        if (-not $clientServed[$cid].Contains($currentYear)) { continue }
+        if ($clientSubstantive.ContainsKey($cid) -and $clientSubstantive[$cid].Contains($currentYear)) { continue }
+        $mine = @($script:diagSvc | Where-Object { $_.Cid -eq $cid })
+        $on = @($mine | Where-Object { $_.Class -eq 'onboarding' -and (Get-DeliveryVerdict -Status $_.Status -OrderStatus $_.Order) -eq 'counted' } | Sort-Object Reg)
+        Add-Tally $t "waiting | track | product $((@($on | ForEach-Object { $_.Pid2 }) | Sort-Object -Unique) -join '+')"
+        Add-Tally $t "waiting | accepted application dated | $(Get-YearFromDate $on[0].Reg)"
+        $o = @($mine | Where-Object { $_.Class -ne 'onboarding' } | ForEach-Object { $_.Status } | Sort-Object -Unique) -join '+'
+        Add-Tally $t "waiting | other service orders | $(if ($o) { $o } else { 'none' })"
+        Add-Tally $t "waiting | website | $(Get-SiteState (@($mine | ForEach-Object { $_.Doms }) + @($script:diagDom[$cid])))"
+        Add-Tally $t "waiting | served in an earlier year | $($clientSubstantive.ContainsKey($cid))"
+    }
+    $who = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($x in $script:diagSvc) {
+        if ($x.Class -ne 'supporting' -or $x.FP -or $npClients.Contains($x.Cid)) { continue }
+        if ((Get-DeliveryVerdict -Status $x.Status -OrderStatus $x.Order) -ne 'counted') { continue }
+        [void]$who.Add($x.Cid)
+        Add-Tally $t "unproven | product | $($x.Pid2)"
+        Add-Tally $t "unproven | status | $($x.Status)"
+        Add-Tally $t "unproven | started | $(Get-YearFromDate $x.Reg)"
+        $all = @($x.Doms) + @($script:diagDom[$x.Cid])
+        Add-Tally $t "unproven | has a .org | $([bool](@($all | Where-Object { $_ -like '*.org' }).Count))"
+        Add-Tally $t "unproven | website | $(Get-SiteState $all)"
+    }
+    $t['unproven | distinct customers | all'] = $who.Count
+    foreach ($k in ($t.Keys | Sort-Object)) { Write-Host "TOTAL | $k | $($t[$k])" }
 
     $dir = Split-Path -Parent $OutputFile
     if (-not [string]::IsNullOrWhiteSpace($dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }

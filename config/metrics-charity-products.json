@@ -3,7 +3,7 @@
   "_classes": {
     "service": "A charity product. Holding one makes the client a nonprofit and counts as a delivered service.",
     "onboarding": "A charity application or onboarding product. Makes the client a nonprofit, but on its own it is not a delivered service.",
-    "supporting": "Sold to charities and others. Counts as a delivered service only for a client that another product already shows is a nonprofit.",
+    "supporting": "Sold to charities and others. Counts as a delivered service only for a client shown to be a nonprofit by another product, or by a charity site repository for its domain.",
     "excluded": "For-profit or FFC-internal. Never counts."
   },
   "products": {

@@ -18,6 +18,10 @@ count. A cancelled record counts only if its order was accepted. For-profit clie
 domains (`config/metrics-internal-domains.json`) are excluded. The rule is `Get-DeliveryVerdict` in
 `scripts/whmcs-metrics-common.ps1`, pinned by `tests/whmcs-served-metrics.Tests.ps1`.
 
+**Who is a nonprofit.** A customer with a charity or onboarding product, or one whose domain has a
+charity site repository in the inventory. The second test matters because many hosting customers
+never filed an onboarding order.
+
 **Accepted is not served.** An applicant whose only record is an onboarding product has not received
 anything yet. The report lists those separately as `onboardingOnly`.
 

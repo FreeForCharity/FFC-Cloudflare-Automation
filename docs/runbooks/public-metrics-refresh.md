@@ -22,6 +22,11 @@ domains (`config/metrics-internal-domains.json`) are excluded. The rule is `Get-
 charity site repository in the inventory. The second test matters because many hosting customers
 never filed an onboarding order.
 
+**Charities with no customer record.** Some charities have a live site we host or build and nothing
+active in WHMCS. The report matches live sites to customers by organization name and adds the
+unmatched ones to today's count and this year's count. Nothing dates them, so past years are a
+little low. Creating their WHMCS records is the lasting fix.
+
 **Accepted is not served.** An applicant whose only record is an onboarding product has not received
 anything yet. The report lists those separately as `onboardingOnly`.
 

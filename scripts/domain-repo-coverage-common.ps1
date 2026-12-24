@@ -8,7 +8,9 @@ function Get-FfcSiteRepoDomain {
     for ($page = 1; $page -le 20; $page++) {
         $headers = @{ 'User-Agent' = 'ffc-domain-repo-coverage' }
         if ($env:GITHUB_TOKEN) { $headers.Authorization = "Bearer $env:GITHUB_TOKEN" }
-        $repos = @(Invoke-RestMethod -Uri "https://api.github.com/orgs/$Org/repos?type=public&per_page=100&page=$page" -Headers $headers -TimeoutSec 30)
+        # Assigned first: Invoke-RestMethod emits a JSON array as ONE object.
+        $response = Invoke-RestMethod -Uri "https://api.github.com/orgs/$Org/repos?type=public&per_page=100&page=$page" -Headers $headers -TimeoutSec 30
+        $repos = @($response | ForEach-Object { $_ })
         foreach ($r in $repos) {
             if ($r.name -match '^FFC-(EX|IN)-(.+\.[a-z]{2,})$') {
                 $d = $Matches[2].ToLowerInvariant()

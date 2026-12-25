@@ -21,7 +21,7 @@ const probe = () => {
     foot: [...document.querySelectorAll('#ffc-standard-footer a')].map((a) => [a.innerText, a.getClientRects().length, a.href]),
     meta: [...document.querySelectorAll('meta[name],meta[property],link[rel=canonical]')].map((m) => (m.name || m.getAttribute('property') || 'canonical') + '=' + (m.content || m.href)) };
 };
-for (const side of ['copy', 'live']) {
+for (const side of (process.env.SIDES || 'copy,live').split(',')) {
   for (const path of side === 'copy' ? [...cfg.pages, ...(cfg.copyOnly || [])] : cfg.pages) {
     const base = side === 'live' ? cfg.live : cfg.copy;
     const slug = path.replace(/^\/|\/$/g, '').replace(/[^a-z0-9]+/gi, '-') || 'home';

@@ -23,7 +23,7 @@ jobs:
           cd "$RUNNER_TEMP/w" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.56.1 >/dev/null
           npx playwright install --with-deps chromium >/dev/null 2>&1
           T="$GITHUB_WORKSPACE/.tmp-d1biw2"; O="$RUNNER_TEMP/res"; mkdir -p "$O"
-          for S in $(cat "$T/sites.txt"); do node look.mjs "$T/$S.json" "$O/$S"; done
+          for S in $(cat "$T/sites.txt"); do SIDES=copy node look.mjs "$T/$S.json" "$O/$S" & SIDES=live node look.mjs "$T/$S.json" "$O/$S"; wait; done
       - if: always()
         run: |
           B="zz-tmp-d1biw2-results-$(cat "$GITHUB_WORKSPACE/.tmp-d1biw2/sites.txt")"; cd "$RUNNER_TEMP"; mkdir -p up; cd up; git init -q -b "$B"; cp -r ../res/. .

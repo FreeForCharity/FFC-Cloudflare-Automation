@@ -190,7 +190,7 @@
       "backup": "done",
       "backup_note": "Full cPanel backups of all 22 accounts are in OneDrive 1-Backups\\HostPapa, each byte-compared against the download.",
       "summary": "All 22 HostPapa accounts were read from their backups on 2026-12-25, which settles the account list. foxtrotenterprises.com and hardpointconsulting.com are transferred away; a copy of each old site is live at its GitHub Pages address. kieranrunnelsdev.org and staging.iawea.us held only starter pages; shelteraid.us held an unfinished draft. The pages of all three are saved on GitHub branches. americanlegionpost64.org runs on the Post's own InterServer account, not an FFC one, so closing HostPapa does not touch it.",
-      "next_step": "Decide on shelteraid.us; sign off the eight Dec 23-24 cutover copies. Close HostPapa only with Clarke's yes once every account has a checked GitHub version.",
+      "next_step": "Sign off the eight Dec 23-24 cutover copies. Close HostPapa only with Clarke's yes once every account has a checked GitHub version.",
       "sites": [
         {
           "domain": "falloutshelterecovillage.org",
@@ -405,9 +405,9 @@
         },
         {
           "domain": "shelteraid.us",
-          "plan": "confirm",
+          "plan": "retire",
           "stage": "backup",
-          "note": "Its HostPapa backup, read on 2026-12-25, held an unfinished draft page, and the organization no longer uses the site, so nothing is published. The saved pages are on branch capture/shelteraid.us in FFC-IN-freeforcharity.org. The domain no longer points at the HostPapa server (#359). Retiring it waits on Clarke.",
+          "note": "Clarke decided on 2026-12-25 not to build a site for it: the organization has closed, and the IRS lists its 501(c)(3) status as automatically revoked on 2026-05-15 with no reinstatement date. Its HostPapa backup held an unfinished draft page, saved on branch capture/shelteraid.us in FFC-IN-freeforcharity.org; nothing is published. The domain no longer points at the HostPapa server (#359). Its server account stays until Clarke approves the closing list.",
           "updated_at": "2026-12-25"
         },
         {

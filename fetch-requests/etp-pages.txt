@@ -1,0 +1,12 @@
+# The Everything Project: live pages, to compare with the static copy
+https://theeverythingproject.org/
+https://theeverythingproject.org/gallery/
+https://theeverythingproject.org/volunteer/
+https://theeverythingproject.org/contact-us/
+https://theeverythingproject.org/donation/
+https://theeverythingproject.org/crayon-drive-photo-album/
+https://theeverythingproject.org/gallery/?type_0=gallery&album_gallery_id_0=3 theeverythingproject.org/gallery/album-3.html
+https://theeverythingproject.org/gallery/?type_0=gallery&album_gallery_id_0=4 theeverythingproject.org/gallery/album-4.html
+https://theeverythingproject.org/gallery/?type_0=gallery&album_gallery_id_0=5 theeverythingproject.org/gallery/album-5.html
+https://lifelessonslearned.us.org/
+https://lifelessonslearned.us.org/sitemap.xml

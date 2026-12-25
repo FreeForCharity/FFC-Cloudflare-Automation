@@ -1,0 +1,19 @@
+# Ambo Foundation: live pages, for the static copy
+https://ambofoundation.org/
+https://ambofoundation.org/about/
+https://ambofoundation.org/contact/
+https://ambofoundation.org/donate/
+https://ambofoundation.org/donation-confirmation/
+https://ambofoundation.org/donation-failed/
+https://ambofoundation.org/donor-dashboard/
+https://ambofoundation.org/education/
+https://ambofoundation.org/faq/
+https://ambofoundation.org/gallery/
+https://ambofoundation.org/get-involved/
+https://ambofoundation.org/project-page/
+https://ambofoundation.org/sample-page/
+https://ambofoundation.org/project/networking/
+https://ambofoundation.org/project/projects/
+https://ambofoundation.org/project_category/projects/
+https://ambofoundation.org/project_category/networking/
+https://ambofoundation.org/category/projects/

@@ -103,7 +103,7 @@ jobs:
           # moving between the two sites is one journey. Its former property still answers, with
           # zero for every day, which is what this report published until this line changed.
           # -HostnameOnly keeps freeforcharity.org's own visits out of this site's figures.
-          & pwsh -NoProfile -File scripts/google-analytics-report.ps1 -SiteLabel 'ffcadmin.org' -PropertyId $env:FFC_PROP -Days $days -Hostname 'ffcadmin.org' -HostnameOnly -OutPath (Join-Path $out 'ffcadmin.org.json')
+          & pwsh -NoProfile -File scripts/google-analytics-report.ps1 -SiteLabel 'ffcadmin.org' -PropertyId $env:FFC_PROP -Days $days -Hostname 'ffcadmin.org' -HostnameOnly -RepairZeroPoints -OutPath (Join-Path $out 'ffcadmin.org.json')
 
       - uses: actions/upload-artifact@v7
         with:

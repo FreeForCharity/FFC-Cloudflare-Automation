@@ -1,0 +1,8 @@
+200 image/jpeg 12357 logo1 https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT0cPyyn8p3qQeiYfmFkDyQUeqP9iL1DJVTgg&s
+logo1: JPEG image data, JFIF standard 1.01, aspect ratio, density 1x1, segment length 16, baseline, precision 8, 225x225, components 3
+200 image/png 4234 logo2 https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTCl50DccfjZVCLGqWne-cNlkWNdaTvcZxHXA&s
+logo2: PNG image data, 324 x 156, 8-bit colormap, non-interlaced
+200 image/webp 30160 logo3 https://marvel-b1-cdn.bc0a.com/f00000000294155/www.chamberlinltd.com/hubfs/Logos/chamberlin--oval-logo.png
+logo3: RIFF (little-endian) data, Web/P image
+200 image/jpeg 4612 logo4 https://media.licdn.com/dms/image/v2/C4E0BAQHmTspG2pnIaQ/company-logo_200_200/company-logo_200_200/0/1631364265678?e=2147483647&v=beta&t=8888UJVMK5J1yn-gFR5mwBYlXRUM2G734fIYG92bpIk
+logo4: JPEG image data, JFIF standard 1.01, aspect ratio, density 1x1, segment length 16, progressive, precision 8, 200x200, components 3

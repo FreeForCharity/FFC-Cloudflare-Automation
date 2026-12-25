@@ -1,0 +1,22 @@
+# TEMPORARY, branch only: reads public DNS, no secrets. Not for main.
+name: zz tmp2 mfgu3i
+on:
+  push:
+    branches: [claude/project-thread-mfgu3i]
+    paths: ['.tmp2-mfgu3i/**']
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [ctvip, birf, tca, tls]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: |
+          pip install -q dnspython 2>/dev/null || pip install -q --break-system-packages dnspython
+          bash .tmp2-mfgu3i/run.sh ${{ matrix.job }}

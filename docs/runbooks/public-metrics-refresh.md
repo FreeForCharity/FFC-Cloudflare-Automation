@@ -5,21 +5,31 @@ follows these steps with the same inputs gets the same numbers. Nothing is typed
 
 ## What each number means
 
-| Public number               | Definition                                                                                               | Source               |
-| --------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------- |
-| Nonprofits served in a year | Distinct nonprofits with a **delivered** charity service or registered domain in force during the year   | Workflow 220 (WHMCS) |
-| New nonprofits in a year    | Nonprofits whose first delivered service started that year                                               | Workflow 220         |
-| Charity domains in a year   | Distinct registered domains owned by those nonprofits and in force during the year                       | Workflow 220         |
-| Charity domains active now  | The same domains whose registration is active on the day of the run                                      | Workflow 220         |
-| Live charity websites       | Inventory rows that answer as `Live`, have a FreeForCharity site repo, and are a nonprofit's own website | `sites-list/`        |
+| Public number               | Definition                                                                                                                               | Source               |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| Nonprofits served in a year | Distinct nonprofits with a **delivered** charity service or registered domain in force during the year, or an application accepted in it | Workflow 220 (WHMCS) |
+| New nonprofits in a year    | Nonprofits first served that year                                                                                                        | Workflow 220         |
+| Charity domains in a year   | Distinct registered domains owned by those nonprofits and in force during the year                                                       | Workflow 220         |
+| Charity domains active now  | The same domains whose registration is active on the day of the run                                                                      | Workflow 220         |
+| Live charity websites       | A nonprofit's own site that answers as `Live` and that we keep a repo for, host, or have opened and confirmed                            | `sites-list/`        |
 
 **Delivered** means the order was accepted and the service existed. Fraud and pending records never
 count. A cancelled record counts only if its order was accepted. For-profit clients and FFC's own
 domains (`config/metrics-internal-domains.json`) are excluded. The rule is `Get-DeliveryVerdict` in
 `scripts/whmcs-metrics-common.ps1`, pinned by `tests/whmcs-served-metrics.Tests.ps1`.
 
-**Accepted is not served.** An applicant whose only record is an onboarding product has not received
-anything yet. The report lists those separately as `onboardingOnly`.
+**Who is a nonprofit.** A customer with a charity or onboarding product, or one whose domain has a
+charity site repository in the inventory. The second test matters because many hosting customers
+never filed an onboarding order.
+
+**Charities with no customer record.** Some charities have a live site we host or build and nothing
+active in WHMCS. The report matches live sites to customers by organization name and adds the
+unmatched ones to today's count and this year's count. Nothing dates them, so past years are a
+little low. Creating their WHMCS records is the lasting fix.
+
+**Accepted is served, in the year of acceptance** (Clarke, 2026-12-24). Accepting an application
+means FFC worked with the charity to form and formalize. It does not repeat in later years while the
+record stays open. `onboardingOnly` is the part of the served count that rests on this alone.
 
 Each WHMCS product is classified by id in `config/metrics-charity-products.json`. When someone adds
 a product, the report stops with an error until it is classified there.
@@ -46,8 +56,15 @@ that year. Do not label it "at the end of".
    read, including the Candid paste sheet:
 
    ```bash
-   node scripts/refresh-impact.mjs --served whmcs_served_metrics.json --sites sites_list.json
+   node scripts/refresh-impact.mjs --served whmcs_served_metrics.json \
+     --sites sites_list.json --sites-date YYYY-MM-DD --internal metrics-internal-domains.json
+   node scripts/candid-update.mjs
+   node scripts/build-search-index.mjs
    ```
+
+   `sites_list.json` is `sites-list/sites_list.json` here, and `--sites-date` is the date of its
+   last commit. Copy the report into that repository as `docs/metrics/whmcs_served_metrics.json`
+   first, so the numbers can be rebuilt from public files.
 
 4. Open a pull request there. Its tests fail if any page, data file or paste sheet disagrees.
 5. After the merge, paste the changed rows from `docs/candid-update.md` into Candid.

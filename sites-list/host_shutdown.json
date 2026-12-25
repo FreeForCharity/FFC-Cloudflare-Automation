@@ -189,8 +189,8 @@
       "status": "in_progress",
       "backup": "done",
       "backup_note": "Full cPanel backups of all 22 accounts are in OneDrive 1-Backups\\HostPapa, each byte-compared against the download.",
-      "summary": "21 tracked sites plus 7 more found on 2026-12-25 (#359, HostPapa mail and DNS). The tracked list never matched the 22 cPanel accounts and 36 domains seen in WHM, so a fresh WHM account list is still needed. foxtrotenterprises.com and hardpointconsulting.com are still down on HostPapa's retired old IP and have no copy yet.",
-      "next_step": "Rebuild foxtrotenterprises.com and hardpointconsulting.com from the OneDrive backup on Clarke's PC; read WHM's account list to settle the 22-account count; sign off the eight Dec 23-24 cutover copies. Close HostPapa only with Clarke's yes once every account has a checked GitHub version.",
+      "summary": "21 tracked sites plus 7 more found on 2026-12-25 (#359, HostPapa mail and DNS). The tracked list never matched the 22 cPanel accounts and 36 domains seen in WHM, so a fresh WHM account list is still needed. foxtrotenterprises.com and hardpointconsulting.com are transferred away; only a copy of each old site at its GitHub Pages address is still to come.",
+      "next_step": "Republish the old foxtrotenterprises.com and hardpointconsulting.com sites at their GitHub Pages addresses from the OneDrive backup (no domain work); read WHM's account list to settle the 22-account count; sign off the eight Dec 23-24 cutover copies. Close HostPapa only with Clarke's yes once every account has a checked GitHub version.",
       "sites": [
         {
           "domain": "falloutshelterecovillage.org",
@@ -375,17 +375,17 @@
         },
         {
           "domain": "foxtrotenterprises.com",
-          "plan": "confirm",
-          "stage": "todo",
+          "plan": "pages",
+          "stage": "backup",
           "repo": "FFC-EX-foxtrotenterprises.com",
-          "note": "Not off HostPapa: its own Cloudflare zone still sends visitors to HostPapa's old server 204.44.192.77, which HostPapa retired in May 2026, so the site gives Cloudflare error 522 (checked 2026-12-24). FFC-EX-foxtrotenterprises.com holds only the unbranded template, not the old site. Clarke (2026-12-24): rebuild it as a repo from the HostPapa backup, then ask the owner to point the domain. The backup is in OneDrive on Clarke's PC and was not reachable from the cloud.",
+          "note": "Domain transferred away (Clarke, 2026-12-25): no DNS zone, no domain switch. The old site goes back up only at its GitHub Pages default address, built from the HostPapa backup in OneDrive. The domain still points at HostPapa's old server, retired in May 2026, so the site there is down. FFC-EX-foxtrotenterprises.com still holds only the unbranded template.",
           "updated_at": "2026-12-25"
         },
         {
           "domain": "hardpointconsulting.com",
-          "plan": "confirm",
-          "stage": "todo",
-          "note": "Not off HostPapa: DNS is at GoDaddy (ns35/ns36.domaincontrol.com, checked 2026-12-25), not Cloudflare, and the apex still points at HostPapa's retired old server 204.44.192.77, so the site is down. No repo yet. Clarke (2026-12-24): rebuild it as a repo from the HostPapa backup, then ask the owner to point the domain.",
+          "plan": "pages",
+          "stage": "backup",
+          "note": "Domain transferred away (Clarke, 2026-12-25): no DNS zone, no domain switch. The old site goes back up only at its GitHub Pages default address, built from the HostPapa backup in OneDrive. The domain still points at HostPapa's old server, retired in May 2026, so the site there is down. No repo yet.",
           "updated_at": "2026-12-25"
         },
         {

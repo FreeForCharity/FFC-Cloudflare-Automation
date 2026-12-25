@@ -189,7 +189,7 @@
       "status": "in_progress",
       "backup": "done",
       "backup_note": "Full cPanel backups of all 22 accounts are in OneDrive 1-Backups\\HostPapa, each byte-compared against the download.",
-      "summary": "All 22 HostPapa accounts were read from their backups on 2026-12-25, which settles the account list. foxtrotenterprises.com and hardpointconsulting.com are transferred away; a copy of each old site is live at its GitHub Pages address. kieranrunnelsdev.org and staging.iawea.us held only starter pages; shelteraid.us held an unfinished draft. The pages of all three are saved on GitHub branches. americanlegionpost64.org runs on an InterServer server, so closing HostPapa does not touch it.",
+      "summary": "All 22 HostPapa accounts were read from their backups on 2026-12-25, which settles the account list. foxtrotenterprises.com and hardpointconsulting.com are transferred away; a copy of each old site is live at its GitHub Pages address. kieranrunnelsdev.org and staging.iawea.us held only starter pages; shelteraid.us held an unfinished draft. The pages of all three are saved on GitHub branches. americanlegionpost64.org runs on the Post's own InterServer account, not an FFC one, so closing HostPapa does not touch it.",
       "next_step": "Decide on shelteraid.us; sign off the eight Dec 23-24 cutover copies. Close HostPapa only with Clarke's yes once every account has a checked GitHub version.",
       "sites": [
         {
@@ -471,7 +471,7 @@
           "plan": "confirm",
           "stage": "done",
           "repo": "FFC-EX-americanlegionpost64.org",
-          "note": "Not served by HostPapa. Its record in the Post's own Cloudflare account, read on 2026-12-25, points at 162.246.21.136, which is an InterServer server (vda2600.is.cc), and Clarke says that is the Post's own account. The copy on HostPapa (account america1, backed up 2026-12-05) is an old one. americanlegionpost64.com is its alias. The GitHub version is on staging.americanlegionpost64.org.",
+          "note": "Not served by HostPapa. Its record in the Post's own Cloudflare account, read on 2026-12-25, points at 162.246.21.136, an InterServer server (vda2600.is.cc). It is the Post's own InterServer account, not one of FFC's (Clarke, 2026-12-25). The copy on HostPapa (account america1, backed up 2026-12-05) is an old one. americanlegionpost64.com is its alias. The GitHub version is on staging.americanlegionpost64.org.",
           "updated_at": "2026-12-25"
         },
         {

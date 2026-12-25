@@ -189,7 +189,8 @@ if ($RepairZeroPoints) {
                 dimensionFilter = Get-HostnameFilter -FilterHostname $Hostname
             }
             $pointRows = Get-GoogleRows $pointResp
-        } catch {
+        }
+        catch {
             # Leave the rest at zero: the next run retries them, and today's report still ships.
             Write-Host "::warning::Time-series repair stopped at $($point.date): $($_.Exception.Message)"
             break

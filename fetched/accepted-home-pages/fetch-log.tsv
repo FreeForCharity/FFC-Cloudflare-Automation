@@ -1,0 +1,54 @@
+status	bytes	sha256	dest	url
+error:URLError	0		advocate4dads.org/index.html	https://advocate4dads.org/
+200	114	6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023	amplifyhope.org/index.html	https://amplifyhope.org/
+200	84734	977984c8cfb4a42c7db536c66f34d0d63fd1d5ef58aa17881b0352a7d111512f	bowiesblessings.org/index.html	https://bowiesblessings.org/
+error:URLError	0		brooklynbikeguild.org/index.html	https://brooklynbikeguild.org/
+error:URLError	0		calilanta.com/index.html	https://calilanta.com/
+error:URLError	0		cancan.org/index.html	https://cancan.org/
+404	0		carefrequency.org/index.html	https://carefrequency.org/
+error:URLError	0		closingchapters.org/index.html	https://closingchapters.org/
+error:URLError	0		communitytechsupply.org/index.html	https://communitytechsupply.org/
+error:URLError	0		conspiracyofgeniuses.org/index.html	https://conspiracyofgeniuses.org/
+error:URLError	0		cornerstonecommunities.org/index.html	https://cornerstonecommunities.org/
+200	187873	7b49ca2101d5088076502f891a329abd3415d962aa102d814b5f20c3ffc17105	craftedraise.org/index.html	https://craftedraise.org/
+403	0		cuttherope.org/index.html	https://cuttherope.org/
+error:URLError	0		dpfoundation.org/index.html	https://dpfoundation.org/
+error:URLError	0		dunnwithsilencewi.org/index.html	https://dunnwithsilencewi.org/
+200	172462	f88ddcbe0119db2c2d130c190905ae684414ad0c2e2b2f28c3206930c4e1950d	empowerconnectfoundation.org/index.html	https://empowerconnectfoundation.org/
+error:URLError	0		escdcpac.org/index.html	https://escdcpac.org/
+error:URLError	0		freetoolsfornonprofits.org/index.html	https://freetoolsfornonprofits.org/
+200	54373	edc58dcfa14504137ff8c50ae38aaed66f50a10552a6719a7a733a8967b620b3	gooddayclub.org/index.html	https://gooddayclub.org/
+200	195522	9b9832643b826b0ba0fd1ae08cb83282304ed2b2ef70739e457789f656d7e415	goodneighborga.org/index.html	https://goodneighborga.org/
+error:URLError	0		habitatconservancy.org/index.html	https://habitatconservancy.org/
+error:URLError	0		heightshelpinghands.org/index.html	https://heightshelpinghands.org/
+200	30030	05a91f89a226ca48e443c228409dc710bc0142e1323698947f1dc9a6a4b1b28e	heroes2others.org/index.html	https://heroes2others.org/
+200	91262	194b0aa21329c7e1b88d5f6f9a0ef49c996ae136994f4addf9d85584c4281027	hoosiereva.org/index.html	https://hoosiereva.org/
+error:URLError	0		hopechestfl.org/index.html	https://hopechestfl.org/
+error:URLError	0		karenzcreations.org/index.html	https://karenzcreations.org/
+404	0		kingstoncommunitycenter.org/index.html	https://kingstoncommunitycenter.org/
+200	73129	c15d039bf3f5fad58ca43191a57571f048870b5105189688fc22d94866592845	kittencoveinc.org/index.html	https://kittencoveinc.org/
+error:URLError	0		lafayetteinsightmeditation.org/index.html	https://lafayetteinsightmeditation.org/
+200	891756	23cc01475f3904df4e20e99c61577caac4b0c325be9fbd62c589087636594cf4	legalregalways.org/index.html	https://legalregalways.org/
+200	200736	a68cbc34e4c4bd6cdefb453339a403d33854926bfe2faebbf3ea8a7cd8155113	letsleadwise.org/index.html	https://letsleadwise.org/
+error:URLError	0		meagansfoundation.org/index.html	https://meagansfoundation.org/
+200	95539	713a22d93f370f79a9a6ce7ea9221a84a937776f25201b5305997c64cf17e83f	newenglandbattalion.org/index.html	https://newenglandbattalion.org/
+error:URLError	0		newenglandbattlion.org/index.html	https://newenglandbattlion.org/
+error:URLError	0		newhopesar.com/index.html	https://newhopesar.com/
+200	79617	38586e3af20fa5b5da467427b2ddcb2e29cdb09467cfe305242f9982434d13d0	operationarts.com/index.html	https://operationarts.com/
+error:URLError	0		operationhomesforheroes.org/index.html	https://operationhomesforheroes.org/
+200	82605	8a39dc87f02408dbfa9a191dc5af63f91f55b106689e5e6a1dca9ff02213dce8	phoenixartsandadvocacy.org/index.html	https://phoenixartsandadvocacy.org/
+error:URLError	0		qtbb.org/index.html	https://qtbb.org/
+200	54741	63473f5bd84b6096bb336e871a908ca01577fcc2ed645aac20c54bcaea350617	rehumanize.org/index.html	https://rehumanize.org/
+200	115880	bd3a96477ee3c186fe127b1bd981229c86747c1cdaf931d188b29b79e118959d	sackz.org/index.html	https://sackz.org/
+200	946169	4ce5c1b1488fe208997be3d535ca87044826d16a448b2c45b558a02c0581a7be	setfreerecovery.org/index.html	https://setfreerecovery.org/
+521	0		sf-vanguard.org/index.html	https://sf-vanguard.org/
+404	0		smlf.org/index.html	https://smlf.org/
+error:URLError	0		southbaynonprofit.org/index.html	https://southbaynonprofit.org/
+200	48419	e7a987c6c78a5e16a483889ecdb6a3c43f9dd5f8c1a946413fe58fbd3280d243	sunaurbana.org/index.html	https://sunaurbana.org/
+error:URLError	0		thebloomproject.org/index.html	https://thebloomproject.org/
+403	0		therapyforall.org/index.html	https://therapyforall.org/
+200	385551	def9db5d41c7642dde8238079fad67ecabd11e6b7bda640c2e25d171f6fcd7b7	thestudiovisit.org/index.html	https://thestudiovisit.org/
+error:URLError	0		tpainepta.org/index.html	https://tpainepta.org/
+200	118881	b3496e7cf2ed3cebfc3e1d58bd60901e2c76d9b456e9873ebfafdddae6bd9f03	trinityucclewistown.org/index.html	https://trinityucclewistown.org/
+200	242980	302ba14141b94dd5b340487e63d0ede1a0704fdbaf62b0ee60fde48ba5453d4b	unitedcarnalescc.org/index.html	https://unitedcarnalescc.org/
+error:URLError	0		ywm2.org/index.html	https://ywm2.org/

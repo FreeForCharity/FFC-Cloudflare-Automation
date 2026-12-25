@@ -1,7 +1,4 @@
-L=.tmp-mfgu3i/look.py
 case "$1" in
- a) python3 $L avengedfastpitch.org;;
- b) python3 $L cucu-il.org;;
- c) python3 $L amplifiedaid.org;;
- d) bash .tmp2-mfgu3i/thru.sh avengedfastpitch.org cucu-il.org;;
+ a) python3 .tmp2-mfgu3i/htmldiff.py https://avengedfastpitch.org/ https://avengedfastpitch.org/contact/;;
+ b) python3 .tmp2-mfgu3i/htmldiff.py https://cucu-il.org/ https://cucu-il.org/calendar/; echo "HD STG $(curl -s http://staging.cucu-il.org/ | head -c 300 | tr '\n' ' ')";;
 esac

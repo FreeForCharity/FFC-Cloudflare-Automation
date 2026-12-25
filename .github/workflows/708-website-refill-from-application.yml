@@ -1,7 +1,8 @@
 name: '708. Website - Refill From Application (FFC-EX PR) [GH]'
 run-name:
-  "708: refill ${{ inputs.target_repos && 'a list of sites' || format('client {0} -> {1}',
-  inputs.client_id, inputs.target_repo || '(application domain)') }} (dry_run=${{ inputs.dry_run }})"
+  "708: ${{ inputs.build_new && 'build new sites and refill' || 'refill' }} ${{ inputs.target_repos
+  && 'a list of sites' || format('client {0} -> {1}', inputs.client_id, inputs.target_repo ||
+  '(application domain)') }} (dry_run=${{ inputs.dry_run }})"
 
 # Fills an ALREADY-BUILT charity site from the charity's WHMCS application and
 # opens a pull request on its FFC-EX repo. Clarke, 2026-12-12: "We need to
@@ -24,6 +25,15 @@ run-name:
 # approval. A site no live application names still gets FFC's images replaced
 # (Clarke, 2026-12-13: "One batch run, images too"); each site gets its own PR.
 #
+# build_new=true also BUILDS a starter repo: one that still holds only the
+# template's own first commit (732 makes these in bulk) and that an application
+# names. It gets the content step 701 runs, then the refill, and is published
+# straight to its empty-of-content default branch with GitHub Pages turned on, as
+# 701 does, so one approval builds the whole list (Clarke, 2026-12-24: "Add the
+# batch job so we can approve the ones with matching applications and get them
+# built"). No DNS and no custom domain. Any repo with a second commit is somebody's
+# work and only ever gets a refill PR.
+#
 # JOBS
 #   read     whmcs-prod-read (ungated, READ-scoped credential, as 234): reads
 #            the application and writes the refill request. Only content the
@@ -33,8 +43,10 @@ run-name:
 #            that one commit as a git bundle.
 #   publish  github-prod (gated): re-checks the bundle against the target's
 #            default branch (one commit on top of it, nothing under .github/,
-#            no CNAME change), pushes refill/<run_id> and opens the PR. Never
-#            pushes the default branch; merging stays a reviewed step.
+#            no CNAME change), pushes refill/<run_id> and opens the PR. Pushes
+#            the default branch only for a starter repo (see build_new), after
+#            checking again that it still has a single commit; otherwise merging
+#            stays a reviewed step.
 #            Skipped on dry_run or when the build found nothing to change.
 
 on:
@@ -61,6 +73,14 @@ on:
         required: false
         type: string
         default: ''
+      build_new:
+        description: >-
+          Also build starter repos: a repo that is still the untouched template and that an
+          application names becomes the charity's site, published on its GitHub Pages address. Repos
+          with any work in them still only get a refill PR.
+        required: false
+        type: boolean
+        default: false
       dry_run:
         description: 'Plan only: build and show the changes, open no PR (no approval needed)'
         required: false
@@ -226,22 +246,25 @@ jobs:
         shell: pwsh
         env:
           RUN_ID: ${{ github.run_id }}
+          BUILD_NEW: ${{ inputs.build_new }}
         run: |
           $ErrorActionPreference = 'Stop'
           $env:GIT_LFS_SKIP_SMUDGE = '1'
+          $buildNew = [string]$env:BUILD_NEW -eq 'true'
           New-Item -ItemType Directory -Force -Path out | Out-Null
           $plan = [System.Collections.Generic.List[object]]::new()
           $runUrl = "$($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)/actions/runs/$($env:RUN_ID)"
           foreach ($reqFile in @(Get-ChildItem -LiteralPath request -Filter '*.json' | Sort-Object Name)) {
             $repo = $reqFile.BaseName
-            $entry = [ordered]@{ repo = $repo; matched = $false; changed = $false; base = ''; error = ''; summary = @() }
+            $entry = [ordered]@{ repo = $repo; matched = $false; new = $false; changed = $false; base = ''; error = ''; summary = @() }
             try {
               if ($repo -cnotmatch '^FFC-EX-[a-z0-9][a-z0-9.-]{1,98}$') { throw "Unexpected target '$repo'." }
               $request = Get-Content -Raw -LiteralPath $reqFile.FullName | ConvertFrom-Json
               $matched = -not ($request.PSObject.Properties['matched'] -and $request.matched -eq $false)
               $entry.matched = $matched
               $site = Join-Path $env:RUNNER_TEMP "site-$repo"
-              git clone --quiet --depth 1 "https://github.com/FreeForCharity/$repo.git" $site
+              # Depth 2 is enough to tell a starter repo (one commit) from any other.
+              git clone --quiet --depth 2 "https://github.com/FreeForCharity/$repo.git" $site
               if ($LASTEXITCODE -ne 0) { throw "Could not clone FreeForCharity/$repo (does it exist and is it public?)." }
               $base = (git -C $site rev-parse HEAD).Trim()
               $entry.base = $base
@@ -263,6 +286,22 @@ jobs:
                 Write-Host "header mark ($liveUrl): $(($markOut | Select-Object -Last 1) -join '')"
               }
               finally { Pop-Location }
+              $new = $false
+              if ($buildNew -and $matched -and $request.inputs.charity_name -and [int](git -C $site rev-list --count HEAD) -eq 1) {
+                $configPath = Join-Path $site 'src/lib/site.config.ts'
+                $new = (Test-Path -LiteralPath $configPath) -and (Get-Content -Raw -LiteralPath $configPath) -match "(?m)^\s+name: 'Free For Charity',"
+              }
+              if ($new) {
+                # 701's content step puts the charity's name in and empties every
+                # Free For Charity value; the refill below then fills each one
+                # from the application. A failure here leaves the repo unbuilt.
+                $apply = @{ RepoPath = $site; Domain = $repo.Substring('FFC-EX-'.Length); CharityName = [string]$request.inputs.charity_name }
+                foreach ($pair in @(@('mission', 'Mission'), @('irs_status', 'IrsStatus'), @('guidestar_profile_url', 'GuideStarProfileUrl'), @('guidestar_direct_profile_url', 'GuideStarDirectProfileUrl'))) {
+                  if ($request.inputs.($pair[0])) { $apply[$pair[1]] = [string]$request.inputs.($pair[0]) }
+                }
+                & ./automation/scripts/Apply-WebsiteReactTemplate.ps1 @apply
+              }
+              $entry.new = $new
               $refillArgs = @{ RepoPath = $site; InputsPath = $inputsFile; SummaryPath = $summaryFile }
               if (Test-Path -LiteralPath $markFile) { $refillArgs.MarkPath = $markFile }
               & ./automation/scripts/Update-CharitySiteFromApplication.ps1 @refillArgs
@@ -274,7 +313,10 @@ jobs:
               if ($diffExit -gt 1) { throw "git diff --cached failed (exit $diffExit)." }
               $changed = $diffExit -eq 1
 
-              if ($matched) {
+              if ($new) {
+                $lines = @("Builds this site from the charity's application (client $($request.clientId)).", '', '**Filled in:**')
+              }
+              elseif ($matched) {
                 $lines = @("Fills this site from the charity's application (client $($request.clientId)), changing only what still came from Free For Charity, a build default, or an ""awaiting information"" placeholder.", '', '**Filled in:**')
               }
               else {
@@ -295,7 +337,7 @@ jobs:
               $entry.summary = @($summary.changed)
 
               if ($changed) {
-                $msg = if ($matched) { "fix: fill the site from the charity's application" } else { "fix: replace Free For Charity's images with the charity's own" }
+                $msg = if ($new) { "feat: build the site from the charity's application" } elseif ($matched) { "fix: fill the site from the charity's application" } else { "fix: replace Free For Charity's images with the charity's own" }
                 git -C $site -c user.name='FFC automation' -c user.email='automation@freeforcharity.org' commit --quiet -m $msg -m "Generated by workflow 708 (run $($env:RUN_ID))."
                 if ($LASTEXITCODE -ne 0) { throw "git commit failed (exit $LASTEXITCODE)." }
                 git -C $site branch refill
@@ -314,10 +356,10 @@ jobs:
           }
           $plan.ToArray() | ConvertTo-Json -Depth 5 -AsArray | Set-Content -LiteralPath out/plan.json -Encoding utf8
 
-          $md = @('| Site | Application | Result |', '| --- | --- | --- |')
+          $md = @('| Site | Application | Kind | Result |', '| --- | --- | --- | --- |')
           foreach ($e in $plan) {
             $result = if ($e.error) { "error: $($e.error)" } elseif ($e.changed) { (@($e.summary) -join '; ') } else { 'nothing to change' }
-            $md += "| $($e.repo) | $(if ($e.matched) { 'yes' } else { 'no (images only)' }) | $($result -replace '\|', '/') |"
+            $md += "| $($e.repo) | $(if ($e.matched) { 'yes' } else { 'no (images only)' }) | $(if ($e.new) { 'new site' } else { 'refill' }) | $($result -replace '\|', '/') |"
           }
           ($md -join "`n") | Out-File -Append -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
           ($md -join "`n") | Out-Host
@@ -337,7 +379,7 @@ jobs:
     needs: [read, build]
     if: inputs.dry_run == false && needs.build.outputs.changed == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     environment: github-prod
     permissions:
       contents: read
@@ -448,7 +490,7 @@ jobs:
               $default = [string]$info.default_branch
 
               $site = Join-Path $env:RUNNER_TEMP "site-$repo"
-              git clone --quiet --depth 1 --branch $default "https://github.com/$full.git" $site
+              git clone --quiet --depth 2 --branch $default "https://github.com/$full.git" $site
               if ($LASTEXITCODE -ne 0) { throw "git clone of $full failed (exit $LASTEXITCODE)." }
               $head = (git -C $site rev-parse HEAD).Trim()
               if ($head -ne $baseSha) {
@@ -461,6 +503,32 @@ jobs:
               $paths = @(git -C $site diff --name-only $head refill)
               $bad = @($paths | Where-Object { $_ -match '^\.github/' -or $_ -match '(^|/)CNAME$' -or $_ -match '(^|/)\.\.(/|$)' })
               if ($bad.Count) { throw "The refill touches paths it must never change: $($bad -join ', ')" }
+
+              if ($e.new) {
+                # Still the untouched template? Then nothing can be overwritten.
+                if ([int](git -C $site rev-list --count $head) -ne 1) { throw "$full has work in it now; refusing to push its $default branch. Run 708 again for a refill PR." }
+                git -C $site push --quiet origin "refill:refs/heads/$default"
+                if ($LASTEXITCODE -ne 0) { throw "git push to $default failed (exit $LASTEXITCODE)." }
+                # GitHub-default address only, as 746: never a CNAME, never DNS.
+                $pages = 'on'
+                $state = gh api "repos/$full/pages" 2>&1 | Out-String
+                if ($LASTEXITCODE -ne 0) {
+                  if ($state -notmatch 'HTTP 404') { $pages = 'could not be read' }
+                  else {
+                    gh api -X POST "repos/$full/pages" -F build_type=workflow --silent
+                    if ($LASTEXITCODE -ne 0) { $pages = 'could not be turned on' }
+                  }
+                }
+                if ($pages -eq 'on') {
+                  gh api -X POST "repos/$full/actions/workflows/deploy.yml/dispatches" -f "ref=$default" --silent
+                  if ($LASTEXITCODE -ne 0) { $pages = 'on, but the deploy did not start' }
+                }
+                $global:LASTEXITCODE = 0
+                if ($pages -ne 'on') { Write-Output "::warning::${repo}: built, but GitHub Pages is $pages. Run 746 for it." }
+                "- $repo`: built; Pages $pages; https://freeforcharity.github.io/$repo/" | Out-File -Append -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+                Write-Host "Built $full (Pages $pages)"
+                continue
+              }
 
               $branch = "refill/$($env:RUN_ID)"
               git -C $site push --quiet origin "refill:refs/heads/$branch"

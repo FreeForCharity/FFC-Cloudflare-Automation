@@ -1200,6 +1200,21 @@ $null = & (Join-Path $PSScriptRoot 'Set-NeutralSitePlaceholders.ps1') -RepoPath 
 
 $siteConfigFile = Join-Path $repoRoot 'src/lib/site.config.ts'
 if (Test-Path -LiteralPath $siteConfigFile) {
+    # The template's own address (ffcworkingsite1.org) must not become the
+    # charity site's canonical URL: search engines would credit the template.
+    # Every new site starts on GitHub Pages; the cutover sets its own domain.
+    $repoName = "FFC-EX-$($Domain.Trim().ToLowerInvariant())"
+    foreach ($rel in @('src/lib/site.config.ts', 'public/security.txt', 'public/.well-known/security.txt', 'scripts/check-drift.mjs')) {
+        $file = Join-Path $repoRoot $rel
+        if (-not (Test-Path -LiteralPath $file)) { continue }
+        $was = Get-Content -LiteralPath $file -Raw -Encoding utf8
+        $now = $was -replace 'https://(?:ffcworkingsite[12]\.org|freeforcharity\.github\.io)/FFC-IN-[A-Za-z0-9_]+(?=/)', "https://freeforcharity.github.io/$repoName"
+        $now = $now -replace "(?m)^(\s+url: ')https://ffcworkingsite[12]\.org(',)", '${1}https://freeforcharity.github.io${2}'
+        # The template's drift check and tests read the project path the site is served from.
+        $now = $now -replace "(?m)^(const GITHUB_PAGES_PROJECT_PATH = ')/FFC-IN-[A-Za-z0-9_]+(')", ('${1}/' + $repoName + '${2}')
+        if ($now -cne $was) { Write-LfFile -Path $file -Text $now }
+    }
+
     Write-Host 'Config-driven template detected (src/lib/site.config.ts); writing siteConfig + team data.'
     Update-SiteConfig `
         -ConfigFile $siteConfigFile `

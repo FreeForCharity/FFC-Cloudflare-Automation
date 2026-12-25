@@ -189,8 +189,8 @@
       "status": "in_progress",
       "backup": "done",
       "backup_note": "Full cPanel backups of all 22 accounts are in OneDrive 1-Backups\\HostPapa, each byte-compared against the download.",
-      "summary": "21 tracked sites plus 7 more found on 2026-12-25 (#359, HostPapa mail and DNS). The tracked list never matched the 22 cPanel accounts and 36 domains seen in WHM, so a fresh WHM account list is still needed. foxtrotenterprises.com and hardpointconsulting.com are still down on HostPapa's retired old IP and have no copy yet.",
-      "next_step": "Rebuild foxtrotenterprises.com and hardpointconsulting.com from the OneDrive backup on Clarke's PC; read WHM's account list to settle the 22-account count; sign off the eight Dec 23-24 cutover copies. Close HostPapa only with Clarke's yes once every account has a checked GitHub version.",
+      "summary": "All 22 HostPapa accounts were read from their backups on 2026-12-25, which settles the account list. Not yet on GitHub: foxtrotenterprises.com, hardpointconsulting.com, kieranrunnelsdev.org, shelteraid.us and staging.iawea.us. americanlegionpost64.org has a HostPapa account that was not tracked before.",
+      "next_step": "Build foxtrotenterprises.com and hardpointconsulting.com from the pages saved on 2026-12-25; confirm which host serves americanlegionpost64.org; sign off the eight Dec 23-24 cutover copies. Close HostPapa only with Clarke's yes once every account has a checked GitHub version.",
       "sites": [
         {
           "domain": "falloutshelterecovillage.org",
@@ -376,49 +376,52 @@
         {
           "domain": "foxtrotenterprises.com",
           "plan": "confirm",
-          "stage": "todo",
+          "stage": "backup",
           "repo": "FFC-EX-foxtrotenterprises.com",
-          "note": "Not off HostPapa: its own Cloudflare zone still sends visitors to HostPapa's old server 204.44.192.77, which HostPapa retired in May 2026, so the site gives Cloudflare error 522 (checked 2026-12-24). FFC-EX-foxtrotenterprises.com holds only the unbranded template, not the old site. Clarke (2026-12-24): rebuild it as a repo from the HostPapa backup, then ask the owner to point the domain. The backup is in OneDrive on Clarke's PC and was not reachable from the cloud.",
+          "note": "Not off HostPapa: its own Cloudflare zone still sends visitors to HostPapa's old server 204.44.192.77, which HostPapa retired in May 2026, so the site gives Cloudflare error 522 (checked 2026-12-24). Its public pages were saved from the HostPapa backup on 2026-12-25 (5 pages). FFC-EX-foxtrotenterprises.com still holds only the unbranded template. Clarke (2026-12-24): rebuild it as a repo, then ask the owner to point the domain.",
           "updated_at": "2026-12-25"
         },
         {
           "domain": "hardpointconsulting.com",
           "plan": "confirm",
-          "stage": "todo",
-          "note": "Not off HostPapa: DNS is at GoDaddy (ns35/ns36.domaincontrol.com, checked 2026-12-25), not Cloudflare, and the apex still points at HostPapa's retired old server 204.44.192.77, so the site is down. No repo yet. Clarke (2026-12-24): rebuild it as a repo from the HostPapa backup, then ask the owner to point the domain.",
+          "stage": "backup",
+          "note": "Not off HostPapa: DNS is at GoDaddy (ns35/ns36.domaincontrol.com, checked 2026-12-25), not Cloudflare, and the apex still points at HostPapa's retired old server 204.44.192.77, so the site is down. Its public pages were saved from the HostPapa backup on 2026-12-25 (7 pages). No repo yet. Clarke (2026-12-24): rebuild it as a repo, then ask the owner to point the domain.",
           "updated_at": "2026-12-25"
         },
         {
           "domain": "iawea.net",
           "plan": "confirm",
           "stage": "done",
-          "note": "No longer points at the HostPapa server."
+          "note": "Read from its HostPapa backup on 2026-12-25: WordPress with one post and one page, the same as a new install. The domain no longer points at the HostPapa server.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "rhwcustoms.org",
           "plan": "retire",
           "stage": "done",
-          "note": "Expired; no longer points at the HostPapa server."
+          "note": "Expired; no longer points at the HostPapa server. Its HostPapa backup holds no files.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "shelteraid.us",
           "plan": "confirm",
-          "stage": "done",
-          "note": "No longer points at the HostPapa server (#359)."
+          "stage": "backup",
+          "note": "Read from its HostPapa backup on 2026-12-25: a WordPress site with 4 public pages, saved that day, and one address that gave an error. It has no GitHub copy. The domain no longer points at the HostPapa server (#359), so the backup may be the only copy.",
+          "updated_at": "2026-12-25"
         },
         {
-          "domain": "kieranrunnelsdev.com",
+          "domain": "kieranrunnelsdev.org",
           "plan": "confirm",
-          "stage": "todo",
-          "note": "cPanel account on HostPapa per #359 (2026-05-14); not tracked before. Apex has no DNS now. No repo. Content exists only in the HostPapa account and its backup.",
+          "stage": "backup",
+          "note": "Read from its HostPapa backup on 2026-12-25: a WordPress site with 6 public pages, under .org (this list said .com before). The apex has no DNS now. No repo; its content exists only in the HostPapa account and its backup.",
           "updated_at": "2026-12-25"
         },
         {
           "domain": "youngfatherscare.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "backup",
           "repo": "FFC-EX-youngfatherscare.org",
-          "note": "cPanel account on HostPapa per #359. Proxied in FFC Cloudflare, but the page shows InterServer DirectAdmin's \"Shared IP\" placeholder (origin 192.64.86.203 has no site), so it has no working site anywhere. Repo exists; copy not checked.",
+          "note": "Read from its HostPapa backup on 2026-12-25: WordPress with one post and one page, the same as a new install, so there looks to be no site to move. Proxied in FFC Cloudflare, but the page shows InterServer DirectAdmin's \"Shared IP\" placeholder (origin 192.64.86.203 has no site). Repo exists.",
           "updated_at": "2026-12-25",
           "links": [
             {
@@ -452,14 +455,29 @@
           "domain": "ffchosting.org",
           "plan": "confirm",
           "stage": "todo",
-          "note": "The HostPapa reseller account's main domain (HostPapa mail, 2026-05-12). Proxied in Cloudflare, marked Inactive in the sites list; what, if anything, it serves is unconfirmed.",
+          "note": "Read from its HostPapa backup on 2026-12-25: about 1,800 files with no home page, plus an empty whmcs.ffchosting.org; ffchosting.com is an alias of it. No public site to copy. It is the reseller account's main domain, so it goes last.",
           "updated_at": "2026-12-25"
         },
         {
           "domain": "staging.iawea.us",
           "plan": "retire",
-          "stage": "todo",
-          "note": "Staging subdomain still pointing at HostPapa's retired old IP 204.44.192.77 (Dec 6 DNS scan). iawea.us itself is on Wix. No repo; check whether anything on it is worth keeping.",
+          "stage": "backup",
+          "note": "Read from its HostPapa backup on 2026-12-25: WordPress with 2 pages and 1 post, plus a home page that loads. iawea.us itself is on Wix and its HostPapa folder is empty. The name still pointed at HostPapa's retired old IP on 2026-12-06. No repo; worth a look before it is retired.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "americanlegionpost64.org",
+          "plan": "confirm",
+          "stage": "backup",
+          "repo": "FFC-EX-americanlegionpost64.org",
+          "note": "Found in the HostPapa backups on 2026-12-25 and not tracked here before: a large WordPress site (about 62,900 files), with americanlegionpost64.com as its alias. The live site is still WordPress and its footer names InterServer, so confirm which host serves it before HostPapa closes. The GitHub version is on staging.americanlegionpost64.org.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "clarkemoyer.com",
+          "plan": "confirm",
+          "stage": "done",
+          "note": "In the moyermanagement.com HostPapa account, with a staging copy; not tracked here before. The apex resolves to GitHub Pages. That account's folders for completequarters.com, darkclouds.us, moyerinvestments.com and physicalinvestor.com are empty.",
           "updated_at": "2026-12-25"
         }
       ]

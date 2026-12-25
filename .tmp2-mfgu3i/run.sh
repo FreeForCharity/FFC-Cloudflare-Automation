@@ -1,5 +1,1 @@
-L=.tmp-mfgu3i/look.py
-case "$1" in
- a) python3 $L e2inc.org;;
- b) python3 $L scwcinc.org;;
-esac
+case "$1" in a) bash .tmp2-mfgu3i/after.sh cucu-il.org;; b) python3 .tmp-mfgu3i/look.py e2inc.org;; esac

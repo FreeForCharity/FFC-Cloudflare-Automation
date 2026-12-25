@@ -1244,17 +1244,31 @@
         },
         {
           "domain": "ghcd.onlineimpacts.org",
-          "plan": "confirm",
-          "stage": "todo",
-          "note": "Subdomain site on the Online Impacts hPanel account (#1913); now proxied. No repo found.",
-          "updated_at": "2026-12-25"
+          "plan": "redirect",
+          "stage": "done",
+          "note": "Superseded (Clarke, 2026-12-25): moved to its own domain gratefulhearts-cdci.org. Checked 2026-12-25: the subdomain redirects there, and gratefulhearts-cdci.org is on GitHub Pages (FFC-EX-gratefulhearts-cdci.org, FFC footer). The old subdomain copy can no longer be viewed, so it was not compared page by page; its folder may still be on the Online Impacts hPanel account (#1913).",
+          "updated_at": "2026-12-25",
+          "repo": "FFC-EX-gratefulhearts-cdci.org",
+          "links": [
+            {
+              "label": "FFC-EX-gratefulhearts-cdci.org",
+              "url": "https://github.com/FreeForCharity/FFC-EX-gratefulhearts-cdci.org"
+            }
+          ]
         },
         {
           "domain": "veterans.onlineimpacts.org",
-          "plan": "confirm",
-          "stage": "todo",
-          "note": "Subdomain site on the Online Impacts hPanel account (#1913); now proxied. FFC-EX-veteranscarecharity.org may be its target; unconfirmed.",
-          "updated_at": "2026-12-25"
+          "plan": "redirect",
+          "stage": "done",
+          "note": "Superseded (Clarke, 2026-12-25): moved to its own domain veteranscarecharity.org. Checked 2026-12-25: the subdomain redirects there, but veteranscarecharity.org is served from Netlify (75.2.60.5, GoDaddy DNS), not GitHub Pages; FFC-EX-veteranscarecharity.org exists but does not serve the domain. The old subdomain copy can no longer be viewed, so it was not compared page by page; its folder may still be on the Online Impacts hPanel account (#1913).",
+          "updated_at": "2026-12-25",
+          "repo": "FFC-EX-veteranscarecharity.org",
+          "links": [
+            {
+              "label": "FFC-EX-veteranscarecharity.org",
+              "url": "https://github.com/FreeForCharity/FFC-EX-veteranscarecharity.org"
+            }
+          ]
         },
         {
           "domain": "ffcdomains.org",

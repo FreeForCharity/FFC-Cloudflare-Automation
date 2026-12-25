@@ -1007,7 +1007,7 @@
       "environments": [
         "whmcs-prod-read"
       ],
-      "description": "\"216 v2\": FFC's services are free, so billing events undercount service delivery. This counts a member as SERVED in year Y when a charity service or registered domain was IN FORCE during Y (span from regdate to next-due/expiry; Active runs through today), emits org-level (domain-keyed) counts with current sites-list-only orgs merged in, keeps the old billing-active series for comparison, and shows invoice $0-vs-paid composition per year. Aggregate counts only. Dispatch-only.",
+      "description": "\"216 v2\": FFC's services are free, so billing events undercount service delivery. This counts a nonprofit as SERVED in year Y when a charity service or registered domain was DELIVERED and in force during Y. Fraud, pending and never-accepted records, for-profit clients and FFC's own domains are excluded, and every exclusion is tallied by reason. Aggregate counts only. Dispatch-only. How to refresh the public numbers from it: docs/runbooks/public-metrics-refresh.md",
       "safetyLevel": "Reads",
       "approvalEnv": "whmcs-prod-read",
       "guard": "aggregate counts only (no PII)",

@@ -14,7 +14,7 @@ Input is a BIND-style record list, one record per line:
     @                     3600  IN  TXT    "v=spf1 include:_spf.google.com ~all"
 
 Names may be absolute (trailing dot), relative to $ORIGIN, or @. The class (IN) and the TTL are
-optional. Supported types: A, AAAA, CNAME, MX, TXT, CAA, NS (below the apex only).
+optional. Supported types: A, AAAA, CNAME, MX, TXT, CAA, SRV, NS (below the apex only).
 
 What it will and will not do:
 - Every record is created DNS-only (proxied=false). A copy must answer exactly as the old provider
@@ -47,7 +47,7 @@ import urllib.parse
 import urllib.request
 
 API = "https://api.cloudflare.com/client/v4"
-SUPPORTED = {"A", "AAAA", "CNAME", "MX", "TXT", "CAA", "NS"}
+SUPPORTED = {"A", "AAAA", "CNAME", "MX", "TXT", "CAA", "SRV", "NS"}
 MAX_RECORDS = 500
 
 
@@ -192,6 +192,27 @@ def parse_records(text: str, zone: str) -> list[dict]:
                 errors.append(f"line {lineno}: CAA needs '<flags> <tag> <value>': {value}")
                 continue
             rec["content"] = caa.group(1)
+        elif rtype == "SRV":
+            srv = re.match(r"(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s*$", value)
+            if not srv or any(int(n) > 65535 for n in srv.groups()[:3]):
+                errors.append(
+                    f"line {lineno}: SRV needs '<priority> <weight> <port> <target>': {value}"
+                )
+                continue
+            if not re.match(r"_[^.]+\._[^.]+\.", name):
+                errors.append(f"line {lineno}: an SRV name starts '_service._proto': {name}")
+                continue
+            priority, weight, port = (int(n) for n in srv.groups()[:3])
+            # "." is the RFC 2782 way to say "this service is not offered here"; keep it.
+            target = srv.group(4).rstrip(".").lower() or "."
+            rec["priority"] = priority
+            rec["content"] = f"{weight} {port} {target}"
+            rec["data"] = {
+                "priority": priority,
+                "weight": weight,
+                "port": port,
+                "target": target,
+            }
         else:
             rec["content"] = value.split()[0]
         if rtype in ("A", "AAAA", "CNAME"):
@@ -212,6 +233,9 @@ def _key(rec: dict) -> tuple:
         content = content.strip('"')
     elif rec["type"] in ("CNAME", "MX", "NS"):
         content = content.rstrip(".").lower()
+    elif rec["type"] == "SRV":
+        # Cloudflare returns the weight, port and target of an SRV separated by tabs or spaces.
+        content = " ".join(content.split()).rstrip(".").lower()
     return (rec["type"], rec["name"].lower(), content, rec.get("priority"))
 
 
@@ -242,6 +266,13 @@ def build_plan(wanted: list[dict], existing: list[dict]) -> list[dict]:
         seen.add(k)
         plan.append({"action": "exists" if k in have else "create", "record": r})
     return plan
+
+
+def _payload(rec: dict) -> dict:
+    """The request body for one record. Cloudflare takes an SRV as `data`, not as content."""
+    if rec["type"] != "SRV":
+        return rec
+    return {k: v for k, v in rec.items() if k not in ("content", "priority")}
 
 
 def _api(method: str, path: str, token: str, body: dict | None = None) -> dict:
@@ -341,7 +372,7 @@ def main(argv: list[str] | None = None) -> int:
             results.append({"status": "planned", **r})
             continue
         try:
-            _api("POST", f"/zones/{z['id']}/dns_records", token, r)
+            _api("POST", f"/zones/{z['id']}/dns_records", token, _payload(r))
             log(f"added    {label}")
             results.append({"status": "created", **r})
         except RuntimeError as exc:

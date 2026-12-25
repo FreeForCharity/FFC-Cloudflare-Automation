@@ -189,8 +189,8 @@
       "status": "in_progress",
       "backup": "done",
       "backup_note": "Full cPanel backups of all 22 accounts are in OneDrive 1-Backups\\HostPapa, each byte-compared against the download.",
-      "summary": "All 22 HostPapa accounts were read from their backups on 2026-12-25, which settles the account list. foxtrotenterprises.com and hardpointconsulting.com are transferred away; a copy of each old site is live at its GitHub Pages address. Not yet on GitHub: kieranrunnelsdev.org, shelteraid.us and staging.iawea.us. americanlegionpost64.org has a HostPapa account that was not tracked before.",
-      "next_step": "Confirm which host serves americanlegionpost64.org; sign off the eight Dec 23-24 cutover copies. Close HostPapa only with Clarke's yes once every account has a checked GitHub version.",
+      "summary": "All 22 HostPapa accounts were read from their backups on 2026-12-25, which settles the account list. foxtrotenterprises.com and hardpointconsulting.com are transferred away; a copy of each old site is live at its GitHub Pages address. kieranrunnelsdev.org and staging.iawea.us held only starter pages; shelteraid.us held an unfinished draft. The pages of all three are saved on GitHub branches. americanlegionpost64.org most likely still runs on HostPapa.",
+      "next_step": "Move americanlegionpost64.org to its GitHub version, or confirm it runs elsewhere; decide on shelteraid.us; sign off the eight Dec 23-24 cutover copies. Close HostPapa only with Clarke's yes once every account has a checked GitHub version.",
       "sites": [
         {
           "domain": "falloutshelterecovillage.org",
@@ -407,14 +407,14 @@
           "domain": "shelteraid.us",
           "plan": "confirm",
           "stage": "backup",
-          "note": "Read from its HostPapa backup on 2026-12-25: a WordPress site with 4 public pages, saved that day, and one address that gave an error. It has no GitHub copy. The domain no longer points at the HostPapa server (#359), so the backup may be the only copy.",
+          "note": "Read from its HostPapa backup on 2026-12-25: a draft home page that says it is a draft. Its own words are the mission line and the contact details; the rest is the theme's demo text, including its sample donation totals. The saved pages are on branch capture/shelteraid.us in FFC-IN-freeforcharity.org. No live GitHub site, on purpose, until Clarke decides. The domain no longer points at the HostPapa server (#359).",
           "updated_at": "2026-12-25"
         },
         {
           "domain": "kieranrunnelsdev.org",
           "plan": "confirm",
-          "stage": "backup",
-          "note": "Read from its HostPapa backup on 2026-12-25: a WordPress site with 6 public pages, under .org (this list said .com before). The apex has no DNS now. No repo; its content exists only in the HostPapa account and its backup.",
+          "stage": "done",
+          "note": "Read from its HostPapa backup on 2026-12-25 and looked through page by page: an untouched starter theme (\"My Blog\", a sample page and one hello-world post), so there is no site to move. The saved pages are on branch capture/kieranrunnelsdev.org in FFC-IN-freeforcharity.org. The apex has no DNS now.",
           "updated_at": "2026-12-25"
         },
         {
@@ -462,8 +462,8 @@
         {
           "domain": "staging.iawea.us",
           "plan": "retire",
-          "stage": "backup",
-          "note": "Read from its HostPapa backup on 2026-12-25: WordPress with 2 pages and 1 post, plus a home page that loads. iawea.us itself is on Wix and its HostPapa folder is empty. The name still pointed at HostPapa's retired old IP on 2026-12-06. No repo; worth a look before it is retired.",
+          "stage": "done",
+          "note": "Read from its HostPapa backup on 2026-12-25 and looked through: the Divi demo event page with placeholder text only, so there is no site to move. The saved page is on branch capture/staging.iawea.us in FFC-IN-freeforcharity.org. iawea.us itself is on Wix and its HostPapa folder is empty.",
           "updated_at": "2026-12-25"
         },
         {
@@ -471,7 +471,7 @@
           "plan": "confirm",
           "stage": "backup",
           "repo": "FFC-EX-americanlegionpost64.org",
-          "note": "Found in the HostPapa backups on 2026-12-25 and not tracked here before: a large WordPress site (about 62,900 files), with americanlegionpost64.com as its alias. The live site is still WordPress and its footer names InterServer, so confirm which host serves it before HostPapa closes. The GitHub version is on staging.americanlegionpost64.org.",
+          "note": "Most likely still served by HostPapa, so closing HostPapa would take it down: its only account in the server backups is HostPapa's america1 (backed up 2026-12-05, about 62,900 files, WordPress 7.1.5), the InterServer DirectAdmin backups hold no account for it, and the live site is still WordPress with December 2026 updates. The footer names InterServer, and Cloudflare hides the real server, so confirm the A record in the Post's own Cloudflare account. americanlegionpost64.com is its alias. The GitHub version is on staging.americanlegionpost64.org.",
           "updated_at": "2026-12-25"
         },
         {

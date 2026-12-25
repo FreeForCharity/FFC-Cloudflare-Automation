@@ -31,6 +31,10 @@ param(
     # reports to a property it shares with another site, where the whole-property totals would
     # describe both sites.
     [switch]$HostnameOnly,
+    # Re-ask Google for every stored time-series point that says zero sessions. For a history that
+    # was recorded from the wrong property: a point Google has figures for is refilled, one it has
+    # none for becomes null (missing), so no point is asked about again on the next run.
+    [switch]$RepairZeroPoints,
     # Cap for the appended time-series history (~13 months of daily points).
     [int]$TimeseriesCap = 400,
     [switch]$DryRun
@@ -41,6 +45,10 @@ $ErrorActionPreference = 'Stop'
 
 if ($HostnameOnly -and [string]::IsNullOrWhiteSpace($Hostname)) {
     throw '-HostnameOnly needs -Hostname: without it the report would cover the whole property.'
+}
+
+if ($RepairZeroPoints -and -not $HostnameOnly) {
+    throw '-RepairZeroPoints needs -HostnameOnly: refilled points must cover this site alone.'
 }
 
 $startDate = "$Days" + 'daysAgo'
@@ -165,6 +173,37 @@ if (Test-Path $tsPath) {
     try { $history = @((Get-Content $tsPath -Raw | ConvertFrom-Json)) } catch { $history = @() }
 }
 $history = @($history | Where-Object { $_.date -ne $today })
+
+if ($RepairZeroPoints) {
+    $pointMetrics = @('activeUsers', 'sessions', 'screenPageViews')
+    $refilled = 0
+    $missing = 0
+    foreach ($point in $history) {
+        if ($null -eq $point.sessions -or [long]$point.sessions -ne 0) { continue }
+        # A live point is taken early in its own day, so it covers the -Days full days before it.
+        $day = [datetime]::ParseExact([string]$point.date, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture)
+        try {
+            $pointResp = Invoke-GoogleApi -Method POST -Uri $uri -AccessToken $token -Body @{
+                dateRanges      = @(@{ startDate = $day.AddDays(-$Days).ToString('yyyy-MM-dd'); endDate = $day.AddDays(-1).ToString('yyyy-MM-dd') })
+                metrics         = @($pointMetrics | ForEach-Object { @{ name = $_ } })
+                dimensionFilter = Get-HostnameFilter -FilterHostname $Hostname
+            }
+            $pointRows = Get-GoogleRows $pointResp
+        }
+        catch {
+            # Leave the rest at zero: the next run retries them, and today's report still ships.
+            Write-Host "::warning::Time-series repair stopped at $($point.date): $($_.Exception.Message)"
+            break
+        }
+        $found = $pointRows.Count -gt 0 -and [long]$pointRows[0].metricValues[1].value -gt 0
+        for ($i = 0; $i -lt $pointMetrics.Count; $i++) {
+            $point.($pointMetrics[$i]) = if ($found) { $pointRows[0].metricValues[$i].value } else { $null }
+        }
+        if ($found) { $refilled++ } else { $missing++ }
+    }
+    Write-Host "Time-series repair for ${SiteLabel}: $refilled refilled, $missing marked missing"
+}
+
 $snapshot = if ($null -ne $metricsProduction) { $metricsProduction } else { $metrics }
 $history += [ordered]@{
     date            = $today

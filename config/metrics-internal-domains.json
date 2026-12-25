@@ -1,0 +1,17 @@
+{
+  "_comment": "Free For Charity's own domains. They are infrastructure, not supported charities, so public metrics never count them. Read by scripts/whmcs-served-metrics.ps1 (workflow 220) and by scripts/refresh-impact.mjs in FFC-IN-freeforcharity.org. Subdomains of a listed domain are excluded too.",
+  "domains": [
+    "freeforcharity.org",
+    "freeforcharity.ngo",
+    "ffc.ngo",
+    "ffcadmin.org",
+    "ffcsites.org",
+    "ffcdomains.org",
+    "ffcdomains.com",
+    "ffchosting.org",
+    "ffchosting.com",
+    "ffchostingmultisite.org",
+    "ffcworkingsite1.org",
+    "ffcworkingsite2.org"
+  ]
+}

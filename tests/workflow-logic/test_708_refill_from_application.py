@@ -312,6 +312,7 @@ def test_build_new_is_opt_in_and_pushes_only_an_untouched_starter():
     assert inputs["build_new"]["default"] is False
     build = "\n".join(str(s.get("run", "")) for s in wf["jobs"]["build"]["steps"])
     gate = build[build.index("if ($buildNew"):build.index("$entry.new = $new")]
+    assert "-not $request.accepted" in gate and "-not $request.inputs.charity_name" in gate, "an unaccepted or unnamed application must not build a site"
     assert "$matched" in gate and "rev-list --count HEAD) -eq 1" in gate and "Free For Charity" in gate, gate
     publish = "\n".join(str(s.get("run", "")) for s in wf["jobs"]["publish"]["steps"])
     guard = publish.index("rev-list --count $head) -ne 1")

@@ -256,7 +256,7 @@ jobs:
           $runUrl = "$($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)/actions/runs/$($env:RUN_ID)"
           foreach ($reqFile in @(Get-ChildItem -LiteralPath request -Filter '*.json' | Sort-Object Name)) {
             $repo = $reqFile.BaseName
-            $entry = [ordered]@{ repo = $repo; matched = $false; new = $false; changed = $false; base = ''; error = ''; summary = @() }
+            $entry = [ordered]@{ repo = $repo; matched = $false; new = $false; note = ''; changed = $false; base = ''; error = ''; summary = @() }
             try {
               if ($repo -cnotmatch '^FFC-EX-[a-z0-9][a-z0-9.-]{1,98}$') { throw "Unexpected target '$repo'." }
               $request = Get-Content -Raw -LiteralPath $reqFile.FullName | ConvertFrom-Json
@@ -287,9 +287,17 @@ jobs:
               }
               finally { Pop-Location }
               $new = $false
-              if ($buildNew -and $matched -and $request.inputs.charity_name -and [int](git -C $site rev-list --count HEAD) -eq 1) {
+              $starter = $false
+              if ($buildNew -and $matched -and [int](git -C $site rev-list --count HEAD) -eq 1) {
                 $configPath = Join-Path $site 'src/lib/site.config.ts'
-                $new = (Test-Path -LiteralPath $configPath) -and (Get-Content -Raw -LiteralPath $configPath) -match "(?m)^\s+name: 'Free For Charity',"
+                $starter = (Test-Path -LiteralPath $configPath) -and (Get-Content -Raw -LiteralPath $configPath) -match "(?m)^\s+name: 'Free For Charity',"
+              }
+              if ($starter) {
+                $entry.note = if (-not $request.accepted) { 'not built: the application is not accepted yet' }
+                elseif (-not $request.inputs.charity_name) { "not built: the application names no organization ($($request.nameCheck)); add one in WHMCS" }
+                elseif ($request.nameCheck -eq 'looks-like-a-person') { 'check the name on the site: it may be a person' }
+                else { "name: $($request.inputs.charity_name)" }
+                $new = $entry.note -notlike 'not built*'
               }
               if ($new) {
                 # 701's content step puts the charity's name in and empties every
@@ -359,6 +367,7 @@ jobs:
           $md = @('| Site | Application | Kind | Result |', '| --- | --- | --- | --- |')
           foreach ($e in $plan) {
             $result = if ($e.error) { "error: $($e.error)" } elseif ($e.changed) { (@($e.summary) -join '; ') } else { 'nothing to change' }
+            if ($e.note) { $result = "$($e.note) -- $result" }
             $md += "| $($e.repo) | $(if ($e.matched) { 'yes' } else { 'no (images only)' }) | $(if ($e.new) { 'new site' } else { 'refill' }) | $($result -replace '\|', '/') |"
           }
           ($md -join "`n") | Out-File -Append -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8

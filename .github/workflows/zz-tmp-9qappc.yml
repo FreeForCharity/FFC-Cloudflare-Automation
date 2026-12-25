@@ -1,0 +1,26 @@
+# TEMPORARY, branch only: opens public pages of two sites and their copies, takes pictures. Not for main.
+name: zz tmp 9qappc
+on:
+  push:
+    branches: [claude/project-thread-9qappc]
+    paths: ['.tmp-9qappc/jobs.json']
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: |
+          cd .tmp-9qappc; npm i --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
+          node look.mjs
+          bash pair.sh
+      - run: |
+          git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          rm -rf .tmp-9qappc/node_modules .tmp-9qappc/raw
+          git add -f .tmp-9qappc/out; git commit -qm 'chore: temporary comparison pictures'; git pull -q --rebase; git push -q

@@ -7,7 +7,20 @@ on:
 permissions:
   contents: write
 jobs:
+  grab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: cd .tmp-9qappc && node grab.mjs
+      - run: |
+          git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          rm -rf .tmp-9qappc/node_modules .tmp-9qappc/raw
+          git add -f .tmp-9qappc/out; git commit -qm 'chore: temporary comparison pictures'; git pull -q --rebase; git push -q
   look:
+    needs: grab
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:

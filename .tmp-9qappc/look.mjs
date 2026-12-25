@@ -37,17 +37,17 @@ for (const s of J) {
         for (const w of s.widths || [1440, 390]) {
           await p.setViewportSize({ width: w, height: 900 }); await sleep(500);
           const H = await p.evaluate(() => document.documentElement.scrollHeight);
-          for (let y = 0; y < H; y += 600) { await p.evaluate((y) => scrollTo(0, y), y); await sleep(250); }
+          for (let y = 0; y < H; y += 600) { await p.evaluate((y) => scrollTo(0, y), y); await sleep(130); }
           await sleep(1200); await p.evaluate(() => scrollTo(0, 0)); await sleep(500);
           const d = await p.evaluate(probe); o[side][w] = d;
           await p.screenshot({ path: `raw/${name}__${w}_${side}.jpg`, type: 'jpeg', quality: 70, fullPage: true });
         }
       } catch (e) { o[side] = { ...(o[side] || {}), err: String(e).slice(0, 200) }; }
       if (o[side]) o[side].bad = bad.slice(0, 12); await p.close();
-      if (side === 'live') await sleep(5000);
+      if (side === 'live') await sleep(4000);
     }
     all.push(o); console.log(name, o.live?.status, o.copy?.status, o.live?.err || '', o.copy?.err || '');
     if (o.live && (o.live.err || o.live.status >= 500 || o.live.status === 429)) { s.fail = (s.fail || 0) + 1; if (s.fail >= 3) { console.log('STOP: live failing'); break; } await sleep(20000); }
   }
 }
-fs.writeFileSync('out/data.json', JSON.stringify(all)); await b.close();
+fs.writeFileSync(`out/data-${J[0].key}.json`, JSON.stringify(all)); await b.close();

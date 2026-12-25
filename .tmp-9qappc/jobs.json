@@ -1,1 +1,33 @@
-[{"key": "sf", "live": "https://southamptonfriends.org", "copy": "https://staging.southamptonfriends.org", "pages": ["/", "/about-us/", "/contact-us/", "/2020-appeal/", "/celebration-of-peace-and-light-12-2021/", "/election-night-meeting-for-worship/", "/eqat-earth-quaker-action-team/", "/equat-action-update/", "/meeting-for-worship-is-back-sort-of-2/", "/please-donate/", "/please-join-us/", "/southampton-friends-meeting-christmas-candlelight-celebration/", "/southampton-friends-meeting-statement-on-capital-punishment/", "/southampton-friends-raisin-the-roof/", "/southampton-friends-vigil-in-the-news/", "/vigil-for-racial-justice-2/", "/vigil-for-racial-justice/", "/author/globaladmin/", "/author/stephenmoyer/", "/author/stephenmoyer/page/2/", "/author/stephenmoyer/page/3/", "/category/uncategorized/", "/category/uncategorized/page/2/", "/category/uncategorized/page/3/", "/category/uncategorized/page/4/", "/zz-made-up/", "/?s=vigil", "/?s="]}]
+[
+ {
+  "key": "hc",
+  "live": "https://harmonycenterfoundation.org",
+  "copy": "https://freeforcharity.github.io/FFC-EX-harmonycenterfoundation.org",
+  "pages": [
+   "/",
+   "/about-us/",
+   "/causes/",
+   "/contact-us/",
+   "/events/",
+   "/news/",
+   "/oldhome/",
+   "/projects/",
+   "/sample-page/",
+   "/lorem-ipsum-is-simply/",
+   "/lorem-ipsum-is-simply-2/",
+   "/lorem-ipsum-is-simply-3/",
+   "/2025/04/",
+   "/2025/04/15/hello-world/",
+   "/2025/04/16/become-a-volunteer/",
+   "/2025/04/16/become-a-volunteer-2/",
+   "/2025/04/16/give-donation/",
+   "/2025/04/16/give-donation-2/",
+   "/2025/04/16/give-scholarship/",
+   "/2025/04/16/give-scholarship-2/",
+   "/author/admin/",
+   "/category/services/",
+   "/category/uncategorized/",
+   "/zz-made-up/"
+  ]
+ }
+]

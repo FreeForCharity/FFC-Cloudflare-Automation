@@ -189,8 +189,8 @@
       "status": "in_progress",
       "backup": "done",
       "backup_note": "Full cPanel backups of all 22 accounts are in OneDrive 1-Backups\\HostPapa, each byte-compared against the download.",
-      "summary": "All 22 HostPapa accounts were read from their backups on 2026-12-25, which settles the account list. foxtrotenterprises.com and hardpointconsulting.com are transferred away; a copy of each old site is live at its GitHub Pages address. kieranrunnelsdev.org and staging.iawea.us held only starter pages; shelteraid.us held an unfinished draft. The pages of all three are saved on GitHub branches. americanlegionpost64.org most likely still runs on HostPapa.",
-      "next_step": "Move americanlegionpost64.org to its GitHub version, or confirm it runs elsewhere; decide on shelteraid.us; sign off the eight Dec 23-24 cutover copies. Close HostPapa only with Clarke's yes once every account has a checked GitHub version.",
+      "summary": "All 22 HostPapa accounts were read from their backups on 2026-12-25, which settles the account list. foxtrotenterprises.com and hardpointconsulting.com are transferred away; a copy of each old site is live at its GitHub Pages address. kieranrunnelsdev.org and staging.iawea.us held only starter pages; shelteraid.us held an unfinished draft. The pages of all three are saved on GitHub branches. americanlegionpost64.org runs on an InterServer server, so closing HostPapa does not touch it.",
+      "next_step": "Decide on shelteraid.us; sign off the eight Dec 23-24 cutover copies. Close HostPapa only with Clarke's yes once every account has a checked GitHub version.",
       "sites": [
         {
           "domain": "falloutshelterecovillage.org",
@@ -393,7 +393,7 @@
           "domain": "iawea.net",
           "plan": "confirm",
           "stage": "done",
-          "note": "Read from its HostPapa backup on 2026-12-25: WordPress with one post and one page, the same as a new install. The domain no longer points at the HostPapa server.",
+          "note": "Read from its HostPapa backup on 2026-12-25: WordPress with one post and one page, the same as a new install. The domain no longer points at the HostPapa server. The association moved to its own site on Wix in 2024.",
           "updated_at": "2026-12-25"
         },
         {
@@ -407,7 +407,7 @@
           "domain": "shelteraid.us",
           "plan": "confirm",
           "stage": "backup",
-          "note": "Read from its HostPapa backup on 2026-12-25: a draft home page that says it is a draft. Its own words are the mission line and the contact details; the rest is the theme's demo text, including its sample donation totals. The saved pages are on branch capture/shelteraid.us in FFC-IN-freeforcharity.org. No live GitHub site, on purpose, until Clarke decides. The domain no longer points at the HostPapa server (#359).",
+          "note": "Its HostPapa backup, read on 2026-12-25, held an unfinished draft page, and the organization no longer uses the site, so nothing is published. The saved pages are on branch capture/shelteraid.us in FFC-IN-freeforcharity.org. The domain no longer points at the HostPapa server (#359). Retiring it waits on Clarke.",
           "updated_at": "2026-12-25"
         },
         {
@@ -422,7 +422,7 @@
           "plan": "pages",
           "stage": "backup",
           "repo": "FFC-EX-youngfatherscare.org",
-          "note": "Read from its HostPapa backup on 2026-12-25: WordPress with one post and one page, the same as a new install, so there looks to be no site to move. Proxied in FFC Cloudflare, but the page shows InterServer DirectAdmin's \"Shared IP\" placeholder (origin 192.64.86.203 has no site). Repo exists.",
+          "note": "Its HostPapa backup, read on 2026-12-25, is a new WordPress install with no content, so the GitHub site was written from public records and the charity's own application. It is served at the repo's GitHub Pages address. The domain still shows InterServer DirectAdmin's \"Shared IP\" placeholder (origin 192.64.86.203 has no site) until its switch is approved.",
           "updated_at": "2026-12-25",
           "links": [
             {
@@ -463,15 +463,15 @@
           "domain": "staging.iawea.us",
           "plan": "retire",
           "stage": "done",
-          "note": "Read from its HostPapa backup on 2026-12-25 and looked through: the Divi demo event page with placeholder text only, so there is no site to move. The saved page is on branch capture/staging.iawea.us in FFC-IN-freeforcharity.org. iawea.us itself is on Wix and its HostPapa folder is empty.",
+          "note": "Read from its HostPapa backup on 2026-12-25 and looked through: the Divi demo event page with placeholder text only, so there is no site to move. The saved page is on branch capture/staging.iawea.us in FFC-IN-freeforcharity.org. iawea.us itself is on Wix and its HostPapa folder is empty. The association moved to its own site on Wix in 2024.",
           "updated_at": "2026-12-25"
         },
         {
           "domain": "americanlegionpost64.org",
           "plan": "confirm",
-          "stage": "backup",
+          "stage": "done",
           "repo": "FFC-EX-americanlegionpost64.org",
-          "note": "Most likely still served by HostPapa, so closing HostPapa would take it down: its only account in the server backups is HostPapa's america1 (backed up 2026-12-05, about 62,900 files, WordPress 7.1.5), the InterServer DirectAdmin backups hold no account for it, and the live site is still WordPress with December 2026 updates. The footer names InterServer, and Cloudflare hides the real server, so confirm the A record in the Post's own Cloudflare account. americanlegionpost64.com is its alias. The GitHub version is on staging.americanlegionpost64.org.",
+          "note": "Not served by HostPapa. Its record in the Post's own Cloudflare account, read on 2026-12-25, points at 162.246.21.136, which is an InterServer server (vda2600.is.cc), and Clarke says that is the Post's own account. The copy on HostPapa (account america1, backed up 2026-12-05) is an old one. americanlegionpost64.com is its alias. The GitHub version is on staging.americanlegionpost64.org.",
           "updated_at": "2026-12-25"
         },
         {

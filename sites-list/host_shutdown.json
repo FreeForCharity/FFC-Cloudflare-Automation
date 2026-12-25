@@ -190,72 +190,77 @@
       "backup": "done",
       "backup_note": "Full cPanel backups of all 22 accounts are in OneDrive 1-Backups\\HostPapa, each byte-compared against the download.",
       "summary": "The first host worked end to end. Four sites were cut over on scaffold repos and reverted the same night; every site now gets a 702 faithful copy and a side-by-side review before any cutover.",
-      "next_step": "Review the eight open 702 draft copies (and nj4israel.org) side by side with the old sites for Clarke, add footer, policies and cookie notice, then cut over only with his yes.",
+      "next_step": "All 21 HostPapa sites now point away from the server. Confirm https on the eight Dec 23-24 cutovers, then remove the HostPapa copies only with Clarke's yes.",
       "sites": [
         {
           "domain": "falloutshelterecovillage.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "cutover",
           "repo": "FFC-EX-falloutshelterecovillage.org",
-          "note": "Draft PR FFC-EX #85; footer, policies and side-by-side still to do.",
+          "note": "Public DNS for the apex points at GitHub Pages (checked 2026-12-24). The WordPress copy on HostPapa stays until its removal is approved. Draft PR FFC-EX #85; footer, policies and side-by-side still to do.",
           "links": [
             {
               "label": "Draft PR 85",
               "url": "https://github.com/FreeForCharity/FFC-EX-falloutshelterecovillage.org/pull/85"
             }
-          ]
+          ],
+          "updated_at": "2026-12-24"
         },
         {
           "domain": "makeacalendarinvite.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "cutover",
           "repo": "FFC-EX-makeacalendarinvite.org",
-          "note": "702 faithful copy is open as draft PR 37; footer, policies and side-by-side still to do. Reverted from a scaffold cutover on 2026-12-06.",
+          "note": "Public DNS for the apex points at GitHub Pages (checked 2026-12-24). The WordPress copy on HostPapa stays until its removal is approved. 702 faithful copy is open as draft PR 37; footer, policies and side-by-side still to do. Reverted from a scaffold cutover on 2026-12-06.",
           "links": [
             {
               "label": "Draft PR 37",
               "url": "https://github.com/FreeForCharity/FFC-EX-makeacalendarinvite.org/pull/37"
             }
-          ]
+          ],
+          "updated_at": "2026-12-24"
         },
         {
           "domain": "armstrongacesbaseball.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "cutover",
           "repo": "FFC-EX-armstrongacesbaseball.org",
-          "note": "702 faithful copy is open as draft PR 97; footer, policies and side-by-side still to do. Email catch-all forward waiting on the club's Gmail verification. Site is still live WordPress on HostPapa (not cut over); its www returns a WordPress error.",
+          "note": "Public DNS for the apex points at GitHub Pages (checked 2026-12-24). The WordPress copy on HostPapa stays until its removal is approved. 702 faithful copy is open as draft PR 97; footer, policies and side-by-side still to do. Email catch-all forward waiting on the club's Gmail verification. Site is still live WordPress on HostPapa (not cut over); its www returns a WordPress error.",
           "links": [
             {
               "label": "Draft PR 97",
               "url": "https://github.com/FreeForCharity/FFC-EX-armstrongacesbaseball.org/pull/97"
             }
-          ]
+          ],
+          "updated_at": "2026-12-24"
         },
         {
           "domain": "browncanyonranch.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "cutover",
           "repo": "FFC-EX-browncanyonranch.org",
-          "note": "702 faithful copy is open as draft PR 90; footer, policies and side-by-side still to do. Reverted from a scaffold cutover on 2026-12-06.",
+          "note": "Public DNS for the apex points at GitHub Pages (checked 2026-12-24). The WordPress copy on HostPapa stays until its removal is approved. 702 faithful copy is open as draft PR 90; footer, policies and side-by-side still to do. Reverted from a scaffold cutover on 2026-12-06.",
           "links": [
             {
               "label": "Draft PR 90",
               "url": "https://github.com/FreeForCharity/FFC-EX-browncanyonranch.org/pull/90"
             }
-          ]
+          ],
+          "updated_at": "2026-12-24"
         },
         {
           "domain": "coronadonationalforestheritagesociety.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "cutover",
           "repo": "FFC-EX-coronadonationalforestheritagesociety.org",
-          "note": "702 faithful copy is open as draft PR 100; footer, policies and side-by-side still to do. Reverted from a scaffold cutover on 2026-12-06.",
+          "note": "Public DNS for the apex points at GitHub Pages (checked 2026-12-24). The WordPress copy on HostPapa stays until its removal is approved. 702 faithful copy is open as draft PR 100; footer, policies and side-by-side still to do. Reverted from a scaffold cutover on 2026-12-06.",
           "links": [
             {
               "label": "Draft PR 100",
               "url": "https://github.com/FreeForCharity/FFC-EX-coronadonationalforestheritagesociety.org/pull/100"
             }
-          ]
+          ],
+          "updated_at": "2026-12-24"
         },
         {
           "domain": "bucktownbullsbaseball.org",
@@ -273,28 +278,30 @@
         {
           "domain": "instituteofforgiveness.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "cutover",
           "repo": "FFC-EX-instituteofforgiveness.org",
-          "note": "702 faithful copy is open as draft PR 103; footer, policies and side-by-side still to do.",
+          "note": "Cut over to GitHub Pages on 2026-12-24 (120 run 51653641317). Checked 2026-12-24 21:41Z: public DNS points at GitHub Pages and the site loads over https, with http and www redirecting to it. The WordPress copy on HostPapa stays until its removal is approved.",
           "links": [
             {
               "label": "Draft PR 103",
               "url": "https://github.com/FreeForCharity/FFC-EX-instituteofforgiveness.org/pull/103"
             }
-          ]
+          ],
+          "updated_at": "2026-12-24"
         },
         {
           "domain": "nj4israel.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "cutover",
           "repo": "FFC-EX-nj4israel.org",
-          "note": "Live WordPress on HostPapa; DNS is in the charity's own Cloudflare account. Backup checked in OneDrive. 702 copy is draft PR 100; the first side-by-side found layout and form defects, so one more 702 run is planned.",
+          "note": "Public DNS for the apex points at GitHub Pages (checked 2026-12-24). The WordPress copy on HostPapa stays until its removal is approved. Live WordPress on HostPapa; DNS is in the charity's own Cloudflare account. Backup checked in OneDrive. 702 copy is draft PR 100; the first side-by-side found layout and form defects, so one more 702 run is planned.",
           "links": [
             {
               "label": "Draft PR 100",
               "url": "https://github.com/FreeForCharity/FFC-EX-nj4israel.org/pull/100"
             }
-          ]
+          ],
+          "updated_at": "2026-12-24"
         },
         {
           "domain": "aprilunlimited.com",
@@ -313,8 +320,8 @@
         {
           "domain": "focus-on-free.com",
           "plan": "pages",
-          "stage": "copy",
-          "note": "702 faithful copy is open as draft PR 9; footer, policies and side-by-side still to do. The Pages custom domain step failed when the repo was created. 2026-12-23 preflight: GitHub already serves focus-on-free.com from another repository; free that binding before any cutover.",
+          "stage": "cutover",
+          "note": "Public DNS for the apex points at GitHub Pages (checked 2026-12-24). The WordPress copy on HostPapa stays until its removal is approved. 702 faithful copy is open as draft PR 9; footer, policies and side-by-side still to do. The Pages custom domain step failed when the repo was created. 2026-12-23 preflight: GitHub already serves focus-on-free.com from another repository; free that binding before any cutover.",
           "links": [
             {
               "label": "Draft PR 9",
@@ -322,7 +329,7 @@
             }
           ],
           "repo": "FFC-EX-focus-on-free.com",
-          "updated_at": "2026-12-23"
+          "updated_at": "2026-12-24"
         },
         {
           "domain": "savewatersaveplanet.org",

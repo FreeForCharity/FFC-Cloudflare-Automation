@@ -1,0 +1,22 @@
+# TEMPORARY, branch only: reads public DNS and registry data, no secrets. Not for main.
+name: zz tmp mfgu3i
+on:
+  push:
+    branches: [claude/project-thread-mfgu3i]
+    paths: ['.tmp-mfgu3i/**']
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: |
+          pip install -q dnspython 2>/dev/null || pip install -q --break-system-packages dnspython
+          python3 .tmp-mfgu3i/look.py $(awk -v n=${{ matrix.n }} 'NF && (NR-1)%10==n' .tmp-mfgu3i/domains.txt)

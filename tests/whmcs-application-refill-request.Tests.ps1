@@ -55,6 +55,15 @@ Describe 'ConvertTo-RefillRequest' {
     }
 }
 
+Describe 'ConvertTo-RefillRequest text' {
+    It 'turns HTML-escaped answers back into text and keeps site_json valid' {
+        $b = [ordered]@{ domain = 'x.org'; inputs = [ordered]@{ charity_name = 'Bowie&#039;s Blessings &amp; Co'; site_json = '{"tagline":"We&#039;re here &quot;now&quot;"}' } }
+        $r = ConvertTo-RefillRequest -Build $b -ClientIdValue '1' -ProductPid 33
+        $r.charityName | Should -Be "Bowie's Blessings & Co"
+        ($r.inputs.site_json | ConvertFrom-Json).tagline | Should -Be 'We''re here &quot;now&quot;'
+    }
+}
+
 Describe 'Protect-RefillCharityName' {
     BeforeAll {
         function New-Request { param($Name) [ordered]@{ charityName = $Name; inputs = [ordered]@{ charity_name = $Name; mission = 'm' } } }

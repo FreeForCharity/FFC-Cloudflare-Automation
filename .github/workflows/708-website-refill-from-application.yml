@@ -81,6 +81,13 @@ on:
         required: false
         type: boolean
         default: false
+      charity_names:
+        description: >-
+          With build_new: names for applications that give no organization name, one per line as
+          FFC-EX-<domain> = Charity Name. Ignored where the application has a name.
+        required: false
+        type: string
+        default: ''
       dry_run:
         description: 'Plan only: build and show the changes, open no PR (no approval needed)'
         required: false
@@ -247,8 +254,14 @@ jobs:
         env:
           RUN_ID: ${{ github.run_id }}
           BUILD_NEW: ${{ inputs.build_new }}
+          CHARITY_NAMES: ${{ inputs.charity_names }}
         run: |
           $ErrorActionPreference = 'Stop'
+          $givenNames = @{}
+          foreach ($line in @([string]$env:CHARITY_NAMES -split "`r?`n|;" | Where-Object { $_.Trim() })) {
+            if ($line -cnotmatch '^\s*(FFC-EX-[a-z0-9][a-z0-9.-]{1,98})\s*=\s*([^<>=]{2,100}?)\s*$') { throw "charity_names needs 'FFC-EX-<domain> = Charity Name' on each line." }
+            $givenNames[$Matches[1]] = $Matches[2]
+          }
           $env:GIT_LFS_SKIP_SMUDGE = '1'
           $buildNew = [string]$env:BUILD_NEW -eq 'true'
           New-Item -ItemType Directory -Force -Path out | Out-Null
@@ -270,6 +283,7 @@ jobs:
               $entry.base = $base
 
               $inputsFile = Join-Path $env:RUNNER_TEMP "inputs-$repo.json"
+              if (-not $request.inputs) { $request | Add-Member -NotePropertyName inputs -NotePropertyValue ([pscustomobject]@{}) -Force }
               $(if ($request.inputs) { $request.inputs } else { [ordered]@{} }) | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $inputsFile -Encoding utf8
               $summaryFile = Join-Path $env:RUNNER_TEMP "summary-$repo.json"
               # The site's own header mark, from the page the public sees now:
@@ -293,6 +307,10 @@ jobs:
                 $starter = (Test-Path -LiteralPath $configPath) -and (Get-Content -Raw -LiteralPath $configPath) -match "(?m)^\s+name: 'Free For Charity',"
               }
               if ($starter) {
+                if (-not $request.inputs.charity_name -and $givenNames[$repo]) {
+                  $request.inputs | Add-Member -NotePropertyName charity_name -NotePropertyValue $givenNames[$repo] -Force
+                  $request.nameCheck = 'ok'
+                }
                 $entry.note = if (-not $request.accepted) { 'not built: the application is not accepted yet' }
                 elseif (-not $request.inputs.charity_name) { "not built: the application names no organization ($($request.nameCheck)); add one in WHMCS" }
                 elseif ($request.nameCheck -eq 'looks-like-a-person') { 'check the name on the site: it may be a person' }

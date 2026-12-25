@@ -80,7 +80,11 @@ function ConvertTo-RefillRequest {
     $inputs = [ordered]@{}
     foreach ($k in $script:RefillInputKeys) {
         if ($Build.inputs.Contains($k) -and -not [string]::IsNullOrWhiteSpace([string]$Build.inputs[$k])) {
-            $inputs[$k] = [string]$Build.inputs[$k]
+            # WHMCS stores answers HTML-escaped ("Bowie&#039;s"); a site shows the
+            # text. &quot; stays escaped inside the JSON value, where a bare quote
+            # would break it.
+            $v = [string]$Build.inputs[$k]
+            $inputs[$k] = if ($k -eq 'site_json') { $v -replace '&#0?39;', "'" -replace '&amp;(?!quot;)', '&' } else { [System.Net.WebUtility]::HtmlDecode($v) }
         }
     }
     return [ordered]@{

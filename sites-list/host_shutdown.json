@@ -1,7 +1,7 @@
 {
   "$comment": "Host shutdown tracker (epic #1852). Hand-maintained by the per-host threads: change a site's stage or a host's status in a PR. Rendered on ffcadmin.org/sites-list/host-shutdown and in Clarke's private tracking page. Public file: no prices, passwords, mailbox content or personal email addresses. See sites-list/README.md.",
   "schema": 1,
-  "updated_at": "2026-12-23",
+  "updated_at": "2026-12-25",
   "epic": 1852,
   "stages": [
     {
@@ -71,7 +71,7 @@
           "domain": "technologymonastery.org",
           "plan": "pages",
           "stage": "done",
-          "repo": "TechnologyMonastery.org",
+          "repo": "FFC-EX-technologymonastery.org",
           "note": "Already served from GitHub Pages."
         },
         {
@@ -225,7 +225,7 @@
           "plan": "pages",
           "stage": "cutover",
           "repo": "FFC-EX-armstrongacesbaseball.org",
-          "note": "Public DNS for the apex points at GitHub Pages (checked 2026-12-24). The WordPress copy on HostPapa stays until its removal is approved. 702 faithful copy is open as draft PR 97; footer, policies and side-by-side still to do. Email catch-all forward waiting on the club's Gmail verification. Site is still live WordPress on HostPapa (not cut over); its www returns a WordPress error.",
+          "note": "Public DNS for the apex points at GitHub Pages (checked 2026-12-24). The WordPress copy on HostPapa stays until its removal is approved. 702 faithful copy is open as draft PR 97; footer, policies and side-by-side still to do. Email catch-all forward waiting on the club's Gmail verification. The www address still returned a HostPapa WordPress error on 2026-12-06 and needs a recheck.",
           "links": [
             {
               "label": "Draft PR 97",
@@ -295,7 +295,7 @@
           "plan": "pages",
           "stage": "cutover",
           "repo": "FFC-EX-nj4israel.org",
-          "note": "Public DNS for the apex points at GitHub Pages (checked 2026-12-24). The WordPress copy on HostPapa stays until its removal is approved. Live WordPress on HostPapa; DNS is in the charity's own Cloudflare account. Backup checked in OneDrive. 702 copy is draft PR 100; the first side-by-side found layout and form defects, so one more 702 run is planned.",
+          "note": "Public DNS for the apex points at GitHub Pages (checked 2026-12-24). The WordPress copy on HostPapa stays until its removal is approved. DNS is in the charity's own Cloudflare account. Backup checked in OneDrive. 702 copy is draft PR 100; the first side-by-side found layout and form defects, so one more 702 run is planned.",
           "links": [
             {
               "label": "Draft PR 100",
@@ -834,7 +834,7 @@
           "domain": "teamwrangell.com",
           "plan": "pages",
           "stage": "backup",
-          "note": "Correctly named FFC-EX repo with GitHub Pages now exists (2026-12-25). Live on Krystal (older list said teamwrangler.org). No correctly named repo yet.",
+          "note": "Correctly named FFC-EX repo with GitHub Pages now exists (2026-12-25). Live on Krystal (older list said teamwrangler.org).",
           "repo": "FFC-EX-teamwrangell.com",
           "updated_at": "2026-12-25"
         },
@@ -842,7 +842,7 @@
           "domain": "tribute-aviation.com",
           "plan": "pages",
           "stage": "backup",
-          "note": "Correctly named FFC-EX repo with GitHub Pages now exists (2026-12-25). Live on Krystal (older list said .org). No correctly named repo yet.",
+          "note": "Correctly named FFC-EX repo with GitHub Pages now exists (2026-12-25). Live on Krystal (older list said .org).",
           "repo": "FFC-EX-tribute-aviation.com",
           "updated_at": "2026-12-25"
         },

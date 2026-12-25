@@ -17,6 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: |
+          if [ "$(cat .tmp-d1biw2/mode.txt)" = get ]; then bash .tmp-d1biw2/get.sh "$RUNNER_TEMP/res"; exit 0; fi
           sudo apt-get install -y -qq dnsutils >/dev/null 2>&1 || true
           mkdir -p "$RUNNER_TEMP/w" && cp .tmp-d1biw2/look.mjs "$RUNNER_TEMP/w/"
           cd "$RUNNER_TEMP/w" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.56.1 >/dev/null

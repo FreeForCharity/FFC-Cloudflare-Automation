@@ -555,32 +555,32 @@
         {
           "domain": "amplifiedaid.org",
           "plan": "pages",
-          "stage": "todo",
-          "note": "FFC-EX repo with GitHub Pages now exists (2026-12-25); site still live on DirectAdmin, copy not checked. DNS is in a charity-owned Cloudflare account. No 702 copy yet.",
+          "stage": "parity",
+          "note": "FFC-EX repo with GitHub Pages exists. Copy compared with the live site around 2026-12-18: matches section for section. Left: the charity's own Cloudflare DNS must be pointed at Pages. DNS is in a charity-owned Cloudflare account. No 702 copy yet.",
           "repo": "FFC-EX-amplifiedaid.org",
           "updated_at": "2026-12-25"
         },
         {
           "domain": "avengedfastpitch.org",
           "plan": "pages",
-          "stage": "todo",
-          "note": "FFC-EX repo with GitHub Pages now exists (2026-12-25); site still live on DirectAdmin, copy not checked. DNS is in a charity-owned Cloudflare account. No 702 copy yet.",
+          "stage": "parity",
+          "note": "FFC-EX repo with GitHub Pages exists. Copy compared with the live site around 2026-12-18 (draft PR 10): all 10 pages match except the Team Login portal, a WordPress login whose fate waits on Clarke. Left: that decision and the charity's own Cloudflare DNS. DNS is in a charity-owned Cloudflare account. No 702 copy yet.",
           "repo": "FFC-EX-avengedfastpitch.org",
           "updated_at": "2026-12-25"
         },
         {
           "domain": "cucu-il.org",
           "plan": "pages",
-          "stage": "todo",
-          "note": "FFC-EX repo with GitHub Pages now exists (2026-12-25); site still live on DirectAdmin, copy not checked. DNS is in a charity-owned Cloudflare account. No 702 copy yet.",
+          "stage": "parity",
+          "note": "FFC-EX repo with GitHub Pages exists. Copy compared with the live site around 2026-12-18: matches. Left: the charity's own Cloudflare DNS must be pointed at Pages. DNS is in a charity-owned Cloudflare account. No 702 copy yet.",
           "repo": "FFC-EX-cucu-il.org",
           "updated_at": "2026-12-25"
         },
         {
           "domain": "greenrecon.org",
           "plan": "pages",
-          "stage": "todo",
-          "note": "FFC-EX repo with GitHub Pages now exists (2026-12-25); site still live on DirectAdmin, copy not checked. DNS is in a charity-owned Cloudflare account. No 702 copy yet.",
+          "stage": "parity",
+          "note": "FFC-EX repo with GitHub Pages exists. Copy compared with the live site around 2026-12-18 (draft PR 6): the live site is an unconfigured WordPress default, so nothing is lost. Left: the charity's own Cloudflare DNS. DNS is in a charity-owned Cloudflare account. No 702 copy yet.",
           "repo": "FFC-EX-greenrecon.org",
           "updated_at": "2026-12-25"
         },

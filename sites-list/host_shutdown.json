@@ -189,8 +189,8 @@
       "status": "in_progress",
       "backup": "done",
       "backup_note": "Full cPanel backups of all 22 accounts are in OneDrive 1-Backups\\HostPapa, each byte-compared against the download.",
-      "summary": "All 22 HostPapa accounts were read from their backups on 2026-12-25, which settles the account list. foxtrotenterprises.com and hardpointconsulting.com are transferred away; only a copy of each old site at its GitHub Pages address is still to come. Not yet on GitHub: kieranrunnelsdev.org, shelteraid.us and staging.iawea.us. americanlegionpost64.org has a HostPapa account that was not tracked before.",
-      "next_step": "Put the old foxtrotenterprises.com and hardpointconsulting.com sites up at their GitHub Pages addresses (no domain work); confirm which host serves americanlegionpost64.org; sign off the eight Dec 23-24 cutover copies. Close HostPapa only with Clarke's yes once every account has a checked GitHub version.",
+      "summary": "All 22 HostPapa accounts were read from their backups on 2026-12-25, which settles the account list. foxtrotenterprises.com and hardpointconsulting.com are transferred away; a copy of each old site is live at its GitHub Pages address. Not yet on GitHub: kieranrunnelsdev.org, shelteraid.us and staging.iawea.us. americanlegionpost64.org has a HostPapa account that was not tracked before.",
+      "next_step": "Confirm which host serves americanlegionpost64.org; sign off the eight Dec 23-24 cutover copies. Close HostPapa only with Clarke's yes once every account has a checked GitHub version.",
       "sites": [
         {
           "domain": "falloutshelterecovillage.org",
@@ -376,16 +376,17 @@
         {
           "domain": "foxtrotenterprises.com",
           "plan": "pages",
-          "stage": "backup",
+          "stage": "done",
           "repo": "FFC-EX-foxtrotenterprises.com",
-          "note": "Domain transferred away (Clarke, 2026-12-25): no DNS zone, no domain switch. The old site goes back up only at its GitHub Pages default address, built from the HostPapa backup in OneDrive. The domain still points at HostPapa's old server, retired in May 2026, so the site there is down. FFC-EX-foxtrotenterprises.com still holds only the unbranded template.",
+          "note": "Domain transferred away (Clarke, 2026-12-25): no DNS zone, no domain switch. The old site (one page) is live as a copy only at its GitHub Pages default address, https://freeforcharity.github.io/FFC-EX-foxtrotenterprises.com/index.html, rebuilt from the HostPapa backup and checked at computer and phone width on 2026-12-25.",
           "updated_at": "2026-12-25"
         },
         {
           "domain": "hardpointconsulting.com",
           "plan": "pages",
-          "stage": "backup",
-          "note": "Domain transferred away (Clarke, 2026-12-25): no DNS zone, no domain switch. The old site goes back up only at its GitHub Pages default address, built from the HostPapa backup in OneDrive. The domain still points at HostPapa's old server, retired in May 2026, so the site there is down. No repo yet.",
+          "stage": "done",
+          "repo": "FFC-EX-hardpointconsulting.com",
+          "note": "Domain transferred away (Clarke, 2026-12-25): no DNS zone, no domain switch. The old site (six pages) is live as a copy only at its GitHub Pages default address, https://freeforcharity.github.io/FFC-EX-hardpointconsulting.com/index.html, rebuilt from the HostPapa backup and checked at computer and phone width on 2026-12-25.",
           "updated_at": "2026-12-25"
         },
         {

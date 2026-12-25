@@ -1,0 +1,55 @@
+{
+  "_comment": "How each WHMCS product counts in the public metrics (workflow 220). Keyed by product id, never by product group: in 2026 the older products were moved into group 12, and a count keyed on groups silently lost most charities. The report stops with an error when WHMCS holds a product that is not listed here.",
+  "_classes": {
+    "service": "A charity product. Holding one makes the client a nonprofit and counts as a delivered service.",
+    "onboarding": "A charity application or onboarding product. Makes the client a nonprofit. Accepting it counts as help in the year it was accepted, not in later years.",
+    "supporting": "Sold to charities and others. Counts as a delivered service only for a client shown to be a nonprofit by another product, or by a charity site repository for its domain.",
+    "excluded": "For-profit or FFC-internal. Never counts."
+  },
+  "products": {
+    "6": { "class": "service", "name": "Single Managed WordPress Website, free .org, cPanel" },
+    "9": { "class": "excluded", "name": "For Profit - Single Managed WordPress Website Hosting" },
+    "10": { "class": "service", "name": "Free .org domain name with Microsoft email" },
+    "11": { "class": "supporting", "name": ".com domain name with email forwarding" },
+    "12": { "class": "service", "name": ".Org Domain Only" },
+    "14": { "class": "excluded", "name": "FFCINTERNAL" },
+    "15": { "class": "service", "name": "FFC 501c3 Consulting" },
+    "16": { "class": "onboarding", "name": "FFC Pre-501c3 Nonprofit / Charity Onboarding" },
+    "17": { "class": "excluded", "name": "For Profit - Up to 3 Managed WordPress Websites" },
+    "18": { "class": "supporting", "name": "Web Design" },
+    "19": { "class": "service", "name": "Non-Profit & Charity Social Media Management" },
+    "20": { "class": "supporting", "name": "Managed WordPress Hosting, free .com" },
+    "21": { "class": "supporting", "name": "Technology Consultation (single hour)" },
+    "22": { "class": "supporting", "name": "Reputation Management" },
+    "23": { "class": "supporting", "name": "Location Management" },
+    "24": { "class": "supporting", "name": "WPMUDev Premium Dedicated WordPress Hosting" },
+    "25": { "class": "onboarding", "name": "Online Impacts - Nonprofit / Charity Onboarding" },
+    "26": { "class": "supporting", "name": "onlineimpacts.org Managed Shared Hosting" },
+    "27": { "class": "supporting", "name": "Free Domain Name" },
+    "28": { "class": "supporting", "name": "1 Day Site" },
+    "29": { "class": "excluded", "name": "Business WordPress Website Design" },
+    "30": { "class": "excluded", "name": "For Profit WordPress Web Design Support" },
+    "31": { "class": "excluded", "name": "For Profit - Up to 10 Managed WordPress Websites" },
+    "32": { "class": "supporting", "name": "Registered Agent Service" },
+    "33": { "class": "onboarding", "name": "FFC 501c3 Nonprofit / Charity Onboarding" },
+    "34": { "class": "supporting", "name": "InterServer Hosting Extra Features" },
+    "35": { "class": "onboarding", "name": "Free For Charity Onboarding From Online Impacts" },
+    "36": {
+      "class": "service",
+      "name": "Single Managed WordPress Website, free .org, DirectAdmin"
+    },
+    "37": {
+      "class": "excluded",
+      "name": "For Profit - Single Managed WordPress Website (DirectAdmin)"
+    },
+    "38": { "class": "service", "name": "FFC Not-For-Profit Shared Hosting" },
+    "39": { "class": "service", "name": "Free new .org Domain Name in the FFC Cloudflare" },
+    "40": { "class": "service", "name": "Free Charity Website (GitHub Pages)" },
+    "41": {
+      "class": "service",
+      "name": "Transfer your Existing Domain Name to the FFC Cloudflare"
+    },
+    "42": { "class": "service", "name": "Free Microsoft 365 Email Setup" },
+    "43": { "class": "service", "name": "Free Google Workspace Email Setup" }
+  }
+}

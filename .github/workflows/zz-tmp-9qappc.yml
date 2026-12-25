@@ -3,7 +3,7 @@ name: zz tmp 9qappc
 on:
   push:
     branches: [claude/project-thread-9qappc]
-    paths: ['.tmp-9qappc/jobs.json']
+    paths: ['.tmp-9qappc/jobs.json', '.tmp-9qappc/grab.json']
 permissions:
   contents: write
 jobs:
@@ -21,6 +21,7 @@ jobs:
           git add -f .tmp-9qappc/out; git commit -qm 'chore: temporary comparison pictures'; git pull -q --rebase; git push -q
   look:
     needs: grab
+    if: contains(github.event.head_commit.message, '[look]')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:

@@ -18,14 +18,16 @@ const probe = () => {
     frames: [...document.querySelectorAll('iframe,video,audio,embed,object')].map((e) => ({ tag: e.tagName, src: e.src || e.data || e.getAttribute('data-src') || [...e.querySelectorAll('source')].map((s) => s.src).join(), w: Math.round(e.getBoundingClientRect().width), h: Math.round(e.getBoundingClientRect().height), y: y(e) })),
     forms: [...document.forms].map((f) => ({ a: f.action, m: f.method, v: vis(f), fields: [...f.elements].map((e) => `${e.tagName}:${e.type}:${e.name}:${e.placeholder || ''}:${e.required}`) })),
     scripts: [...document.scripts].map((s) => s.src || 'inline:' + s.textContent.trim().slice(0, 160)),
+    foot: [...document.querySelectorAll('#ffc-standard-footer a')].map((a) => [a.innerText, a.getClientRects().length, a.href]),
     meta: [...document.querySelectorAll('meta[name],meta[property],link[rel=canonical]')].map((m) => (m.name || m.getAttribute('property') || 'canonical') + '=' + (m.content || m.href)) };
 };
 for (const side of ['copy', 'live']) {
-  for (const path of cfg.pages) {
+  for (const path of side === 'copy' ? [...cfg.pages, ...(cfg.copyOnly || [])] : cfg.pages) {
     const base = side === 'live' ? cfg.live : cfg.copy;
     const slug = path.replace(/^\/|\/$/g, '').replace(/[^a-z0-9]+/gi, '-') || 'home';
     for (const w of [1440, 390]) {
       const c = await b.newContext({ viewport: { width: w, height: 900 }, isMobile: w === 390, hasTouch: w === 390, userAgent: w === 390 ? 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36' : 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' });
+      if (side === 'copy') await c.addCookies([{ name: 'cookie-consent', value: '%7B%7D', url: cfg.copy }]);
       const p = await c.newPage(); const bad = [], errs = [], hosts = {};
       p.on('response', (r) => { if (r.status() >= 400) bad.push(r.status() + ' ' + r.url()); });
       p.on('request', (r) => { const h = new URL(r.url()).hostname; hosts[h] = (hosts[h] || 0) + 1; });
@@ -42,6 +44,12 @@ for (const side of ['copy', 'live']) {
           if (ww !== w) { await p.setViewportSize({ width: ww, height: 900 }); await sleep(1200); }
           o['d' + ww] = await p.evaluate(probe);
           await p.screenshot({ path: `${out}/${slug}-${ww}-${side}.jpg`, type: 'jpeg', quality: 55, fullPage: true });
+        }
+        if (w === 390) {
+          const t = await p.$('.mobile_menu_bar, .et_mobile_nav_menu .mobile_nav, .et_mobile_nav_menu');
+          if (t) { await t.click({ timeout: 5000 }).catch((e) => (o.menuErr = String(e).slice(0, 120))); await sleep(1300);
+            o.menu = await p.evaluate(() => [...document.querySelectorAll('.et_mobile_menu a')].filter((a) => a.getBoundingClientRect().height > 0).map((a) => a.innerText.trim() + ' -> ' + a.href));
+            if (path === '/') await p.screenshot({ path: `${out}/${slug}-menu-${side}.jpg`, type: 'jpeg', quality: 60 }); }
         }
       } catch (e) { o.err = String(e).slice(0, 300); }
       o.bad = [...new Set(bad)]; o.errs = [...new Set(errs)]; o.hosts = hosts;

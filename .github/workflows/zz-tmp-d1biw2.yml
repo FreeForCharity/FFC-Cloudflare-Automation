@@ -1,0 +1,34 @@
+# TEMPORARY, branch only: opens two public sites and their copies and takes pictures. Publishes nothing. Not for main.
+name: zz tmp d1biw2
+on:
+  push:
+    branches: [claude/project-thread-d1biw2]
+    paths: ['.tmp-d1biw2/go.txt']
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: |
+          sudo apt-get install -y -qq dnsutils >/dev/null 2>&1 || true
+          mkdir -p "$RUNNER_TEMP/w" && cp .tmp-d1biw2/look.mjs "$RUNNER_TEMP/w/"
+          cd "$RUNNER_TEMP/w" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.56.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null 2>&1
+          T="$GITHUB_WORKSPACE/.tmp-d1biw2"; O="$RUNNER_TEMP/res"; mkdir -p "$O"
+          bash "$T/disc.sh" emc-professional.com "$O/emc-disc" emc-professional.org
+          bash "$T/disc.sh" cvrs-us.org "$O/cvrs-disc" ""
+          node look.mjs "$T/emc.json" "$O/emc"
+          node look.mjs "$T/cvrs.json" "$O/cvrs"
+      - if: always()
+        run: |
+          B="zz-tmp-d1biw2-results"; cd "$RUNNER_TEMP"; mkdir -p up; cd up; git init -q -b "$B"; cp -r ../res/. .
+          git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A; git commit -qm 'chore: temporary comparison results'
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" "$B"

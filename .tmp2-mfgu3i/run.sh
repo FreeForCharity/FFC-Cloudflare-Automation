@@ -1,6 +1,6 @@
-L=.tmp-mfgu3i/look.py
+W=.tmp2-mfgu3i/web.py
 case "$1" in
- a) python3 $L phoenixartsandadvocacy.org;;
- b) python3 $L bucktownbullsbaseball.org;;
- c) python3 $L focus-on-free.com;;
+ a) python3 $W avengedfastpitch.org;;
+ b) python3 $W cucu-il.org;;
+ c) python3 $W amplifiedaid.org;;
 esac

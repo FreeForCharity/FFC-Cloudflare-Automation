@@ -1,92 +1,77 @@
 [
  [
-  "page",
-  "img_20200520_191321-780x400.jpg",
+  "link",
+  "https://harmonymusictherapy.com/",
   200,
-  "https://southamptonfriends.org/wp-content/uploads/2020/05/20200520_191321-780x400.jpg"
+  "https://harmonymusictherapy.com/",
+  "Home - Harmony Music Therapy"
+ ],
+ [
+  "link",
+  "https://www.facebook.com/harmonycenterfoundation",
+  400,
+  "https://www.facebook.com/login/?next=https%3A%2F%2Fwww.facebook.com%2Fharmonycenterfoundation",
+  "Error"
+ ],
+ [
+  "link",
+  "https://givebutter.com/HCFconcerts",
+  200,
+  "https://givebutter.com/HCFconcerts",
+  "Sensory Friendly Family Concert"
  ],
  [
   "page",
-  "img_20200520_191356-780x400.jpg",
+  "hc-home.html",
   200,
-  "https://southamptonfriends.org/wp-content/uploads/2020/05/20200520_191356-780x400.jpg"
+  "https://harmonycenterfoundation.org/"
  ],
  [
   "page",
-  "img_80543572_2715815261808040_9168207786142597120_o-780x400.jpg",
+  "hc-empty.html",
   200,
-  "https://southamptonfriends.org/wp-content/uploads/2020/07/80543572_2715815261808040_9168207786142597120_o-780x400.jpg"
+  "https://harmonycenterfoundation.org/?s="
  ],
  [
   "page",
-  "img_Vigal-Pic-720x400.jpg",
+  "hc-empty2.html",
   200,
-  "https://southamptonfriends.org/wp-content/uploads/2020/08/Vigal-Pic-720x400.jpg"
+  "https://harmonycenterfoundation.org/page/2/?s="
  ],
  [
   "page",
-  "img_Quaker-MFW-1.jpeg",
+  "hc-give.html",
   200,
-  "https://southamptonfriends.org/wp-content/uploads/2020/09/Quaker-MFW-1.jpeg"
+  "https://harmonycenterfoundation.org/?s=give"
  ],
  [
   "page",
-  "img_Quaker-MFW.jpeg",
+  "hc-foundation.html",
   200,
-  "https://southamptonfriends.org/wp-content/uploads/2020/09/Quaker-MFW.jpeg"
+  "https://harmonycenterfoundation.org/?s=foundation"
  ],
  [
   "page",
-  "img_vifil-pic11-780x400.jpeg",
+  "hc-lorem.html",
   200,
-  "https://southamptonfriends.org/wp-content/uploads/2020/11/vifil-pic11-780x400.jpeg"
+  "https://harmonycenterfoundation.org/?s=lorem+ipsum"
  ],
  [
   "page",
-  "img_Rolled-Paper-Image-780x400.jpg",
-  200,
-  "https://southamptonfriends.org/wp-content/uploads/2021/01/Rolled-Paper-Image-780x400.jpg"
+  "img_slider.png",
+  404,
+  "https://harmonycenterfoundation.org/wp-content/themes/charity-zone/assets/img/slider.png"
  ],
  [
   "page",
-  "img_20211221_203844-780x400.jpg",
+  "img_about.png",
   200,
-  "https://southamptonfriends.org/wp-content/uploads/2022/02/20211221_203844-780x400.jpg"
+  "https://harmonycenterfoundation.org/about-us/"
  ],
  [
   "page",
-  "img_COT-meeting_house_16-660x400.jpg",
+  "hc-p79.html",
   200,
-  "https://southamptonfriends.org/wp-content/uploads/2022/02/COT-meeting_house_16-660x400.jpg"
- ],
- [
-  "page",
-  "img_Hands-780x400.png",
-  200,
-  "https://southamptonfriends.org/wp-content/uploads/2022/07/Hands-780x400.png"
- ],
- [
-  "page",
-  "img_434D32FF-A89F-422B-97B3-D0F3E4718DD7-150x150.jpeg",
-  200,
-  "https://southamptonfriends.org/wp-content/uploads/2022/08/434D32FF-A89F-422B-97B3-D0F3E4718DD7-150x150.jpeg"
- ],
- [
-  "page",
-  "img_434D32FF-A89F-422B-97B3-D0F3E4718DD7.jpeg",
-  200,
-  "https://southamptonfriends.org/wp-content/uploads/2022/08/434D32FF-A89F-422B-97B3-D0F3E4718DD7.jpeg"
- ],
- [
-  "page",
-  "img_2A0EBEBA-A0BA-41DB-BD0E-A7606F50D52E-780x400.jpeg",
-  200,
-  "https://southamptonfriends.org/wp-content/uploads/2022/09/2A0EBEBA-A0BA-41DB-BD0E-A7606F50D52E-780x400.jpeg"
- ],
- [
-  "page",
-  "img_Vigal-Pic.jpg",
-  200,
-  "https://southamptonfriends.org/wp-content/uploads/2020/08/Vigal-Pic.jpg"
+  "https://harmonycenterfoundation.org/"
  ]
 ]

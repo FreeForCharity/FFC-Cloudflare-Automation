@@ -63,10 +63,12 @@ def ask(name, t, server):
 
 def red(v): return re.sub(r"[\w.+%-]+@", "REDACTED@", v)
 
+WILD = []
 def scan(dom, server, names, ex):
     def one(n):
         f = dom if n == "@" else f"{n}.{dom}"
         rc, o = ask(f, "A", server)
+        if WILD and n != "@" and rc == "NOERROR" and sorted(x[2] for x in o) == WILD and "_" not in n and n not in ("www", "mail"): return n, rc, {}
         if rc == "NXDOMAIN" or rc == "REFUSED" or rc.startswith("ERR"): return n, rc, {}
         got = {}
         for t in TYPES:
@@ -137,10 +139,13 @@ def run(dom, extra):
     with cf.ThreadPoolExecutor(24) as ex:
         good = []
         for s in ns:
-            try: ip(s); good.append(s)
+            try:
+                ip(s)
+                if ask(dom, "SOA", s)[0].startswith(("ERR", "REFUSED")): o.setdefault("ns_bad", []).append(s + " no answer")
+                else: good.append(s)
             except Exception as e: o.setdefault("ns_bad", []).append(s)
         if good:
-            wc = ask(f"{rnd}.{dom}", "A", good[0]); o["wild"] = [wc[0], wc[1]]
+            wc = ask(f"{rnd}.{dom}", "A", good[0]); o["wild"] = [wc[0], wc[1]]; WILD[:] = sorted(x[2] for x in wc[1])
             r1, b1 = scan(dom, good[0], names, ex)
             more = [n for n in sub(dom, r1) if n not in names]
             rm, _ = scan(dom, good[0], more, ex); r1.update(rm)

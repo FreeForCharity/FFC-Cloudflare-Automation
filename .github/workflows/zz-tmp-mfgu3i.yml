@@ -3,7 +3,7 @@ name: zz tmp mfgu3i
 on:
   push:
     branches: [claude/project-thread-mfgu3i]
-    paths: ['.tmp-mfgu3i/**']
+    paths: ['.tmp-mfgu3i/never']
 permissions:
   contents: read
 jobs:

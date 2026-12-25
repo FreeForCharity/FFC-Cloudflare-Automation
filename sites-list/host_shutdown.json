@@ -850,7 +850,7 @@
           "domain": "muckfichiganfactory.org",
           "plan": "pages",
           "stage": "backup",
-          "note": "Correctly named FFC-EX repo with GitHub Pages now exists (2026-12-25). Live on Krystal. No repo yet; conversion issue #1524.",
+          "note": "Correctly named FFC-EX repo with GitHub Pages now exists (2026-12-25). Live on Krystal. Conversion issue #1524.",
           "repo": "FFC-EX-muckfichiganfactory.org",
           "updated_at": "2026-12-25"
         },
@@ -858,7 +858,7 @@
           "domain": "lighthouseycs.org",
           "plan": "pages",
           "stage": "backup",
-          "note": "Correctly named FFC-EX repo with GitHub Pages now exists (2026-12-25). Live on Krystal. No repo yet.",
+          "note": "Correctly named FFC-EX repo with GitHub Pages now exists (2026-12-25). Live on Krystal.",
           "repo": "FFC-EX-lighthouseycs.org",
           "updated_at": "2026-12-25"
         },

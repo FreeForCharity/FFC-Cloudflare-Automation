@@ -1,4 +1,1 @@
-case "$1" in
- a) python3 .tmp-mfgu3i/look.py avengedfastpitch.org;;
- b) for s in ns1.freeforcharity.org ns2.freeforcharity.org dorthy.ns.cloudflare.com; do for n in avengedfastpitch.org www.avengedfastpitch.org _dmarc.avengedfastpitch.org google._domainkey.avengedfastpitch.org autodiscover.avengedfastpitch.org; do for t in A AAAA CNAME MX TXT; do r=$(dig +short $t $n @$s | sort | tr '\n' ' '); [ -n "$r" ] && echo "QK $s $n $t $r"; done; done; done; bash .tmp2-mfgu3i/thru.sh avengedfastpitch.org;;
-esac
+case "$1" in a) for i in 1 2 3 4 5 6 7 8 9 10 11 12 13; do dig +norec NS avengedfastpitch.org @a0.org.afilias-nst.info +noall +authority | grep -qi freeforcharity && break; [ $i = 1 ] && bash .tmp2-mfgu3i/after.sh avengedfastpitch.org | sed 's/AF/AF0/'; sleep 30; done; bash .tmp2-mfgu3i/after.sh avengedfastpitch.org;; b) python3 .tmp-mfgu3i/look.py lighthouseycs.org;; esac

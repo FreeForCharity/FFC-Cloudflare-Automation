@@ -61,6 +61,17 @@ Describe 'Get-SiteLabel' {
     }
 }
 
+Describe 'Applicant matching' {
+    BeforeAll { . (Join-Path $script:Root 'scripts/whmcs-applicants-common.ps1') }
+    It 'reads the site from an answer and skips mailboxes and social pages' {
+        Get-HostnameList -Text 'Visit https://www.example.org/x, facebook.com/y, me@other.org' | Should -Be 'example.org'
+    }
+    It 'reduces a legal name to the form used in a domain' {
+        Get-NameKey -Name 'The Example Group, Inc.' | Should -Be 'examplegroup'
+        Get-NameKey -Name 'ABC' | Should -Be ''
+    }
+}
+
 Describe 'Test-InternalDomain' {
     It '<Domain> -> <Expected>' -ForEach @(
         @{ Domain = 'ffcadmin.org'; Expected = $true }
@@ -78,6 +89,9 @@ Describe 'whmcs-served-metrics.ps1 end to end against a stubbed API' {
         New-Item -ItemType Directory -Path $dir | Out-Null
         Copy-Item (Join-Path $script:Root 'scripts/whmcs-served-metrics.ps1') $dir
         Copy-Item (Join-Path $script:Root 'scripts/whmcs-metrics-common.ps1') $dir
+        Copy-Item (Join-Path $script:Root 'scripts/whmcs-applicants-common.ps1') $dir
+        # Stands in for GitHub: two site repositories.
+        "function Get-FfcSiteRepoDomain { @{ 'applied.org' = 'live'; 'sitecharity.org' = 'live' } }" | Set-Content (Join-Path $dir 'domain-repo-coverage-common.ps1')
         $y = (Get-Date).ToUniversalTime().Year
         $p = $y - 1
         $fixture = @{
@@ -90,12 +104,13 @@ Describe 'whmcs-served-metrics.ps1 end to end against a stubbed API' {
                         @{ pid = 9; gid = 12; name = 'Business hosting' })
                 }
             }
-            GetClients         = @{ clients = @{ client = @(1..11 | ForEach-Object { @{ id = $_; groupid = $(if ($_ -eq 7) { 1 } else { 0 }) } }) } }
+            GetClients         = @{ clients = @{ client = @(1..13 | ForEach-Object { @{ id = $_; groupid = $(if ($_ -eq 7) { 1 } else { 0 }); companyname = $(if ($_ -eq 12) { 'The Applied, Inc.' } else { "Org $_" }) } }) } }
             GetOrders          = @{ orders = @{ order = @(
                         @{ id = 11; userid = 1; status = 'Active'; date = "$p-01-01" }
                         @{ id = 12; userid = 2; status = 'Fraud'; date = "$p-01-01" }
                         @{ id = 13; userid = 3; status = 'Pending'; date = "$p-01-01" }
                         @{ id = 14; userid = 4; status = 'Cancelled'; date = "$p-01-01" }
+                        @{ id = 24; userid = 13; status = 'Active'; date = "$y-01-01" }
                         @{ id = 15; userid = 5; status = 'Active'; date = "$p-01-01" })
                 }
             }
@@ -106,6 +121,10 @@ Describe 'whmcs-served-metrics.ps1 end to end against a stubbed API' {
                         @{ clientid = 4; pid = 33; orderid = 14; status = 'Cancelled'; regdate = "$p-02-01"; nextduedate = "$y-02-01" }
                         @{ clientid = 5; pid = 6; orderid = 15; status = 'Cancelled'; regdate = "$p-02-01"; nextduedate = "$p-12-01" }
                         @{ clientid = 6; pid = 33; orderid = 16; status = 'Active'; regdate = "$y-02-01"; nextduedate = '0000-00-00' }
+                        @{ clientid = 12; pid = 33; orderid = 23; status = 'Active'; regdate = "$y-02-01"; nextduedate = '0000-00-00'
+                            customfields = @{ customfield = @(@{ name = 'What is your current/desired domain name?'; value = 'https://www.applied.org or me@gmail.com' }) }
+                        }
+                        @{ clientid = 13; pid = 33; orderid = 24; status = 'Cancelled'; regdate = "$y-02-01"; nextduedate = '0000-00-00' }
                         @{ clientid = 7; pid = 6; orderid = 17; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00' }
                         @{ clientid = 8; pid = 9; orderid = 18; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00' }
                         @{ clientid = 9; pid = 24; orderid = 19; status = 'Active'; regdate = "$p-02-01"; nextduedate = '0000-00-00'; domain = 'shop.com' }
@@ -123,6 +142,15 @@ Describe 'whmcs-served-metrics.ps1 end to end against a stubbed API' {
                 }
             }
             GetInvoices        = @{ invoices = @{ invoice = @() } }
+            # Client 6 was helped in a conversation; 12 was written to and never answered.
+            GetTickets         = @{ tickets = @{ ticket = @(@{ id = 1; userid = 6 }, @{ id = 2; userid = 12 }, @{ id = 3; userid = 7 }) } }
+            'GetTicket-1'      = @{ replies = @{ reply = @(
+                        @{ date = "$y-03-01 09:00:00"; admin = ''; message = 'secret-text' }
+                        @{ date = "$y-03-02 09:00:00"; admin = 'Staff'; message = 'x' }
+                        @{ date = "$y-03-03 09:00:00"; admin = ''; message = 'x' })
+                }
+            }
+            'GetTicket-2'      = @{ replies = @{ reply = @(@{ date = "$y-03-01 09:00:00"; admin = '' }, @{ date = "$y-03-02 09:00:00"; admin = 'Staff' }) } }
         }
         $fixture | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $dir 'fixture.json')
         # Stands in for the API helpers; everything else is the shipped code.
@@ -134,6 +162,7 @@ function Invoke-WhmcsApi {
     param($ApiUrl, $Body)
     $all = Get-Content -Raw (Join-Path $PSScriptRoot 'fixture.json') | ConvertFrom-Json
     if ([int]$Body.limitstart -gt 0) { return [pscustomobject]@{} }
+    if ($Body.action -eq 'GetTicket') { return $all."GetTicket-$($Body.ticketid)" }
     $all.($Body.action)
 }
 '@ | Set-Content (Join-Path $dir 'whmcs-api-common.ps1')
@@ -170,10 +199,10 @@ function Invoke-WhmcsApi {
         $script:R.years.($script:P).servedNonprofit | Should -Be 4
         $script:R.years.($script:P).newNonprofit | Should -Be 4
     }
-    It 'drops the ended service this year and never counts onboarding alone (client 6)' {
-        $script:R.years.($script:Y).servedNonprofit | Should -Be 3
-        $script:R.years.($script:Y).onboardingOnly | Should -Be 1
-        $script:R.years.($script:Y).newNonprofit | Should -Be 0
+    It 'drops the ended service and counts an application accepted this year (clients 6, 12 and 13)' {
+        $script:R.years.($script:Y).servedNonprofit | Should -Be 6
+        $script:R.years.($script:Y).onboardingOnly | Should -Be 3
+        $script:R.years.($script:Y).newNonprofit | Should -Be 3
     }
     It 'counts a supporting product only for a known nonprofit (10 by product, 11 by its site repo, not 9)' {
         $script:R.serviceRecords.'counted-supporting' | Should -Be 2
@@ -195,10 +224,25 @@ function Invoke-WhmcsApi {
         $script:R.totals.siteOnlyThisYear | Should -Be 1
         $script:R.totals.charitiesSupportedNow | Should -Be ($script:R.totals.nonprofitClientsActive + 1)
     }
+    It 'sorts accepted applicants into helped, matched to a repository, and backlog' {
+        $a = $script:R.applicants
+        $a.'accepted, no recorded service' | Should -Be 3
+        $a.'site repository, matched by domain' | Should -Be 1
+        $a.'helped: two-way support conversation' | Should -Be 1
+        $a.'staff wrote, applicant did not reply' | Should -Be 1
+        $a.'no staff message on record' | Should -Be 1
+        $a.'no repository, application open (build backlog)' | Should -Be 1
+        $a.'no repository, application closed' | Should -Be 1
+        $a.'tickets read' | Should -Be 2
+        $script:R.applicantYears.($script:Y).helpedNotServed | Should -Be 1
+        $script:R.applicantYears.($script:Y).acceptedNoConversation | Should -Be 2
+        # applied.org has a repository, so it is not on the missing list either.
+        $script:Log | Should -Not -Match 'secret-text|applied\.org|The Applied'
+    }
     It 'accounts for every service record exactly once' {
         $sum = ($script:R.serviceRecords.PSObject.Properties.Value | Measure-Object -Sum).Sum
         $sum | Should -Be $script:R.totals.services
-        $script:R.totals.services | Should -Be 12
+        $script:R.totals.services | Should -Be 14
         $script:R.serviceRecords.'excluded-never-activated' | Should -Be 1
         $script:R.serviceRecords.'excluded-fraud' | Should -Be 1
         $script:R.serviceRecords.'excluded-pending' | Should -Be 1

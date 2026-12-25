@@ -80,6 +80,48 @@ def test_an_unsupported_type_is_refused():
     _raises(imp.parse_records, "@ 300 IN PTR host.example.org.\n", ZONE, contains="not supported")
 
 
+SRV_LINE = "_sip._tls 3600 IN SRV 100 1 443 sipdir.online.lync.com.\n"
+
+
+def test_an_srv_record_is_sent_as_structured_data():
+    rec = imp.parse_records(SRV_LINE, ZONE)[0]
+    assert rec["name"] == "_sip._tls.example.org" and rec["type"] == "SRV"
+    body = imp._payload(rec)
+    assert body == {
+        "type": "SRV",
+        "name": "_sip._tls.example.org",
+        "ttl": 3600,
+        "data": {"priority": 100, "weight": 1, "port": 443, "target": "sipdir.online.lync.com"},
+    }, body
+
+
+def test_the_other_types_are_sent_as_parsed():
+    for rec in imp.parse_records(SAMPLE, ZONE):
+        assert imp._payload(rec) == rec
+
+
+def test_an_srv_already_in_the_zone_is_not_created_again():
+    wanted = imp.parse_records(SRV_LINE, ZONE)
+    live = {"type": "SRV", "name": "_sip._tls.example.org", "priority": 100}
+    for content in ("1\t443\tsipdir.online.lync.com", "1 443 sipdir.online.lync.com."):
+        plan = imp.build_plan(wanted, [{**live, "content": content}])
+        assert [p["action"] for p in plan] == ["exists"], content
+    for other in (
+        {**live, "content": "1 5061 sipdir.online.lync.com"},
+        {**live, "content": "1 443 sipdir.online.lync.com", "priority": 10},
+    ):
+        plan = imp.build_plan(wanted, [other])
+        assert [p["action"] for p in plan] == ["create"], other
+
+
+def test_a_malformed_srv_is_refused():
+    for value in ("100 1 sipdir.example.net.", "100 1 70000 sipdir.example.net.", "100 1 443"):
+        line = f"_sip._tls 3600 IN SRV {value}\n"
+        _raises(imp.parse_records, line, ZONE, contains="SRV needs")
+    line = "sip 3600 IN SRV 100 1 443 sipdir.example.net.\n"
+    _raises(imp.parse_records, line, ZONE, contains="_service._proto")
+
+
 def test_apex_ns_is_refused():
     _raises(imp.parse_records, "@ 3600 IN NS ns1.other.net.\n", ZONE, contains="apex NS")
 

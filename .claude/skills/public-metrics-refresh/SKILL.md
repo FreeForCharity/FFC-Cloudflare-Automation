@@ -53,5 +53,5 @@ hosting count only after someone opens them and adds them to `verified-live-site
 ## Do not
 
 - Print customer names, client ids or domains to a workflow log. This repository is public.
-- Count accepted applicants as served.
+- Count an accepted application in any year but the one it was accepted in.
 - Compare two years without saying which one includes charities that have no dated record.

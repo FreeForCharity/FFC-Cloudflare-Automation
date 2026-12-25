@@ -2,7 +2,7 @@
   "_comment": "How each WHMCS product counts in the public metrics (workflow 220). Keyed by product id, never by product group: in 2026 the older products were moved into group 12, and a count keyed on groups silently lost most charities. The report stops with an error when WHMCS holds a product that is not listed here.",
   "_classes": {
     "service": "A charity product. Holding one makes the client a nonprofit and counts as a delivered service.",
-    "onboarding": "A charity application or onboarding product. Makes the client a nonprofit, but on its own it is not a delivered service.",
+    "onboarding": "A charity application or onboarding product. Makes the client a nonprofit. Accepting it counts as help in the year it was accepted, not in later years.",
     "supporting": "Sold to charities and others. Counts as a delivered service only for a client shown to be a nonprofit by another product, or by a charity site repository for its domain.",
     "excluded": "For-profit or FFC-internal. Never counts."
   },

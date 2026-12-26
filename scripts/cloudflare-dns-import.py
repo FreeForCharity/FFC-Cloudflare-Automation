@@ -37,6 +37,7 @@ cloudflare-tokens-from-kv action.
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import os
 import re
@@ -230,7 +231,10 @@ def parse_records(text: str, zone: str) -> list[dict]:
 def _key(rec: dict) -> tuple:
     content = str(rec.get("content", ""))
     if rec["type"] == "TXT":
-        content = content.strip('"')
+        # Cloudflare hands a value over 255 bytes back as several quoted strings.
+        content = re.sub(r'"\s+"', "", content.strip('"'))
+    elif rec["type"] == "AAAA":
+        content = str(ipaddress.ip_address(content)) if ":" in content else content
     elif rec["type"] in ("CNAME", "MX", "NS"):
         content = content.rstrip(".").lower()
     elif rec["type"] == "SRV":

@@ -1,0 +1,200 @@
+"""Workflow 130 (DNS - Prepare Zones) and scripts/cloudflare-zones-prepare.py.
+
+One approval creates and fills many zones, so everything that could be wrong in the list has to be
+refused before the first write, and the run must never reach a nameserver at a registrar. Pinned
+here against a fake Cloudflare API: no network.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import pathlib
+import sys
+import tempfile
+
+import yaml
+
+from wf_report import harden_report_streams
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "scripts" / "cloudflare-zones-prepare.py"
+WORKFLOW = ROOT / ".github" / "workflows" / "130-dns-prepare-zones.yml"
+
+_spec = importlib.util.spec_from_file_location("cf_zones_prepare", SCRIPT)
+prep = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(prep)
+
+LONG = "v=DKIM1; k=rsa; p=" + "A" * 300
+GOOD = f"""; two domains
+$ZONE one.example.org
+@    3600 IN MX  10 mail.one.example.org.
+mail 3600 IN A   192.0.2.10
+www  300  IN CNAME example.github.io.
+s1._domainkey 3600 IN TXT "{LONG[:255]}" "{LONG[255:]}"
+$ZONE empty.example.net
+"""
+
+
+class FakeCloudflare:
+    """Just enough of the API: zones per token, records per zone, and a log of every write."""
+
+    def __init__(self, zones=None, fail=()):
+        self.zones = zones or {}
+        self.records: dict[str, list] = {}
+        self.writes: list[tuple] = []
+        self.fail = set(fail)
+
+    def __call__(self, method, path, token, body=None):
+        if method != "GET":
+            self.writes.append((method, path, token, body))
+        if path == "/accounts":
+            return {"result": [{"id": "acct"}]}
+        if path == "/zones":
+            z = {"id": "z-" + body["name"], "name": body["name"], "status": "pending"}
+            z["name_servers"] = ["a.ns.cloudflare.com", "b.ns.cloudflare.com"]
+            self.zones[(token, body["name"])] = z
+            return {"result": z}
+        if path.startswith("/zones?name="):
+            z = self.zones.get((token, path.split("=", 1)[1]))
+            return {"result": [z] if z else []}
+        zone_id = path.split("/")[2]
+        have = self.records.setdefault(zone_id, [])
+        if method == "POST":
+            if body["name"] in self.fail:
+                raise RuntimeError("refused by Cloudflare")
+            rec = dict(body)
+            if rec["type"] == "TXT":
+                c = rec["content"]
+                rec["content"] = " ".join(f'"{c[i:i + 255]}"' for i in range(0, len(c), 255))
+            have.append(rec)
+            return {"result": rec}
+        return {"result": list(have), "result_info": {"total_pages": 1, "total_count": len(have)}}
+
+
+def _run(text, fake, *flags):
+    os.environ["CLOUDFLARE_API_TOKEN_FFC"] = "ffc"
+    os.environ["CLOUDFLARE_API_TOKEN_CM"] = "cm"
+    prep.imp._api = fake
+    with tempfile.TemporaryDirectory() as tmp:
+        f = pathlib.Path(tmp) / "zones.txt"
+        f.write_text(text, encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            rc = prep.main(["--zones-file", str(f), *flags])
+    return rc, json.loads(out.getvalue())
+
+
+def _refused(text, contains, fake=None):
+    fake = fake or FakeCloudflare()
+    rc, v = _run(text, fake, "--apply")
+    assert rc == 1 and contains in v["error"], v
+    assert fake.writes == [], fake.writes
+
+
+def test_a_preview_writes_nothing():
+    fake = FakeCloudflare()
+    rc, v = _run(GOOD, fake)
+    assert rc == 0 and fake.writes == []
+    assert [(z["zone"], z["new_zone"], z["to_add"]) for z in v["zones"]] == [
+        ("one.example.org", True, 4),
+        ("empty.example.net", True, 0),
+    ]
+
+
+def test_apply_makes_every_zone_and_reads_it_back():
+    fake = FakeCloudflare()
+    rc, v = _run(GOOD, fake, "--apply")
+    assert rc == 0 and v["not_ok"] == 0, v
+    one, empty = v["zones"]
+    assert one["match"] == 4 and one["missing"] == [] and one["extra"] == []
+    assert empty["created"] and empty["match"] == 0
+    made = [b for m, p, _, b in fake.writes if p == "/zones"]
+    assert all(b["type"] == "full" and b["jump_start"] is False for b in made)
+    assert {t for _, _, t, _ in fake.writes} == {"ffc"}
+
+
+def test_a_second_run_adds_nothing():
+    fake = FakeCloudflare()
+    _run(GOOD, fake, "--apply")
+    before = len(fake.writes)
+    rc, v = _run(GOOD, fake, "--apply")
+    assert rc == 0 and len(fake.writes) == before, fake.writes[before:]
+
+
+def test_one_bad_block_refuses_the_whole_run():
+    _refused(GOOD + "$ZONE bad.example.com\n@ 3600 IN MX nohost\n", "bad.example.com")
+
+
+def test_a_proxy_address_is_refused_as_an_origin():
+    for value in ("A 104.21.5.6", "A 172.67.1.2", "AAAA 2606:4700:3030::6815:506"):
+        _refused(f"$ZONE one.example.org\n@ 300 IN {value}\n", "Cloudflare's proxy")
+
+
+def test_an_active_zone_is_refused():
+    live = {("ffc", "one.example.org"): {"id": "z", "status": "active"}}
+    _refused(GOOD, "is active", FakeCloudflare(live))
+
+
+def test_a_zone_in_the_other_account_is_refused():
+    other = {("cm", "empty.example.net"): {"id": "z", "status": "active"}}
+    _refused(GOOD, "other Cloudflare account", FakeCloudflare(other))
+
+
+def test_block_mistakes_are_refused():
+    _refused("@ 300 IN A 192.0.2.1\n", "before the first $ZONE")
+    _refused("$ZONE a.org\n$ZONE A.org.\n", "more than one block")
+    _refused("$ZONE\n", "opens with")
+    _refused("$ORIGIN example.org.\n", "use $ZONE")
+
+
+def test_a_record_cloudflare_refuses_fails_that_zone_and_the_run():
+    fake = FakeCloudflare(fail=["www.one.example.org"])
+    rc, v = _run(GOOD, fake, "--apply")
+    assert rc == 1 and v["not_ok"] == 1
+    assert v["zones"][0]["missing"] and v["zones"][1]["ok"], "the other zone must still be made"
+
+
+def test_extra_records_are_reported_never_removed():
+    fake = FakeCloudflare({("ffc", "one.example.org"): {"id": "z1", "status": "pending"}})
+    fake.records["z1"] = [{"type": "A", "name": "old.one.example.org", "content": "192.0.2.9"}]
+    rc, v = _run(GOOD, fake, "--apply")
+    assert rc == 0 and v["zones"][0]["extra"] == ["A old.one.example.org 192.0.2.9"]
+    src = SCRIPT.read_text(encoding="utf-8")
+    for verb in ('"PUT"', '"PATCH"', '"DELETE"'):
+        assert verb not in src, verb
+
+
+def test_the_workflow_is_gated_and_never_reaches_a_registrar():
+    raw = WORKFLOW.read_text(encoding="utf-8")
+    wf = yaml.safe_load(raw)
+    inputs = (wf.get("on") or wf.get(True))["workflow_dispatch"]["inputs"]
+    assert inputs["dry_run"]["default"] is True
+    jobs = wf["jobs"]
+    assert jobs["preview"]["environment"] == "cloudflare-prod-read"
+    assert jobs["apply"]["environment"] == "cloudflare-prod-write"
+    assert jobs["apply"]["if"] == "inputs.dry_run != true"
+    assert jobs["apply"]["needs"] == "preview"
+    runs = {j: "\n".join(s.get("run", "") for s in jobs[j]["steps"]) for j in jobs}
+    assert "--apply" in runs["apply"] and "--apply" not in runs["preview"]
+    code = "\n".join(runs.values())
+    for word in ("whmcs", "nameservers-update", "registrar", "enom"):
+        assert word not in code.lower(), word
+    assert "${{" not in code, "inputs reach the scripts through env only (#1080)"
+
+
+if __name__ == "__main__":
+    harden_report_streams()
+    failed = 0
+    for name, fn in sorted(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            try:
+                fn()
+                print(f"  PASS {name}")
+            except Exception as exc:  # noqa: BLE001
+                failed += 1
+                print(f"  FAIL {name}: {exc}")
+    sys.exit(1 if failed else 0)

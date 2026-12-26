@@ -1,0 +1,158 @@
+name: '130. DNS - Prepare Zones (Bulk, no nameserver change) (Admin) [CF]'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: create Cloudflare zones and fill
+  them with today's records, nameservers stay as they are (dry_run=${{ inputs.dry_run }}): ${{
+  inputs.purpose }}
+
+# Makes many zones in FFC's Cloudflare and loads each one's DNS records, in ONE approved run, for
+# domains whose DNS runs somewhere FFC cannot see. Wraps scripts/cloudflare-zones-prepare.py.
+#
+# The order of a DNS move is: a zone that already answers the same (this workflow), a record by
+# record comparison, and only then the nameserver change at the registrar. 110 makes one zone per
+# approval and 128 fills one zone per approval, so 32 domains meant 64 approvals.
+#
+# It never touches a nameserver, the registrar, WHMCS or another Cloudflare account. The zones stay
+# PENDING, so visitors and mail notice nothing. Cloudflare deletes a free-plan zone that is still
+# pending after 28 days, records and all: run this again with the same list if that happens.
+#
+# Safety: add-only (never edits or deletes a record, never removes a zone), every record DNS-only,
+# an ACTIVE zone is refused, and the whole run is refused before any write on a bad line, a conflict,
+# a zone in FFC's other account, or an address that is Cloudflare's own proxy (what a public lookup
+# of a proxied name returns; copied as the origin it would loop). An ungated read-only job prints the
+# plan first, and the write job reads every zone back and compares it with the list.
+
+on:
+  workflow_dispatch:
+    inputs:
+      zones:
+        description:
+          'One block per domain: a "$ZONE example.org" line, then BIND-style records (name ttl IN
+          type value). A block with no records makes an empty zone. Multi-line: dispatch it through
+          the API. DNS records are public, but do not paste anything that is not one.'
+        required: true
+        type: string
+      purpose:
+        description: 'What this is for, in a few words. Shown in the run title.'
+        required: true
+        type: string
+      dry_run:
+        description: 'Dry Run (print the plan, nothing is written)'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: 130-dns-prepare-zones
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    name: Preview (read-only, ungated) - print the zones and records the run would add
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: cloudflare-prod-read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/cloudflare-tokens-from-kv
+        with:
+          scope: read
+          azure-client-id: ${{ secrets.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ secrets.READ_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Plan the zones (always runs)
+        shell: bash
+        env:
+          IN_ZONES: ${{ inputs.zones }}
+        run: |
+          set -euo pipefail
+          # Fail closed on an empty mapping (#1150, ledger L214).
+          if [ -z "${IN_ZONES// /}" ]; then
+            echo '::error::IN_ZONES is empty: nothing to prepare.'
+            exit 1
+          fi
+          zones_file="$(mktemp "$RUNNER_TEMP/zones.XXXXXX")"
+          printf '%s\n' "$IN_ZONES" > "$zones_file"
+          rc=0
+          python3 scripts/cloudflare-zones-prepare.py --zones-file "$zones_file" \
+            > "$RUNNER_TEMP/plan.json" || rc=$?
+          cat "$RUNNER_TEMP/plan.json"
+          {
+            echo '### Zone plan'
+            echo ''
+            echo '```json'
+            cat "$RUNNER_TEMP/plan.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+  apply:
+    needs: preview
+    if: inputs.dry_run != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: cloudflare-prod-write
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/cloudflare-tokens-from-kv
+        with:
+          scope: write
+          azure-client-id: ${{ secrets.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ secrets.WR_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Create the zones, add the records, read them back
+        shell: bash
+        env:
+          IN_ZONES: ${{ inputs.zones }}
+        run: |
+          set -euo pipefail
+          # Fail closed on an empty mapping (#1150, ledger L214).
+          if [ -z "${IN_ZONES// /}" ]; then
+            echo '::error::IN_ZONES is empty: nothing to prepare.'
+            exit 1
+          fi
+          zones_file="$(mktemp "$RUNNER_TEMP/zones.XXXXXX")"
+          printf '%s\n' "$IN_ZONES" > "$zones_file"
+          rc=0
+          python3 scripts/cloudflare-zones-prepare.py --zones-file "$zones_file" --apply \
+            --names-out "$RUNNER_TEMP/zone-names.txt" > "$RUNNER_TEMP/result.json" || rc=$?
+          cat "$RUNNER_TEMP/result.json"
+          {
+            echo '### Zone result'
+            echo ''
+            echo '```json'
+            cat "$RUNNER_TEMP/result.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::Some zones do not match their list (exit $rc); see the result above."
+            exit "$rc"
+          fi
+
+      # The two settings 110 gives every new FFC zone, so a zone made here is no different from one
+      # made there: the account nameserver pair a later switch hands to the registrar, and AI
+      # crawlers allowed. Both are Cloudflare-side toggles on the new zone. Neither changes what the
+      # domain's registrar says.
+      - name: Give each zone FFC's defaults
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          names="$RUNNER_TEMP/zone-names.txt"
+          if [ ! -s "$names" ]; then
+            echo 'No zone was prepared, so there is nothing to set.'
+            exit 0
+          fi
+          bad=0
+          while IFS= read -r zone; do
+            pwsh -NoProfile -File scripts/cloudflare-custom-nameservers.ps1 -Zone "$zone" -Enable \
+              < /dev/null || { echo "::error::$zone: nameserver pair not set"; bad=1; }
+            pwsh -NoProfile -File scripts/cloudflare-ai-crawlers.ps1 -Zone "$zone" -Allow \
+              < /dev/null || { echo "::error::$zone: AI crawler setting not made"; bad=1; }
+          done < "$names"
+          exit "$bad"

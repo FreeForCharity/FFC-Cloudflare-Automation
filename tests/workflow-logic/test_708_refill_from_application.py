@@ -303,6 +303,47 @@ def test_708_writes_only_behind_the_gate_and_701_runs_the_refill():
     assert "SITE_JSON: ${{ needs.resolve.outputs.site_json }}" in text_701
 
 
+def test_build_new_is_opt_in_and_pushes_only_an_untouched_starter():
+    """Clarke, 2026-12-24: one approval builds every starter repo an application
+    names. The default branch may be pushed only while the repo still has the
+    template's single commit, checked in both the build and the gated job."""
+    wf = yaml.safe_load(WF_708.read_text(encoding="utf-8"))
+    inputs = (wf.get("on") or wf.get(True))["workflow_dispatch"]["inputs"]
+    assert inputs["build_new"]["default"] is False
+    build = "\n".join(str(s.get("run", "")) for s in wf["jobs"]["build"]["steps"])
+    gate = build[build.index("if ($buildNew"):build.index("$entry.new = $new")]
+    assert "-not $request.accepted" in gate and "-not $request.inputs.charity_name" in gate, "an unaccepted or unnamed application must not build a site"
+    assert "$matched" in gate and "rev-list --count HEAD) -eq 1" in gate and "Free For Charity" in gate, gate
+    publish = "\n".join(str(s.get("run", "")) for s in wf["jobs"]["publish"]["steps"])
+    guard = publish.index("rev-list --count $head) -ne 1")
+    push = publish.index('"refill:refs/heads/$default"')
+    assert publish.index("if ($e.new)") < guard < push < publish.index("continue", push), "the starter check must precede the push"
+    assert publish.count("refs/heads/$default") == 1
+
+
+def test_a_new_site_does_not_keep_the_templates_address():
+    """A site built from the template advertised ffcworkingsite1.org, the
+    template's own domain, as its canonical address."""
+    with tempfile.TemporaryDirectory() as td:
+        repo = make_site(pathlib.Path(td))
+        cfg = repo / "src/lib/site.config.ts"
+        cfg.write_text(SITE_CONFIG.replace("https://freeforcharity.github.io", "https://ffcworkingsite1.org"), encoding="utf-8", newline="\n")
+        (repo / "public/security.txt").write_text(
+            "Canonical: https://ffcworkingsite1.org/FFC-IN-Footer_Only_Template/security.txt\n", encoding="utf-8")
+        (repo / "scripts").mkdir()
+        (repo / "src/data/team").mkdir()
+        (repo / "scripts/check-drift.mjs").write_text(
+            "const GITHUB_PAGES_PROJECT_PATH = '/FFC-IN-Footer_Only_Template'\n", encoding="utf-8")
+        proc = subprocess.run(
+            ["pwsh", "-NoProfile", "-NonInteractive", "-File", str(ROOT / "scripts/Apply-WebsiteReactTemplate.ps1"),
+             "-RepoPath", str(repo), "-Domain", "riverbendpantry.org", "-CharityName", "Riverbend Food Pantry"],
+            capture_output=True, text=True, encoding="utf-8", env=child_env(), check=False, timeout=600)
+        assert proc.returncode == 0, proc.stdout[-1500:] + proc.stderr[-1500:]
+        assert "url: 'https://freeforcharity.github.io'" in read(repo, "src/lib/site.config.ts")
+        assert "https://freeforcharity.github.io/FFC-EX-riverbendpantry.org/security.txt" in read(repo, "public/security.txt")
+        assert "'/FFC-EX-riverbendpantry.org'" in read(repo, "scripts/check-drift.mjs")
+
+
 def test_a_site_with_no_application_changes_nothing_but_ffc_images():
     """Clarke, 2026-12-13 ("One batch run, images too"): a listed site that no
     application names is refilled with EMPTY inputs. That must leave every

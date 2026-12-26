@@ -55,6 +55,34 @@ Describe 'ConvertTo-RefillRequest' {
     }
 }
 
+Describe 'ConvertTo-RefillRequest text' {
+    It 'turns HTML-escaped answers back into text and keeps site_json valid' {
+        $b = [ordered]@{ domain = 'x.org'; inputs = [ordered]@{ charity_name = 'Bowie&#039;s Blessings &amp; Co'; site_json = '{"tagline":"We&#039;re here &quot;now&quot;"}' } }
+        $r = ConvertTo-RefillRequest -Build $b -ClientIdValue '1' -ProductPid 33
+        $r.charityName | Should -Be "Bowie's Blessings & Co"
+        ($r.inputs.site_json | ConvertFrom-Json).tagline | Should -Be 'We''re here &quot;now&quot;'
+    }
+}
+
+Describe 'Protect-RefillCharityName' {
+    BeforeAll {
+        function New-Request { param($Name) [ordered]@{ charityName = $Name; inputs = [ordered]@{ charity_name = $Name; mission = 'm' } } }
+    }
+    It 'never lets the applicant''s own name become the site''s name' {
+        $r = Protect-RefillCharityName -Request (New-Request 'jane  Roe') -ApplicantName 'Jane Roe'
+        $r.nameCheck | Should -Be 'applicant'
+        $r.inputs.Contains('charity_name') | Should -Be $false
+        $r.charityName | Should -Be ''
+        $r.inputs.mission | Should -Be 'm'
+    }
+    It 'keeps an organization name and flags one that only looks like a person' {
+        (Protect-RefillCharityName -Request (New-Request 'Riverbend Food Pantry Inc') -ApplicantName 'Jane Roe').nameCheck | Should -Be 'ok'
+        $r = Protect-RefillCharityName -Request (New-Request 'Amplify Hope') -ApplicantName 'Jane Roe'
+        $r.nameCheck | Should -Be 'looks-like-a-person'
+        $r.inputs.charity_name | Should -Be 'Amplify Hope'
+    }
+}
+
 Describe 'Select-RefillServiceByDomain' {
     BeforeAll {
         Mock Get-RefillServiceDomain { @{ '20' = 'riverbendpantry.org'; '21' = 'riverbendpantry.org'; '22' = 'other.org'; '23' = 'riverbendpantry.org' }[[string]$Service.id] }

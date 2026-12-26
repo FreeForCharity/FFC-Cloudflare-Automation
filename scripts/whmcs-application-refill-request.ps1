@@ -29,7 +29,8 @@
 
 .OUTPUTS
     -RequestFile / each file in -RequestDir:
-    { matched, clientId, pid, domain, charityName, inputs: { ... } }.
+    { matched, clientId, pid, domain, charityName, inputs: { ... }, accepted,
+      nameCheck: ok | missing | applicant | looks-like-a-person }.
     Exit 1 with a message when the client has no usable application.
 #>
 [CmdletBinding()]
@@ -79,7 +80,11 @@ function ConvertTo-RefillRequest {
     $inputs = [ordered]@{}
     foreach ($k in $script:RefillInputKeys) {
         if ($Build.inputs.Contains($k) -and -not [string]::IsNullOrWhiteSpace([string]$Build.inputs[$k])) {
-            $inputs[$k] = [string]$Build.inputs[$k]
+            # WHMCS stores answers HTML-escaped ("Bowie&#039;s"); a site shows the
+            # text. &quot; stays escaped inside the JSON value, where a bare quote
+            # would break it.
+            $v = [string]$Build.inputs[$k]
+            $inputs[$k] = if ($k -eq 'site_json') { $v -replace '&#0?39;', "'" -replace '&amp;(?!quot;)', '&' } else { [System.Net.WebUtility]::HtmlDecode($v) }
         }
     }
     return [ordered]@{
@@ -89,6 +94,25 @@ function ConvertTo-RefillRequest {
         charityName = [string]$inputs['charity_name']
         inputs      = $inputs
     }
+}
+
+function Protect-RefillCharityName {
+    # The display name falls back to the APPLICANT's name when the application
+    # names no organization. That must never become the name on a public site:
+    # drop it and say so. A name that only looks like a person's ("Amplify Hope"
+    # does) is kept and flagged for a human. Pure.
+    param([Parameter(Mandatory = $true)]$Request, [string]$ApplicantName)
+    $name = ([string]$Request.inputs['charity_name']).Trim() -replace '\s+', ' '
+    $person = ([string]$ApplicantName).Trim() -replace '\s+', ' '
+    $Request['nameCheck'] = 'ok'
+    if (-not $name) { $Request['nameCheck'] = 'missing' }
+    elseif ($person -and $name -ieq $person) {
+        $Request.inputs.Remove('charity_name')
+        $Request['charityName'] = ''
+        $Request['nameCheck'] = 'applicant'
+    }
+    elseif ((Test-PersonNameCompany -Name $name).IsPerson) { $Request['nameCheck'] = 'looks-like-a-person' }
+    return $Request
 }
 
 function Get-RefillServiceDomain {
@@ -177,7 +201,9 @@ function Get-RefillRequestForService {
     }
     $r = ConvertTo-RefillRequest -Build $build -ClientIdValue $ForClientId -ProductPid ([int]$Service.pid)
     $r.Insert(0, 'matched', $true)
-    return $r
+    # Only an accepted application (Active service) may start a NEW site.
+    $r['accepted'] = [string]$Service.status -eq 'Active'
+    return (Protect-RefillCharityName -Request $r -ApplicantName ([string]$nameParts.FullName))
 }
 
 if ($refillDomains.Count -gt 0) {

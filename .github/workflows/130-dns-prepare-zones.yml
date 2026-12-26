@@ -27,8 +27,9 @@ on:
       zones:
         description:
           'One block per domain: a "$ZONE example.org" line, then BIND-style records (name ttl IN
-          type value). A block with no records makes an empty zone. Multi-line: dispatch it through
-          the API. DNS records are public, but do not paste anything that is not one.'
+          type value). A block with no records makes an empty zone. A "$REDIRECT main.org" line
+          points the domain and its www at main.org. Multi-line: dispatch it through the API. DNS
+          records are public, but do not paste anything that is not one.'
         required: true
         type: string
       purpose:
@@ -155,4 +156,20 @@ jobs:
             pwsh -NoProfile -File scripts/cloudflare-ai-crawlers.ps1 -Zone "$zone" -Allow \
               < /dev/null || { echo "::error::$zone: AI crawler setting not made"; bad=1; }
           done < "$names"
+          exit "$bad"
+
+      # The rule and the proxy switch 111 makes, for a block that carries a $REDIRECT line. The rule
+      # is written before the proxy is turned on, so neither name is ever proxied without it.
+      - name: Point each second name at its main site
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bad=0
+          while IFS=$'\t' read -r zone target; do
+            pwsh -NoProfile -File scripts/Set-CloudflareRedirectRule.ps1 -SourceDomain "$zone" \
+              -TargetDomain "$target" -ProxySourceRecords \
+              < /dev/null || { echo "::error::$zone: redirect to $target not set"; bad=1; }
+          done < <(jq -r '.zones[]? | select(.status == "pending" and .redirect) | [.zone, .redirect] | @tsv' \
+            "$RUNNER_TEMP/result.json")
           exit "$bad"

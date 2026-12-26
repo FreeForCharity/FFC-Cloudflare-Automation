@@ -16,6 +16,10 @@ that cloudflare-dns-import.py (workflow 128) reads:
 
 A block with no records is allowed: the domain has no working DNS today and only the zone is wanted.
 
+A second name that only points at the main site takes one more line, `$REDIRECT main.example.org`,
+beside records for @ and www. The workflow then writes the redirect rule 111 writes, and turns
+Cloudflare's proxy on for those two names, because a rule runs only behind it.
+
 What it will and will not do:
 - It creates a missing zone (type full, no auto-import) and ADDS records. It never edits or deletes
   a record, never removes a zone, and never touches a registrar, WHMCS or another account.
@@ -68,6 +72,23 @@ CLOUDFLARE_PROXY = [
     ).split()
 ]
 _DOMAIN = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]")
+
+
+def split_redirects(text: str) -> tuple[str, dict[str, str]]:
+    """Take the $REDIRECT lines out. Returns (the rest, line for line, {zone: main site})."""
+    lines, found, zone = text.splitlines(), {}, None
+    for i, line in enumerate(lines):
+        parts = line.split()
+        word = parts[0].upper() if parts else ""
+        if word == "$ZONE":
+            zone = parts[1].rstrip(".").lower() if len(parts) == 2 else None
+        elif word == "$REDIRECT":
+            target = parts[1].rstrip(".").lower() if len(parts) == 2 else ""
+            if zone is None or zone in found or target == zone or not _DOMAIN.fullmatch(target):
+                raise PlanError(f"line {i + 1}: one '$REDIRECT main.example.org' in a block: {line.strip()}")
+            found[zone] = target
+            lines[i] = ""
+    return "\n".join(lines), found
 
 
 def split_blocks(text: str) -> list[tuple[str, str]]:
@@ -139,7 +160,9 @@ def find_zone(zone: str, token: str) -> dict | None:
     return res[0] if res else None
 
 
-def plan_zone(zone: str, records: list[dict], token: str, other_token: str) -> dict:
+def plan_zone(
+    zone: str, records: list[dict], token: str, other_token: str, redirect: str | None = None
+) -> dict:
     z = find_zone(zone, token)
     twin = find_zone(zone, other_token)
     if twin and (z is None or twin["id"] != z["id"]):
@@ -157,7 +180,11 @@ def plan_zone(zone: str, records: list[dict], token: str, other_token: str) -> d
     )
     if stale:
         raise PlanError(f"{zone}: already holds a different value than the list: " + ", ".join(stale))
-    proxied = sorted({r["name"] for r in existing if r.get("proxied")})
+    fronted = {zone, f"www.{zone}"} if redirect else set()
+    addressed = {r["name"] for r in records if r["type"] in ("A", "AAAA", "CNAME")}
+    if fronted - addressed:
+        raise PlanError(f"{zone}: a redirect needs a record at " + ", ".join(sorted(fronted - addressed)))
+    proxied = sorted({r["name"] for r in existing if r.get("proxied")} - fronted)
     if proxied:
         raise PlanError(f"{zone}: already holds a proxied record: " + ", ".join(proxied))
     return {"zone": z, "existing": existing, "plan": imp.build_plan(records, existing, BESIDE_CNAME)}
@@ -259,11 +286,12 @@ def main(argv: list[str] | None = None) -> int:
 
     verdict: dict = {"apply": args.apply, "account": args.account}
     try:
+        text, redirects = split_redirects(text)
         blocks = parse_blocks(text)
         steps, errors = [], []
         for zone, records in blocks:
             try:
-                steps.append((zone, records, plan_zone(zone, records, token, other)))
+                steps.append((zone, records, plan_zone(zone, records, token, other, redirects.get(zone))))
             except PlanError as exc:
                 errors.append(str(exc))
         if errors:
@@ -282,6 +310,8 @@ def main(argv: list[str] | None = None) -> int:
             f"{zone}: {'zone exists (pending)' if step['zone'] else 'new zone'}, "
             f"{len(add)} record(s) to add, {len(step['plan']) - len(add)} already there"
         )
+        if zone in redirects:
+            imp.log(f"  {zone} and www.{zone} redirect to https://{redirects[zone]}, path kept")
         for r in add:
             imp.log(f"  {'add' if args.apply else 'would add'} {r['type']:<5} {r['name']} -> "
                     f"{r.get('priority', '')} {r['content']} (ttl {r['ttl']})")
@@ -291,6 +321,7 @@ def main(argv: list[str] | None = None) -> int:
                     "zone": zone,
                     "new_zone": step["zone"] is None,
                     "to_add": len(add),
+                    "redirect": redirects.get(zone),
                     **compare(records, step["existing"]),
                 }
             )
@@ -300,6 +331,9 @@ def main(argv: list[str] | None = None) -> int:
         except (RuntimeError, OSError) as exc:
             res = {"zone": zone, "failed": [str(exc)]}
             imp.log(f"::error::{zone}: {exc}")
+        res["redirect"] = redirects.get(zone)
+        if res["redirect"]:
+            res["proxied"] = [n for n in res.get("proxied", []) if n not in (zone, f"www.{zone}")]
         # A zone made just now holds nothing but its list, unless Cloudflare brought old records back.
         left_over = res.get("created") and res.get("extra")
         res["ok"] = not left_over and not any(res.get(k) for k in ("failed", "missing", "proxied"))

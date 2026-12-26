@@ -257,6 +257,34 @@ def test_extra_records_are_reported_never_removed():
         assert verb not in src, verb
 
 
+TWO_NAMES = """$ZONE one.example.com
+$REDIRECT one.example.org
+@   300 IN A 192.0.2.1
+www 300 IN A 192.0.2.1
+"""
+
+
+def test_a_second_name_carries_its_redirect_to_the_workflow():
+    fake = FakeCloudflare()
+    rc, v = _run(TWO_NAMES, fake, "--apply")
+    assert rc == 0 and v["zones"][0]["redirect"] == "one.example.org" and v["zones"][0]["match"] == 2, v
+    for rec in fake.records["z-one.example.com"]:
+        rec["proxied"] = True  # what the redirect step leaves behind
+    before = len(fake.writes)
+    rc, v = _run(TWO_NAMES, fake, "--apply")
+    assert rc == 0 and len(fake.writes) == before, "a second run must accept its own redirect"
+    rc, v = _run(GOOD, FakeCloudflare())
+    assert rc == 0 and v["zones"][0]["redirect"] is None
+
+
+def test_redirect_mistakes_are_refused():
+    _refused(TWO_NAMES.replace("www 300 IN A 192.0.2.1\n", ""), "needs a record at www.one.example.com")
+    for bad in ("$REDIRECT", "$REDIRECT one.example.com", "$REDIRECT https://one.example.org",
+                "$REDIRECT a.org\n$REDIRECT b.org"):
+        _refused(TWO_NAMES.replace("$REDIRECT one.example.org", bad), "$REDIRECT main.example.org")
+    _refused("$REDIRECT a.org\n" + GOOD, "line 1")
+
+
 def test_the_workflow_is_gated_and_never_reaches_a_registrar():
     raw = WORKFLOW.read_text(encoding="utf-8")
     wf = yaml.safe_load(raw)
@@ -268,6 +296,7 @@ def test_the_workflow_is_gated_and_never_reaches_a_registrar():
     assert jobs["apply"]["if"] == "inputs.dry_run != true"
     assert jobs["apply"]["needs"] == "preview"
     runs = {j: "\n".join(s.get("run", "") for s in jobs[j]["steps"]) for j in jobs}
+    assert "Set-CloudflareRedirectRule.ps1" in runs["apply"] and "redirect" not in runs["preview"]
     assert "--apply" in runs["apply"] and "--apply" not in runs["preview"]
     code = "\n".join(runs.values())
     for word in ("whmcs", "nameservers-update", "registrar", "enom"):

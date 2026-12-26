@@ -1200,7 +1200,8 @@
           "plan": "confirm",
           "stage": "done",
           "repo": "FFC-EX-ftnfcog.org",
-          "note": "No longer on Hostinger (live check 2026-12-06)."
+          "note": "Live on GitHub Pages over http; the https certificate is pending (checked 2026-12-26). The 2026-12-06 note saying it had left Hostinger was wrong: the site went down when the Hostinger copy was removed on 2026-12-13, and was restored from the 2026-12-04 backup.",
+          "updated_at": "2026-12-26"
         },
         {
           "domain": "ihadrousa.org",

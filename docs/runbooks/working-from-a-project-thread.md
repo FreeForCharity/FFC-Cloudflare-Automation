@@ -41,7 +41,7 @@ key, create something or do a manual step, look here and in `docs/workflow-catal
 
 | Need                                          | Use                                                                                                                                                    | Gate                    |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
-| A new org repo (FFC-EX or FFC-IN)             | **720** Create GitHub Repo — dispatch it yourself; he only taps the gate                                                                               | `github-prod`           |
+| A new org repo (FFC-EX or FFC-IN)             | **720** Create one repo — dispatch it yourself; he only taps the gate                                                                                  | `github-prod`           |
 | A faithful copy of a live WordPress/Divi site | **702** Deploy Static Clone to FFC-EX Repo (from `main`), then **705** Capture WordPress Site for the page inventory                                   | `github-prod`           |
 | Files onto the WHMCS cPanel server            | **227** (WHMCS hooks), **242** (admin API add-on), **244** (Zeffy gateway) — FTPS/lftp                                                                 | `whmcs-prod`            |
 | Live DNS / cutover readiness                  | **121** preflight (plumbing only — never proof of parity)                                                                                              | none                    |

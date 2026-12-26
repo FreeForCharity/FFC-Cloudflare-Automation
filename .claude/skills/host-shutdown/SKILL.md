@@ -15,6 +15,12 @@ A host is only safe to cancel when every site on it is either **live elsewhere w
 **deliberately retired with Clarke's yes**, and a **final backup is in OneDrive**. Work in this
 order. Every cancel, delete, live DNS cutover or billing change needs Clarke's own yes.
 
+**A live domain means the site is in use.** If the domain's DNS answers, treat its site on the old
+host as in use until its new home is proven. An error page, no traffic, a tracker note or an address
+that isn't the host's does not prove a site unused. If Cloudflare or another proxy hides the host
+and you can't tell where the site runs, it is in use: don't delete it. (Clarke, 2026-12-26: "There
+is not such thing as an unused site with a live domain." L535)
+
 Tick through
 [`docs/runbooks/host-shutdown-playbook.md`](../../../docs/runbooks/host-shutdown-playbook.md) as you
 go; the reasons behind each step are ledger rows L380 onward in `docs/lessons-ledger.md`. Before
@@ -50,16 +56,18 @@ Put these in the same table; each was found late at least once:
 
 - List accounts from the host panel (WHM `json-api/listaccts`; cPanel; vendor dashboard).
 - For every domain, check **live DNS** (DoH), not the curated sheet: `sites-list/sites_list.csv`
-  lags. A domain whose apex no longer points at the host does not depend on it.
+  lags. The host's own address in DNS proves the site is there. Another address does not prove it
+  left: a Cloudflare address belongs to the proxy and says nothing about the host. Use "Find the
+  real host behind Cloudflare" below.
 - Classify each domain: charity site · FFC/Moyer site · redirect-only · email-only · dead.
 - Record who controls DNS (FFC Cloudflare, the CM account, a charity's own account, registrar).
 - Record mail: if MX points at the host, mail moves too (M365, Google, or Cloudflare Email Routing
   via workflow 127). **A domain with no MX at all also gets its mail on the host**, in a real
   mailbox (armstrongaces' did). Email Routing to a Gmail only forwards after someone clicks
   Cloudflare's verification email, so ask early.
-- Count a site as hosted here only if its apex resolves here **and** the panel shows traffic this
-  month (WHM `showbw`, DirectAdmin `CMD_API_SHOW_USER_DOMAINS`). A file copy with no traffic needs a
-  backup, not a migration.
+- Traffic in the panel (WHM `showbw`, DirectAdmin `CMD_API_SHOW_USER_DOMAINS`) proves a site is used
+  here. No traffic proves nothing while the domain is live. Only a copy whose domain is proven to be
+  served from somewhere else needs a backup and not a migration.
 - "Already on GitHub?" means the apex resolves to Pages and the response carries
   `x-github-request-id`. A `staging.` record or the repo's custom-domain setting proves nothing. The
   cloud sandbox cannot do DNS-over-HTTPS; read DNS with workflows 121 and 109.
@@ -75,6 +83,32 @@ Put these in the same table; each was found late at least once:
   moves to hosting its owner controls; decide that before anyone copies it.
 - **If the host's nameservers serve the domain, the DNS ends with the plan.** Move the zone first.
 - Check every domain's registry expiry date against the shutdown date.
+
+### Find the real host behind Cloudflare
+
+On 2026-12-13 a church's live site was deleted from Hostinger as unused. Its domain sat in the
+church's own Cloudflare, so public DNS showed only Cloudflare's addresses, and nobody stopped when
+the tracker still said Hostinger. The domain showed an error until 2026-12-26 (L535). Work down this
+list and write what you found in the host table.
+
+1. **Whose Cloudflare is it?** Run 109 for the domain. If it exports the zone, the zone is one we
+   can read. If it says "token not found for zone", it is in someone else's account.
+2. **Our zone:** the apex and `www` records in that export hold the real address, also when
+   `proxied` is true. Run 126 too, because a redirect or a rule can send visitors elsewhere.
+3. **The charity's own zone:** public DNS can't show the host, so use the old host's own log. Open a
+   made-up address on the live domain, such as `/ffc-check-` and today's date and a few random
+   letters, then look for it in the site's access log in the host's panel. If it is there, the
+   domain is served from this host. If it is not, that proves nothing by itself: a cache, a firewall
+   or a slow log can hide it.
+4. **Ask the owner** for a DNS export or a picture of the records (Cloudflare: DNS, Records). It
+   settles it. Ask who set the account up if they don't know.
+5. **Look for the new home, not for the absence of the old one.** GitHub Pages answers with
+   `x-github-request-id` through Cloudflare too. Another host has to be named by its headers, its
+   panel or the owner. A copy on the old host that looks the same as the live site is no proof
+   either way.
+
+**If you still can't tell, the site is in use.** Keep it, say which question is open and who can
+answer it, and leave it out of every delete request.
 
 ## 2. Final backups first (Clarke's rule)
 
@@ -185,10 +219,19 @@ TTLs a day before (L486, L488-L490).
 ## 5. Cancel
 
 **Before any site is deleted from the old host**, show Clarke a proof pack for that one site: live
-DNS, who serves the domain now, page and media comparison, mail host, backup date against the site's
-last change, and recent mail and tickets. Agree how long the old copy stays as the fallback; not the
-same day by default (L498). On the last day list the host again, because sites made after the first
-inventory have no backup (L503). Plan the yeses backwards from the renewal date (L504).
+DNS, who serves the domain now and how that was proven, what visitors see at the domain today and
+where it will load from afterward, page and media comparison, mail host, backup date against the
+site's last change, and recent mail and tickets. The request names every domain. "Old sites" or
+"off-host sites" is not a request anyone can check (L535). Where the trackers and the live check
+disagree, stop and settle it first. Agree how long the old copy stays as the fallback; not the same
+day by default (L498).
+
+**After any delete, plan change or server move**, open every domain that was ever on that host, at
+its bare and `www` address, over https, right away and again two days later. A plan change can move
+sites to a new address, and domains whose DNS is outside our control keep the old one (L536).
+
+On the last day list the host again, because sites made after the first inventory have no backup
+(L503). Plan the yeses backwards from the renewal date (L504).
 
 After every site is live or retired and the backups are verified: present the plan's cost and
 renewal date, and get Clarke's explicit yes before cancelling. Then revert any temporary changes

@@ -1,4 +1,5 @@
-name: '304. M365 (FFC Tenant) - Enable DKIM (Exchange Online) [M365+CF]'
+name: '304. M365 (FFC Tenant) - Turn on DKIM email signing for a domain [M365+CF]'
+run-name: 'LIVE: turn on DKIM email signing for ${{ inputs.domain }}'
 
 # INTERNAL (FFC Microsoft tenant): enables DKIM in FFC's Exchange Online and writes the
 # selector CNAMEs to Cloudflare. Only valid for domains that live in the FFC tenant. A charity
@@ -23,7 +24,46 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Ungated and without a credential, so the plan is on the run's page before the first approval
+  # is asked for: a waiting job has written no summary and no log.
+  plan:
+    name: 1. What this run will do (no approval)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Write the plan
+        shell: bash
+        env:
+          IN_DOMAIN: ${{ inputs.domain }}
+        run: |
+          set -euo pipefail
+          # The title shows `domain` as typed. Anything that is not a domain name is refused here,
+          # and not echoed: it is text nobody vouched for.
+          domain_re='^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z][A-Za-z0-9-]*[A-Za-z0-9]$'
+          if ! [[ "${IN_DOMAIN:-}" =~ $domain_re ]]; then
+            echo "::error::\`domain\` is not a domain name. Nothing was done and no approval was asked for."
+            echo "⛔ Refused: \`domain\` is not a domain name." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          cat >> "$GITHUB_STEP_SUMMARY" <<PLAN
+          # LIVE: this run turns on DKIM email signing for $IN_DOMAIN
+
+          - **Domain:** $IN_DOMAIN
+          - **What for:** DKIM signs the domain's outgoing Microsoft 365 mail, so other mail services can tell it is genuine and are less likely to call it spam.
+          - **Only for** domains in FFC's own Microsoft 365. There is no preview: 301 checks a domain without changing it.
+
+          | Job | What it does | Approval it waits for | If you decline |
+          | --- | --- | --- | --- |
+          | 2 | Reads the domain's DKIM status, and creates its signing keys, switched off, if there are none | \`m365-prod\` | The run stops and nothing has changed |
+          | 3 | Adds or updates two DNS records in Cloudflare, \`selector1._domainkey\` and \`selector2._domainkey\`. Other records are not touched | \`cloudflare-prod-write\` | The run stops. Mail works as before |
+          | 4 | Turns signing on in Microsoft 365 | \`m365-prod\` | The two records stay, mail works as before |
+          PLAN
+
   exo_check:
+    name: 2. Read the DKIM status and keys in Microsoft 365
+    needs: [plan]
     runs-on: ubuntu-latest
     environment: m365-prod
 
@@ -148,6 +188,7 @@ jobs:
           pwsh -NoProfile -File scripts/m365-dkim.ps1 -Domain $env:IN_DOMAIN -Organization "${{ steps.org.outputs.organization }}" -AppId "$env:FFC_AZURE_CLIENT_ID" -TenantId "$env:FFC_AZURE_TENANT_ID" -CreateIfMissing -Confirm:$false
 
   cloudflare_set:
+    name: 3. Put the two DKIM records in Cloudflare
     runs-on: ubuntu-latest
     environment: cloudflare-prod-write
     needs: [exo_check]
@@ -193,6 +234,7 @@ jobs:
           pwsh -NoProfile -File Update-CloudflareDns.ps1 -Zone $domain -Name $s2Name -Type CNAME -Content $s2Target
 
   exo_enable:
+    name: 4. Turn DKIM signing on in Microsoft 365
     runs-on: ubuntu-latest
     environment: m365-prod
     needs: [exo_check, cloudflare_set]

@@ -91,7 +91,6 @@ jobs:
         env:
           DAYS: ${{ inputs.days != '' && inputs.days || '28' }}
           FFC_PROP: ${{ vars.GA_PROPERTY_ID_PRIMARY }}
-          ADMIN_PROP: ${{ vars.GA_PROPERTY_ID_FFCADMIN }}
         run: |
           $ErrorActionPreference = 'Stop'
           $out = Join-Path $env:GITHUB_WORKSPACE 'ga-out'
@@ -99,11 +98,12 @@ jobs:
           $days = [int]$env:DAYS
           if (-not $env:FFC_PROP) { throw 'vars.GA_PROPERTY_ID_PRIMARY is not set.' }
           & pwsh -NoProfile -File scripts/google-analytics-report.ps1 -SiteLabel 'freeforcharity.org' -PropertyId $env:FFC_PROP -Days $days -Hostname 'freeforcharity.org' -OutPath (Join-Path $out 'freeforcharity.org.json')
-          if ($env:ADMIN_PROP) {
-            & pwsh -NoProfile -File scripts/google-analytics-report.ps1 -SiteLabel 'ffcadmin.org' -PropertyId $env:ADMIN_PROP -Days $days -Hostname 'ffcadmin.org' -OutPath (Join-Path $out 'ffcadmin.org.json')
-          } else {
-            Write-Host '::warning::vars.GA_PROPERTY_ID_FFCADMIN not set; skipping ffcadmin.org'
-          }
+          # ffcadmin.org has no property of its own to read: since GTM-WMZH965Q version 4
+          # (2026-07-26) its tag reports to the freeforcharity.org property, so that a visitor
+          # moving between the two sites is one journey. Its former property still answers, with
+          # zero for every day, which is what this report published until this line changed.
+          # -HostnameOnly keeps freeforcharity.org's own visits out of this site's figures.
+          & pwsh -NoProfile -File scripts/google-analytics-report.ps1 -SiteLabel 'ffcadmin.org' -PropertyId $env:FFC_PROP -Days $days -Hostname 'ffcadmin.org' -HostnameOnly -RepairZeroPoints -OutPath (Join-Path $out 'ffcadmin.org.json')
 
       - uses: actions/upload-artifact@v7
         with:

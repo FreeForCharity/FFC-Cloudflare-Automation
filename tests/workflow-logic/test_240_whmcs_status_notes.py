@@ -68,6 +68,15 @@ def test_bad_entries_are_refused():
 
 
 @case
+def test_host_note_says_whose_interserver_account_it_is():
+    line = p.build_plan("900,HOST-OWN-INTERSERVER", "2026-12-25", "")["entries"][0]["line"]
+    assert line == (
+        "[FFC status 2026-12-25] Order 900: site runs on the charity's own individual InterServer account,"
+        " not an FFC one (HOST-OWN-INTERSERVER)."
+    ), line
+
+
+@case
 def test_free_text_cannot_reach_the_line():
     # Only the order id and a known code are taken from the input.
     for code, phrase in p.PHRASES.items():

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import concurrent.futures
 import importlib.util
 import json
 import os
@@ -171,9 +172,11 @@ def read_today(domain: str, zone: dict, servers: list[str], ask=dig) -> tuple[di
     ask_for |= targets(domain, zone)
     today, why, seen = {}, [], set()
     while ask_for - seen:
-        for name, rtype in sorted(ask_for - seen):
-            seen.add((name, rtype))
-            a = ask(name.replace("*", "zq7probe", 1), rtype, alive[0])
+        batch = sorted(ask_for - seen)
+        seen |= ask_for
+        with concurrent.futures.ThreadPoolExecutor(6) as pool:
+            replies = list(pool.map(lambda q: ask(q[0].replace("*", "zq7probe", 1), q[1], alive[0]), batch))
+        for (name, rtype), a in zip(batch, replies):
             if a.status not in READ:
                 why.append(f"{rtype} {name}: today's nameserver did not answer ({a.status})")
             elif a.referral:

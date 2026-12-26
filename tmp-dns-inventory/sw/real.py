@@ -9,12 +9,13 @@ def one(d):
     try: p=sw.check([d],[],["ns1.freeforcharity.org","ns2.freeforcharity.org"],"")
     except Exception as e: return d,repr(e),0,None
     return d,p,time.time()-t,sw.confirm(p,d,tries=1,wait=0)
-with cf.ThreadPoolExecutor(10) as ex:
-    for d,p,t,c in ex.map(one,sorted(z)):
-        print("RL ==",d,round(t))
-        if isinstance(p,str): print("RL ",p); continue
-        r=p["domains"][0]
-        print("RL ",sw.verdict(r),r.get("nameservers_now"))
-        for x in r["stops"]: print("RL  STOP",x)
-        for x in r["notes"]: print("RL  note",x)
-        for x in c: print("RL  confirm",x)
+T0=time.time()
+orig=sw.confirm
+def show(d):
+    r=one(d); d,p,t,c=r; out=[f"RL == {d} {round(t)}s"]
+    if isinstance(p,str): out.append("RL  "+p)
+    else:
+        q=p["domains"][0]; out.append(f"RL  {sw.verdict(q)} {q.get('nameservers_now')}")
+        out+=["RL  STOP "+x for x in q["stops"]]+["RL  note "+x for x in q["notes"]]+["RL  confirm "+x for x in c]
+    print("\n".join(out),flush=True)
+with cf.ThreadPoolExecutor(8) as ex: list(ex.map(show,sorted(z)))

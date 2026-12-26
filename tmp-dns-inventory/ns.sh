@@ -1,1 +1,1 @@
-python3 tmp-dns-inventory/sw/real.py 2>&1
+python3 -u tmp-dns-inventory/sw/real.py 2>&1

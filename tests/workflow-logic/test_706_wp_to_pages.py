@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -3499,6 +3500,38 @@ def test_ffc_footer_renders_pending_fields_as_plain_text_placeholders():
         assert before.count("<a") == before.count("</a>"), marker
     css = (REPO_ROOT / "assets" / "ffc-footer.css").read_text(encoding="utf-8")
     assert ".ffc-footer__pending" in css, css[:400]
+
+
+def test_ffc_footer_links_to_the_repos_manage_this_site_section():
+    """The migration footer carries "Manage this site" like the template footers
+    and workflow 702's strip do (vpmin.org and newheightseducation.org were
+    converted without it). It is copied into repos that may predate the
+    template's `@/lib/manage-this-site`, so it must work the link out itself."""
+    src = (REPO_ROOT / "assets" / "ffc-footer.tsx").read_text(encoding="utf-8")
+    imports = [ln for ln in src.splitlines() if ln.startswith("import ")]
+    assert not any("manage-this-site" in ln for ln in imports), imports
+    start = src.index("function manageThisSiteHref")
+    end = src.index("export default function FfcFooter")
+    js = src[start:end].replace("(): string | null", "()")
+    url = "https://github.com/FreeForCharity/FFC-EX-example.org#manage-this-site"
+    cases = [
+        ({"GITHUB_REPOSITORY": "FreeForCharity/FFC-EX-example.org"}, url),
+        ({"NEXT_PUBLIC_GITHUB_REPOSITORY": "FreeForCharity/FFC-EX-example.org"}, url),
+        ({}, None),
+        ({"GITHUB_REPOSITORY": 'x/y"><script>'}, None),
+    ]
+    for env, want in cases:
+        # CI itself sets GITHUB_REPOSITORY, so both names are blanked explicitly.
+        overrides = {"GITHUB_REPOSITORY": "", "NEXT_PUBLIC_GITHUB_REPOSITORY": "", **env}
+        out = subprocess.run(
+            ["node", "-e", js + "process.stdout.write(JSON.stringify(manageThisSiteHref()))"],
+            capture_output=True, text=True, encoding="utf-8", env=child_env(**overrides),
+        )
+        assert out.returncode == 0, out.stderr
+        assert json.loads(out.stdout) == want, (env, out.stdout)
+    after = src[src.index("{' | Supported by '}"):]
+    assert after.index("href={manageHref}") < after.index("{' | A project of '}"), after[:600]
+    assert "Manage this site\n" in after
 
 
 # --- a dispatch input is validated as a WHOLE value, never per line (#1801) --

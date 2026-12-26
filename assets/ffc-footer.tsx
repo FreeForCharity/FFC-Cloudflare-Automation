@@ -20,6 +20,7 @@ import { siteConfig } from '@/lib/site.config'
  *   3. "Supported Charity Login" link to the FFC hub.
  *   4. Copyright line with the build year and the charity's name.
  *   5. Policy links.
+ *   6. "Manage this site" link to this repo's README section.
  *
  * The EIN and the Candid transparency link are Level 2 items, and they are NOT
  * rendered merely because the fields are populated. The FFC template ships
@@ -118,12 +119,34 @@ function isPending(field: string): boolean {
   return Array.isArray(pending) && pending.includes(field)
 }
 
+/**
+ * The "Manage this site" link (FFC footer standard since 2026-12-13): this
+ * repository's README section that tells the charity's team how to change the
+ * site. GitHub Actions sets GITHUB_REPOSITORY for the build; a local build
+ * without it renders no link rather than a wrong one.
+ *
+ * Inlined rather than imported from the template's `@/lib/manage-this-site`,
+ * for the same reason as `isPending` above: this file is copied into repos
+ * that may predate that module, or whose next.config does not pass the
+ * NEXT_PUBLIC_ name through.
+ */
+function manageThisSiteHref(): string | null {
+  const repo = (
+    process.env.NEXT_PUBLIC_GITHUB_REPOSITORY ||
+    process.env.GITHUB_REPOSITORY ||
+    ''
+  ).trim()
+  if (!/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/.test(repo)) return null
+  return `https://github.com/${repo}#manage-this-site`
+}
+
 export default function FfcFooter() {
   const year = new Date().getFullYear()
   // Never the raw `siteConfig.parentOrg`: the template ships it pointing at
   // the supporting organization, which is not a parent relationship at all.
   // See `assertedParentOrg` in site.config.ts.
   const parentOrg = assertedParentOrg()
+  const manageHref = manageThisSiteHref()
   const rawEin = siteConfig.ein?.trim() ?? ''
   const ein = rawEin === TEMPLATE_EIN ? '' : rawEin
   const profileUrl = siteConfig.guidestar?.profileUrl
@@ -229,6 +252,14 @@ export default function FfcFooter() {
           <a href={siteConfig.supportedBy.url} target="_blank" rel="noopener noreferrer">
             {siteConfig.supportedBy.name}
           </a>
+          {manageHref && (
+            <>
+              {' | '}
+              <a href={manageHref} rel="noopener">
+                Manage this site
+              </a>
+            </>
+          )}
           {parentOrg && (
             <>
               {' | A project of '}

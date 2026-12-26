@@ -214,6 +214,10 @@ function Find-WhmcsDomain {
         [Parameter(Mandatory = $true)][int]$PageSize
     )
 
+    # WHMCS can hold several records of one domain, such as a cancelled order beside the live one.
+    # Only a record with a registrar can change the registry (qtbb.org, 2026-12-26: "Registrar
+    # Function Not Supported"), so read them all and take the live one that has it.
+    $found = @()
     $start = 0
     while ($true) {
         $body = @{}
@@ -260,9 +264,7 @@ function Find-WhmcsDomain {
             }
             if ([string]::IsNullOrWhiteSpace($name)) { continue }
 
-            if ((Normalize-DomainName -Value $name) -eq $DomainName) {
-                return $d
-            }
+            if ((Normalize-DomainName -Value $name) -eq $DomainName) { $found += $d }
         }
 
         $returned = $domains.Count
@@ -274,7 +276,10 @@ function Find-WhmcsDomain {
         if ($total -gt 0 -and $start -ge $total) { break }
     }
 
-    return $null
+    return $found | Sort-Object -Stable -Property @(
+        @{ Expression = { -not [string]$_.registrar } },
+        @{ Expression = { [string]$_.status -ne 'Active' } }
+    ) | Select-Object -First 1
 }
 
 function ConvertTo-NameServerList {

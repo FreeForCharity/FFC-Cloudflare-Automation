@@ -47,9 +47,12 @@ BeforeAll {
             return [pscustomobject]@{ nameservers = @($global:FakeRdap | ForEach-Object { [pscustomobject]@{ ldhName = $_ } }) }
         }
         $global:FakeCalls += , $Body.action
+        if ($Body.domainid) { $global:FakeDomainIds += , [string]$Body.domainid }
         switch ($Body.action) {
             'GetClientsDomains' {
-                return [pscustomobject]@{ result = 'success'; totalresults = 1; domains = [pscustomobject]@{ domain = @([pscustomobject]@{ id = '42'; domainname = 'example.com'; ns1 = $global:FakeDb[0]; ns2 = $global:FakeDb[1] }) } }
+                $live = [pscustomobject]@{ id = '42'; domainname = 'example.com'; registrar = 'enom'; status = 'Active'; ns1 = $global:FakeDb[0]; ns2 = $global:FakeDb[1] }
+                $all = @($global:FakeOtherRecords) + $live
+                return [pscustomobject]@{ result = 'success'; totalresults = $all.Count; domains = [pscustomobject]@{ domain = $all } }
             }
             'DomainGetNameservers' { return [pscustomobject]@{ result = 'success'; ns1 = $global:FakeReg[0]; ns2 = $global:FakeReg[1]; ns3 = $global:FakeReg[2]; ns4 = $global:FakeReg[3] } }
             'DomainUpdateNameservers' {
@@ -72,6 +75,8 @@ AfterAll {
 Describe 'whmcs-domain-nameservers-update.ps1 registrar push' {
     BeforeEach {
         $global:FakeCalls = @()
+        $global:FakeDomainIds = @()
+        $global:FakeOtherRecords = @()
         $global:FakeRegistrarIgnoresWrites = $false
         $global:FakeRdap = @('NS1.FREEFORCHARITY.ORG', 'NS2.FREEFORCHARITY.ORG')
     }
@@ -163,6 +168,19 @@ Describe 'whmcs-domain-nameservers-update.ps1 registrar push' {
         $r = Invoke-Target -Extra @{ Exact = $true }
         $r.Exit | Should -Be 1
         $r.Output | Should -Match 'Registrar readback does not match'
+    }
+
+    It 'takes the live record with a registrar when WHMCS holds several of one domain' {
+        $global:FakeOtherRecords = @(
+            [pscustomobject]@{ id = '7'; domainname = 'example.com'; registrar = ''; status = 'Active' }
+            [pscustomobject]@{ id = '8'; domainname = 'example.com'; registrar = 'enom'; status = 'Cancelled' }
+        )
+        $global:FakeDb = @('', '')
+        $global:FakeReg = @('anita.ns.cloudflare.com', 'joel.ns.cloudflare.com')
+
+        $r = Invoke-Target
+        $r.Exit | Should -Be 0
+        @($global:FakeDomainIds | Select-Object -Unique) | Should -Be @('42')
     }
 
     It '-WhmcsRecordOnly never calls the registrar' {

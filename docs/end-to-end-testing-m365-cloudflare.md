@@ -123,7 +123,8 @@ Expected outcome:
 
 ### 5) End-to-end DKIM enablement (creates DKIM, sets Cloudflare DKIM CNAMEs, enables EXO DKIM)
 
-- Workflow: `M365: Enable DKIM (Exchange Online)` (`.github/workflows/304-m365-dkim-enable.yml`)
+- Workflow: `304. M365 - Turn on DKIM email signing for a domain`
+  (`.github/workflows/304-m365-dkim-enable.yml`)
 - Input: `domain = ffcadmin.org`
 
 This workflow performs three protected steps:

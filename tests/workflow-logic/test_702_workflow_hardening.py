@@ -263,7 +263,8 @@ def test_720_checks_the_shared_budget_before_its_gate_too():
     assert pre.get("environment") == "github-prod-read", pre.get("environment")
     assert (pre.get("permissions") or {}).get("id-token") == "write", pre.get("permissions")
     names = [s.get("name", "") for s in pre["steps"]]
-    assert names[0] == "Verify target name is free", names
+    # The plan comes first, so that the page says what was asked even when a check refuses it.
+    assert names[:2] == ["Write the plan", "Verify target name is free"], names
     budget = [s for s in pre["steps"] if s.get("name", "").startswith("API budget")]
     assert len(budget) == 1, names
     assert "clone-702-preflight.py budget" in budget[0]["run"] and "--min 300" in budget[0]["run"], budget[0]["run"]

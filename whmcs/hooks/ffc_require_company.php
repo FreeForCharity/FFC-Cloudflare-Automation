@@ -15,6 +15,11 @@
  *     - ShoppingCartValidateCheckout: checkout, for a new account (the posted
  *       company name) and for an existing client whose record has none.
  *
+ *   The checkout and registration forms print "Company Name (Optional)" in that
+ *   box, which contradicts the rule and only showed up as an error at the very
+ *   end. So on those two pages a small script rewrites the box's placeholder to
+ *   say it is required. It changes no template file and no language file.
+ *
  * FAIL-OPEN GUARANTEE (this runs on EVERY registration and order)
  *   Every path is wrapped in try/catch and returns [] (allow) on any exception
  *   or unexpected input. It is read-only: no writes, no network calls. The worst
@@ -92,4 +97,42 @@ add_hook('ShoppingCartValidateCheckout', 1, function ($vars) {
     } catch (\Throwable $e) {
         return [];
     }
+});
+
+if (!function_exists('ffc_require_company_label_script')) {
+    /**
+     * Script that replaces the "(Optional)" placeholder of the Company Name box
+     * on cart.php and register.php; an empty string on every other page. The
+     * "required" attribute is deliberately not set: the box is hidden for a
+     * returning client, and a hidden required box stops the form with no message.
+     */
+    function ffc_require_company_label_script(): string
+    {
+        $script = isset($_SERVER['SCRIPT_NAME']) ? basename((string) $_SERVER['SCRIPT_NAME']) : '';
+        if ($script !== 'cart.php' && $script !== 'register.php') {
+            return '';
+        }
+        return <<<'HTML'
+<script id="ffc-company-name-required">
+(function () {
+    function run() {
+        var boxes = document.querySelectorAll('input[name="companyname"]');
+        for (var i = 0; i < boxes.length; i++) {
+            boxes[i].placeholder = "Organization's legal name (required)";
+            boxes[i].setAttribute('aria-required', 'true');
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', run);
+    } else {
+        run();
+    }
+})();
+</script>
+HTML;
+    }
+}
+
+add_hook('ClientAreaFooterOutput', 1, function ($vars) {
+    return ffc_require_company_label_script();
 });

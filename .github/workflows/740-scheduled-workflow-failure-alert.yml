@@ -106,7 +106,7 @@ jobs:
             321. Azure - KV Credential Liveness + Expiry Monitor [MS+GH+CF]
             502. Google - Analytics Report (GA4 -> JSON) [GOOGLE]
             504. Google - GTM Container Backups (weekly export) [GOOGLE]
-            506. Google - Fleet Telemetry Reachability [GOOGLE]
+            506. Google - Check analytics and search setup of FFC sites, read-only [GOOGLE]
             507. Google - Search Console Performance Report [GOOGLE]
             723. Repo - CodeQL Security Analysis [Repo]
             726. Repo - Rulesets + Settings Drift Audit [Org]

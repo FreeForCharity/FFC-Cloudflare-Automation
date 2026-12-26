@@ -102,11 +102,11 @@ Cloudflare Registrar (project #157). See
 These act on **FFC's own Microsoft 365 tenant**. Do not run them for charities that use their own
 Microsoft tenant — see the internal-vs-external section in `docs/m365-domain-and-dkim.md`.
 
-- **301. M365 (FFC Tenant) - Domain Preflight (Read-only) [M365+CF]**: onboarding checks.
+- **301. M365 (FFC Tenant) - Check a domain's Microsoft 365 and DNS setup, read-only [M365+CF]**: onboarding checks.
 - **302. M365 (FFC Tenant) - List Tenant Domains [M365]**: discovery/listing.
 - **303. M365 (FFC Tenant) - Domain Status + DKIM (Toolbox) [M365]**: mixed utilities for domain
   and DKIM.
-- **304. M365 (FFC Tenant) - Enable DKIM (Exchange Online) [M365+CF]**: focused DKIM enable.
+- **304. M365 (FFC Tenant) - Turn on DKIM email signing for a domain [M365+CF]**: focused DKIM enable.
 - **305. M365 (FFC Tenant) - Add Tenant Domain (INTERNAL ONLY) [M365]**: add a domain to the FFC
   M365 tenant (Graph) and print DNS verification records. A domain verifies in only ONE tenant —
   never run this for a charity with their own Microsoft tenant.
@@ -170,7 +170,7 @@ workflow passes it.
 
 ### 720–730 Repo workflows
 
-- **720. Repo - Create GitHub Repo [Repo]**: repo bootstrap helper.
+- **720. Repo - Create one new GitHub repo [Repo]**: repo bootstrap helper.
 - **721. Repo - Deploy GitHub Pages [Repo]**: deploys the site from `main`.
 - **722. Repo - CI Validate and Test [Repo]**: workflow linting, formatting checks, and PowerShell
   validation.
@@ -542,7 +542,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 116 | Domain - Transfer EPP/Auth Code Probe (Admin) [WHMCS] | `116-domain-transfer-epp-probe.yml` | workflow_dispatch | Writes (dry-run default) | ✅ whmcs-prod |
 | 117 | Domain - Post-Transfer Verification (Report) [CF] | `117-domain-transfer-verify.yml` | workflow_dispatch | Reads | cloudflare-prod-read |
 | 118 | Domain - Registrar Lock / Unlock [WHMCS] | `118-whmcs-domain-lock.yml` | workflow_dispatch | Writes (dry-run default) | ✅ whmcs-prod |
-| 119 | DNS - Bulk Staging CNAME -> GitHub Pages (FFC-EX) [CF] | `119-bulk-staging-cname-github-pages.yml` | workflow_dispatch | Writes (dry-run default) | ✅ cloudflare-prod-write |
+| 119 | DNS - Point staging addresses at GitHub Pages, for one site or a list [CF] | `119-bulk-staging-cname-github-pages.yml` | workflow_dispatch | Writes (dry-run default) | ✅ cloudflare-prod-write |
 | 120 | Go live - Point a domain at its GitHub Pages site, or repair one [CF+GH] | `120-bulk-cutover-to-github-pages.yml` | workflow_dispatch | Writes (dry-run default) | ✅ cloudflare-prod-write / ✅ github-prod |
 | 121 | DNS + GH Pages - Fleet Cutover Preflight (FFC-EX) | `121-fleet-cutover-preflight.yml` | workflow_dispatch | Reads | none (no credentials) |
 | 122 | Cloudflare - Zone Member Add (Domain Admin) [CF] | `122-cloudflare-zone-member-add.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
@@ -608,10 +608,10 @@ No additional setup is required for these workflows to run. However, to get the 
 
 | # | Workflow | File | Triggers | Safety | Approval env |
 | --- | --- | --- | --- | --- | --- |
-| 301 | M365 (FFC Tenant) - Domain Preflight (Read-only) [M365+CF] | `301-m365-domain-preflight.yml` | workflow_dispatch | Reads | cloudflare-prod-read / ✅ m365-prod |
+| 301 | M365 (FFC Tenant) - Check a domain's Microsoft 365 and DNS setup, read-only [M365+CF] | `301-m365-domain-preflight.yml` | workflow_dispatch | Reads | cloudflare-prod-read / ✅ m365-prod |
 | 302 | M365 (FFC Tenant) - List Tenant Domains [M365] | `302-m365-list-domains.yml` | workflow_dispatch | Reads | ✅ m365-prod |
 | 303 | M365 (FFC Tenant) - Domain Status + DKIM (Toolbox) [M365] | `303-m365-domain-and-dkim.yml` | workflow_dispatch | Reads | ✅ m365-prod |
-| 304 | M365 (FFC Tenant) - Enable DKIM (Exchange Online) [M365+CF] | `304-m365-dkim-enable.yml` | workflow_dispatch | Writes (gated) | ✅ cloudflare-prod-write / ✅ m365-prod |
+| 304 | M365 (FFC Tenant) - Turn on DKIM email signing for a domain [M365+CF] | `304-m365-dkim-enable.yml` | workflow_dispatch | Writes (gated) | ✅ cloudflare-prod-write / ✅ m365-prod |
 | 305 | M365 (FFC Tenant) - Add Tenant Domain (INTERNAL ONLY) [M365] | `305-m365-add-tenant-domain.yml` | workflow_dispatch | Writes (dry-run default) | ✅ m365-prod |
 | 306 | Discover - Uncaptured Comms (FFC Tenant M365, PII masked) [M365] | `306-discover-uncaptured-comms.yml` | workflow_dispatch | Reads | ✅ m365-prod |
 | 320 | Azure - Key Vault Secret Inventory (audit) [MS] | `320-azure-kv-secret-inventory.yml` | schedule, workflow_dispatch | Reads | google-prod-read (reader identity) |
@@ -632,7 +632,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 503 | Google - GTM Provision (per-charity container) [GOOGLE] | `503-google-gtm-provision.yml` | workflow_dispatch | Writes (dry-run default) | ✅ google-prod-write |
 | 504 | Google - GTM Container Backups (weekly export) [GOOGLE] | `504-google-gtm-backup.yml` | schedule, workflow_dispatch | Reads | google-prod-read |
 | 505 | Google - GA4 Property Provision (per-charity) [GOOGLE] | `505-google-ga-property-provision.yml` | workflow_dispatch | Writes (dry-run default) | ✅ google-prod-write |
-| 506 | Google - Fleet Telemetry Reachability [GOOGLE] | `506-google-fleet-telemetry-reachability.yml` | schedule, workflow_dispatch | Reads | google-prod-read |
+| 506 | Google - Check analytics and search setup of FFC sites, read-only [GOOGLE] | `506-google-fleet-telemetry-reachability.yml` | schedule, workflow_dispatch | Reads | google-prod-read |
 | 507 | Google - Search Console Performance Report [GOOGLE] | `507-google-search-console-report.yml` | schedule, workflow_dispatch | Reads | google-prod-read |
 ### 6xx — WPMUDEV
 
@@ -652,7 +652,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 707 | Website - Content Apply (FFC-EX PR) [GH] | `707-website-content-apply.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod on the `apply` job ONLY |
 | 708 | Website - Refill From Application (FFC-EX PR) [GH] | `708-website-refill-from-application.yml` | workflow_dispatch | Writes (PR only) | ✅ github-prod on the `publish` job ONLY |
 | 709 | Website - Fetch Live Assets to Branch [READ] | `709-website-fetch-live-assets.yml` | push, workflow_dispatch | Writes (results branch) | none (no credentials) |
-| 720 | Repo - Create GitHub Repo [Repo] | `720-create-repo.yml` | workflow_dispatch | Writes (gated) | ✅ github-prod |
+| 720 | Repo - Create one new GitHub repo [Repo] | `720-create-repo.yml` | workflow_dispatch | Writes (gated) | ✅ github-prod |
 | 721 | Repo - Deploy GitHub Pages [Repo] | `721-deploy-pages.yml` | push, workflow_dispatch | (repo plumbing) | — |
 | 722 | Repo - CI Validate and Test [Repo] | `722-ci.yml` | merge_group, pull_request, push | (repo plumbing) | — |
 | 723 | Repo - CodeQL Security Analysis [Repo] | `723-codeql-analysis.yml` | merge_group, pull_request, push, schedule, workflow_dispatch | (repo plumbing) | — |
@@ -664,7 +664,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 729 | Repo - Add Collaborator [Repo] | `729-repo-add-collaborator.yml` | workflow_call, workflow_dispatch | Writes (**live default**) | ✅ github-prod |
 | 730 | Repo - Audit Environment Approval Gates [Repo] | `730-repo-audit-environment-gates.yml` | push, workflow_dispatch | Reads | — |
 | 731 | Repo - Actions Run Metrics (30d per-workflow stats) [GH] | `731-actions-run-metrics.yml` | schedule, workflow_dispatch | Reads | — |
-| 732 | Repo - Bulk Create GitHub Repos [Repo] | `732-bulk-create-repos.yml` | workflow_dispatch | Writes (gated) | ✅ github-prod |
+| 732 | Repo - Create GitHub repos for a list of domains [Repo] | `732-bulk-create-repos.yml` | workflow_dispatch | Writes (gated) | ✅ github-prod |
 | 733 | Repo - Credential Rotation Reminders (quarterly) [GH] | `733-credential-rotation-reminders.yml` | schedule, workflow_dispatch | Writes (issues only) | — |
 | 734 | Repo - Stale Waiting-Run Janitor [Repo] | `734-stale-waiting-run-janitor.yml` | schedule, workflow_dispatch | Writes (cancels runs) | — |
 | 735 | Repo - Dependabot Affected Repos [Org] | `735-repo-dependabot-affected-repos.yml` | schedule, workflow_dispatch | Reads | github-prod-read |
@@ -678,7 +678,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 743 | Website - Fleet Security Header Audit | `743-fleet-security-header-audit.yml` | schedule, workflow_dispatch | Reads | — |
 | 744 | Repo - Public Feed Freshness [GH] | `744-repo-public-feed-freshness.yml` | schedule, workflow_dispatch | Reads | — |
 | 745 | Repo - Agentic OS Board Audit [GH] | `745-agentic-os-board-audit.yml` | schedule, workflow_dispatch | Reads | github-prod-read |
-| 746 | Repo - Bulk Enable GitHub Pages [Repo] | `746-bulk-enable-pages.yml` | workflow_dispatch | Writes (gated) | ✅ github-prod |
+| 746 | Repo - Turn on GitHub Pages for a list of sites [Repo] | `746-bulk-enable-pages.yml` | workflow_dispatch | Writes (gated) | ✅ github-prod |
 | 747 | Repo - Conductor Liveness [GH] | `747-conductor-liveness.yml` | schedule, workflow_dispatch | Reads | — |
 | 748 | Repo - Template Provisioning Matrix [Repo] | `748-template-provisioning-matrix.yml` | pull_request, schedule, workflow_dispatch | Reads | — |
 | 749 | Org - Invite Member [Org] | `749-org-invite-member.yml` | workflow_call, workflow_dispatch | Writes (dry-run default) | ✅ github-prod (invite job only) |

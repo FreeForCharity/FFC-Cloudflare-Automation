@@ -1,6 +1,8 @@
 name: '240. WHMCS - Order Status Notes (record why) [WHMCS]'
 # Fixed text on purpose: run-name is public and rendered before validation.
-run-name: 'WHMCS Order Status Notes (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: note the reason for the status of a
+  list of WHMCS orders (dry_run=${{ inputs.dry_run }})
 
 # Records WHY an order has its status, in WHMCS itself, for year-over-year
 # analysis (Clarke, 2026-12-05). WHMCS keeps only the current status: a

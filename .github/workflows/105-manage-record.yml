@@ -1,9 +1,10 @@
 name: '105. DNS - Manage Record (Manual / Issue Label) [CF]'
-run-name:
-  "${{ inputs.records && format('Manage Records (list): {0} (dry_run={1})', inputs.domain,
-  inputs.dry_run) || inputs.domain && format('Manage Record: {0} ({1} {2}) (dry_run={3})',
-  inputs.domain, inputs.record_type, inputs.record_name, inputs.dry_run) || format('Manage Record:
-  from issue #{0} (dry_run=true)', github.event.issue.number) }}"
+run-name: >-
+  ${{ inputs.domain && format('{0}: {1} on {2} (dry_run={3})', inputs.dry_run && 'PREVIEW, changes
+  nothing' || 'LIVE', inputs.records && 'change a list of DNS records' || format('{0} the DNS record
+  {1} {2}', inputs.record_action, inputs.record_type, inputs.record_name), inputs.domain,
+  inputs.dry_run) || format('PREVIEW, changes nothing: DNS record asked for in issue #{0}
+  (dry_run=true)', github.event.issue.number) }}
 on:
   workflow_dispatch:
     inputs:

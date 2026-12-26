@@ -1,6 +1,7 @@
 name: '122. Cloudflare - Zone Member Add (Domain Admin) [CF]'
-run-name:
-  'Zone Member Add: ${{ inputs.email }} -> ${{ inputs.domain }} (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: invite a person to manage ${{
+  inputs.domain }} in Cloudflare as ${{ inputs.permission_group }} (dry_run=${{ inputs.dry_run }})
 
 # Invite an email address as a Cloudflare account member whose access is scoped to a single zone
 # (IAM member policies: permission group + zone resource group). Used to hand a charity's contact

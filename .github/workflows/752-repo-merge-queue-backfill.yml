@@ -1,5 +1,7 @@
 name: '752. Repo - Merge Queue Backfill (FFC-EX) [GH]'
-run-name: 'Merge Queue Backfill (dry_run=${{ inputs.dry_run }}, repos=${{ inputs.target_repos }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: turn on the merge queue
+  (dry_run=${{ inputs.dry_run }}) for ${{ inputs.target_repos }}
 
 # Adds the repo-level "Merge Queue + Branch Up-to-Date" ruleset to named FFC-EX
 # repos whose default branch has no merge queue. Never changes a repo that

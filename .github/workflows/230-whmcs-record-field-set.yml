@@ -1,7 +1,8 @@
 name: '230. WHMCS - Record Field Set (client/contact/service/domain) [WHMCS]'
-run-name:
-  'WHMCS Record Field Set: ${{ inputs.target }} #${{ inputs.record_id }} ${{ inputs.field }}
-  (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: set ${{ inputs.batch_json && 'a
+  list of fields' || format('{0} on {1} {2}', inputs.field, inputs.target, inputs.record_id) }} in
+  WHMCS${{ inputs.force && ', replacing what is there now' || '' }} (dry_run=${{ inputs.dry_run }})
 
 # Set ONE field on ONE existing WHMCS record. Supersedes 229 (service domain
 # set), which was the same operation for a single field on a single target.

@@ -1,5 +1,8 @@
 name: '222. WHMCS - Cloudflare Registrar Product Alignment [WHMCS+CF]'
-run-name: 'WHMCS product alignment (pid ${{ inputs.product_id }}, dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: add WHMCS product ${{
+  inputs.product_id }} to every client with a domain registered in Cloudflare (dry_run=${{
+  inputs.dry_run }})
 
 # Aligns a WHMCS status-marker product (default pid 39 "Domain Registered in
 # Cloudflare") onto the clients who own each domain in the FFC Cloudflare

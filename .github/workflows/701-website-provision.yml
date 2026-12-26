@@ -1,7 +1,8 @@
 name: '701. Website - Provision (Issue Assigned) [CF+Repo]'
-run-name:
-  'Website provision: ${{ inputs.domain || github.event.client_payload.domain ||
-  github.event.issue.title }} (dry_run=${{ inputs.dry_run || false }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: set up the DNS, repository and new
+  website for ${{ inputs.domain || github.event.client_payload.domain || github.event.issue.title }}
+  (dry_run=${{ inputs.dry_run || false }})
 
 on:
   issues:

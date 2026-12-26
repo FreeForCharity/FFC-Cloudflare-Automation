@@ -1,5 +1,9 @@
 name: '116. Domain - Transfer EPP/Auth Code Probe (Admin) [WHMCS]'
-run-name: 'EPP Probe (${{ inputs.mode }}): ${{ inputs.domain }}'
+run-name: >-
+  ${{ inputs.mode == 'execute' && format('LIVE: ask the registrar for the transfer code of {0}{1}',
+  inputs.domain, inputs.show_code && ', and SHOW THE CODE in the public log' || '') ||
+  format('PREVIEW, changes nothing: find {0} in WHMCS, ready to ask for its transfer code',
+  inputs.domain) }}
 
 # Probes whether a domain's EPP/auth (transfer) code is returned INLINE by the
 # WHMCS API (copy-pasteable) or only EMAILED to the registrant. Wraps

@@ -1,5 +1,6 @@
 name: '101. Domain - Status (All Sources) [CF+M365]'
-run-name: 'Domain Status: ${{ inputs.domain }}'
+run-name: >-
+  CHECK ONLY, changes nothing: website, email and Microsoft 365 status of ${{ inputs.domain }}
 
 on:
   workflow_dispatch:

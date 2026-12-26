@@ -1,6 +1,8 @@
 name: '742. Repo - Fleet Security Audit Backfill [Org]'
-run-name:
-  'Fleet Security Audit Backfill (dry_run=${{ inputs.dry_run }}, max_repos=${{ inputs.max_repos }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: add the security check to ${{
+  inputs.only_repos || 'every site repository without it' }}, at most ${{ inputs.max_repos }}
+  (dry_run=${{ inputs.dry_run }})
 
 # Closes the coverage gap that workflow 741 measures: opens one pull request per
 # FFC-EX repo that lacks dependency-vulnerability detection, adding BOTH halves

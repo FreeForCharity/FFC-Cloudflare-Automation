@@ -1,6 +1,8 @@
 name: '759. Repo - CodeQL Scan Switch [GH]'
-run-name:
-  'CodeQL ${{ inputs.mode }} (dry_run=${{ inputs.dry_run }}, repos=${{ inputs.target_repos }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: ${{ inputs.mode == 'restore' && 'go
+  back to GitHub''s own code scan' || 'use the repository''s own code scan' }} (dry_run=${{
+  inputs.dry_run }}) in ${{ inputs.target_repos }}
 
 # Moves named public FFC repos from GitHub's CodeQL default setup to a CodeQL
 # workflow in the repo itself, or back again.

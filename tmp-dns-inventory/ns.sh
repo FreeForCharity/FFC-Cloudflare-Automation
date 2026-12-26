@@ -1,5 +1,4 @@
-for d in tpainepta.org qtbb.org; do
- for s in ns1.freeforcharity.org ns2.freeforcharity.org dane.ns.cloudflare.com; do echo "Q $d @$s $(dig +norec +time=4 +noall +comments +answer NS $d @$s | grep -E 'status|IN' | sed 's/;; ->>HEADER<<- opcode: QUERY, //' | tr '\n\t' '  ')"; done
- t=${d##*.}; p=$( [ $t = org ] && echo a0.org.afilias-nst.info || echo a.gtld-servers.net ); echo "Q REG $d $(dig +norec NS $d @$p +noall +authority | awk '{print $5}' | sort | tr '\n' ' ')"
-done
-# 1798323524
+one(){ d=$1; t=${d##*.}; p=$( [ $t = org ] && echo a0.org.afilias-nst.info || echo a.gtld-servers.net ); n=$(dig +norec NS $d @$p +noall +authority | awk '{print $5}' | sort | tr '\n' ' ')
+echo "Q REG $d $n"; echo "Q MX $d now=[$(dig +short MX $d @1.1.1.1 | sort | tr '\n' ' ')] ffc=[$(dig +short MX $d @ns1.freeforcharity.org | sort | tr '\n' ' ')] goog=[$(dig +short MX $d @8.8.8.8 | sort | tr '\n' ' ')]"; }
+export -f one; xargs -P 8 -n1 bash -c 'one $0' < tmp-dns-inventory/sw15.txt
+python3 -u tmp-dns-inventory/web.py tmp-dns-inventory/sw15.txt

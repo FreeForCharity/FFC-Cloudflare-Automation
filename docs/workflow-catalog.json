@@ -395,7 +395,7 @@
     },
     {
       "number": 119,
-      "title": "DNS - Bulk Staging CNAME -> GitHub Pages (FFC-EX)",
+      "title": "DNS - Point staging addresses at GitHub Pages, for one site or a list",
       "apis": [
         "CF"
       ],
@@ -1566,7 +1566,7 @@
     },
     {
       "number": 301,
-      "title": "M365 (FFC Tenant) - Domain Preflight (Read-only)",
+      "title": "M365 (FFC Tenant) - Check a domain's Microsoft 365 and DNS setup, read-only",
       "apis": [
         "M365",
         "CF"
@@ -1582,7 +1582,7 @@
       "description": "INTERNAL (FFC Microsoft tenant): reads domain status from the FFC M365 tenant via Graph. For charities running their OWN Microsoft tenant this preflight does not apply - their tenant, their admin center. See docs/m365-domain-and-dkim.md (internal vs external).",
       "safetyLevel": "Reads",
       "approvalEnv": "cloudflare-prod-read / \u2705 m365-prod",
-      "guard": "M365 job waits on m365-prod approval",
+      "guard": "ungated first job writes the plan; M365 job waits on m365-prod approval",
       "category": "Microsoft (M365 / Azure / Graph)",
       "categoryCode": "MS"
     },
@@ -1628,7 +1628,7 @@
     },
     {
       "number": 304,
-      "title": "M365 (FFC Tenant) - Enable DKIM (Exchange Online)",
+      "title": "M365 (FFC Tenant) - Turn on DKIM email signing for a domain",
       "apis": [
         "M365",
         "CF"
@@ -1644,7 +1644,7 @@
       "description": "INTERNAL (FFC Microsoft tenant): enables DKIM in FFC's Exchange Online and writes the selector CNAMEs to Cloudflare. Only valid for domains that live in the FFC tenant. A charity with their own Microsoft tenant enables DKIM in their own admin center; FFC only carries the DNS records (or the charity manages DNS themselves after a workflow-122 domain-admin invite).",
       "safetyLevel": "Writes (gated)",
       "approvalEnv": "\u2705 cloudflare-prod-write / \u2705 m365-prod",
-      "guard": "\u2014",
+      "guard": "no preview: a dispatch is live; ungated first job writes the plan and refuses a value that is not a domain",
       "category": "Microsoft (M365 / Azure / Graph)",
       "categoryCode": "MS"
     },
@@ -1899,7 +1899,7 @@
     },
     {
       "number": 506,
-      "title": "Google - Fleet Telemetry Reachability",
+      "title": "Google - Check analytics and search setup of FFC sites, read-only",
       "apis": [
         "GOOGLE"
       ],
@@ -2143,7 +2143,7 @@
     },
     {
       "number": 720,
-      "title": "Repo - Create GitHub Repo",
+      "title": "Repo - Create one new GitHub repo",
       "apis": [
         "Repo"
       ],
@@ -2158,7 +2158,7 @@
       "description": "",
       "safetyLevel": "Writes (gated)",
       "approvalEnv": "\u2705 github-prod",
-      "guard": "dispatch-only; creates an FFC-EX repo from a template (no dry_run \u2014 gate is the only stop); duplicate-repo warning text in inputs; visibility/Pages options set at creation",
+      "guard": "dispatch-only; creates an FFC-EX repo from a template (`DryRun` default **false**); duplicate-repo warning text in inputs; visibility/Pages options set at creation",
       "category": "GitHub (Website + Repo)",
       "categoryCode": "GH"
     },
@@ -2384,7 +2384,7 @@
     },
     {
       "number": 732,
-      "title": "Repo - Bulk Create GitHub Repos",
+      "title": "Repo - Create GitHub repos for a list of domains",
       "apis": [
         "Repo"
       ],
@@ -2656,7 +2656,7 @@
     },
     {
       "number": 746,
-      "title": "Repo - Bulk Enable GitHub Pages",
+      "title": "Repo - Turn on GitHub Pages for a list of sites",
       "apis": [
         "Repo"
       ],

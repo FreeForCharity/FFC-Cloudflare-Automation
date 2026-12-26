@@ -837,6 +837,156 @@ RULES = [
          'git -C $(' + "\"'\" " * 1250 + " push --force origin main", ALLOW),
         ("a closed substitution of quote runs, then a force-push",
          'git -C $(' + "\"'\" " * 1250 + ") push --force origin main", BLOCK),
+        # #1332 -- the TOKEN half. `PROTECTED_BRANCH_RE`'s negative lookbehind
+        # class contains `/`, so a `main` preceded by a slash was invisible and
+        # the fully-qualified refspec spelling walked through the rule. All
+        # seven BLOCK rows below were ALLOWED on `main` at 819f0d3, measured
+        # through the hook on stdin; #1332's combinatorial probe triaged
+        # 168/168 of its allowed force-push vectors to this one cause.
+        ("force-push refs/heads/main", "git push --force origin refs/heads/main", BLOCK),
+        ("force-push refs/heads/main via -f", "git push -f origin refs/heads/main", BLOCK),
+        ("force-with-lease refs/heads/main",
+         "git push --force-with-lease origin refs/heads/main", BLOCK),
+        ("force-push refs/heads/main via bundled -fq",
+         "git push -fq origin refs/heads/main", BLOCK),
+        ("force-push refs/heads/main via bundled -qf",
+         "git push -qf origin refs/heads/main", BLOCK),
+        ("force-push HEAD:refs/heads/main",
+         "git push --force origin HEAD:refs/heads/main", BLOCK),
+        ("force-push refs/heads/master", "git push --force origin refs/heads/master", BLOCK),
+        # ...and the ALLOW half, which is what stops the LAZY fix. Dropping `/`
+        # from the lookbehind class also closes the hole -- and opens a
+        # fail-closed one, because the lookahead class permits a following `.`,
+        # so `src/main.py` would match and an ordinary file name would refuse a
+        # feature-branch force-push. #1332 names that trade explicitly. Fixing
+        # it by CONSUMING an optional `refs/heads/` instead keeps the lookbehind
+        # whole.
+        #
+        # These five are the rows that DISCRIMINATE the lazy fix: each holds a
+        # protected name preceded by a slash and NOT followed by one, in the
+        # same stage as the verb and a force flag, so each reddens when the
+        # lookbehind is loosened. The rows after them are pins for other
+        # properties and cannot move on this mutation -- which is stated
+        # because an earlier revision of this file expected them to, and
+        # three of them staying green read as "the lazy fix is harmless"
+        # (L377).
+        ("a src/main.py path in a push option, beside a feature force-push",
+         "git push --force origin feature-x -o note=src/main.py", ALLOW),
+        ("a docs/main path in a push option, beside a feature force-push",
+         "git push --force origin feature-x -o note=docs/main", ALLOW),
+        ("an a/master path in a push option, beside a feature force-push",
+         "git push --force origin feature-x -o note=a/master", ALLOW),
+        ("a src/main.py path in a quoted push-option value",
+         'git push --force origin feature-x --push-option="lint src/main.py"', ALLOW),
+        # The consumed prefix must still be a REFSPEC position, not any
+        # occurrence of the string: inside a path the `r` of `refs` is preceded
+        # by a word character, so the lookbehind rejects it. This row moves on
+        # the lazy fix too, for the same reason as the four above.
+        ("a .git/refs/heads/main path in a push option",
+         "git push --force origin feature-x -o x=.git/refs/heads/main", ALLOW),
+        # Pins for properties the lazy mutation does not touch, kept because
+        # each holds a real guarantee and each would move on a DIFFERENT
+        # mistake. Measured against both patterns, so the claim is not a guess:
+        #   `main/docs`             -- held by the LOOKAHEAD (a trailing slash),
+        #                              which neither pattern permits
+        #   `topic/mainline-notes`  -- held by the lookahead (`main` + `l`)
+        #   the `&&` and `;` rows   -- held by STAGE SCOPING: the path sits in
+        #                              a different statement from the push, so
+        #                              no branch-token pattern can arm the rule
+        #                              through them (#1309/#1310)
+        ("a main/ directory path in a push option",
+         "git push --force origin feature-x -o note=main/docs", ALLOW),
+        ("force-push topic/mainline-notes", "git push --force origin topic/mainline-notes", ALLOW),
+        ("force-push refs/heads/feature-x", "git push --force origin refs/heads/feature-x", ALLOW),
+        ("force-push feature then cat src/main.py",
+         "git push --force origin feature-x && cat src/main.py", ALLOW),
+        ("a src/main.py argument in a statement beside a feature force-push",
+         "git diff --force-if-includes src/main.py; git push --force origin feature-x", ALLOW),
+        # #1333 -- the FLAG half, and a different cause needing a different fix.
+        # A leading `+` on a refspec forces the update by itself, so there is no
+        # `--force`, no `-f` and no `--force-with-lease` for either force pattern
+        # to find. Nine BLOCK rows, all ALLOWED on `main` at 819f0d3. The `-q`
+        # and `--atomic` rows are the ones that show the miss is not about flag
+        # parsing: neither is a force flag, and the command needs none.
+        ("refspec-level force +main", "git push origin +main", BLOCK),
+        ("refspec-level force +master", "git push origin +master", BLOCK),
+        ("refspec-level force +main behind -q", "git push -q origin +main", BLOCK),
+        ("refspec-level force +main behind --atomic", "git push --atomic origin +main", BLOCK),
+        ("refspec-level force +main behind --no-verify",
+         "git push --no-verify origin +main", BLOCK),
+        ("refspec-level force +main:main", "git push origin +main:main", BLOCK),
+        ("refspec-level force +HEAD:main", "git push origin +HEAD:main", BLOCK),
+        # The CROSSING: these three need #1332's fix as well as #1333's, since
+        # the `+` supplies the force and `refs/heads/` hides the token. Either
+        # fix alone leaves them open, which is why both halves land together --
+        # whichever shipped second would otherwise have had to re-probe the
+        # pair, and nothing would have failed if it did not.
+        ("refspec-level force +refs/heads/main", "git push origin +refs/heads/main", BLOCK),
+        ("refspec-level force +HEAD:refs/heads/main",
+         "git push origin +HEAD:refs/heads/main", BLOCK),
+        ("refspec-level force +refs/heads/master", "git push origin +refs/heads/master", BLOCK),
+        # A shell quote is not part of the argument git receives, so a QUOTED
+        # refspec is the same refspec -- but to a pattern over command text the
+        # quote sits exactly where the `+` test anchors. All seven of these
+        # were ALLOWED by the FIRST draft of this fix, which anchored on
+        # `(?<!\S)` and ended at `(?::|\s|$)`; each is a real forced update of
+        # a protected branch. They are here because the mutation review below
+        # found them: the ALLOW rows meant to pin the pattern's narrowness did
+        # not move when it was widened to a bare `\+`, and asking why turned up
+        # a hole in the fix rather than a hole in the rows.
+        ("refspec-level force '+main'", "git push origin '+main'", BLOCK),
+        ('refspec-level force "+main"', 'git push origin "+main"', BLOCK),
+        ("refspec-level force '+master'", "git push origin '+master'", BLOCK),
+        ("refspec-level force '+HEAD:main'", "git push origin '+HEAD:main'", BLOCK),
+        ("refspec-level force '+refs/heads/main'",
+         "git push origin '+refs/heads/main'", BLOCK),
+        ('refspec-level force "+refs/heads/main"',
+         'git push origin "+refs/heads/main"', BLOCK),
+        ("refspec-level force as an ANSI-C quoted refspec",
+         "git push origin $'+main'", BLOCK),
+        # ...and the ALLOW half, which is what stops a too-broad `+` match. A
+        # bare `+` is ordinary in `grep -E 'a+'`, in `--format=%h+`, in `$((1 +
+        # 2))` and inside a commit message, and a `+` on a FEATURE refspec is a
+        # legitimate force-push the rule must not touch.
+        #
+        # These four are the rows that DISCRIMINATE, and they are the reason
+        # the six prose rows after them are not enough on their own. Rule 2
+        # requires its three halves in ONE stage, so a `+` sitting in a
+        # different statement from the push cannot arm the rule however broad
+        # the pattern is -- which is exactly why widening the pattern to `\+`
+        # left the prose rows green and scored as "nothing to see". Each of
+        # these holds the `+`, the verb and the protected token in one stage,
+        # and each is allowed only because the `+` is not at the start of a
+        # ref-shaped word.
+        ("a + inside a quoted push-option value, beside a main push",
+         "git push origin main --push-option='ci.notify=+team'", ALLOW),
+        ("a spaced + inside a quoted push-option value, beside a main push",
+         'git push origin HEAD:main -o note="a + b"', ALLOW),
+        ("a + glued into a word, beside a main push",
+         "git push origin main -o x=a+b", ALLOW),
+        ("a c++ inside a quoted push-option value, beside a main push",
+         'git push origin main -o msg="c++ notes"', ALLOW),
+        # Discrimination, measured on a detached worktree: relaxing the pattern
+        # to a bare `\+` reddens exactly the four rows above (`want=allow
+        # got=block`) and leaves every BLOCK row green, while removing the
+        # clause entirely loosens exactly the seventeen `+` BLOCK rows
+        # (`want=block got=allow`) and reddens no ALLOW row. Both directions
+        # move, and they move DIFFERENT rows.
+        ("refspec-level force to a feature branch", "git push origin +feature-x", ALLOW),
+        ("plain push of main is not a force", "git push origin main", ALLOW),
+        ("plain push of HEAD:main is not a force", "git push origin HEAD:main", ALLOW),
+        ("a commit message holding a bare + and main, then a feature push",
+         "git commit -m 'fix + 1 thing on main'; git push origin feature-x", ALLOW),
+        ("a commit message holding +1 and main, then a feature push",
+         "git commit -m 'main +1 review'; git push origin feature-x", ALLOW),
+        ("a feature push piped through grep -E 'a+' naming main",
+         "git push origin feature-x | grep -E 'a+' main", ALLOW),
+        ("a --format=%h+ naming main, then a feature push",
+         "git log --format=%h+ main; git push origin feature-x", ALLOW),
+        ("shell arithmetic with a + naming main, then a feature push",
+         "echo $((1 + 2)) main; git push origin feature-x", ALLOW),
+        ("a + inside a quoted API body naming main, then a feature push",
+         "gh api repos/o/r/issues/1/comments -f body='+ main' ; git push origin feature-x", ALLOW),
     ]),
 
     Rule("echo-secret-var", 'Refusing to echo/print a secret value', BLOCK_TIER, [

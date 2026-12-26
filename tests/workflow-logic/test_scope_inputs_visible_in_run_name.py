@@ -79,15 +79,7 @@ SCOPE_INPUT = re.compile(r"^(domains?|repos?|reponame|targets?|zones?|sites?)$",
 # 120 is deliberately NOT here: it is the workflow that motivated the guard, it
 # had a live gate waiting when this was written, and a guard that exempts its
 # own worked example proves nothing.
-KNOWN_UNREADABLE_TARGETS = {
-    "119-bulk-staging-cname-github-pages.yml",  # domains, target
-    "301-m365-domain-preflight.yml",  # domain
-    "304-m365-dkim-enable.yml",  # domain
-    "506-google-fleet-telemetry-reachability.yml",  # domains
-    "720-create-repo.yml",  # RepoName
-    "732-bulk-create-repos.yml",  # Domains
-    "746-bulk-enable-pages.yml",  # Domains
-}
+KNOWN_UNREADABLE_TARGETS: set[str] = set()
 
 
 def unreadable_targets(workflows) -> dict[str, list[str]]:

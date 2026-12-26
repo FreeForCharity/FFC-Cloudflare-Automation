@@ -164,7 +164,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Checkout
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
 
       # The exit code is CAPTURED, not propagated: the reporting step below has
       # to run in order to say anything, and a non-zero exit here is the normal

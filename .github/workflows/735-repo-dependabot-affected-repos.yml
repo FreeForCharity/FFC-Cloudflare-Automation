@@ -184,7 +184,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Checkout
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
 
       - name: Regenerate dependabot-affected-repos.json
         shell: pwsh

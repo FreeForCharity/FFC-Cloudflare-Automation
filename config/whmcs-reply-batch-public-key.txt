@@ -1,0 +1,6 @@
+# Public half of the workflow 246 batch key (a `v2.<rsa spki>.<ml-kem spki>` line).
+# Not set up yet. Setup (Clarke): make the key pair with
+#   python3 scripts/whmcs-ticket-thread-decrypt.py keygen --out 246-batch.pem
+# store the PEM file's contents in Key Vault kv-ffc-admin-prod-cbm as the secret
+# wr-all-ffc-whmcs-reply-batch-key, put the printed v2. line below in a PR, then
+# delete the local PEM file. Until then 246 refuses every batch.

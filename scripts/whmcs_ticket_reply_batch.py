@@ -18,7 +18,7 @@ any message carries an email address or a phone number other than FFC's
 published 520-222-8104 (shared with scripts/whmcs_custom_ticket_batch.py).
 
 Input: a JSON array of objects:
-  {"ticket": "#483339", "message": "Hi ...", "status": "Answered"}
+  {"ticket": "#100001", "message": "Hi ...", "status": "Answered"}
 - ticket: the customer-facing number with a leading '#' (resolved in WHMCS with
   GetTicket ticketnum, the same lookup 207 and 235 use).
 - message: optional. When present it is posted as a client-visible reply from
@@ -67,7 +67,7 @@ def build_plan(raw: str) -> list[dict]:
             raise PlanError(f"entry {i} has unknown keys: {sorted(extra)}")
         ticket = entry.get("ticket")
         if not isinstance(ticket, str) or not TICKET_RE.fullmatch(ticket.strip()):
-            raise PlanError(f"entry {i}: ticket must be the customer-facing number with a leading '#', e.g. #483339")
+            raise PlanError(f"entry {i}: ticket must be the customer-facing number with a leading '#', e.g. #100001")
         ticket = ticket.strip()
         if ticket in seen:
             raise PlanError(f"entry {i} repeats ticket {ticket}")

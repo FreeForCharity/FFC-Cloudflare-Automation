@@ -13,11 +13,20 @@ run-name: 'WHMCS Ticket Reply Batch (dry_run=${{ inputs.dry_run }})'
 # nothing could set Answered or Closed, so tickets answered by plain email
 # stayed Open in WHMCS forever.
 #
-# `plan` (no environment, no WHMCS credential) validates `replies_json` with
-# scripts/whmcs_ticket_reply_batch.py and writes every reply and status verbatim
-# to the run summary, so the approver reads exactly what goes out. `send`
-# (whmcs-prod) runs them one by one through scripts/whmcs-ticket-reply.ps1.
-# One failure does not stop the rest; the job fails if any failed.
+# This repo is PUBLIC and every step's env is printed in its log, so the reply
+# text never travels in plain form (2026-12-16: the old `replies_json` input put
+# every reply in the public log). The approver reads every reply in chat first;
+# the agent then seals the batch with scripts/whmcs_reply_batch_seal.py to the
+# 246 batch key (public half in config/whmcs-reply-batch-public-key.txt, private
+# half only in Key Vault as wr-all-ffc-whmcs-reply-batch-key).
+#
+# `plan` (no environment, no WHMCS credential, no key) checks the envelope and
+# publishes only the entry count and the batch fingerprint (SHA-256 of the exact
+# JSON the approver read). Approve only if that fingerprint matches the one given
+# in chat. `send` (whmcs-prod) opens the batch with the Key Vault key, re-checks
+# the fingerprint and count, validates every entry, then runs them one by one
+# through scripts/whmcs-ticket-reply.ps1. Its log and summary name entries by
+# position only. One failure does not stop the rest; the job fails if any failed.
 #
 # Deliberately NOT in config/charity-lane-gate-policy.json: free text is never
 # approved by the broker (753) or the Onboarding Conductor, only by a human.
@@ -25,11 +34,18 @@ run-name: 'WHMCS Ticket Reply Batch (dry_run=${{ inputs.dry_run }})'
 on:
   workflow_dispatch:
     inputs:
-      replies_json:
+      replies_sealed:
         description:
-          'JSON array of {"ticket":"#NNNNNN","message":"...","status":"Answered|Closed|..."} (at
-          most 40; message or status may be omitted, not both). No emails or phone numbers other
-          than 520-222-8104.'
+          'Sealed batch from scripts/whmcs_reply_batch_seal.py seal (base64). Never plain reply
+          text: this repo is public.'
+        required: true
+        type: string
+      batch_count:
+        description: 'Number of entries in the sealed batch (from seal)'
+        required: true
+        type: string
+      batch_sha256:
+        description: 'Fingerprint of the batch the approver read (from seal)'
         required: true
         type: string
       admin_username:
@@ -60,21 +76,25 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - name: Validate and render every entry
-        id: plan
-        env:
-          REPLIES_JSON: ${{ inputs.replies_json }}
+      - name: Install the envelope library (cryptography with ML-KEM)
         run: |
           set -euo pipefail
-          python3 scripts/whmcs_ticket_reply_batch.py --plan-out reply-plan.json --summary "$GITHUB_STEP_SUMMARY"
-          count=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' reply-plan.json)
-          echo "count=$count" >> "$GITHUB_OUTPUT"
+          # Same probe as 722-ci: an older preinstalled cryptography imports fine and lacks ML-KEM.
+          python3 -c 'from cryptography.hazmat.primitives.asymmetric import mlkem' 2>/dev/null \
+            || python3 -m pip install --quiet --upgrade cryptography \
+            || python3 -m pip install --quiet --upgrade --break-system-packages cryptography
+          python3 -c 'from cryptography.hazmat.primitives.asymmetric import mlkem'
 
-      - uses: actions/upload-artifact@v7
-        with:
-          name: reply-plan
-          path: reply-plan.json
-          retention-days: 14
+      - name: Check the sealed batch (count and fingerprint only)
+        id: plan
+        env:
+          REPLIES_SEALED: ${{ inputs.replies_sealed }}
+          BATCH_COUNT: ${{ inputs.batch_count }}
+          BATCH_SHA256: ${{ inputs.batch_sha256 }}
+        run: |
+          set -euo pipefail
+          python3 scripts/whmcs_reply_batch_seal.py inspect --summary "$GITHUB_STEP_SUMMARY"
+          echo "count=$BATCH_COUNT" >> "$GITHUB_OUTPUT"
 
   send:
     needs: plan
@@ -87,16 +107,35 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - uses: actions/download-artifact@v8
-        with:
-          name: reply-plan
-          path: plan
-
       # WHMCS credential from Key Vault at runtime via OIDC (single source of truth).
       - uses: ./.github/actions/whmcs-secrets-from-kv
         with:
           azure-client-id: ${{ vars.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
           azure-tenant-id: ${{ vars.WR_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Open the sealed batch with the Key Vault key
+        shell: pwsh
+        env:
+          REPLIES_SEALED: ${{ inputs.replies_sealed }}
+          BATCH_COUNT: ${{ inputs.batch_count }}
+          BATCH_SHA256: ${{ inputs.batch_sha256 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install --quiet --upgrade cryptography
+          python -c 'from cryptography.hazmat.primitives.asymmetric import mlkem'
+          if ($LASTEXITCODE -ne 0) { throw 'could not install cryptography with ML-KEM' }
+          $keyFile = Join-Path $env:RUNNER_TEMP 'reply-batch-key.pem'
+          $pem = az keyvault secret show --vault-name kv-ffc-admin-prod-cbm --name wr-all-ffc-whmcs-reply-batch-key --query value -o tsv
+          if ($LASTEXITCODE -ne 0 -or -not $pem) { Write-Output '::error::Key Vault secret wr-all-ffc-whmcs-reply-batch-key is missing or unreadable (246 batch key not set up).'; exit 1 }
+          foreach ($line in ($pem -split "`n")) { if ($line.Trim() -and $line -notmatch '^-----') { Write-Output "::add-mask::$($line.Trim())" } }
+          Set-Content -LiteralPath $keyFile -Value $pem -Encoding ascii -NoNewline
+          New-Item -ItemType Directory -Force -Path plan | Out-Null
+          try {
+            python scripts/whmcs_reply_batch_seal.py open --key $keyFile --plan-out plan/reply-plan.json
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          } finally {
+            Remove-Item -LiteralPath $keyFile -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Reply and set status on every ticket
         shell: pwsh
@@ -124,7 +163,8 @@ jobs:
               $cmd = @('-NoProfile', '-File', '.\scripts\whmcs-ticket-reply.ps1', '-TicketNumber', $t)
               if ($msg) { $cmd += @('-Message', $msg, '-AdminUsername', $env:ADMIN_USERNAME) }
               if ($status) { $cmd += @('-Status', $status) }
-              $out = & pwsh @cmd
+              # 2>&1 keeps the child's error text (which can name the ticket) out of this public log.
+              $out = & pwsh @cmd 2>&1
               if ($LASTEXITCODE -ne 0) { throw "whmcs-ticket-reply.ps1 exited $LASTEXITCODE" }
               # Only the trailing JSON object: a transient-retry warning can precede it.
               $m = [regex]::Match(($out | Out-String), '(?s)\{\s*"action".*\}\s*$')
@@ -132,14 +172,15 @@ jobs:
               $res = $m.Value | ConvertFrom-Json
               $what = if ($msg) { 'replied' } else { 'status only' }
               $shown = if ($status) { $status } else { 'unchanged' }
-              Write-Output "DONE ${n} ${t}: $($res.action), status $shown"
-              $rows.Add("| $n | $t | $what | $shown | ok |")
+              # Position only: ticket numbers and text stay out of this public log.
+              Write-Output "DONE entry ${n}: $($res.action), status $shown"
+              $rows.Add("| $n | $what | $shown | ok |")
             } catch {
               $failed++
-              Write-Output "::error::FAILED ${n} ${t}: $($_.Exception.Message)"
-              $rows.Add("| $n | $t | | | FAILED |")
+              Write-Output "::error::FAILED entry ${n} (see the batch the approver read for which ticket)"
+              $rows.Add("| $n | | | FAILED |")
             }
           }
-          $md = @('### Tickets worked', '', '| # | ticket | action | status | result |', '| --- | --- | --- | --- | --- |') + $rows
+          $md = @('### Entries worked', '', '| entry | action | status | result |', '| --- | --- | --- | --- |') + $rows
           $md -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           if ($failed -gt 0) { Write-Output "::error::$failed of $($plan.Count) entries failed."; exit 1 }

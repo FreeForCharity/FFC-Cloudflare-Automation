@@ -1,0 +1,47 @@
+name: Trial of the live domain warning, changes nothing
+on:
+  push:
+    branches: [claude/live-check-trial]
+permissions:
+  contents: read
+jobs:
+  live_check:
+    name: Is the domain in use today? (no approval)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    outputs:
+      headline: ${{ steps.look.outputs.headline }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: look
+        run: |
+          node scripts/live-domain-warning.mjs --workflow=102 --domain=freeforcharity.org --moves-nameservers=false --records-preview-only=true
+          node scripts/live-domain-warning.mjs --workflow=701 --domain=ffcadmin.org --changes-dns=true --dry-run=true
+          node scripts/live-domain-warning.mjs --workflow=102 --domain=no-such-name-ffc-trial.org --moves-nameservers=true
+          node scripts/live-domain-warning.mjs --workflow=102 --domain=wikipedia.org --moves-nameservers=true
+  waits:
+    name: "Move the nameservers (${{ needs.live_check.outputs.headline || 'COULD NOT CHECK' }})"
+    needs: [live_check]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo nothing
+  skipped:
+    name: "Skipped job (${{ needs.live_check.outputs.headline || 'COULD NOT CHECK' }})"
+    needs: [live_check]
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo nothing
+  broken_check:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    outputs:
+      headline: ''
+    steps:
+      - run: exit 1
+  after_broken_check:
+    name: "Runs anyway (${{ needs.broken_check.outputs.headline || 'COULD NOT CHECK if the domain is in use' }})"
+    needs: [broken_check]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo nothing

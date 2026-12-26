@@ -1,0 +1,4 @@
+for d in qtbb.org operationfullcircle.org stepeople.org 3dmc2.com burnsurvivorscharity.org tasteandseelocal.org npfan.org greenrecon.org cactuswrenpreschool.com hclwellness.org jwvpost619.org amplifiedaid.org; do
+ for s in ns1.freeforcharity.org ns2.freeforcharity.org; do echo "NSQ $d @$s aa=$(dig +norecurse +noall +comments SOA $d @$s | grep -c 'flags:.* aa') $(dig +norecurse +short NS $d @$s | sort | tr '\n' ' ')"; done; done
+for d in $(awk '/^\$ZONE/{print $2}' tmp-dns-inventory/zones.txt) facinggiantsnc.com; do t=${d##*.}; p=$(dig +short NS $t. | head -1); echo "DSQ $d ds=$(dig +norecurse +short DS $d @$p | wc -l) $(dig +norecurse +noall +authority NS $d @$p | awk '$4=="NS"{print $5}' | sort | tr '\n' ' ')"; done
+dig +short NS freeforcharity.org; dig +short ns1.freeforcharity.org; dig +short dane.ns.cloudflare.com

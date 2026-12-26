@@ -629,7 +629,30 @@
       "description": "Makes many zones in FFC's Cloudflare and loads each one's DNS records, in ONE approved run, for domains whose DNS runs somewhere FFC cannot see. Wraps scripts/cloudflare-zones-prepare.py.  The order of a DNS move is: a zone that already answers the same (this workflow), a record by record comparison, and only then the nameserver change at the registrar. 110 makes one zone per approval and 128 fills one zone per approval, so 32 domains meant 64 approvals.  It never touches a nameserver, the registrar, WHMCS or another Cloudflare account. The zones stay PENDING, so visitors and mail notice nothing. Cloudflare deletes a free-plan zone that is still pending after 28 days, records and all: run this again with the same list if that happens.  Safety: add-only (never edits or deletes a record, never removes a zone), every record DNS-only, an ACTIVE zone is refused, and the whole run is refused before any write on a bad line, a conflict, a zone in FFC's other account, or an address that is Cloudflare's own proxy (what a public lookup of a proxied name returns; copied as the origin it would loop). An ungated read-only job prints the plan first, and the write job reads every zone back and compares it with the list.",
       "safetyLevel": "Writes (dry-run default)",
       "approvalEnv": "cloudflare-prod-read / \u2705 cloudflare-prod-write",
-      "guard": "`dry_run` (default true); preview job always runs read-only and prints every zone and record; one approval creates and fills up to 60 zones; zones stay PENDING, never touches a nameserver, the registrar or WHMCS; add-only (never edits or deletes a record, never removes a zone), every record DNS-only; refuses the whole run on a bad line, a conflict, an ACTIVE zone, a zone in the other account or a Cloudflare proxy address; reads every zone back and fails when it differs from the list",
+      "guard": "`dry_run` (default true); preview job always runs read-only and prints every zone and record; one approval creates and fills up to 60 zones; zones stay PENDING, never touches a nameserver, the registrar or WHMCS; a `$REDIRECT` line points a second name at its main site with 111's rule; add-only (never edits or deletes a record, never removes a zone), every record DNS-only; refuses the whole run on a bad line, a conflict, an ACTIVE zone, a zone in the other account or a Cloudflare proxy address; reads every zone back and fails when it differs from the list",
+      "category": "Cloudflare / DNS / Domain",
+      "categoryCode": "CF"
+    },
+    {
+      "number": 131,
+      "title": "DNS - Switch Nameservers to FFC (Bulk) (Admin)",
+      "apis": [
+        "CF",
+        "WHMCS"
+      ],
+      "file": "131-switch-nameservers.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "cloudflare-prod-read",
+        "cloudflare-prod-write",
+        "whmcs-prod"
+      ],
+      "description": "Moves many domains onto FFC's nameservers in ONE approved run, once 130 has made and filled their zones. This is the step visitors and mail do see, so the ungated first job proves for each domain that FFC's zone answers what the domain answers today, and the run stops before any approval when one would lose something. Wraps scripts/nameserver-switch-check.py.  A domain nobody answers for today has nothing to lose and passes. `accept_differences` names the domains whose website differences are wanted, such as a holding page in place of a dead site. Name one as `one.org+mail` to accept what can reach its mail too. A lookup that fails, a DNSSEC record, old nameservers that disagree or a subdomain handed elsewhere stops the run whatever is accepted.  Two jobs wait for approval at the same moment, so one \"Review deployments\" covers both: - Cloudflare: turn the ns1/ns2.freeforcharity.org pair on for each zone (110's setting) - WHMCS: tell the registrar. For each domain it first waits until FFC's nameservers serve what the plan showed and checks that today's answers have not changed. One that fails is left as it is, and the others go on. The registrar is read back after every change (#1953), old third to fifth nameservers are emptied, and a domain counts as switched once the registry lists the pair.  To undo one: 102's script with the old nameservers, which the plan prints.",
+      "safetyLevel": "Writes (dry-run default)",
+      "approvalEnv": "\u2705 cloudflare-prod-write / \u2705 whmcs-prod",
+      "guard": "`dry_run` (default true); ungated check job (cloudflare-prod-read) compares every domain with today's answers and prints the plan with the old nameservers; the whole run stops before any approval when one would lose or change a record, unless it is named in `accept_differences`; both gates open together, so one review covers them; each domain is checked again straight before its switch and left alone if anything moved; the registrar is read back",
       "category": "Cloudflare / DNS / Domain",
       "categoryCode": "CF"
     },

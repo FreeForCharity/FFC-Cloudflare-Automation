@@ -27,6 +27,7 @@ WORKFLOW = ROOT / ".github" / "workflows" / "130-dns-prepare-zones.yml"
 _spec = importlib.util.spec_from_file_location("cf_zones_prepare", SCRIPT)
 prep = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(prep)
+prep.READ_WAIT = 0
 
 LONG = "v=DKIM1; k=rsa; p=" + "A" * 300
 GOOD = f"""; two domains
@@ -194,6 +195,58 @@ def test_a_record_cloudflare_refuses_fails_that_zone_and_the_run():
     assert v["zones"][0]["missing"] and v["zones"][1]["ok"], "the other zone must still be made"
 
 
+class LateCloudflare(FakeCloudflare):
+    """The list of a freshly written zone is short, or disagrees with its total, for a few reads."""
+
+    late = 3
+
+    def __call__(self, method, path, token, body=None):
+        res = super().__call__(method, path, token, body)
+        if "/dns_records?" in path and res["result"] and self.late > 0:
+            self.late -= 1
+            res["result"] = res["result"][:-1]
+            if self.late % 2:
+                res["result_info"]["total_count"] = len(res["result"])
+        return res
+
+
+def test_a_late_record_list_is_waited_for():
+    fake = LateCloudflare()
+    rc, v = _run(GOOD, fake, "--apply")
+    assert rc == 0 and v["zones"][0]["match"] == 4, v
+    fake = LateCloudflare()
+    fake.late = 1000
+    rc, v = _run(GOOD, fake, "--apply")
+    assert rc == 1 and v["zones"][0]["status"] == "pending", v
+
+
+class RestoredCloudflare(FakeCloudflare):
+    """Cloudflare hands a zone it deleted earlier its old records back."""
+
+    restored = [
+        {"type": "A", "name": "mail.one.example.org", "content": "192.0.2.10", "ttl": 3600},
+        {"type": "TXT", "name": "one.example.org", "content": '"left over"', "ttl": 300},
+    ]
+
+    def __call__(self, method, path, token, body=None):
+        res = super().__call__(method, path, token, body)
+        if method == "POST" and path == "/zones" and body["name"] == "one.example.org":
+            self.records["z-one.example.org"] = [dict(r) for r in self.restored]
+        return res
+
+
+def test_a_zone_that_comes_back_with_old_records_is_finished_and_they_are_reported():
+    fake = RestoredCloudflare()
+    rc, v = _run(GOOD, fake, "--apply")
+    one = v["zones"][0]
+    assert rc == 1 and one["match"] == 4 and one["extra"] == ['TXT one.example.org "left over"'], v
+    assert one["failed"] == [], "what was already there is not a failure"
+    fake = RestoredCloudflare()
+    fake.restored = [{"type": "A", "name": "www.one.example.org", "content": "192.0.2.7"}]
+    rc, v = _run(GOOD, fake, "--apply")
+    assert rc == 1 and "do not fit" in v["zones"][0]["failed"][0] and v["zones"][1]["ok"], v
+
+
 def test_extra_records_are_reported_never_removed():
     fake = FakeCloudflare({("ffc", "one.example.org"): {"id": "z1", "status": "pending"}})
     fake.records["z1"] = [{"type": "A", "name": "old.one.example.org", "content": "192.0.2.9"}]
@@ -202,6 +255,34 @@ def test_extra_records_are_reported_never_removed():
     src = SCRIPT.read_text(encoding="utf-8")
     for verb in ('"PUT"', '"PATCH"', '"DELETE"'):
         assert verb not in src, verb
+
+
+TWO_NAMES = """$ZONE one.example.com
+$REDIRECT one.example.org
+@   300 IN A 192.0.2.1
+www 300 IN A 192.0.2.1
+"""
+
+
+def test_a_second_name_carries_its_redirect_to_the_workflow():
+    fake = FakeCloudflare()
+    rc, v = _run(TWO_NAMES, fake, "--apply")
+    assert rc == 0 and v["zones"][0]["redirect"] == "one.example.org" and v["zones"][0]["match"] == 2, v
+    for rec in fake.records["z-one.example.com"]:
+        rec["proxied"] = True  # what the redirect step leaves behind
+    before = len(fake.writes)
+    rc, v = _run(TWO_NAMES, fake, "--apply")
+    assert rc == 0 and len(fake.writes) == before, "a second run must accept its own redirect"
+    rc, v = _run(GOOD, FakeCloudflare())
+    assert rc == 0 and v["zones"][0]["redirect"] is None
+
+
+def test_redirect_mistakes_are_refused():
+    _refused(TWO_NAMES.replace("www 300 IN A 192.0.2.1\n", ""), "needs a record at www.one.example.com")
+    for bad in ("$REDIRECT", "$REDIRECT one.example.com", "$REDIRECT www.one.example.com", "$REDIRECT https://one.example.org",
+                "$REDIRECT a.org\n$REDIRECT b.org"):
+        _refused(TWO_NAMES.replace("$REDIRECT one.example.org", bad), "$REDIRECT main.example.org")
+    _refused("$REDIRECT a.org\n" + GOOD, "line 1")
 
 
 def test_the_workflow_is_gated_and_never_reaches_a_registrar():
@@ -215,6 +296,7 @@ def test_the_workflow_is_gated_and_never_reaches_a_registrar():
     assert jobs["apply"]["if"] == "inputs.dry_run != true"
     assert jobs["apply"]["needs"] == "preview"
     runs = {j: "\n".join(s.get("run", "") for s in jobs[j]["steps"]) for j in jobs}
+    assert "Set-CloudflareRedirectRule.ps1" in runs["apply"] and "redirect" not in runs["preview"]
     assert "--apply" in runs["apply"] and "--apply" not in runs["preview"]
     code = "\n".join(runs.values())
     for word in ("whmcs", "nameservers-update", "registrar", "enom"):

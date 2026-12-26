@@ -1,2 +1,3 @@
-python3 -u tmp-dns-inventory/sw/real.py 2>&1
-for i in 1 2 3; do dig +short @1.1.1.1 tasteandseelocal.org.cdn.hstgr.net A; dig +short @ns1.dns-parking.com tasteandseelocal.org A; sleep 2; done 2>&1 | sed 's/^/RL taste /'
+python3 -u tmp-dns-inventory/rdap.py tmp-dns-inventory/ten.txt 2>&1 | sed 's/^/RL /'
+timeout 500 python3 -u tmp-dns-inventory/collect.py tmp-dns-inventory/ten.txt 2>&1 | sed 's/^/RL /'
+for d in $(cat tmp-dns-inventory/ten.txt); do echo "RL web $d $(curl -s -o /dev/null -m 15 -w '%{http_code} %{redirect_url}' http://$d)"; done

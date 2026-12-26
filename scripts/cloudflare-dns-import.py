@@ -37,6 +37,7 @@ cloudflare-tokens-from-kv action.
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import os
 import re
@@ -215,6 +216,13 @@ def parse_records(text: str, zone: str) -> list[dict]:
             }
         else:
             rec["content"] = value.split()[0]
+            try:
+                version = ipaddress.ip_address(rec["content"]).version
+            except ValueError:
+                version = 0
+            if version != (4 if rtype == "A" else 6):
+                errors.append(f"line {lineno}: {rec['content']} is not an address for type {rtype}")
+                continue
         if rtype in ("A", "AAAA", "CNAME"):
             rec["proxied"] = False
         records.append(rec)
@@ -230,7 +238,10 @@ def parse_records(text: str, zone: str) -> list[dict]:
 def _key(rec: dict) -> tuple:
     content = str(rec.get("content", ""))
     if rec["type"] == "TXT":
-        content = content.strip('"')
+        # Cloudflare hands a value over 255 bytes back as several quoted strings.
+        content = re.sub(r'"\s+"', "", content.strip('"'))
+    elif rec["type"] == "AAAA":
+        content = str(ipaddress.ip_address(content)) if ":" in content else content
     elif rec["type"] in ("CNAME", "MX", "NS"):
         content = content.rstrip(".").lower()
     elif rec["type"] == "SRV":
@@ -239,15 +250,23 @@ def _key(rec: dict) -> tuple:
     return (rec["type"], rec["name"].lower(), content, rec.get("priority"))
 
 
-def build_plan(wanted: list[dict], existing: list[dict]) -> list[dict]:
-    """Return one {"action": create|exists, "record": ...} per wanted record. Raises PlanError."""
+def build_plan(
+    wanted: list[dict], existing: list[dict], beside_cname: frozenset = frozenset()
+) -> list[dict]:
+    """Return one {"action": create|exists, "record": ...} per wanted record. Raises PlanError.
+
+    beside_cname names the types that may share a name with a CNAME. The DNS standard allows none.
+    Cloudflare itself does take TXT and MX there, so a copy of a Cloudflare zone may need them.
+    """
     have = {_key(r) for r in existing}
     seen: set = set()
     names_by_type: dict[str, set] = {}
     for r in existing + wanted:
         names_by_type.setdefault(r["name"].lower(), set()).add(r["type"])
     conflicts = [
-        n for n, types in names_by_type.items() if "CNAME" in types and len(types) > 1
+        n
+        for n, types in names_by_type.items()
+        if "CNAME" in types and types - beside_cname != {"CNAME"}
     ]
     cname_counts: dict[str, int] = {}
     for r in wanted:

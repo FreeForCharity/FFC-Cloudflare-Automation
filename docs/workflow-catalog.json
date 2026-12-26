@@ -613,6 +613,27 @@
       "categoryCode": "CF"
     },
     {
+      "number": 130,
+      "title": "DNS - Prepare Zones (Bulk, no nameserver change) (Admin)",
+      "apis": [
+        "CF"
+      ],
+      "file": "130-dns-prepare-zones.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "cloudflare-prod-read",
+        "cloudflare-prod-write"
+      ],
+      "description": "Makes many zones in FFC's Cloudflare and loads each one's DNS records, in ONE approved run, for domains whose DNS runs somewhere FFC cannot see. Wraps scripts/cloudflare-zones-prepare.py.  The order of a DNS move is: a zone that already answers the same (this workflow), a record by record comparison, and only then the nameserver change at the registrar. 110 makes one zone per approval and 128 fills one zone per approval, so 32 domains meant 64 approvals.  It never touches a nameserver, the registrar, WHMCS or another Cloudflare account. The zones stay PENDING, so visitors and mail notice nothing. Cloudflare deletes a free-plan zone that is still pending after 28 days, records and all: run this again with the same list if that happens.  Safety: add-only (never edits or deletes a record, never removes a zone), every record DNS-only, an ACTIVE zone is refused, and the whole run is refused before any write on a bad line, a conflict, a zone in FFC's other account, or an address that is Cloudflare's own proxy (what a public lookup of a proxied name returns; copied as the origin it would loop). An ungated read-only job prints the plan first, and the write job reads every zone back and compares it with the list.",
+      "safetyLevel": "Writes (dry-run default)",
+      "approvalEnv": "cloudflare-prod-read / \u2705 cloudflare-prod-write",
+      "guard": "`dry_run` (default true); preview job always runs read-only and prints every zone and record; one approval creates and fills up to 60 zones; zones stay PENDING, never touches a nameserver, the registrar or WHMCS; add-only (never edits or deletes a record, never removes a zone), every record DNS-only; refuses the whole run on a bad line, a conflict, an ACTIVE zone, a zone in the other account or a Cloudflare proxy address; reads every zone back and fails when it differs from the list",
+      "category": "Cloudflare / DNS / Domain",
+      "categoryCode": "CF"
+    },
+    {
       "number": 201,
       "title": "WHMCS - Export Domains (Report)",
       "apis": [

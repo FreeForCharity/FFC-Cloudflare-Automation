@@ -553,6 +553,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 127 | Cloudflare - Email Routing Setup (Admin) [CF] | `127-cloudflare-email-routing.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
 | 128 | DNS - Import Records into Zone (Admin) [CF] | `128-dns-import-records.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
 | 129 | DNS - GitHub Pages Domain Challenge (Bulk) (Admin) [CF] | `129-pages-domain-challenge.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
+| 130 | DNS - Prepare Zones (Bulk, no nameserver change) (Admin) [CF] | `130-dns-prepare-zones.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
 ### 2xx — WHMCS
 
 | # | Workflow | File | Triggers | Safety | Approval env |

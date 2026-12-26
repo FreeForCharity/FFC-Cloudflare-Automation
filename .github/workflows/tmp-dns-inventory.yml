@@ -1,0 +1,17 @@
+name: 'TEMP: public DNS inventory (read-only, no credentials)'
+on:
+  push:
+    branches: [claude/dns-inventory-lookup]
+    paths: ['tmp-dns-inventory/**']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Read public DNS
+        run: |
+          command -v dig || (sudo apt-get update -q && sudo apt-get install -y -q bind9-dnsutils)
+          python3 tmp-dns-inventory/collect.py tmp-dns-inventory/domains.txt

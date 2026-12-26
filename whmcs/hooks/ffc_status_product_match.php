@@ -62,10 +62,10 @@
  *     shown on the form itself, with the answers still in place.
  *
  * TWO CHECKS, SAME RULE (2026-12-26)
- *   Checking only at checkout told applicants about a wrong answer after they
- *   had left the form, and the WHMCS 9 cart page has no way back to edit an
- *   answer, so the whole application had to be filled in again. The rule now
- *   runs first on the form step; the checkout check stays as the backstop.
+ *   Checking only at checkout told applicants about a wrong answer two pages
+ *   after they had left the form, where nothing says that Configure on the cart
+ *   page leads back to it. The rule now runs first on the form step; the
+ *   checkout check stays as the backstop.
  *
  * @refs FreeForCharity/FFC-Cloudflare-Automation#697 #678
  */

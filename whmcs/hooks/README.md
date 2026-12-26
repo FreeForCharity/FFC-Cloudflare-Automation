@@ -34,8 +34,8 @@ and invoice are created, and is the backstop. Returning a non-empty array of err
 the step and shows those strings to the applicant; returning `[]` allows it.
 
 Until 2026-12-26 only checkout was checked, and the pre-501(c)(3) form preselected the approved
-answer (its first option), so an applicant who left that question alone was refused at the last step
-with no way back to edit the answer. The option order is fixed by
+answer (its first option), so an applicant who left that question alone was refused at the last
+step, two pages after the form. The option order is fixed by
 `whmcs/admin-api/changes/2026-12-26-pre501c3-legal-status-default.json`.
 
 **The legal-status field id is resolved by name, not hardcoded.** On pid 16 the field happens to be

@@ -84,7 +84,7 @@ def split_redirects(text: str) -> tuple[str, dict[str, str]]:
             zone = parts[1].rstrip(".").lower() if len(parts) == 2 else None
         elif word == "$REDIRECT":
             target = parts[1].rstrip(".").lower() if len(parts) == 2 else ""
-            if zone is None or zone in found or target == zone or not _DOMAIN.fullmatch(target):
+            if zone is None or zone in found or target in (zone, "www." + zone) or not _DOMAIN.fullmatch(target):
                 raise PlanError(f"line {i + 1}: one '$REDIRECT main.example.org' in a block: {line.strip()}")
             found[zone] = target
             lines[i] = ""

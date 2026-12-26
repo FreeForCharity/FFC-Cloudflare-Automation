@@ -51,9 +51,13 @@ BeforeAll {
             'GetClientsDomains' {
                 return [pscustomobject]@{ result = 'success'; totalresults = 1; domains = [pscustomobject]@{ domain = @([pscustomobject]@{ id = '42'; domainname = 'example.com'; ns1 = $global:FakeDb[0]; ns2 = $global:FakeDb[1] }) } }
             }
-            'DomainGetNameservers' { return [pscustomobject]@{ result = 'success'; ns1 = $global:FakeReg[0]; ns2 = $global:FakeReg[1] } }
+            'DomainGetNameservers' { return [pscustomobject]@{ result = 'success'; ns1 = $global:FakeReg[0]; ns2 = $global:FakeReg[1]; ns3 = $global:FakeReg[2]; ns4 = $global:FakeReg[3] } }
             'DomainUpdateNameservers' {
-                if (-not $global:FakeRegistrarIgnoresWrites) { $global:FakeReg = @($Body.ns1, $Body.ns2) }
+                if (-not $global:FakeRegistrarIgnoresWrites) {
+                    # Like a registrar that keeps a slot the caller did not mention.
+                    $keep = @($global:FakeReg)
+                    $global:FakeReg = @($Body.ns1, $Body.ns2) + @(3, 4 | ForEach-Object { if ($Body.ContainsKey("ns$_")) { $Body["ns$_"] } else { $keep[$_ - 1] } })
+                }
                 return [pscustomobject]@{ result = 'success' }
             }
             'UpdateClientDomain' { $global:FakeDb = @($Body.ns1, $Body.ns2); return [pscustomobject]@{ result = 'success' } }
@@ -136,6 +140,29 @@ Describe 'whmcs-domain-nameservers-update.ps1 registrar push' {
         $global:FakeReg = @('anita.ns.cloudflare.com', 'joel.ns.cloudflare.com')
         $r2 = Invoke-Target -Extra @{ RequireRegistryMatch = $true }
         $r2.Exit | Should -Be 1
+    }
+
+    It '-Exact empties the slots the old provider still holds' {
+        $global:FakeDb = @('ns1.freeforcharity.org', 'ns2.freeforcharity.org')
+        $global:FakeReg = @('ns1.freeforcharity.org', 'ns2.freeforcharity.org', 'old3.example.net', 'old4.example.net')
+
+        $r = Invoke-Target
+        $r.Output | Should -Match 'already match'
+
+        $r = Invoke-Target -Extra @{ Exact = $true }
+        $r.Exit | Should -Be 0
+        $global:FakeCalls | Should -Contain 'DomainUpdateNameservers'
+        @($global:FakeReg | Where-Object { $_ }) | Should -Be @('ns1.freeforcharity.org', 'ns2.freeforcharity.org')
+    }
+
+    It '-Exact fails when the registrar keeps an old slot' {
+        $global:FakeDb = @('ns1.freeforcharity.org', 'ns2.freeforcharity.org')
+        $global:FakeReg = @('ns1.freeforcharity.org', 'ns2.freeforcharity.org', 'old3.example.net')
+        $global:FakeRegistrarIgnoresWrites = $true
+
+        $r = Invoke-Target -Extra @{ Exact = $true }
+        $r.Exit | Should -Be 1
+        $r.Output | Should -Match 'Registrar readback does not match'
     }
 
     It '-WhmcsRecordOnly never calls the registrar' {

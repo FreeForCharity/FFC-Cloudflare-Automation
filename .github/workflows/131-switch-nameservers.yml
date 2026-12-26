@@ -9,13 +9,15 @@ run-name: >-
 # one would lose something. Wraps scripts/nameserver-switch-check.py.
 #
 # A domain nobody answers for today has nothing to lose and passes. `accept_differences` names the
-# domains whose differences are wanted, such as a holding page in place of a dead site.
+# domains whose differences are wanted, such as a holding page in place of a dead site. A lookup that
+# fails, or a DNSSEC record at the registry, stops the run whatever is accepted.
 #
 # Two jobs wait for approval at the same moment, so one "Review deployments" covers both:
 #   - Cloudflare: turn the ns1/ns2.freeforcharity.org pair on for each zone (110's setting)
 #   - WHMCS: tell the registrar. For each domain it first waits until FFC's nameservers serve what
 #     the plan showed and checks that today's answers have not changed. One that fails is left as it
-#     is, and the others go on. The registrar is read back after every change (#1953).
+#     is, and the others go on. The registrar is read back after every change (#1953), old third to
+#     fifth nameservers are emptied, and a domain counts as switched once the registry lists the pair.
 #
 # To undo one: 102's script with the old nameservers, which the plan prints.
 
@@ -135,7 +137,7 @@ jobs:
     needs: check
     if: inputs.dry_run != true
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 240
     environment: whmcs-prod
     steps:
       - uses: actions/checkout@v7.0.1
@@ -158,6 +160,7 @@ jobs:
           set -euo pipefail
           command -v dig > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q bind9-dnsutils; }
           bad=0
+          sent=''
           { echo '### Result'; echo ''; } >> "$GITHUB_STEP_SUMMARY"
           while IFS= read -r domain; do
             echo "::group::$domain"
@@ -166,14 +169,22 @@ jobs:
               result='left as it is: the check just before the switch did not pass'
               bad=1
             elif pwsh -NoProfile -File scripts/whmcs-domain-nameservers-update.ps1 -Domain "$domain" \
-              -NameServer1 "$NS1" -NameServer2 "$NS2" < /dev/null; then
-              result='switched'
+              -NameServer1 "$NS1" -NameServer2 "$NS2" -Exact < /dev/null; then
+              sent="$sent $domain"
+              result='the registrar took it'
             else
-              result='NOT switched: the registrar step failed'
+              result='the registrar step failed: read what it holds before trying again'
               bad=1
             fi
             echo '::endgroup::'
             echo "$domain: $result"
             echo "- $domain: $result" >> "$GITHUB_STEP_SUMMARY"
           done < <(jq -r '.domains[] | select(.done | not) | .domain' plan/plan.json)
+          for domain in $sent; do
+            result='switched, the registry lists the pair'
+            python3 scripts/nameserver-switch-check.py landed --plan plan/plan.json \
+              "--domain=$domain" || { result='the registry does not list the pair yet'; bad=1; }
+            echo "$domain: $result"
+            echo "- $domain: $result" >> "$GITHUB_STEP_SUMMARY"
+          done
           exit "$bad"

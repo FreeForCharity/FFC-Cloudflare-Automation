@@ -279,7 +279,7 @@ def test_a_second_name_carries_its_redirect_to_the_workflow():
 
 def test_redirect_mistakes_are_refused():
     _refused(TWO_NAMES.replace("www 300 IN A 192.0.2.1\n", ""), "needs a record at www.one.example.com")
-    for bad in ("$REDIRECT", "$REDIRECT one.example.com", "$REDIRECT https://one.example.org",
+    for bad in ("$REDIRECT", "$REDIRECT one.example.com", "$REDIRECT www.one.example.com", "$REDIRECT https://one.example.org",
                 "$REDIRECT a.org\n$REDIRECT b.org"):
         _refused(TWO_NAMES.replace("$REDIRECT one.example.org", bad), "$REDIRECT main.example.org")
     _refused("$REDIRECT a.org\n" + GOOD, "line 1")

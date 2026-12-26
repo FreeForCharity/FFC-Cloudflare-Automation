@@ -9,8 +9,9 @@ run-name: >-
 # one would lose something. Wraps scripts/nameserver-switch-check.py.
 #
 # A domain nobody answers for today has nothing to lose and passes. `accept_differences` names the
-# domains whose differences are wanted, such as a holding page in place of a dead site. A lookup that
-# fails, or a DNSSEC record at the registry, stops the run whatever is accepted.
+# domains whose website differences are wanted, such as a holding page in place of a dead site. Name one
+# as `one.org+mail` to accept what can reach its mail too. A lookup that fails, a DNSSEC record, old
+# nameservers that disagree or a subdomain handed elsewhere stops the run whatever is accepted.
 #
 # Two jobs wait for approval at the same moment, so one "Review deployments" covers both:
 #   - Cloudflare: turn the ns1/ns2.freeforcharity.org pair on for each zone (110's setting)
@@ -30,7 +31,8 @@ on:
         type: string
       accept_differences:
         description:
-          'Of those, the ones that may answer differently afterwards. Leave blank for none.'
+          'Of those, the ones whose website may answer differently afterwards. Add +mail to a name
+          to accept mail changes too. Leave blank for none.'
         required: false
         type: string
         default: ''
@@ -60,7 +62,7 @@ jobs:
   check:
     name: Check every domain against today's answers (read-only, ungated)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     environment: cloudflare-prod-read
     steps:
       - uses: actions/checkout@v7.0.1

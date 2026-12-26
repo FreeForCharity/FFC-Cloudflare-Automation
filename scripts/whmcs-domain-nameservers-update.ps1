@@ -386,9 +386,9 @@ try {
 
     $ns1 = if ($NameServer1) { $NameServer1.Trim().ToLowerInvariant() } else { $env:WHMCS_NAMESERVER_1 }
     $ns2 = if ($NameServer2) { $NameServer2.Trim().ToLowerInvariant() } else { $env:WHMCS_NAMESERVER_2 }
-    $ns3 = if ($NameServer3) { $NameServer3.Trim().ToLowerInvariant() } else { $env:WHMCS_NAMESERVER_3 }
-    $ns4 = if ($NameServer4) { $NameServer4.Trim().ToLowerInvariant() } else { $env:WHMCS_NAMESERVER_4 }
-    $ns5 = if ($NameServer5) { $NameServer5.Trim().ToLowerInvariant() } else { $env:WHMCS_NAMESERVER_5 }
+    $ns3 = if ($NameServer3) { $NameServer3.Trim().ToLowerInvariant() } elseif ($Exact) { '' } else { $env:WHMCS_NAMESERVER_3 }
+    $ns4 = if ($NameServer4) { $NameServer4.Trim().ToLowerInvariant() } elseif ($Exact) { '' } else { $env:WHMCS_NAMESERVER_4 }
+    $ns5 = if ($NameServer5) { $NameServer5.Trim().ToLowerInvariant() } elseif ($Exact) { '' } else { $env:WHMCS_NAMESERVER_5 }
 
     if ([string]::IsNullOrWhiteSpace($ns1) -or [string]::IsNullOrWhiteSpace($ns2)) {
         throw 'NameServer1 and NameServer2 are required. Provide -NameServer1/-NameServer2 or set WHMCS_NAMESERVER_1/WHMCS_NAMESERVER_2.'

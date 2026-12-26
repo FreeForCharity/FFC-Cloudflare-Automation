@@ -59,7 +59,8 @@ def world(old=TODAY, new=None, records=RECORDS, public=None, old2=None, broken=(
             return sw.Answer("SERVFAIL", auth=False)
         if server == OLD and ("under", name.lower()) in answers:
             return sw.Answer("NOERROR", auth=False, referral=True)
-        return sw.Answer("NOERROR", frozenset(answers.get((name.lower(), rtype), set())))
+        alias = frozenset(answers.get((name.lower(), "CNAME"), set()))
+        return sw.Answer("NOERROR", frozenset(answers.get((name.lower(), rtype), set())), alias=alias)
 
     return ask
 
@@ -81,7 +82,7 @@ def run(records=RECORDS, old=TODAY, flags=(), servers=(OLD,), signed=False, **dn
     was, sw.check = sw.check, lambda *a: was(*a, ask)
     out = io.StringIO()
     try:
-        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(out), registry(servers, signed):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()), registry(servers, signed):
             f = pathlib.Path(tmp) / "plan.json"
             rc = sw.main(["check", "--domains", D, "--target", f"{NEW},{NEW2}", "--plan-out", str(f), *flags])
             return rc, json.loads(f.read_text(encoding="utf-8"))["domains"][0], out.getvalue()
@@ -122,9 +123,12 @@ def test_a_name_beside_the_zone_is_probed():
     assert rc == 1 and any("A lyncdiscover" in s for s in row["stops"]), row
 
 
-def test_accepted_differences_are_notes():
-    rc, row, text = run([], flags=("--accept", D))
-    assert rc == 0 and row["stops"] == [] and len(row["notes"]) == 4 and "differences accepted" in text, row
+def test_accepting_a_new_website_does_not_accept_lost_mail():
+    rc, row, _ = run([], flags=("--accept", D))
+    assert rc == 1 and len(row["stops"]) == 2 and all(s[:3] in ("MX ", "TXT") for s in row["stops"]), row
+    rc, row, text = run([], flags=("--accept", D + "+mail"))
+    assert rc == 0 and row["stops"] == [] and "differences accepted" in text, row
+    assert sum(n.startswith("ACCEPTED, MAIL") for n in row["notes"]) == 2, row
 
 
 def test_a_domain_nobody_answers_for_passes_only_when_public_resolvers_agree():
@@ -166,10 +170,61 @@ def test_wildcards_are_read_once_and_compared():
     assert rc == 1 and [s for s in row["stops"]] == [f"TXT *.{D}: not in FFC's zone, would be lost"], row
 
 
+def test_a_wildcard_does_not_hide_a_name_the_zone_changes():
+    old = {**{k: v for k, v in TODAY.items() if k[0] != "www." + D},
+           **{(n + "." + D, "A"): {"192.0.2.1"} for n in ("zq7probe", "www")}}
+    wild = {"type": "A", "name": "*." + D, "content": "192.0.2.1"}
+    base = [r for r in RECORDS if r["name"] == D] + [wild]
+    assert run(base, old)[0] == 0
+    for extra in ({"type": "CNAME", "name": "www." + D, "content": "other.example.net"},
+                  {"type": "TXT", "name": "www." + D, "content": "x"},
+                  {"type": "TXT", "name": "_x.www." + D, "content": "x"}):
+        rc, row, _ = run([*base, extra], old)
+        assert rc == 1 and any("www." in s for s in row["stops"]), (extra, row)
+
+
+def test_a_cname_is_seen_whatever_was_asked():
+    rc, row, _ = run(old={**TODAY, ("_dmarc." + D, "CNAME"): {"x.dmarc.example.net"}})
+    assert rc == 1 and any("CNAME _dmarc" in s for s in row["stops"]), row
+
+
+def test_a_new_record_that_changes_answers_stops_the_run():
+    for rec in ({"type": "AAAA", "name": D, "content": "2001:db8::1"},
+                {"type": "MX", "name": "www2." + D, "content": "mx.example.net", "priority": 1},
+                {"type": "TXT", "name": "_dmarc." + D, "content": "v=DMARC1; p=reject"},
+                {"type": "CAA", "name": D, "data": {"flags": 0, "tag": "issue", "value": "x.example"}}):
+        rc, row, _ = run([*RECORDS, rec])
+        assert rc == 1 and any("new in FFC's zone" in s for s in row["stops"]), (rec, row)
+
+
+def test_spf_hosts_inside_the_domain_are_followed():
+    spf = f"v=spf1 include:_spf.{D} -all"
+    old = {**TODAY, (D, "TXT"): {spf}, ("_spf." + D, "TXT"): {"v=spf1 ip4:192.0.2.5 -all"}}
+    rc, row, _ = run([{**r, "content": spf} if r["type"] == "TXT" else r for r in RECORDS], old)
+    assert rc == 1 and any("TXT _spf" in s for s in row["stops"]), row
+
+
+def test_a_ds_that_resolvers_still_remember_stops_the_run():
+    rc, row, _ = run(public={(D, "DS"): {"1 13 2 abc"}})
+    assert rc == 1 and any("wait a day" in s for s in row["stops"]), row
+
+
+def test_a_zone_that_already_answers_needs_no_comparison():
+    os.environ["CLOUDFLARE_API_TOKEN_FFC"] = "ffc"
+    zone = {"id": "z", "status": "active", "name_servers": [OLD2, OLD]}
+    sw.prep.find_zone, sw.imp.fetch_records = lambda d, t: zone, lambda z, t: RECORDS
+    with registry((OLD, OLD2)):
+        row = sw.check_one(D, False, False, [NEW, NEW2], "", world())
+        assert sw.verdict(row) == "switch, same zone" and not row["stops"], row
+        assert sw.confirm({"target": [NEW, NEW2], "domains": [row]}, D, tries=1, ask=world()) == []
+
+
 def test_old_nameservers_that_disagree_stop_the_run():
     assert run(servers=(OLD, OLD2), old2=TODAY)[0] == 0
     rc, row, _ = run(servers=(OLD, OLD2), old2={**TODAY, (D, "MX"): {"5 other.example.net"}})
     assert rc == 1 and any("do not give the same" in s for s in row["stops"]), row
+    rc, row, _ = run(servers=(OLD, OLD2), old2={**TODAY, ("www." + D, "CNAME"): {"other.example.net"}})
+    assert rc == 1 and any("CNAME www" in s for s in row["stops"]), row
 
 
 def test_the_public_plan_names_no_hidden_server_and_no_unseen_name():
@@ -178,6 +233,13 @@ def test_the_public_plan_names_no_hidden_server_and_no_unseen_name():
     rc, row, text = run(recs)
     assert rc == 1 and any("through Cloudflare's proxy" in s for s in row["stops"]), row
     assert "1 record set(s)" in " ".join(row["notes"])
+    for secret in ("198.51.100", "unseen"):
+        assert secret not in json.dumps(row) + text, secret
+    # Hidden today and stored openly in FFC's zone, or proxied at a name nobody knows.
+    recs = [{**RECORDS[0], "content": "198.51.100.77"}, *RECORDS[1:],
+            {"type": "A", "name": "unseen." + D, "content": "198.51.100.78", "proxied": True}]
+    rc, row, text = run(recs, old={**TODAY, (D, "A"): {"104.21.5.6"}}, flags=("--accept", D + "+mail"))
+    assert rc == 0 and row["zone"][D + " A"] == [sw.ANY], row
     for secret in ("198.51.100", "unseen"):
         assert secret not in json.dumps(row) + text, secret
 
@@ -195,9 +257,10 @@ def test_a_domain_already_there_is_marked_done():
 def test_a_cname_at_the_bare_domain_passes_when_it_gives_the_same_address():
     recs = [{"type": "CNAME", "name": D, "content": "cdn.example.net"}, *RECORDS[1:]]
     rc, row, _ = run(recs, public={("cdn.example.net", "A"): {"192.0.2.1", "192.0.2.2"}})
-    assert rc == 0 and any("follows cdn.example.net" in n for n in row["notes"]), row
+    assert rc == 0 and any("gives today's address" in n for n in row["notes"]), row
     rc, row, _ = run(recs, public={("cdn.example.net", "A"): {"192.0.2.99"}})
     assert rc == 1 and any("different address" in s for s in row["stops"]), row
+    assert "cdn.example.net" not in json.dumps(row), "a flattened target is not public"
     # Mail beside it is still compared.
     rc, row, _ = run([r for r in recs if r["type"] != "MX"], public={("cdn.example.net", "A"): {"192.0.2.1"}})
     assert rc == 1 and any(s.startswith("MX") for s in row["stops"]), row
@@ -230,12 +293,14 @@ def test_confirm_goes_only_when_nothing_moved():
     assert sw.confirm({"target": [NEW, NEW2], "domains": []}, D) == ["the plan does not cover this domain"]
 
 
-def test_confirm_expects_the_proxy_for_a_redirect():
+def test_confirm_takes_any_address_for_a_redirect():
+    # A pending zone answers with the stored address, an active one with the proxy.
     recs = [{"type": "A", "name": n + D, "content": "192.0.2.1", "proxied": True} for n in ("", "www.")]
-    proxy = {(n + D, "A"): {"104.21.5.6"} for n in ("", "www.")}
     accept = ("--accept", D)
-    assert _confirm(world(None, new={**PAIR, **proxy}), recs, None, flags=accept) == []
-    assert "no address" in _confirm(world(None, new={**PAIR, (D, "A"): {"192.0.2.1"}}), recs, None, flags=accept)[0]
+    for ip in ("192.0.2.1", "104.21.5.6"):
+        serve = {**PAIR, **{(n + D, "A"): {ip} for n in ("", "www.")}}
+        assert _confirm(world(None, new=serve), recs, None, flags=accept) == []
+    assert "no address" in _confirm(world(None, new=PAIR), recs, None, flags=accept)[0]
 
 
 def test_landed_waits_for_exactly_the_pair():
@@ -251,13 +316,15 @@ def test_dig_output_is_read_for_status_authority_and_referral():
         "ok": head % ("NOERROR", " aa") + f";; ANSWER SECTION:\n{D}. 60 IN TXT \"v=a\" \"b\"\nother.net. 60 IN TXT \"x\"\n",
         "cut": head % ("NOERROR", "") + f";; AUTHORITY SECTION:\n{D}. 60 IN NS a.example.net.\n",
         "bad": head % ("SERVFAIL", ""),
+        "alias": head % ("NXDOMAIN", " aa") + f";; ANSWER SECTION:\n{D}. 60 IN CNAME x.example.net.\n",
         "gone": ";; communications error: timed out\n",
     }
     was, sw.time.sleep = sw.time.sleep, lambda n: None
     real, sw.subprocess.run = sw.subprocess.run, lambda cmd, **k: type("R", (), {"stdout": said[cmd[7][1:]]})
     try:
-        assert sw.dig(D, "TXT", "ok") == ("NOERROR", {"v=ab"}, True, False)
-        assert sw.dig(D, "TXT", "cut") == ("NOERROR", frozenset(), False, True)
+        assert sw.dig(D, "TXT", "ok") == ("NOERROR", {"v=ab"}, True, False, frozenset())
+        assert sw.dig(D, "TXT", "cut") == ("NOERROR", frozenset(), False, True, frozenset())
+        assert sw.dig(D, "TXT", "alias").alias == {"x.example.net"}
         assert sw.dig(D, "TXT", "bad").status == "SERVFAIL" and sw.dig(D, "TXT", "gone").status == "NOANSWER"
     finally:
         sw.time.sleep, sw.subprocess.run = was, real

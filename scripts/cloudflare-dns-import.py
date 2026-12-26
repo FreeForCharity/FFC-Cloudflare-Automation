@@ -243,15 +243,23 @@ def _key(rec: dict) -> tuple:
     return (rec["type"], rec["name"].lower(), content, rec.get("priority"))
 
 
-def build_plan(wanted: list[dict], existing: list[dict]) -> list[dict]:
-    """Return one {"action": create|exists, "record": ...} per wanted record. Raises PlanError."""
+def build_plan(
+    wanted: list[dict], existing: list[dict], beside_cname: frozenset = frozenset()
+) -> list[dict]:
+    """Return one {"action": create|exists, "record": ...} per wanted record. Raises PlanError.
+
+    beside_cname names the types that may share a name with a CNAME. The DNS standard allows none.
+    Cloudflare itself does take TXT and MX there, so a copy of a Cloudflare zone may need them.
+    """
     have = {_key(r) for r in existing}
     seen: set = set()
     names_by_type: dict[str, set] = {}
     for r in existing + wanted:
         names_by_type.setdefault(r["name"].lower(), set()).add(r["type"])
     conflicts = [
-        n for n, types in names_by_type.items() if "CNAME" in types and len(types) > 1
+        n
+        for n, types in names_by_type.items()
+        if "CNAME" in types and types - beside_cname != {"CNAME"}
     ]
     cname_counts: dict[str, int] = {}
     for r in wanted:

@@ -51,6 +51,7 @@ _spec.loader.exec_module(imp)
 
 PlanError = imp.PlanError
 MAX_ZONES = 60
+BESIDE_CNAME = frozenset({"TXT", "MX"})  # Cloudflare allows these at a name that has a CNAME
 OTHER = {"FFC": "CM", "CM": "FFC"}
 
 # https://www.cloudflare.com/ips/ - what a public lookup returns for a proxied name.
@@ -124,7 +125,7 @@ def parse_blocks(text: str) -> list[tuple[str, list[dict]]]:
                 raise PlanError(
                     "the address is Cloudflare's proxy, not the real server: " + ", ".join(hidden)
                 )
-            imp.build_plan(records, [])
+            imp.build_plan(records, [], BESIDE_CNAME)
         except PlanError as exc:
             errors.append(f"{zone}: {exc}")
             continue
@@ -146,7 +147,7 @@ def plan_zone(zone: str, records: list[dict], token: str, other_token: str) -> d
     if z is not None and z.get("status") != "pending":
         raise PlanError(f"{zone}: the zone is {z.get('status')}, not pending; this run only prepares")
     existing = imp.fetch_records(z["id"], token) if z else []
-    return {"zone": z, "existing": existing, "plan": imp.build_plan(records, existing)}
+    return {"zone": z, "existing": existing, "plan": imp.build_plan(records, existing, BESIDE_CNAME)}
 
 
 def account_id(token: str) -> str:

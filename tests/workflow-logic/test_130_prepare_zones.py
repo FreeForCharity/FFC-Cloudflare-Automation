@@ -117,6 +117,13 @@ def test_apply_makes_every_zone_and_reads_it_back():
     assert {t for _, _, t, _ in fake.writes} == {"ffc"}
 
 
+def test_text_and_mail_may_share_a_name_with_a_cname_but_an_address_may_not():
+    text = "$ZONE one.example.org\nx 300 IN CNAME a.example.net.\nx 300 IN TXT \"t\"\n"
+    rc, v = _run(text + "x 300 IN MX 0 m.example.net.\n", FakeCloudflare())
+    assert rc == 0 and v["zones"][0]["to_add"] == 3, v
+    _refused(text + "x 300 IN A 203.0.113.9\n", "a CNAME cannot share its name")
+
+
 def test_a_second_run_adds_nothing():
     fake = FakeCloudflare()
     _run(GOOD, fake, "--apply")

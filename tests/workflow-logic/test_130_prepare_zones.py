@@ -149,6 +149,27 @@ def test_an_active_zone_is_refused():
 def test_a_zone_in_the_other_account_is_refused():
     other = {("cm", "empty.example.net"): {"id": "z", "status": "active"}}
     _refused(GOOD, "other Cloudflare account", FakeCloudflare(other))
+    both = {
+        ("ffc", "empty.example.net"): {"id": "z1", "status": "pending"},
+        ("cm", "empty.example.net"): {"id": "z2", "status": "active"},
+    }
+    _refused(GOOD, "other Cloudflare account", FakeCloudflare(both))
+
+
+def test_a_pending_zone_with_a_different_value_or_a_proxied_record_is_refused():
+    for rec, why in (
+        ({"type": "CNAME", "name": "www.one.example.org", "content": "old.example.com"}, "different"),
+        ({"type": "A", "name": "mail.one.example.org", "content": "192.0.2.99"}, "different"),
+        ({"type": "A", "name": "x.one.example.org", "content": "192.0.2.9", "proxied": True}, "proxied"),
+    ):
+        fake = FakeCloudflare({("ffc", "one.example.org"): {"id": "z1", "status": "pending"}})
+        fake.records["z1"] = [rec]
+        _refused(GOOD, why, fake)
+
+
+def test_an_error_names_the_line_in_the_file_and_a_bad_address_is_one():
+    _refused("; note\n$ZONE a.org\n\n; more\nx 300 IN AAAA 2001:db8::zz\n", "line 5: 2001:db8::zz")
+    _refused("$ZONE a.org\nx 300 IN A 2001:db8::1\n", "line 2: 2001:db8::1")
 
 
 def test_block_mistakes_are_refused():
@@ -156,6 +177,14 @@ def test_block_mistakes_are_refused():
     _refused("$ZONE a.org\n$ZONE A.org.\n", "more than one block")
     _refused("$ZONE\n", "opens with")
     _refused("$ORIGIN example.org.\n", "use $ZONE")
+
+
+def test_a_half_filled_zone_still_gets_the_ffc_defaults():
+    with tempfile.TemporaryDirectory() as tmp:
+        names = pathlib.Path(tmp) / "names.txt"
+        fake = FakeCloudflare(fail={"mail.one.example.org"})
+        rc, _ = _run(GOOD, fake, "--apply", "--names-out", str(names))
+        assert rc == 1 and names.read_text().split() == ["one.example.org", "empty.example.net"]
 
 
 def test_a_record_cloudflare_refuses_fails_that_zone_and_the_run():

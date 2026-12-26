@@ -145,7 +145,7 @@ jobs:
           set -euo pipefail
           names="$RUNNER_TEMP/zone-names.txt"
           if [ ! -s "$names" ]; then
-            echo 'No zone was prepared, so there is nothing to set.'
+            echo 'No zone was made, so there is nothing to set.'
             exit 0
           fi
           bad=0

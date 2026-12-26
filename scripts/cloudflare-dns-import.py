@@ -216,6 +216,13 @@ def parse_records(text: str, zone: str) -> list[dict]:
             }
         else:
             rec["content"] = value.split()[0]
+            try:
+                version = ipaddress.ip_address(rec["content"]).version
+            except ValueError:
+                version = 0
+            if version != (4 if rtype == "A" else 6):
+                errors.append(f"line {lineno}: {rec['content']} is not an address for type {rtype}")
+                continue
         if rtype in ("A", "AAAA", "CNAME"):
             rec["proxied"] = False
         records.append(rec)

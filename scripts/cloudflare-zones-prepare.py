@@ -78,9 +78,10 @@ def split_blocks(text: str) -> list[tuple[str, str]]:
             zone = parts[1].rstrip(".").lower() if len(parts) == 2 else ""
             if parts[0].upper() != "$ZONE" or not _DOMAIN.fullmatch(zone):
                 raise PlanError(f"line {lineno}: a block opens with '$ZONE example.org': {stripped}")
-            blocks.append((zone, []))
+            blocks.append((zone, [""] * lineno))
         elif not stripped or stripped.startswith(";"):
-            continue
+            if blocks:
+                blocks[-1][1].append("")
         elif stripped.upper().startswith("$ORIGIN"):
             raise PlanError(f"line {lineno}: use $ZONE, not $ORIGIN")
         elif not blocks:
@@ -95,6 +96,7 @@ def split_blocks(text: str) -> list[tuple[str, str]]:
         raise PlanError("a zone has more than one block: " + ", ".join(twice))
     if len(blocks) > MAX_ZONES:
         raise PlanError(f"{len(blocks)} zones is more than the {MAX_ZONES} this tool takes")
+    # Each body keeps its place in the file, so a record error names the line the operator sees.
     return [(z, "\n".join(lines)) for z, lines in blocks]
 
 
@@ -104,12 +106,7 @@ def proxy_addresses(records: list[dict]) -> list[str]:
     for r in records:
         if r["type"] not in ("A", "AAAA"):
             continue
-        try:
-            ip = ipaddress.ip_address(r["content"])
-        except ValueError as exc:
-            raise PlanError(f"{r['name']}: {r['content']} is not an IP address") from exc
-        if ip.version != (4 if r["type"] == "A" else 6):
-            raise PlanError(f"{r['name']}: {r['content']} does not fit type {r['type']}")
+        ip = ipaddress.ip_address(r["content"])
         if any(ip.version == n.version and ip in n for n in CLOUDFLARE_PROXY):
             bad.append(r["name"])
     return sorted(set(bad))
@@ -119,7 +116,7 @@ def parse_blocks(text: str) -> list[tuple[str, list[dict]]]:
     out, errors = [], []
     for zone, body in split_blocks(text):
         try:
-            records = imp.parse_records(body, zone) if body else []
+            records = imp.parse_records(body, zone) if body.strip() else []
             hidden = proxy_addresses(records)
             if hidden:
                 raise PlanError(
@@ -142,11 +139,25 @@ def find_zone(zone: str, token: str) -> dict | None:
 
 def plan_zone(zone: str, records: list[dict], token: str, other_token: str) -> dict:
     z = find_zone(zone, token)
-    if z is None and find_zone(zone, other_token):
+    twin = find_zone(zone, other_token)
+    if twin and (z is None or twin["id"] != z["id"]):
         raise PlanError(f"{zone}: already a zone in FFC's other Cloudflare account")
     if z is not None and z.get("status") != "pending":
         raise PlanError(f"{zone}: the zone is {z.get('status')}, not pending; this run only prepares")
     existing = imp.fetch_records(z["id"], token) if z else []
+    # This run only adds. What it could never put right is refused here, before any write.
+    listed = {(r["type"], r["name"]) for r in records}
+    wanted = {imp._key(r) for r in records}
+    stale = sorted(
+        f"{r['type']} {r['name']} {r.get('content')}"
+        for r in existing
+        if (r["type"], r["name"].lower()) in listed and imp._key(r) not in wanted
+    )
+    if stale:
+        raise PlanError(f"{zone}: already holds a different value than the list: " + ", ".join(stale))
+    proxied = sorted({r["name"] for r in existing if r.get("proxied")})
+    if proxied:
+        raise PlanError(f"{zone}: already holds a proxied record: " + ", ".join(proxied))
     return {"zone": z, "existing": existing, "plan": imp.build_plan(records, existing, BESIDE_CNAME)}
 
 
@@ -194,7 +205,7 @@ def apply_zone(zone: str, records: list[dict], step: dict, account: str, token: 
             imp.log(f"::error::FAILED {r['type']} {r['name']} in {zone}: {exc}")
     out.update(compare(records, imp.fetch_records(z["id"], token)))
     out["status"] = z.get("status")
-    out["name_servers"] = z.get("name_servers")
+    out["assigned_name_servers"] = z.get("name_servers")
     return out
 
 
@@ -203,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--zones-file", required=True, help="file holding the $ZONE blocks")
     ap.add_argument("--account", choices=["FFC", "CM"], default="FFC")
     ap.add_argument("--apply", action="store_true", help="create and fill (default: plan only)")
-    ap.add_argument("--names-out", help="write the zone names here, one per line, once all is well")
+    ap.add_argument("--names-out", help="write the name of every zone that now exists here")
     args = ap.parse_args(argv)
 
     tokens = {a: os.environ.get(f"CLOUDFLARE_API_TOKEN_{a}", "") for a in ("FFC", "CM")}
@@ -225,14 +236,14 @@ def main(argv: list[str] | None = None) -> int:
                 errors.append(str(exc))
         if errors:
             raise PlanError(" | ".join(errors))
-    except (PlanError, RuntimeError) as exc:
+        account = account_id(token) if args.apply else ""
+    except (PlanError, RuntimeError, OSError) as exc:
         verdict["error"] = str(exc)
         imp.log(f"::error::{exc}")
         print(json.dumps(verdict, indent=2))
         return 1
 
     verdict["zones"], bad = [], 0
-    account = account_id(token) if args.apply else ""
     for zone, records, step in steps:
         add = [p["record"] for p in step["plan"] if p["action"] == "create"]
         imp.log(
@@ -257,12 +268,12 @@ def main(argv: list[str] | None = None) -> int:
         except (RuntimeError, OSError) as exc:
             res = {"zone": zone, "failed": [str(exc)]}
             imp.log(f"::error::{zone}: {exc}")
-        res["ok"] = not (res["failed"] or res.get("missing") or res.get("proxied"))
+        res["ok"] = not any(res.get(k) for k in ("failed", "missing", "proxied"))
         bad += not res["ok"]
         verdict["zones"].append(res)
     verdict["count"], verdict["not_ok"] = len(steps), bad
     if args.names_out:
-        names = [z["zone"] for z in verdict["zones"] if z.get("ok")]
+        names = [z["zone"] for z in verdict["zones"] if z.get("status") == "pending"]
         pathlib.Path(args.names_out).write_text("".join(n + "\n" for n in names), encoding="utf-8")
     print(json.dumps(verdict, indent=2))
     return 1 if bad else 0

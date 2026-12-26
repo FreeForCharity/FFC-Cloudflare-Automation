@@ -21,6 +21,7 @@ on:
         options:
           - TXT
           - A
+          - AAAA
           - CNAME
           - MX
         default: TXT

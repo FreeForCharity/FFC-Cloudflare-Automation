@@ -128,6 +128,14 @@ Then in GitHub: create environments `google-prod-read` (no approval) and `google
 (required reviewer `clarkemoyer`); add the matching Azure federated credentials; set repo Variables
 `GA_PROPERTY_ID_PRIMARY` (+ per-site as needed).
 
+**ffcadmin.org reports to the `GA_PROPERTY_ID_PRIMARY` property too** (container `GTM-WMZH965Q`
+version 4, 2026-07-26), so a visitor moving between the two sites is one journey. Workflow 502
+therefore reads that property for both sites and passes `-HostnameOnly` for ffcadmin.org, which
+limits every figure to its own hostname. The former ffcadmin.org property (`513417483`) receives
+nothing and answers zero; `GA_PROPERTY_ID_FFCADMIN` is no longer read. The zeros it stored in the
+ffcadmin.org time-series are refilled by `-RepairZeroPoints`; a `null` point there means Google had
+no figures for it.
+
 ## Validate
 
 ```bash

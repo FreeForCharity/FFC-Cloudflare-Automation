@@ -1,7 +1,7 @@
 {
   "$comment": "Host shutdown tracker (epic #1852). Hand-maintained by the per-host threads: change a site's stage or a host's status in a PR. Rendered on ffcadmin.org/sites-list/host-shutdown and in Clarke's private tracking page. Public file: no prices, passwords, mailbox content or personal email addresses. See sites-list/README.md.",
   "schema": 1,
-  "updated_at": "2026-12-23",
+  "updated_at": "2026-12-25",
   "epic": 1852,
   "stages": [
     {
@@ -71,7 +71,7 @@
           "domain": "technologymonastery.org",
           "plan": "pages",
           "stage": "done",
-          "repo": "TechnologyMonastery.org",
+          "repo": "FFC-EX-technologymonastery.org",
           "note": "Already served from GitHub Pages."
         },
         {
@@ -189,112 +189,120 @@
       "status": "in_progress",
       "backup": "done",
       "backup_note": "Full cPanel backups of all 22 accounts are in OneDrive 1-Backups\\HostPapa, each byte-compared against the download.",
-      "summary": "The first host worked end to end. Four sites were cut over on scaffold repos and reverted the same night; every site now gets a 702 faithful copy and a side-by-side review before any cutover.",
-      "next_step": "Review the eight open 702 draft copies (and nj4israel.org) side by side with the old sites for Clarke, add footer, policies and cookie notice, then cut over only with his yes.",
+      "summary": "No tracked site is served from HostPapa any more (checked 2026-12-25). All 22 accounts were read from their backups the same day, which settles the account list. foxtrotenterprises.com and hardpointconsulting.com are transferred away; a copy of each old site is live at its GitHub Pages address. shelteraid.us will not be rebuilt. youngfatherscare.org has its GitHub site ready and waits for its domain switch. americanlegionpost64.org runs on the Post's own InterServer account, not an FFC one, so closing HostPapa does not touch it.",
+      "next_step": "Switch youngfatherscare.org to its GitHub site and sign off the nine Dec cutover copies side by side. Close HostPapa only with Clarke's yes.",
       "sites": [
         {
           "domain": "falloutshelterecovillage.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "done",
           "repo": "FFC-EX-falloutshelterecovillage.org",
-          "note": "Draft PR FFC-EX #85; footer, policies and side-by-side still to do.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
           "links": [
             {
               "label": "Draft PR 85",
               "url": "https://github.com/FreeForCharity/FFC-EX-falloutshelterecovillage.org/pull/85"
             }
-          ]
+          ],
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "makeacalendarinvite.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "done",
           "repo": "FFC-EX-makeacalendarinvite.org",
-          "note": "702 faithful copy is open as draft PR 37; footer, policies and side-by-side still to do. Reverted from a scaffold cutover on 2026-12-06.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
           "links": [
             {
               "label": "Draft PR 37",
               "url": "https://github.com/FreeForCharity/FFC-EX-makeacalendarinvite.org/pull/37"
             }
-          ]
+          ],
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "armstrongacesbaseball.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "done",
           "repo": "FFC-EX-armstrongacesbaseball.org",
-          "note": "702 faithful copy is open as draft PR 97; footer, policies and side-by-side still to do. Email catch-all forward waiting on the club's Gmail verification. Site is still live WordPress on HostPapa (not cut over); its www returns a WordPress error.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Email catch-all forward waiting on the club's Gmail verification. Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
           "links": [
             {
               "label": "Draft PR 97",
               "url": "https://github.com/FreeForCharity/FFC-EX-armstrongacesbaseball.org/pull/97"
             }
-          ]
+          ],
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "browncanyonranch.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "done",
           "repo": "FFC-EX-browncanyonranch.org",
-          "note": "702 faithful copy is open as draft PR 90; footer, policies and side-by-side still to do. Reverted from a scaffold cutover on 2026-12-06.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
           "links": [
             {
               "label": "Draft PR 90",
               "url": "https://github.com/FreeForCharity/FFC-EX-browncanyonranch.org/pull/90"
             }
-          ]
+          ],
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "coronadonationalforestheritagesociety.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "done",
           "repo": "FFC-EX-coronadonationalforestheritagesociety.org",
-          "note": "702 faithful copy is open as draft PR 100; footer, policies and side-by-side still to do. Reverted from a scaffold cutover on 2026-12-06.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
           "links": [
             {
               "label": "Draft PR 100",
               "url": "https://github.com/FreeForCharity/FFC-EX-coronadonationalforestheritagesociety.org/pull/100"
             }
-          ]
+          ],
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "bucktownbullsbaseball.org",
           "plan": "pages",
-          "stage": "cutover",
+          "stage": "done",
           "repo": "FFC-EX-bucktownbullsbaseball.org",
-          "note": "Static copy (PR 92) live on Pages at the apex since 2026-12-06 08:06Z. www record set to DNS-only GitHub Pages at 14:45Z (was a proxied leftover giving 526); Enforce HTTPS waits for the www certificate. WordPress copy on HostPapa kept until removal is approved.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
           "links": [
             {
               "label": "PR 92 (merged)",
               "url": "https://github.com/FreeForCharity/FFC-EX-bucktownbullsbaseball.org/pull/92"
             }
-          ]
+          ],
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "instituteofforgiveness.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "done",
           "repo": "FFC-EX-instituteofforgiveness.org",
-          "note": "702 faithful copy is open as draft PR 103; footer, policies and side-by-side still to do.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
           "links": [
             {
               "label": "Draft PR 103",
               "url": "https://github.com/FreeForCharity/FFC-EX-instituteofforgiveness.org/pull/103"
             }
-          ]
+          ],
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "nj4israel.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "done",
           "repo": "FFC-EX-nj4israel.org",
-          "note": "Live WordPress on HostPapa; DNS is in the charity's own Cloudflare account. Backup checked in OneDrive. 702 copy is draft PR 100; the first side-by-side found layout and form defects, so one more 702 run is planned.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). DNS is in the charity's own Cloudflare account. Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
           "links": [
             {
               "label": "Draft PR 100",
               "url": "https://github.com/FreeForCharity/FFC-EX-nj4israel.org/pull/100"
             }
-          ]
+          ],
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "aprilunlimited.com",
@@ -313,8 +321,8 @@
         {
           "domain": "focus-on-free.com",
           "plan": "pages",
-          "stage": "copy",
-          "note": "702 faithful copy is open as draft PR 9; footer, policies and side-by-side still to do. The Pages custom domain step failed when the repo was created. 2026-12-23 preflight: GitHub already serves focus-on-free.com from another repository; free that binding before any cutover.",
+          "stage": "done",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). It is served by a repository other than FFC-EX-focus-on-free.com; its footer names clarkemoyer/focus-on-free.com. Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
           "links": [
             {
               "label": "Draft PR 9",
@@ -322,7 +330,7 @@
             }
           ],
           "repo": "FFC-EX-focus-on-free.com",
-          "updated_at": "2026-12-23"
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "savewatersaveplanet.org",
@@ -348,8 +356,8 @@
           "plan": "pages",
           "stage": "done",
           "repo": "FFC-EX-aprilhansen.com",
-          "note": "Apex is on GitHub Pages, but www.aprilhansen.com shows Cloudflare error 526 (checked 2026-12-23): the www record is still proxied. Same fix as bucktown: make www DNS-only to GitHub Pages.",
-          "updated_at": "2026-12-23"
+          "note": "On GitHub Pages; apex and www both load over https (www fixed 2026-12-23 with a DNS-only CNAME). WordPress copy on HostPapa kept until removal is approved.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "alltypetowing.com",
@@ -367,35 +375,111 @@
         },
         {
           "domain": "foxtrotenterprises.com",
-          "plan": "confirm",
+          "plan": "pages",
           "stage": "done",
           "repo": "FFC-EX-foxtrotenterprises.com",
-          "note": "No longer points at the HostPapa server, but the site is down: Cloudflare error 522 on 2026-12-23 (origin 204.44.192.77 times out). The FFC-EX copy needs a custom-domain rebuild before any cutover.",
-          "updated_at": "2026-12-23"
+          "note": "Domain transferred away (Clarke, 2026-12-25): no DNS zone, no domain switch. The old site (one page) is live as a copy only at its GitHub Pages default address, https://freeforcharity.github.io/FFC-EX-foxtrotenterprises.com/index.html, rebuilt from the HostPapa backup and checked at computer and phone width on 2026-12-25.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "hardpointconsulting.com",
-          "plan": "confirm",
+          "plan": "pages",
           "stage": "done",
-          "note": "No longer points at the HostPapa server; client-managed Cloudflare."
+          "repo": "FFC-EX-hardpointconsulting.com",
+          "note": "Domain transferred away (Clarke, 2026-12-25): no DNS zone, no domain switch. The old site (six pages) is live as a copy only at its GitHub Pages default address, https://freeforcharity.github.io/FFC-EX-hardpointconsulting.com/index.html, rebuilt from the HostPapa backup and checked at computer and phone width on 2026-12-25.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "iawea.net",
           "plan": "confirm",
           "stage": "done",
-          "note": "No longer points at the HostPapa server."
+          "note": "Read from its HostPapa backup on 2026-12-25: WordPress with one post and one page, the same as a new install. The domain no longer points at the HostPapa server. The association moved to its own site on Wix in 2024.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "rhwcustoms.org",
           "plan": "retire",
           "stage": "done",
-          "note": "Expired; no longer points at the HostPapa server."
+          "note": "Expired; no longer points at the HostPapa server. Its HostPapa backup holds no files.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "shelteraid.us",
+          "plan": "retire",
+          "stage": "done",
+          "note": "Clarke decided on 2026-12-25 not to build a site for it: the organization has closed, and the IRS lists its 501(c)(3) status as automatically revoked on 2026-05-15 with no reinstatement date. Its HostPapa backup held an unfinished draft page, saved on branch capture/shelteraid.us in FFC-IN-freeforcharity.org; nothing is published. The domain no longer points at the HostPapa server (#359). Its server account stays until Clarke approves the closing list.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "kieranrunnelsdev.org",
           "plan": "confirm",
           "stage": "done",
-          "note": "No longer points at the HostPapa server (#359)."
+          "note": "Read from its HostPapa backup on 2026-12-25 and looked through page by page: an untouched starter theme (\"My Blog\", a sample page and one hello-world post), so there is no site to move. The saved pages are on branch capture/kieranrunnelsdev.org in FFC-IN-freeforcharity.org. The apex has no DNS now.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "youngfatherscare.org",
+          "plan": "pages",
+          "stage": "backup",
+          "repo": "FFC-EX-youngfatherscare.org",
+          "note": "Its HostPapa backup, read on 2026-12-25, is a new WordPress install with no content, so the GitHub site was written from public records and the charity's own application. It is served at the repo's GitHub Pages address. The domain still shows InterServer DirectAdmin's \"Shared IP\" placeholder (origin 192.64.86.203 has no site) until its switch is approved.",
+          "updated_at": "2026-12-25",
+          "links": [
+            {
+              "label": "FFC-EX-youngfatherscare.org",
+              "url": "https://github.com/FreeForCharity/FFC-EX-youngfatherscare.org"
+            }
+          ]
+        },
+        {
+          "domain": "amargraves.com",
+          "plan": "retire",
+          "stage": "done",
+          "note": "cPanel account on HostPapa per #359; it served amargraves.org, which is on GitHub Pages (FFC-EX-amargraves.org). The .com has no DNS now.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "savewatersaveplanet.us",
+          "plan": "retire",
+          "stage": "done",
+          "note": "cPanel account on HostPapa per #359; it served savewatersaveplanet.org, which is on GitHub Pages. The .us has no DNS now.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "moyermanagement.com",
+          "plan": "confirm",
+          "stage": "done",
+          "note": "Clarke's own business; a HostPapa account per its 2026-05-14 support ticket. Apex resolves to GitHub Pages; the repo is outside the FFC org.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "ffchosting.org",
+          "plan": "confirm",
+          "stage": "done",
+          "note": "The domain redirects at Cloudflare to FFC's web hosting page on freeforcharity.org (checked 2026-12-25), so visitors do not use HostPapa. Its backup, read on 2026-12-25, holds about 1,800 files with no home page, plus an empty whmcs.ffchosting.org; ffchosting.com is an alias of it. It is the reseller account's main domain, so it goes last.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "staging.iawea.us",
+          "plan": "retire",
+          "stage": "done",
+          "note": "Read from its HostPapa backup on 2026-12-25 and looked through: the Divi demo event page with placeholder text only, so there is no site to move. The saved page is on branch capture/staging.iawea.us in FFC-IN-freeforcharity.org. iawea.us itself is on Wix and its HostPapa folder is empty. The association moved to its own site on Wix in 2024.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "americanlegionpost64.org",
+          "plan": "confirm",
+          "stage": "done",
+          "repo": "FFC-EX-americanlegionpost64.org",
+          "note": "Not served by HostPapa. Its record in the Post's own Cloudflare account, read on 2026-12-25, points at 162.246.21.136, an InterServer server (vda2600.is.cc). It is the Post's own InterServer account, not one of FFC's (Clarke, 2026-12-25). The copy on HostPapa (account america1, backed up 2026-12-05) is an old one. americanlegionpost64.com is its alias. The GitHub version is on staging.americanlegionpost64.org.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "clarkemoyer.com",
+          "plan": "confirm",
+          "stage": "done",
+          "note": "In the moyermanagement.com HostPapa account, with a staging copy; not tracked here before. The apex resolves to GitHub Pages. That account's folders for completequarters.com, darkclouds.us, moyerinvestments.com and physicalinvestor.com are empty.",
+          "updated_at": "2026-12-25"
         }
       ]
     },
@@ -405,111 +489,126 @@
       "issue": 1846,
       "status": "in_progress",
       "backup": "done",
-      "summary": "28 accounts on the reseller. Eleven sites are still served from it (six with FFC Cloudflare zones, five in other Cloudflare accounts; cortesdesignworks.com is moving into FFC Cloudflare); two more (facinggiantsnc.org, canadatokeywestcoastalrun.org, tracked under Hostinger) are staging copies only, and the rest already moved. A full backup of every account was made on the server on 2026-12-06.",
-      "next_step": "Final backups of all 29 accounts are in OneDrive 1-Backups (byte-verified 2026-12-06). Next: finish the faithful copies (Cortes rerun, cvrs from backup), side-by-side parity review with Clarke, then gated cutovers.",
+      "summary": "28 accounts on the reseller. Checked site by site on 2026-12-25: ten more sites went live on GitHub Pages. Still tied to this server: phoenixartsandadvocacy.org, which most likely runs here; greenrecon.org, whose server is hidden behind the charity's own Cloudflare; and two staging names. A full backup of every account was made on the server on 2026-12-06.",
+      "next_step": "Copy phoenixartsandadvocacy.org to GitHub, confirm with Green Recon where its site runs, and retire the two staging names. Final backups of all 29 accounts are in OneDrive 1-Backups (byte-verified 2026-12-06). Remove old copies or close the server only with Clarke's yes.",
       "sites": [
         {
           "domain": "cvrs-us.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "done",
           "repo": "FFC-EX-cvrs-us.org",
-          "note": "702 copy is draft PR 17. Its first run captured only the host's bot-challenge page; fixes were pushed on 2026-12-06, and a rebuild from the account backup is still an option. Mail uses Cloudflare Email Routing, not this server.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51785862407). Mail uses Cloudflare Email Routing, not this server. The old copy on this server stays until its removal is approved.",
           "links": [
             {
               "label": "Draft PR 17",
               "url": "https://github.com/FreeForCharity/FFC-EX-cvrs-us.org/pull/17"
             }
-          ]
+          ],
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "exceptionalridersprogram.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "done",
           "repo": "FFC-EX-exceptionalridersprogram.org",
-          "note": "702 faithful copy is draft PR 18. exceptionalridersprogram.com (Krystal) will redirect here after cutover.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51732629344). The old copy on this server stays until its removal is approved.",
           "links": [
             {
               "label": "Draft PR 18",
               "url": "https://github.com/FreeForCharity/FFC-EX-exceptionalridersprogram.org/pull/18"
             }
-          ]
+          ],
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "southamptonfriends.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "done",
           "repo": "FFC-EX-southamptonfriends.org",
-          "note": "702 faithful copy is draft PR 111.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51768683089). The old copy on this server stays until its removal is approved.",
           "links": [
             {
               "label": "Draft PR 111",
               "url": "https://github.com/FreeForCharity/FFC-EX-southamptonfriends.org/pull/111"
             }
-          ]
+          ],
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "harmonycenterfoundation.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "done",
           "repo": "FFC-EX-harmonycenterfoundation.org",
-          "note": "702 faithful copy is draft PR 18. A staging copy is also on this server.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51777646910). A staging copy is still on this server. The old copy on this server stays until its removal is approved.",
           "links": [
             {
               "label": "Draft PR 18",
               "url": "https://github.com/FreeForCharity/FFC-EX-harmonycenterfoundation.org/pull/18"
             }
-          ]
+          ],
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "dropletsoflove.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "done",
           "repo": "FFC-EX-dropletsoflove.org",
-          "note": "The live origin returns an error, so the copy is rebuilt from the account backup. Mail is Google."
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Mail is Google. The old copy on this server stays until its removal is approved.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "emc-professional.com",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "done",
           "repo": "FFC-EX-emc-professional.com",
-          "note": "Clarke chose a Pages copy (2026-12-06). 702 faithful copy is draft PR 16.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51785025285). The old copy on this server stays until its removal is approved.",
           "links": [
             {
               "label": "Draft PR 16",
               "url": "https://github.com/FreeForCharity/FFC-EX-emc-professional.com/pull/16"
             }
-          ]
+          ],
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "cortesdesignworks.com",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "done",
           "repo": "FFC-EX-cortesdesignworks.com",
-          "note": "Clarke chose a Pages copy (2026-12-06). FFC Cloudflare zone created with the mail, www and SPF records, but it is still pending: the live nameservers belong to another Cloudflare account whose zone has no MX, mail or www, so mail and www are down until the nameserver switch completes. Site still served from InterServer DA."
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). The old copy on this server stays until its removal is approved.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "amplifiedaid.org",
           "plan": "pages",
-          "stage": "todo",
-          "note": "DNS is in a charity-owned Cloudflare account. No 702 copy yet."
+          "stage": "done",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51819863144). The old copy on this server stays until its removal is approved.",
+          "repo": "FFC-EX-amplifiedaid.org",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "avengedfastpitch.org",
           "plan": "pages",
-          "stage": "todo",
-          "note": "DNS is in a charity-owned Cloudflare account. No 702 copy yet."
+          "stage": "done",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51794988390). The old copy on this server stays until its removal is approved.",
+          "repo": "FFC-EX-avengedfastpitch.org",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "cucu-il.org",
           "plan": "pages",
-          "stage": "todo",
-          "note": "DNS is in a charity-owned Cloudflare account. No 702 copy yet."
+          "stage": "done",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51784725205). The old copy on this server stays until its removal is approved.",
+          "repo": "FFC-EX-cucu-il.org",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "greenrecon.org",
           "plan": "pages",
-          "stage": "todo",
-          "note": "DNS is in a charity-owned Cloudflare account. No 702 copy yet."
+          "stage": "parity",
+          "note": "Still in parity. Its GitHub copy loads, but the domain runs through the charity's own Cloudflare account and does not answer from GitHub Pages (checked 2026-12-25). The live page is now a finished Green Recon site, not the WordPress default seen around 2026-12-18. Which server is behind it cannot be seen from outside, so ask the charity before this account is closed.",
+          "repo": "FFC-EX-greenrecon.org",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "nittanypost245.org",
@@ -535,6 +634,174 @@
           "plan": "retire",
           "stage": "done",
           "note": "No longer served from this server; account kept in the backup set."
+        },
+        {
+          "domain": "bintobetter.org",
+          "plan": "pages",
+          "stage": "done",
+          "repo": "FFC-EX-bintobetter.org",
+          "note": "DirectAdmin account per the #1846 account list (2026-12-06); now on GitHub Pages per the sites list. Not tracked here before.",
+          "updated_at": "2026-12-25",
+          "links": [
+            {
+              "label": "FFC-EX-bintobetter.org",
+              "url": "https://github.com/FreeForCharity/FFC-EX-bintobetter.org"
+            }
+          ]
+        },
+        {
+          "domain": "freedomrisingusa.org",
+          "plan": "pages",
+          "stage": "done",
+          "repo": "FFC-EX-freedomrisingusa.org",
+          "note": "DirectAdmin account per the #1846 account list (2026-12-06); now on GitHub Pages per the sites list. Not tracked here before.",
+          "updated_at": "2026-12-25",
+          "links": [
+            {
+              "label": "FFC-EX-freedomrisingusa.org",
+              "url": "https://github.com/FreeForCharity/FFC-EX-freedomrisingusa.org"
+            }
+          ]
+        },
+        {
+          "domain": "jwvpost619.org",
+          "plan": "pages",
+          "stage": "done",
+          "repo": "FFC-EX-jwvpost619.org",
+          "note": "DirectAdmin account per the #1846 account list (2026-12-06); now on GitHub Pages per the sites list. Not tracked here before.",
+          "updated_at": "2026-12-25",
+          "links": [
+            {
+              "label": "FFC-EX-jwvpost619.org",
+              "url": "https://github.com/FreeForCharity/FFC-EX-jwvpost619.org"
+            }
+          ]
+        },
+        {
+          "domain": "fencingtogether.org",
+          "plan": "pages",
+          "stage": "done",
+          "note": "DirectAdmin account per the #1846 account list (2026-12-06); on GitHub Pages per the sites list, but its repo is outside the FFC org.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "technologyadoptionbarriers.org",
+          "plan": "pages",
+          "stage": "done",
+          "note": "DirectAdmin account per the #1846 account list (2026-12-06); on GitHub Pages per the sites list, but its repo is outside the FFC org.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "letsleadwise.org",
+          "plan": "confirm",
+          "stage": "done",
+          "repo": "FFC-EX-letsleadwise.org",
+          "note": "DirectAdmin account per the #1846 account list (2026-12-06), in the backup set. The domain does not use this server: a live site loads from Vercel (checked 2026-12-25). Its FFC-EX repo has GitHub Pages turned off.",
+          "updated_at": "2026-12-25",
+          "links": [
+            {
+              "label": "FFC-EX-letsleadwise.org",
+              "url": "https://github.com/FreeForCharity/FFC-EX-letsleadwise.org"
+            }
+          ]
+        },
+        {
+          "domain": "escdcpac.org",
+          "plan": "confirm",
+          "stage": "done",
+          "repo": "FFC-EX-escdcpac.org",
+          "note": "DirectAdmin account per the #1846 account list (2026-12-06), in the backup set. The domain does not use this server: it points at 66.22.16.138 and https does not load (checked 2026-12-25). There is no working site. Its FFC-EX repo has GitHub Pages turned off.",
+          "updated_at": "2026-12-25",
+          "links": [
+            {
+              "label": "FFC-EX-escdcpac.org",
+              "url": "https://github.com/FreeForCharity/FFC-EX-escdcpac.org"
+            }
+          ]
+        },
+        {
+          "domain": "kittencoveinc.org",
+          "plan": "confirm",
+          "stage": "done",
+          "repo": "FFC-EX-kittencoveinc.org",
+          "note": "DirectAdmin account per the #1846 account list (2026-12-06), in the backup set. The domain does not use this server: a live site loads from Hostinger (checked 2026-12-25). Whose Hostinger account it is has not been checked. Its FFC-EX repo has GitHub Pages turned off.",
+          "updated_at": "2026-12-25",
+          "links": [
+            {
+              "label": "FFC-EX-kittencoveinc.org",
+              "url": "https://github.com/FreeForCharity/FFC-EX-kittencoveinc.org"
+            }
+          ]
+        },
+        {
+          "domain": "thestudiovisit.org",
+          "plan": "confirm",
+          "stage": "done",
+          "repo": "FFC-EX-thestudiovisit.org",
+          "note": "DirectAdmin account per the #1846 account list (2026-12-06), in the backup set. The domain does not use this server: a page loads from another host at 103.169.142.0 (checked 2026-12-25). Its FFC-EX repo has GitHub Pages turned off.",
+          "updated_at": "2026-12-25",
+          "links": [
+            {
+              "label": "FFC-EX-thestudiovisit.org",
+              "url": "https://github.com/FreeForCharity/FFC-EX-thestudiovisit.org"
+            }
+          ]
+        },
+        {
+          "domain": "tpainepta.org",
+          "plan": "confirm",
+          "stage": "done",
+          "repo": "FFC-EX-tpainepta.org",
+          "note": "DirectAdmin account per the #1846 account list (2026-12-06), in the backup set. The domain has no address in DNS, so there is no working site (checked 2026-12-25). Its FFC-EX repo has GitHub Pages turned off.",
+          "updated_at": "2026-12-25",
+          "links": [
+            {
+              "label": "FFC-EX-tpainepta.org",
+              "url": "https://github.com/FreeForCharity/FFC-EX-tpainepta.org"
+            }
+          ]
+        },
+        {
+          "domain": "phoenixartsandadvocacy.org",
+          "plan": "pages",
+          "stage": "todo",
+          "repo": "FFC-EX-phoenixartsandadvocacy.org",
+          "note": "DirectAdmin account per the #1846 account list (2026-12-06), in the backup set. A live WordPress site loads through the charity's own Cloudflare account, and its footer names InterServer, so it most likely still runs here (checked 2026-12-25). It needs a GitHub copy: its FFC-EX repo has GitHub Pages turned off.",
+          "updated_at": "2026-12-25",
+          "links": [
+            {
+              "label": "FFC-EX-phoenixartsandadvocacy.org",
+              "url": "https://github.com/FreeForCharity/FFC-EX-phoenixartsandadvocacy.org"
+            }
+          ]
+        },
+        {
+          "domain": "staging.canadatokeywestcoastalrun.org",
+          "plan": "retire",
+          "stage": "done",
+          "note": "Staging copy in DirectAdmin account httpscan (#1846). The name has no address in DNS now (checked 2026-12-25); the live site is on GitHub Pages.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "staging.facinggiantsnc.org",
+          "plan": "retire",
+          "stage": "todo",
+          "note": "Staging copy, still answering through Cloudflare with an unfinished WordPress default (checked 2026-12-25). The live site is on GitHub Pages.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "staging.harmonycenterfoundation.org",
+          "plan": "retire",
+          "stage": "todo",
+          "note": "Staging name, still answering through Cloudflare with a one-line status page (checked 2026-12-25). The live site is on GitHub Pages.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "emc-professional.org",
+          "plan": "redirect",
+          "stage": "done",
+          "note": "Redirects at Cloudflare to emc-professional.com, which is on GitHub Pages (checked 2026-12-25).",
+          "updated_at": "2026-12-25"
         }
       ]
     },
@@ -544,78 +811,94 @@
       "issue": 1847,
       "status": "in_progress",
       "backup": "in_progress",
-      "summary": "15 cPanel accounts plus an Online Impacts reseller account. 10 sites are really served from Krystal; the rest are copies or dead. Only viewpointministriesinternational.org and exceptionalridersprogram.com have DNS in FFC Cloudflare. All 15 site accounts are backed up to OneDrive and byte-checked; the reseller staging account is not.",
-      "next_step": "702 faithful copies of e2inc, movewithcompassion, nu4children and scwcinc wait on a dispatch Clarke approves; teamwrangell.com, tribute-aviation.com, muckfichiganfactory.org and lighthouseycs.org need repos first. Decide on the reseller staging account before cancelling.",
+      "summary": "15 cPanel accounts plus an Online Impacts reseller account. Eight sites are still served from Krystal (checked 2026-12-25): e2inc.org, nu4children.org, scwcinc.org, movewithcompassion.org, teamwrangell.com, tribute-aviation.com, muckfichiganfactory.org and lighthouseycs.org. All eight have a version on GitHub Pages that has not been compared with the live site. All 15 site accounts are backed up to OneDrive and byte-checked; the reseller staging account is not.",
+      "next_step": "Compare the eight GitHub versions with the live sites, then ask each owner to switch DNS. Back up the reseller staging account or decide to drop it before cancelling. Close Krystal only with Clarke's yes.",
       "sites": [
         {
           "domain": "viewpointministriesinternational.org",
           "plan": "redirect",
-          "stage": "backup",
-          "note": "Live on Krystal. vpmin.org is already on Pages; redirect after a parity check. FFC controls DNS (priority). See #1225."
+          "stage": "done",
+          "note": "Redirects at Cloudflare to vpmin.org, which is on GitHub Pages (checked 2026-12-25). The old copy on Krystal is backed up. See #1225.",
+          "repo": "FFC-EX-vpmin.org",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "exceptionalridersprogram.com",
           "plan": "redirect",
-          "stage": "backup",
-          "note": "Live on Krystal. Duplicate of exceptionalridersprogram.org; redirect to the .org once the .org is on Pages. FFC controls DNS (priority). Conversion issue #1525."
+          "stage": "done",
+          "note": "Redirects at Cloudflare to exceptionalridersprogram.org, which is on GitHub Pages (checked 2026-12-25). The old copy on Krystal is backed up.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "e2inc.org",
           "plan": "pages",
           "stage": "backup",
           "repo": "FFC-EX-e2inc.org",
-          "note": "Live on Krystal. Charity holds DNS."
+          "note": "Live on Krystal (checked 2026-12-25). Charity holds DNS; the FFC Cloudflare zone is ready and waits for the nameserver switch. A version is at its GitHub Pages address but has not been compared with the live site.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "nu4children.org",
           "plan": "pages",
           "stage": "backup",
           "repo": "FFC-EX-nu4children.org",
-          "note": "Live on Krystal. Charity holds DNS."
+          "note": "Live on Krystal (checked 2026-12-25). Charity holds DNS; the FFC Cloudflare zone is ready and waits for the nameserver switch. A version is at its GitHub Pages address but has not been compared with the live site.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "scwcinc.org",
           "plan": "pages",
           "stage": "backup",
           "repo": "FFC-EX-scwcinc.org",
-          "note": "Live on Krystal. Charity holds DNS."
+          "note": "Live on Krystal (checked 2026-12-25). Charity holds DNS; the FFC Cloudflare zone is ready and waits for the nameserver switch. A version is at its GitHub Pages address but has not been compared with the live site.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "movewithcompassion.org",
           "plan": "pages",
           "stage": "backup",
           "repo": "FFC-EX-movewithcompassion.org",
-          "note": "Live on Krystal. Charity holds DNS."
+          "note": "Live on Krystal (checked 2026-12-25). Charity holds DNS; the FFC Cloudflare zone is ready and waits for the nameserver switch. A version is at its GitHub Pages address but has not been compared with the live site.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "teamwrangell.com",
           "plan": "pages",
           "stage": "backup",
-          "note": "Live on Krystal (older list said teamwrangler.org). No correctly named repo yet."
+          "note": "Live on Krystal (checked 2026-12-25). A version is at its GitHub Pages address but has not been compared with the live site.",
+          "repo": "FFC-EX-teamwrangell.com",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "tribute-aviation.com",
           "plan": "pages",
           "stage": "backup",
-          "note": "Live on Krystal (older list said .org). No correctly named repo yet."
+          "note": "Live on Krystal (checked 2026-12-25). A version is at its GitHub Pages address but has not been compared with the live site.",
+          "repo": "FFC-EX-tribute-aviation.com",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "muckfichiganfactory.org",
           "plan": "pages",
           "stage": "backup",
-          "note": "Live on Krystal. No repo yet; conversion issue #1524."
+          "note": "Live on Krystal (checked 2026-12-25). Conversion issue #1524. A version is at its GitHub Pages address but has not been compared with the live site.",
+          "repo": "FFC-EX-muckfichiganfactory.org",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "lighthouseycs.org",
           "plan": "pages",
           "stage": "backup",
-          "note": "Live on Krystal. No repo yet."
+          "note": "Live on Krystal (checked 2026-12-25). A version is at its GitHub Pages address but has not been compared with the live site.",
+          "repo": "FFC-EX-lighthouseycs.org",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "keeppushingforwardinc.com",
           "plan": "confirm",
           "stage": "todo",
-          "note": "Resolves to Krystal but returns an error and has no traffic. Addon on the reseller account."
+          "note": "Points at Krystal but returns an error (checked 2026-12-25). Addon on the reseller account.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "hclwellness.org",
@@ -627,41 +910,54 @@
         {
           "domain": "thedeviators.org",
           "plan": "retire",
-          "stage": "backup",
+          "stage": "done",
           "repo": "FFC-EX-thedeviators.org",
-          "note": "Copy only: the live site is elsewhere. Backed up."
+          "note": "Copy only: the domain points at another host, 67.225.191.188 (checked 2026-12-25). Backed up.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "letspiritlead.org",
           "plan": "retire",
-          "stage": "backup",
+          "stage": "done",
           "repo": "FFC-EX-letspiritlead.org",
-          "note": "Copy only: the live site is elsewhere. Backed up."
+          "note": "Copy only: the domain points at another host, 74.50.79.163 (checked 2026-12-25). Backed up.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "npbandparents.org",
           "plan": "retire",
           "stage": "backup",
           "repo": "FFC-EX-npbandparents.org",
-          "note": "Copy only: DNS is on the charity's Cloudflare elsewhere. Backed up."
+          "note": "Copy only, backed up. The domain runs through the charity's own Cloudflare and refused our check on 2026-12-25, so its live server was not confirmed.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "fairchance.us",
           "plan": "retire",
           "stage": "todo",
-          "note": "Copy only, no traffic. Addon on the reseller account."
+          "note": "Copy only: the domain points at another host, 185.158.133.1 (checked 2026-12-25). Addon on the reseller account, which is not backed up yet.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "vtyouthchallenge.com",
           "plan": "retire",
-          "stage": "backup",
-          "note": "Dead site, no traffic. Backed up."
+          "stage": "done",
+          "note": "No address in DNS, so no site (checked 2026-12-25). Backed up.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "clearerfuture.org",
           "plan": "retire",
           "stage": "todo",
-          "note": "Dead site. Addon on the reseller account."
+          "note": "No address in DNS, so no site (checked 2026-12-25). Addon on the reseller account, which is not backed up yet.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "oidev.org",
+          "plan": "retire",
+          "stage": "todo",
+          "note": "Online Impacts reseller staging account fdacfbcd (38.7 GB), with about 35 *.oidev.org staging subdomains and the addons keeppushingforwardinc.com, fairchance.us and clearerfuture.org. Points at Krystal and returns an error (checked 2026-12-25). NOT backed up (#1847): back it up before any cancel.",
+          "updated_at": "2026-12-25"
         }
       ],
       "backup_note": "All 15 site accounts are in OneDrive 1-Backups\\Krystal: 11 full cPanel backups plus home-folder and database backups of the 4 largest, all checked byte for byte. The Online Impacts reseller staging account is not backed up yet."
@@ -672,8 +968,8 @@
       "issue": 1848,
       "status": "in_progress",
       "backup": "done",
-      "summary": "Downgraded on 2026-12-20 from Cloud Enterprise to the smaller Business Web Hosting plan (Online Impacts' account) after cutting usage to about 524,000 files and 61 GB. Five sites are now on GitHub Pages (canadatokeywestcoastalrun.org, facinggiantsnc.org, my-missions.org, educationandempowerment.org, thelastchancesanctuary.com) and the old copies of the first three were deleted from Hostinger. Many off-host or closed sites were removed on 2026-12-13.",
-      "next_step": "Cut over letsdanceactivities.org next (its Mailchimp signup is still missing from the copy), delete educationandempowerment.org's old Hostinger copy, then move the remaining sites and cancel.",
+      "summary": "Downgraded on 2026-12-20 from Cloud Enterprise to the smaller Business Web Hosting plan (Online Impacts' account). Checked site by site on 2026-12-25: ten more sites went live on GitHub Pages. Three charity sites still load from Hostinger: ctvip.org, ksgf.org and myservicehours.org. Three are down with a 502 error: homesforchange.org, thebirf.org and transferca.org. kainkaryasri.org, four old Online Impacts staging names and two unused FFC accounts are also left.",
+      "next_step": "First, get homesforchange.org, thebirf.org and transferca.org back: each needs a DNS change from its owner, to GitHub Pages or to Hostinger's new address. Then move ctvip.org and ksgf.org, and settle the sign-in part of myservicehours.org with its owner. Delete old copies or cancel only with Clarke's yes.",
       "sites": [
         {
           "domain": "canadatokeywestcoastalrun.org",
@@ -717,15 +1013,18 @@
         {
           "domain": "letsdanceactivities.org",
           "plan": "pages",
-          "stage": "todo",
-          "repo": "FFC-EX-letsdanceactivities.org"
+          "stage": "done",
+          "repo": "FFC-EX-letsdanceactivities.org",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51717672205). The old Hostinger copy stays until its removal is approved.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "lifelessonslearned.us.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "done",
           "repo": "FFC-EX-lifelessonslearned.us.org",
-          "note": "Repo re-seeded from the template on 2026-12-06 so 702 can build; no copy yet."
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51718900463). The old Hostinger copy stays until its removal is approved.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "my-missions.org",
@@ -743,71 +1042,80 @@
         {
           "domain": "nochaos.org",
           "plan": "pages",
-          "stage": "copy",
+          "stage": "done",
           "repo": "FFC-EX-nochaos.org",
-          "note": "Repo re-seeded from the template so 702 can build; 702 faithful copy is draft PR 21. Side-by-side still to do.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51710635056). The old Hostinger copy stays until its removal is approved.",
           "links": [
             {
               "label": "Draft PR 21",
               "url": "https://github.com/FreeForCharity/FFC-EX-nochaos.org/pull/21"
             }
-          ]
+          ],
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "theeverythingproject.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "done",
           "repo": "FFC-EX-theeverythingproject.org",
-          "note": "Repo holds a real conversion: parity-check it, do not regenerate it. Who controls the Hostinger account: #75."
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51720762300). Who controls the Hostinger account: #75. The old Hostinger copy stays until its removal is approved.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "ambofoundation.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "done",
           "repo": "FFC-EX-ambofoundation.org",
-          "note": "DNS not in FFC Cloudflare."
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51774973943). The old Hostinger copy stays until its removal is approved.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "ctvip.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "backup",
           "repo": "FFC-EX-ctvip.org",
-          "note": "DNS not in FFC Cloudflare."
+          "note": "Live on Hostinger at its new address, 212.1.209.253 (checked 2026-12-25). Charity holds DNS; the FFC Cloudflare zone is ready and waits for the nameserver switch. A version is at its GitHub Pages address but has not been compared with the live site.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "homesforchange.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "backup",
           "repo": "FFC-EX-homesforchange.org",
-          "note": "DNS not in FFC Cloudflare."
+          "note": "DOWN: returns a 502 error (checked twice on 2026-12-25). Its DNS still uses the old Hostinger address, 153.92.213.212, most likely because the address changed with the 2026-12-20 plan change. Charity holds DNS; the FFC Cloudflare zone is ready and waits for the nameserver switch. A version is at its GitHub Pages address but has not been compared with the live site.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "ksgf.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "backup",
           "repo": "FFC-EX-ksgf.org",
-          "note": "DNS not in FFC Cloudflare."
+          "note": "Live on Hostinger at its new address, 212.1.209.253 (checked 2026-12-25). Charity holds DNS; the FFC Cloudflare zone is ready and waits for the nameserver switch. A version is at its GitHub Pages address but has not been compared with the live site.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "myservicehours.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "backup",
           "repo": "FFC-EX-myservicehours.org",
-          "note": "DNS not in FFC Cloudflare."
+          "note": "Live on Hostinger (checked 2026-12-25). Members sign in and enter volunteer hours, which a static page cannot do, so the owner has to decide how that part continues. DNS is not in FFC Cloudflare. A version is at its GitHub Pages address but has not been compared with the live site. That version also needs its links rebuilt before any switch.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "thebirf.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "backup",
           "repo": "FFC-EX-thebirf.org",
-          "note": "DNS not in FFC Cloudflare."
+          "note": "DOWN: returns a 502 error through the charity's own Cloudflare account (checked twice on 2026-12-25). Most likely it still sends visitors to the old Hostinger address. The FFC Cloudflare zone is ready and waits for the nameserver switch. A version is at its GitHub Pages address but has not been compared with the live site.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "transferca.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "backup",
           "repo": "FFC-EX-transferca.org",
-          "note": "DNS not in FFC Cloudflare."
+          "note": "DOWN: returns a 502 error through the charity's own Cloudflare account (checked twice on 2026-12-25). Most likely it still sends visitors to the old Hostinger address. The FFC Cloudflare zone is ready and waits for the nameserver switch. A version is at its GitHub Pages address but has not been compared with the live site.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "turksotx.org",
@@ -821,7 +1129,8 @@
           "plan": "retire",
           "stage": "backup",
           "repo": "FFC-EX-kainkaryasri.org",
-          "note": "International site; final export saved to OneDrive 2026-12-06 and disconnected from WPMU DEV."
+          "note": "International site; final export saved to OneDrive 2026-12-06 and disconnected from WPMU DEV. Still loads from Hostinger (checked 2026-12-25).",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "postpartumcarefoundation.org",
@@ -832,35 +1141,40 @@
         {
           "domain": "postpartumcarefoundation.com",
           "plan": "retire",
-          "stage": "todo",
-          "note": "Charity closed (#1442)."
+          "stage": "done",
+          "note": "Charity closed (#1442). Redirects at Cloudflare to postpartumcarefoundation.org, whose Hostinger site was deleted 2026-12-13, so both names show an error (checked 2026-12-25).",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "ptuganda.org",
           "plan": "retire",
-          "stage": "todo",
+          "stage": "done",
           "repo": "FFC-EX-ptuganda.org",
-          "note": "Non-US wind-down (#473, #477)."
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51779240182). Non-US wind-down (#473, #477). The old Hostinger copy stays until its removal is approved.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "brianmustofoundation.org",
           "plan": "retire",
-          "stage": "todo",
+          "stage": "done",
           "repo": "FFC-EX-brianmustofoundation.org",
-          "note": "Cancelled."
+          "note": "Cancelled. No address in DNS, so no site (checked 2026-12-25).",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "jeansnsneaks.org",
           "plan": "retire",
-          "stage": "todo",
+          "stage": "done",
           "repo": "FFC-EX-jeansnsneaks.org",
-          "note": "Cancelled."
+          "note": "Cancelled. No address in DNS, so no site (checked 2026-12-25).",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "letsdanceactivities.com",
           "plan": "redirect",
-          "stage": "todo",
-          "note": "Alias of letsdanceactivities.org."
+          "stage": "done",
+          "note": "Redirects at Cloudflare to letsdanceactivities.org, which is on GitHub Pages (checked 2026-12-25).",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "srrn.net",
@@ -871,10 +1185,11 @@
         },
         {
           "domain": "apollonianfp.org",
-          "plan": "confirm",
-          "stage": "todo",
+          "plan": "pages",
+          "stage": "done",
           "repo": "FFC-EX-apollonianfp.org",
-          "note": "Site returns an error today."
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51784032180). The old Hostinger copy stays until its removal is approved.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "ftnfcog.org",
@@ -885,30 +1200,34 @@
         },
         {
           "domain": "ihadrousa.org",
-          "plan": "confirm",
-          "stage": "todo",
+          "plan": "pages",
+          "stage": "done",
           "repo": "FFC-EX-ihadrousa.org",
-          "note": "Site returns an error today."
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51775656830). The old Hostinger copy stays until its removal is approved.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "ihadrousa.com",
-          "plan": "confirm",
-          "stage": "todo",
-          "note": "Site returns an error today."
+          "plan": "redirect",
+          "stage": "done",
+          "note": "Redirects at Cloudflare to ihadrousa.org, which is on GitHub Pages (checked 2026-12-25).",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "onlineimpacts.org",
-          "plan": "confirm",
-          "stage": "todo",
+          "plan": "pages",
+          "stage": "done",
           "repo": "FFC-EX-onlineimpacts.org",
-          "note": "Site returns an error today."
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51774113606). The old Hostinger copy stays until its removal is approved.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "paaboosterclub.org",
-          "plan": "confirm",
-          "stage": "todo",
+          "plan": "pages",
+          "stage": "done",
           "repo": "FFC-EX-paaboosterclub.org",
-          "note": "Site returns an error today."
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51797434199). The old Hostinger copy stays until its removal is approved.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "acharyaapp.org",
@@ -920,8 +1239,9 @@
         {
           "domain": "az.acharyaapp.org",
           "plan": "confirm",
-          "stage": "todo",
-          "note": "Unreachable."
+          "stage": "done",
+          "note": "No address in DNS, so no site (checked 2026-12-25).",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "busineighbor.org",
@@ -948,13 +1268,15 @@
           "domain": "ffchtml.onlineimpacts.org",
           "plan": "retire",
           "stage": "todo",
-          "note": "Old staging copy."
+          "note": "Old staging copy. The name still points at the old Hostinger address and does not load over https (checked 2026-12-25).",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "stg.graftonareahistory.org",
           "plan": "retire",
-          "stage": "todo",
-          "note": "Old staging copy."
+          "stage": "done",
+          "note": "Old staging copy. No address in DNS now (checked 2026-12-25).",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "thelastchancesanctuary.com",
@@ -976,6 +1298,69 @@
               "url": "https://github.com/FreeForCharity/FFC-Cloudflare-Automation/actions/runs/50291028794"
             }
           ]
+        },
+        {
+          "domain": "nolef.onlineimpacts.org",
+          "plan": "retire",
+          "stage": "todo",
+          "note": "Staging copy of nolefturns.org on the Online Impacts hPanel account (#1913); still answers from Hostinger (checked 2026-12-25). The charity site has repo FFC-EX-nolefturns.org.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "ghcd.onlineimpacts.org",
+          "plan": "redirect",
+          "stage": "done",
+          "note": "Superseded (Clarke, 2026-12-25): moved to its own domain gratefulhearts-cdci.org. Checked 2026-12-25: the subdomain redirects there, and gratefulhearts-cdci.org is on GitHub Pages (FFC-EX-gratefulhearts-cdci.org, FFC footer). The old subdomain copy can no longer be viewed, so it was not compared page by page; its folder may still be on the Online Impacts hPanel account (#1913).",
+          "updated_at": "2026-12-25",
+          "repo": "FFC-EX-gratefulhearts-cdci.org",
+          "links": [
+            {
+              "label": "FFC-EX-gratefulhearts-cdci.org",
+              "url": "https://github.com/FreeForCharity/FFC-EX-gratefulhearts-cdci.org"
+            }
+          ]
+        },
+        {
+          "domain": "veterans.onlineimpacts.org",
+          "plan": "redirect",
+          "stage": "done",
+          "note": "Superseded (Clarke, 2026-12-25): moved to its own domain veteranscarecharity.org. Checked 2026-12-25: the subdomain redirects there, but veteranscarecharity.org is served from Netlify (75.2.60.5, GoDaddy DNS), not GitHub Pages; FFC-EX-veteranscarecharity.org exists but does not serve the domain. The old subdomain copy can no longer be viewed, so it was not compared page by page; its folder may still be on the Online Impacts hPanel account (#1913).",
+          "updated_at": "2026-12-25",
+          "repo": "FFC-EX-veteranscarecharity.org",
+          "links": [
+            {
+              "label": "FFC-EX-veteranscarecharity.org",
+              "url": "https://github.com/FreeForCharity/FFC-EX-veteranscarecharity.org"
+            }
+          ]
+        },
+        {
+          "domain": "ffcdomains.org",
+          "plan": "retire",
+          "stage": "todo",
+          "note": "Separate hPanel account (u428330070) per #1913; also holds the old copy of paaboosterclub.org. The domain redirects at Cloudflare to freeforcharity.org, so visitors do not use Hostinger (checked 2026-12-25); only the account is left to remove.",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "ffcdomains.com",
+          "plan": "retire",
+          "stage": "todo",
+          "note": "Separate hPanel account (u684365125), disabled per #1913; deleting it needs Hostinger support. The domain redirects at Cloudflare to freeforcharity.org, so visitors do not use Hostinger (checked 2026-12-25).",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "ffchosting.onlineimpacts.org",
+          "plan": "retire",
+          "stage": "todo",
+          "note": "#1913 says its folder is still on disk. The name still points at the old Hostinger address and shows no site (checked 2026-12-25).",
+          "updated_at": "2026-12-25"
+        },
+        {
+          "domain": "ffctools.onlineimpacts.org",
+          "plan": "retire",
+          "stage": "todo",
+          "note": "#1913 says its folder is still on disk. The name still points at the old Hostinger address and shows no site (checked 2026-12-25).",
+          "updated_at": "2026-12-25"
         }
       ]
     },
@@ -999,9 +1384,10 @@
         {
           "domain": "stylesbysheba.com",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "done",
           "repo": "FFC-EX-stylesbysheba.com",
-          "note": "Hosted on WPMU DEV; the charity pays FFC for it."
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Cut over 2026-12-25 (120 run 51721884940). The WPMU DEV hosting copy stays until its removal is approved.",
+          "updated_at": "2026-12-25"
         },
         {
           "domain": "jsbt.org.au",

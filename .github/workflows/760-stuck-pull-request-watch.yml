@@ -1,0 +1,86 @@
+name: '760. Repo - Stuck Pull Request Watch [Org]'
+run-name: 'Stuck pull request watch'
+
+# Finds pull requests that are stuck, and keeps ONE issue about them, assigned to
+# Clarke, that closes by itself once nothing is stuck.
+#
+# Why: on 2026-12-21 GitHub stopped starting CodeQL when a pull request opened in
+# some FFC repos, and separately the ffcadmin.org merge queue held entries whose
+# checks never started. Neither left a failed run, so 740 (which watches run
+# results) had nothing to see. This workflow looks for what is missing: a check
+# that never started, a queue that does not move, runs waiting for approval, and
+# pull requests set to merge by themselves that do not.
+#
+# Pull requests that only wait for a person are counted and not reported. Ones
+# kept on purpose are listed in config/stuck-pull-request-exceptions.json, each
+# with an end date.
+#
+# Credentials: the ambient GITHUB_TOKEN only. The repos it reads are public; the
+# four private ones are NOT covered, and the issue says so. A repo it cannot read
+# fails the run (which 740 then reports) and never counts as healthy.
+#
+# Logic and thresholds: scripts/stuck-pull-request-watch.py, tested in
+# tests/workflow-logic/test_760_stuck_pull_request_watch.py.
+
+on:
+  schedule:
+    - cron: '52 * * * *'
+  workflow_dispatch:
+    inputs:
+      report_issue:
+        description: 'Write the alert issue (off = only print what is stuck)'
+        required: false
+        default: false
+        type: boolean
+  # A change to the watch rehearses it on live data. Read-only: no issue is written.
+  pull_request:
+    paths:
+      - '.github/workflows/760-stuck-pull-request-watch.yml'
+      - 'scripts/stuck-pull-request-watch.py'
+      - 'config/stuck-pull-request-exceptions.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 760-stuck-pull-request-watch-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  rehearse:
+    name: Rehearse (read-only)
+    if:
+      github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' &&
+      !inputs.report_issue)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Print what is stuck
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORG: ${{ github.repository_owner }}
+        run: python3 scripts/stuck-pull-request-watch.py
+
+  watch:
+    name: Watch and keep the alert issue
+    if:
+      github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' &&
+      inputs.report_issue)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Find stuck pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORG: ${{ github.repository_owner }}
+          HUB_REPO: ${{ github.repository }}
+        run: python3 scripts/stuck-pull-request-watch.py --report-issue

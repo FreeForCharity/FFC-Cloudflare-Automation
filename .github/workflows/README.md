@@ -552,6 +552,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 126 | Domain - Redirect Forensics (Read-only) [CF] | `126-domain-redirect-forensics.yml` | workflow_dispatch | Reads | cloudflare-prod-read |
 | 127 | Cloudflare - Email Routing Setup (Admin) [CF] | `127-cloudflare-email-routing.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
 | 128 | DNS - Import Records into Zone (Admin) [CF] | `128-dns-import-records.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
+| 129 | DNS - GitHub Pages Domain Challenge (Bulk) (Admin) [CF] | `129-pages-domain-challenge.yml` | workflow_dispatch | Writes (dry-run default) | cloudflare-prod-read / ✅ cloudflare-prod-write |
 ### 2xx — WHMCS
 
 | # | Workflow | File | Triggers | Safety | Approval env |
@@ -691,6 +692,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 757 | Repo - Fleet Font Source Audit [Org] | `757-fleet-font-source-audit.yml` | schedule, workflow_dispatch | Reads | — |
 | 758 | Website - Fleet SEO Audit [Org] | `758-website-fleet-seo-audit.yml` | schedule, workflow_dispatch | Reads | — |
 | 759 | Repo - CodeQL Scan Switch [GH] | `759-repo-codeql-scan-switch.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
+| 760 | Repo - Stuck Pull Request Watch [Org] | `760-stuck-pull-request-watch.yml` | pull_request, schedule, workflow_dispatch | Reads | — |
 ### 8xx — Candid (GuideStar)
 
 | # | Workflow | File | Triggers | Safety | Approval env |

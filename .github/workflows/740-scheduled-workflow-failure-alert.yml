@@ -127,6 +127,7 @@ jobs:
             755. Repo - Dependabot Advisory Deadlock Audit [Org]
             757. Repo - Fleet Font Source Audit [Org]
             758. Website - Fleet SEO Audit [Org]
+            760. Repo - Stuck Pull Request Watch [Org]
           # Scheduled workflows in OTHER repositories, one `owner/repo :: Workflow name` per
           # line. Same byte-exact name rule as the hub list, and the same loud failure when an
           # entry resolves to nothing.

@@ -27,6 +27,14 @@ param(
     # Production hostname; when set, a hostname-filtered copy of the headline metrics is
     # emitted (metricsProduction) so CI/staging traffic can be excluded from public numbers.
     [string]$Hostname,
+    # Restrict EVERY figure (metrics, topPages, channels) to -Hostname. For a site whose tag
+    # reports to a property it shares with another site, where the whole-property totals would
+    # describe both sites.
+    [switch]$HostnameOnly,
+    # Re-ask Google for every stored time-series point that says zero sessions. For a history that
+    # was recorded from the wrong property: a point Google has figures for is refilled, one it has
+    # none for becomes null (missing), so no point is asked about again on the next run.
+    [switch]$RepairZeroPoints,
     # Cap for the appended time-series history (~13 months of daily points).
     [int]$TimeseriesCap = 400,
     [switch]$DryRun
@@ -34,6 +42,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/google-api-common.ps1"
+
+if ($HostnameOnly -and [string]::IsNullOrWhiteSpace($Hostname)) {
+    throw '-HostnameOnly needs -Hostname: without it the report would cover the whole property.'
+}
+
+if ($RepairZeroPoints -and -not $HostnameOnly) {
+    throw '-RepairZeroPoints needs -HostnameOnly: refilled points must cover this site alone.'
+}
 
 $startDate = "$Days" + 'daysAgo'
 $now = [DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
@@ -75,6 +91,12 @@ $uri = "https://analyticsdata.googleapis.com/v1beta/properties/${PropertyId}:run
 # extend the schema (schemaVersion 2) for outcome metrics alongside traffic.
 $metricNames = @('activeUsers', 'newUsers', 'sessions', 'screenPageViews', 'engagementRate', 'eventCount', 'keyEvents')
 
+function Get-HostnameFilter {
+    param([Parameter(Mandatory)][string]$FilterHostname)
+    # Match apex + www so both serving forms count as production traffic.
+    return @{ filter = @{ fieldName = 'hostName'; inListFilter = @{ values = @($FilterHostname, "www.$FilterHostname") } } }
+}
+
 function Get-HeadlineMetrics {
     param([string]$FilterHostname)
     $reqBody = @{
@@ -82,8 +104,7 @@ function Get-HeadlineMetrics {
         metrics    = @($metricNames | ForEach-Object { @{ name = $_ } })
     }
     if ($FilterHostname) {
-        # Match apex + www so both serving forms count as production traffic.
-        $reqBody.dimensionFilter = @{ filter = @{ fieldName = 'hostName'; inListFilter = @{ values = @($FilterHostname, "www.$FilterHostname") } } }
+        $reqBody.dimensionFilter = Get-HostnameFilter -FilterHostname $FilterHostname
     }
     $resp = Invoke-GoogleApi -Method POST -Uri $uri -AccessToken $token -Body $reqBody
     $respRows = Get-GoogleRows $resp
@@ -94,29 +115,33 @@ function Get-HeadlineMetrics {
     return $vals
 }
 
-$metrics = Get-HeadlineMetrics
 $metricsProduction = if ($Hostname) { Get-HeadlineMetrics -FilterHostname $Hostname } else { $null }
+$metrics = if ($HostnameOnly) { $metricsProduction } else { Get-HeadlineMetrics }
 
 # Top pages by views (pagePath is page-level, not user-level -> safe to publish).
-$pagesResp = Invoke-GoogleApi -Method POST -Uri $uri -AccessToken $token -Body @{
+$pagesBody = @{
     dateRanges = @(@{ startDate = $startDate; endDate = 'today' })
     dimensions = @(@{ name = 'pagePath' })
     metrics    = @(@{ name = 'screenPageViews' })
     orderBys   = @(@{ desc = $true; metric = @{ metricName = 'screenPageViews' } })
     limit      = 10
 }
+if ($HostnameOnly) { $pagesBody.dimensionFilter = Get-HostnameFilter -FilterHostname $Hostname }
+$pagesResp = Invoke-GoogleApi -Method POST -Uri $uri -AccessToken $token -Body $pagesBody
 $topPages = @()
 foreach ($r in (Get-GoogleRows $pagesResp)) {
     $topPages += [ordered]@{ path = $r.dimensionValues[0].value; views = $r.metricValues[0].value }
 }
 
 # Channel mix.
-$chResp = Invoke-GoogleApi -Method POST -Uri $uri -AccessToken $token -Body @{
+$channelsBody = @{
     dateRanges = @(@{ startDate = $startDate; endDate = 'today' })
     dimensions = @(@{ name = 'sessionDefaultChannelGroup' })
     metrics    = @(@{ name = 'sessions' })
     orderBys   = @(@{ desc = $true; metric = @{ metricName = 'sessions' } })
 }
+if ($HostnameOnly) { $channelsBody.dimensionFilter = Get-HostnameFilter -FilterHostname $Hostname }
+$chResp = Invoke-GoogleApi -Method POST -Uri $uri -AccessToken $token -Body $channelsBody
 $channels = @()
 foreach ($r in (Get-GoogleRows $chResp)) {
     $channels += [ordered]@{ channel = $r.dimensionValues[0].value; sessions = $r.metricValues[0].value }
@@ -148,6 +173,37 @@ if (Test-Path $tsPath) {
     try { $history = @((Get-Content $tsPath -Raw | ConvertFrom-Json)) } catch { $history = @() }
 }
 $history = @($history | Where-Object { $_.date -ne $today })
+
+if ($RepairZeroPoints) {
+    $pointMetrics = @('activeUsers', 'sessions', 'screenPageViews')
+    $refilled = 0
+    $missing = 0
+    foreach ($point in $history) {
+        if ($null -eq $point.sessions -or [long]$point.sessions -ne 0) { continue }
+        # A live point is taken early in its own day, so it covers the -Days full days before it.
+        $day = [datetime]::ParseExact([string]$point.date, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture)
+        try {
+            $pointResp = Invoke-GoogleApi -Method POST -Uri $uri -AccessToken $token -Body @{
+                dateRanges      = @(@{ startDate = $day.AddDays(-$Days).ToString('yyyy-MM-dd'); endDate = $day.AddDays(-1).ToString('yyyy-MM-dd') })
+                metrics         = @($pointMetrics | ForEach-Object { @{ name = $_ } })
+                dimensionFilter = Get-HostnameFilter -FilterHostname $Hostname
+            }
+            $pointRows = Get-GoogleRows $pointResp
+        }
+        catch {
+            # Leave the rest at zero: the next run retries them, and today's report still ships.
+            Write-Host "::warning::Time-series repair stopped at $($point.date): $($_.Exception.Message)"
+            break
+        }
+        $found = $pointRows.Count -gt 0 -and [long]$pointRows[0].metricValues[1].value -gt 0
+        for ($i = 0; $i -lt $pointMetrics.Count; $i++) {
+            $point.($pointMetrics[$i]) = if ($found) { $pointRows[0].metricValues[$i].value } else { $null }
+        }
+        if ($found) { $refilled++ } else { $missing++ }
+    }
+    Write-Host "Time-series repair for ${SiteLabel}: $refilled refilled, $missing marked missing"
+}
+
 $snapshot = if ($null -ne $metricsProduction) { $metricsProduction } else { $metrics }
 $history += [ordered]@{
     date            = $today

@@ -183,6 +183,16 @@ def test_a_wildcard_does_not_hide_a_name_the_zone_changes():
         assert rc == 1 and any("www." in s for s in row["stops"]), (extra, row)
 
 
+def test_a_wildcard_in_the_zone_covers_the_names_below_it():
+    key = "v=DKIM1; p="
+    old = {**TODAY, **{(f"{n}._domainkey.{D}", "TXT"): {key} for n in ("google", "k1")}}
+    star = {"type": "TXT", "name": "*._domainkey." + D, "content": key}
+    assert run([*RECORDS, star], old)[0] == 0
+    own = {"type": "CNAME", "name": "google._domainkey." + D, "content": "x.example.net"}
+    rc, row, _ = run([*RECORDS, star, own], old)
+    assert rc == 1 and any("TXT google" in s for s in row["stops"]), row
+
+
 def test_a_cname_is_seen_whatever_was_asked():
     rc, row, _ = run(old={**TODAY, ("_dmarc." + D, "CNAME"): {"x.dmarc.example.net"}})
     assert rc == 1 and any("CNAME _dmarc" in s for s in row["stops"]), row

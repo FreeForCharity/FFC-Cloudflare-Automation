@@ -244,6 +244,16 @@ def read_today(domain: str, zone: dict, servers: list[str], ask=dig, also=()) ->
     return today, sorted(set(why)), True
 
 
+def covered(zone: dict, name: str, rtype: str) -> set[str]:
+    """What FFC's zone answers: its own records, or those of the nearest wildcard above the name."""
+    parts = name.split(".")
+    for i in range(len(parts)):
+        here = ".".join(parts[i:])
+        if any(n == here or n.endswith("." + here) for n, _ in zone):
+            return zone.get((here if i == 0 else "*." + here, rtype), set())
+    return set()
+
+
 def differences(zone: dict, today: dict, ask=dig) -> tuple[list[tuple[str, str, str]], list[str]]:
     """([(name, type, what would be lost or changed)], notes)."""
     bad, notes, quiet = [], [], 0
@@ -251,7 +261,7 @@ def differences(zone: dict, today: dict, ask=dig) -> tuple[list[tuple[str, str, 
     for name, rtype in sorted(set(zone) | set(today)):
         if rtype not in TYPES:
             continue
-        want, old = zone.get((name, rtype), set()), today.get((name, rtype), set())
+        want, old = covered(zone, name, rtype), today.get((name, rtype), set())
         text = ""
         if is_proxy(rtype, old) or is_proxy(rtype, want - {PROXIED}):
             text = "today's answer is a proxy, so the real server is not known"

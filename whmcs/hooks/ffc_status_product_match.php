@@ -55,6 +55,18 @@
  *     '%legal status%'), so the hook survives field renumbering. Result cached
  *     per pid for the duration of the request.
  *
+ *   - Second action point: ShoppingCartValidateProductUpdate. Fires when the
+ *     applicant presses Continue on the application form (cart.php?a=confproduct).
+ *     It receives the request variables: 'i' is the cart index of the product
+ *     and 'customfield' maps field id => submitted value. Returned errors are
+ *     shown on the form itself, with the answers still in place.
+ *
+ * TWO CHECKS, SAME RULE (2026-12-26)
+ *   Checking only at checkout told applicants about a wrong answer after they
+ *   had left the form, and the WHMCS 9 cart page has no way back to edit an
+ *   answer, so the whole application had to be filled in again. The rule now
+ *   runs first on the form step; the checkout check stays as the backstop.
+ *
  * @refs FreeForCharity/FFC-Cloudflare-Automation#697 #678
  */
 
@@ -64,24 +76,18 @@ if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
 }
 
-add_hook('ShoppingCartValidateCheckout', 1, function ($vars) {
-    // Onboarding product ids (see header).
-    $PRE_501C3_PID = 16;
-    $FULL_501C3_PID = 33;
-
-    $errors = [];
-
-    // Per-request cache of the resolved legal-status field id, keyed by pid.
-    static $fieldIdCache = [];
-
+if (!function_exists('ffc_status_match_field_id')) {
     /**
      * Resolve the numeric custom-field id for the "legal status" question on a
      * given product, by NAME (survives field renumbering). Returns null if it
-     * cannot be resolved — callers treat null as "cannot validate → allow".
+     * cannot be resolved; callers treat null as "cannot validate, allow".
      */
-    $resolveLegalStatusFieldId = function ($pid) use (&$fieldIdCache) {
-        if (array_key_exists($pid, $fieldIdCache)) {
-            return $fieldIdCache[$pid];
+    function ffc_status_match_field_id(int $pid): ?int
+    {
+        // Per-request cache, keyed by pid.
+        static $cache = [];
+        if (array_key_exists($pid, $cache)) {
+            return $cache[$pid];
         }
         $fieldId = null;
         try {
@@ -94,87 +100,127 @@ add_hook('ShoppingCartValidateCheckout', 1, function ($vars) {
                 $fieldId = (int) $row->id;
             }
         } catch (\Throwable $e) {
-            // Fail open: unresolved field id → no validation for this product.
+            // Fail open: unresolved field id means no validation here.
             $fieldId = null;
         }
-        $fieldIdCache[$pid] = $fieldId;
+        $cache[$pid] = $fieldId;
         return $fieldId;
-    };
+    }
+}
 
+if (!function_exists('ffc_status_match_error')) {
+    /**
+     * The error for a legal-status answer that contradicts the product, or null
+     * when the two agree, the answer is blank or the product is not one of the
+     * two onboarding products.
+     *
+     * @param mixed $answer the submitted answer
+     */
+    function ffc_status_match_error(int $pid, $answer): ?string
+    {
+        $PRE_501C3_PID = 16;
+        $FULL_501C3_PID = 33;
+
+        if ($pid !== $PRE_501C3_PID && $pid !== $FULL_501C3_PID) {
+            return null;
+        }
+        if (!is_scalar($answer)) {
+            return null; // unexpected shape: fail open
+        }
+        $status = strtolower(trim((string) $answer));
+        if ($status === '') {
+            return null; // Blank answer: allow (WHMCS checks required fields).
+        }
+
+        // Classify the answer. "pre" / "not yet determined" markers win over
+        // a full-501c3 match, so an ambiguous answer errs toward allowing.
+        $isPre =
+            strpos($status, 'pre') !== false ||
+            strpos($status, 'not yet') !== false ||
+            strpos($status, 'not-yet') !== false ||
+            strpos($status, 'determined') !== false ||
+            strpos($status, 'pending') !== false ||
+            strpos($status, 'applying') !== false;
+
+        $mentions501 = strpos($status, '501') !== false;
+        $mentionsC3 =
+            strpos($status, '(3)') !== false ||
+            strpos($status, 'c3') !== false ||
+            strpos($status, 'c(3)') !== false;
+        $isFull = $mentions501 && $mentionsC3 && !$isPre;
+
+        if ($pid === $PRE_501C3_PID && $isFull) {
+            // On the Pre-501(c)(3) form but says they ARE an approved 501(c)(3).
+            return 'This is the Pre-501(c)(3) application, but your answer to "What is the legal '
+                . 'status of your organization?" is an approved 501(c)(3). If the IRS has not '
+                . 'approved you yet, change that answer to pre-501c(3). If you are approved, please '
+                . 'use the 501(c)(3) application instead: https://freeforcharity.org/501c3/';
+        }
+        if ($pid === $FULL_501C3_PID && $isPre) {
+            // On the 501(c)(3) form but says they are NOT yet approved.
+            return 'This is the 501(c)(3) application, but your answer to "What is the legal status '
+                . 'of your organization?" says you are not yet approved. Please use the '
+                . 'Pre-501(c)(3) application instead: https://freeforcharity.org/pre501c3/';
+        }
+        return null;
+    }
+}
+
+// The application form: checked when the applicant presses Continue, while the
+// answers are still on the page.
+add_hook('ShoppingCartValidateProductUpdate', 1, function ($vars) {
     try {
-        // No cart / unexpected shape → nothing to validate, allow the order.
+        if (!is_array($vars) || !isset($vars['i']) || !is_scalar($vars['i'])) {
+            return [];
+        }
+        $product = $_SESSION['cart']['products'][(int) $vars['i']] ?? null;
+        if (!is_array($product) || !isset($product['pid'])) {
+            return [];
+        }
+        $pid = (int) $product['pid'];
+        $fieldId = ffc_status_match_field_id($pid);
+        $answers = $vars['customfield'] ?? null;
+        if ($fieldId === null || !is_array($answers) || !array_key_exists($fieldId, $answers)) {
+            return [];
+        }
+        $error = ffc_status_match_error($pid, $answers[$fieldId]);
+        return $error === null ? [] : [$error];
+    } catch (\Throwable $e) {
+        // FAIL OPEN: never let a hook error block a legitimate charity.
+        return [];
+    }
+});
+
+// Checkout: the backstop.
+add_hook('ShoppingCartValidateCheckout', 1, function ($vars) {
+    try {
+        // No cart / unexpected shape: nothing to validate, allow the order.
         if (
             empty($_SESSION['cart']['products']) ||
             !is_array($_SESSION['cart']['products'])
         ) {
             return [];
         }
-
+        $errors = [];
         foreach ($_SESSION['cart']['products'] as $product) {
             if (!is_array($product) || !isset($product['pid'])) {
                 continue;
             }
             $pid = (int) $product['pid'];
-
-            // Only the two onboarding products are relevant.
-            if ($pid !== $PRE_501C3_PID && $pid !== $FULL_501C3_PID) {
-                continue;
-            }
-
-            $fieldId = $resolveLegalStatusFieldId($pid);
-            if ($fieldId === null) {
-                continue; // Cannot resolve the question → allow.
-            }
-
+            $fieldId = ffc_status_match_field_id($pid);
             // customfields is assumed keyed by fieldid => value (WHMCS 8.x).
-            $customfields =
-                isset($product['customfields']) && is_array($product['customfields'])
-                    ? $product['customfields']
-                    : [];
-            if (!array_key_exists($fieldId, $customfields)) {
-                continue; // No answer captured for this field → allow.
+            $answers = $product['customfields'] ?? null;
+            if ($fieldId === null || !is_array($answers) || !array_key_exists($fieldId, $answers)) {
+                continue; // Cannot check, allow.
             }
-
-            $status = strtolower(trim((string) $customfields[$fieldId]));
-            if ($status === '') {
-                continue; // Blank answer → allow.
-            }
-
-            // Classify the answer. "pre" / "not yet determined" markers win over
-            // a full-501c3 match, so an ambiguous answer errs toward allowing.
-            $isPre =
-                strpos($status, 'pre') !== false ||
-                strpos($status, 'not yet') !== false ||
-                strpos($status, 'not-yet') !== false ||
-                strpos($status, 'determined') !== false ||
-                strpos($status, 'pending') !== false ||
-                strpos($status, 'applying') !== false;
-
-            $mentions501 = strpos($status, '501') !== false;
-            $mentionsC3 =
-                strpos($status, '(3)') !== false ||
-                strpos($status, 'c3') !== false ||
-                strpos($status, 'c(3)') !== false;
-            $isFull = $mentions501 && $mentionsC3 && !$isPre;
-
-            if ($pid === $PRE_501C3_PID && $isFull) {
-                // Ordered Pre-501(c)(3) but says they ARE an approved 501(c)(3).
-                $errors[] =
-                    'You indicated your organization is an approved 501(c)(3). ' .
-                    'Please use the 501(c)(3) Charity Onboarding product instead of the ' .
-                    'Pre-501(c)(3) one so we collect the right information. Need help? Contact us.';
-            } elseif ($pid === $FULL_501C3_PID && $isPre) {
-                // Ordered 501(c)(3) but says they are NOT yet approved.
-                $errors[] =
-                    'You indicated your organization is not yet an approved 501(c)(3). ' .
-                    'Please use the Pre-501(c)(3) Charity Onboarding product instead of the ' .
-                    '501(c)(3) one so we collect the right information. Need help? Contact us.';
+            $error = ffc_status_match_error($pid, $answers[$fieldId]);
+            if ($error !== null) {
+                $errors[] = $error;
             }
         }
+        return $errors;
     } catch (\Throwable $e) {
         // FAIL OPEN: never let a hook error block a legitimate charity's order.
         return [];
     }
-
-    return $errors;
 });

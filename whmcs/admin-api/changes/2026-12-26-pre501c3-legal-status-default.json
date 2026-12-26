@@ -1,0 +1,12 @@
+{
+  "description": "Pre-501(c)(3) application (pid 16), question 'What is the legal status of your organization?': put 'pre-501c(3) Nonprofit' first, because the first option is preselected. Until now the preselected answer was '501c(3) Nonprofit', which the checkout check refuses on this form. The five options themselves are unchanged.",
+  "changes": [
+    {
+      "action": "customfield.set",
+      "id": 3,
+      "set": {
+        "fieldoptions": "pre-501c(3) Nonprofit,US State Recognized Nonprofit,US Not-For-Profit,Other Charitable Organization,501c(3) Nonprofit"
+      }
+    }
+  ]
+}

@@ -11,4 +11,4 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
-      - run: python3 tmp-dns-inventory/rdap.py tmp-dns-inventory/enom.txt
+      - run: (command -v dig || (sudo apt-get update -q && sudo apt-get install -y -q bind9-dnsutils)) && python3 tmp-dns-inventory/compare.py tmp-dns-inventory/zones.txt dane.ns.cloudflare.com

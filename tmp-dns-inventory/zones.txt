@@ -1,0 +1,314 @@
+$ZONE 3dmc2.com
+@ 1799 IN A 67.227.157.194
+@ 1799 IN TXT "MS=ms49883704"
+@ 1799 IN TXT "v=spf1 +a +mx +ip4:67.227.157.194 include:spf.protection.office365.us ~all"
+@ 3600 IN MX 0 3dmc2.mail.protection.office365.us.
+_dmarc 1799 IN TXT "v=DMARC1; p=reject; rua=mailto:dmarc@defx.us; sp=reject;"
+_sipfederationtls._tcp 1800 IN SRV 100 1 5061 sipfed.online.gov.skypeforbusiness.us.
+autodiscover 3600 IN CNAME autodiscover.office365.us.
+default._domainkey 1799 IN TXT "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtSsY4JPi0NpO4AkArogH3+oCSSigX5/ccV/iqkbxqU6xFUdqaf2ROLAy3Czv6781HKvRJXPiwbA3O2K7Ke39TIWNlHyjA3zugk9qoi1seMkwDCSg6YRONTzqhMlz3ifhNQc92tyzgphh99DIStipDNrt3z1lVDU/WNLbA9RXR+hM0dn6dEULNZtEAmqsHk1UP" " RHZn8dNIQbbNpwwBNGJq8juXTasJggp/1aFl3YYrLdVHI8Wya1icqbd559e6P5lz8szh1ga1NIwgTZD/r1z6S5VZSLO8Kft2i1nzy6W9a01fINtM43n2C1PS2C6PdC+fL7lhPUz/F723RMlY7x7vwIDAQAB"
+selector1._domainkey 1799 IN CNAME selector1-3dmc2-com._domainkey.3dmc2.onmicrosoft.us.
+selector2._domainkey 1799 IN CNAME selector2-3dmc2-com._domainkey.3dmc2.onmicrosoft.us.
+www 1799 IN CNAME 3dmc2.com.
+$ZONE americanlegionpost64.com
+@ 300 IN MX 2 route1.mx.cloudflare.net.
+@ 300 IN MX 75 route3.mx.cloudflare.net.
+@ 300 IN MX 92 route2.mx.cloudflare.net.
+@ 300 IN TXT "MS=ms25460514"
+@ 300 IN TXT "v=spf1 include:_spf.mx.cloudflare.net ~all"
+_dmarc 300 IN TXT "v=DMARC1; p=none; rua=mailto:4407c573a342495fbf5ca69d6a462323@dmarc-reports.cloudflare.net"
+cf2024-1._domainkey 300 IN TXT "v=DKIM1; h=sha256; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAiweykoi+o48IOGuP7GR3X0MOExCUDY/BCRHoWBnh3rChl7WhdyCxW3jgq1daEjPPqoi7sJvdg5hEQVsgVRQP4DcnQDVjGMbASQtrY4WmB1VebF+RPJB2ECPsEDTpeiI5ZyUAwJaVX7r6bznU67g7LvFq35yIo4sdlmtZGV+i0H4cpYH9+3JJ78k" "m4KXwaf9xUJCWF6nxeD+qG6Fyruw1Qlbds2r85U9dkNDVAS3gioCvELryh1TxKGiVTkg4wqHTyHfWsp7KD3WQHYJn0RyfJJu6YEmL77zonn7p2SRMvTMP3ZEXibnC9gz3nnhR6wcYL8Q7zXypKTMD58bTixDSJwIDAQAB"
+$ZONE americanlegionpost64.org
+@ 300 IN TXT "MS=ms29646289"
+@ 300 IN TXT "google-site-verification=2Lzw0ICzJWe52mj2QeFaSd_FiUjrfex2wKxztpjR6XQ"
+@ 300 IN TXT "google-site-verification=vTbFX9JxruQ22sCL7VS1zb62-xpdIxDDh5MGFSIE2p4"
+@ 300 IN TXT "stripe-verification=f51c73b206bd30e939e29d462cd110058b6a398850927b702fd2289081a2b088"
+@ 300 IN TXT "v=spf1 include:spf.protection.outlook.com -all"
+@ 3600 IN MX 0 americanlegionpost64-org.mail.protection.outlook.com.
+_dmarc 300 IN TXT "v=DMARC1;  p=none; rua=mailto:b2462dd05ed143a59c0bfd2021c52eec@dmarc-reports.cloudflare.net"
+_sip._tls 3600 IN SRV 100 1 443 sipdir.online.lync.com.
+_sipfederationtls._tcp 3600 IN SRV 100 1 5061 sipfed.online.lync.com.
+autodiscover 3600 IN CNAME autodiscover.outlook.com.
+bounce 300 IN CNAME custom-email-domain.stripe.com.
+enterpriseenrollment 3600 IN CNAME enterpriseenrollment-s.manage.microsoft.com.
+enterpriseregistration 3600 IN CNAME enterpriseregistration.windows.net.
+k2._domainkey 3600 IN CNAME dkim2.mcsv.net.
+k2._domainkey.www 3600 IN CNAME dkim2.mcsv.net.
+k3._domainkey 3600 IN CNAME dkim3.mcsv.net.
+k3._domainkey.www 3600 IN CNAME dkim3.mcsv.net.
+lyncdiscover 3600 IN CNAME webdir.online.lync.com.
+selector1._domainkey 3600 IN CNAME selector1-americanlegionpost64-org._domainkey.ahwatukeepost64.onmicrosoft.com.
+selector2._domainkey 3600 IN CNAME selector2-americanlegionpost64-org._domainkey.ahwatukeepost64.onmicrosoft.com.
+sip 3600 IN CNAME sipdir.online.lync.com.
+staging 300 IN CNAME freeforcharity.github.io.
+staging 3600 IN MX 0 staging-americanlegionpost64-org.mail.protection.outlook.com.
+staging 3600 IN TXT "v=spf1 include:spf.protection.outlook.com ~all"
+2dspdg7mybcftypmb7i324rhjwsuk2bl._domainkey 300 IN CNAME 2dspdg7mybcftypmb7i324rhjwsuk2bl.dkim.custom-email-domain.stripe.com.
+76vskwvy7fwk5wiv4j337z3uuadq7q6w._domainkey 300 IN CNAME 76vskwvy7fwk5wiv4j337z3uuadq7q6w.dkim.custom-email-domain.stripe.com.
+jwu4ceaynk6xhj3pphesndvranbgchny._domainkey 300 IN CNAME jwu4ceaynk6xhj3pphesndvranbgchny.dkim.custom-email-domain.stripe.com.
+ndvcorsp4p7suu45dl7d4u34xapawvzo._domainkey 300 IN CNAME ndvcorsp4p7suu45dl7d4u34xapawvzo.dkim.custom-email-domain.stripe.com.
+pez5up5qfkfzre3ldesu56r73bdnjput._domainkey 300 IN CNAME pez5up5qfkfzre3ldesu56r73bdnjput.dkim.custom-email-domain.stripe.com.
+ttz4ftun5uucvo6ugqmbam75kmwgjo3p._domainkey 300 IN CNAME ttz4ftun5uucvo6ugqmbam75kmwgjo3p.dkim.custom-email-domain.stripe.com.
+autodiscover.staging 3600 IN CNAME autodiscover.outlook.com.
+enterpriseenrollment.staging 3600 IN CNAME enterpriseenrollment-s.manage.microsoft.com.
+enterpriseregistration.staging 3600 IN CNAME enterpriseregistration.windows.net.
+lyncdiscover.staging 3600 IN CNAME webdir.online.lync.com.
+sip.staging 3600 IN CNAME sipdir.online.lync.com.
+_sip._tls.staging 3600 IN SRV 100 1 443 sipdir.online.lync.com.
+_sipfederationtls._tcp.staging 3600 IN SRV 100 1 5061 sipfed.online.lync.com.
+$ZONE bowiesblessings.org
+@ 3600 IN A 103.169.142.0
+@ 3600 IN MX 0 bowiesblessings-org.mail.protection.outlook.com.
+@ 3600 IN TXT "MS=ms61334164"
+@ 3600 IN TXT "canva-domain-verify=8abb4772-1d50-425e-b66f-fbc798503554"
+@ 3600 IN TXT "v=spf1 include:spf.protection.outlook.com -all"
+_sip._tls 3600 IN SRV 100 1 443 sipdir.online.lync.com.
+_sipfederationtls._tcp 3600 IN SRV 100 1 5061 sipfed.online.lync.com.
+autodiscover 3600 IN CNAME autodiscover.outlook.com.
+enterpriseenrollment 3600 IN CNAME enterpriseenrollment-s.manage.microsoft.com.
+enterpriseregistration 3600 IN CNAME enterpriseregistration.windows.net.
+lyncdiscover 3600 IN CNAME webdir.online.lync.com.
+sip 3600 IN CNAME sipdir.online.lync.com.
+www 3600 IN A 103.169.142.0
+$ZONE burnsurvivorscharity.org
+* 1800 IN A 66.22.16.138
+@ 1800 IN A 66.22.16.138
+$ZONE empowerconnectfoundation.org
+_dmarc 300 IN TXT "v=DMARC1; p=none; rua=mailto:00dd992efe934cf6a07de51415286251@dmarc-reports.cloudflare.net"
+$ZONE escdcpac.org
+* 1800 IN A 66.22.16.138
+@ 1800 IN A 66.22.16.138
+$ZONE freetoolsfornonprofits.org
+
+$ZONE greenrecon.org
+@ 300 IN MX 0 greenrecon-org.mail.protection.outlook.com.
+@ 300 IN TXT "MS=ms90391412"
+@ 300 IN TXT "brevo-code:03a779086d696d39a66e19ab7d150bcb"
+@ 300 IN TXT "google-site-verification=Gt5-tabwnbemWBN3epRNfkauNeQr5BEKB0v6llJS-rk"
+@ 300 IN TXT "v=spf1 include:spf.protection.outlook.com -all"
+_dmarc 300 IN TXT "v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com,mailto:dmarc@greenrecon.org; adkim=r; aspf=r"
+autodiscover 3600 IN CNAME autodiscover.outlook.com.
+brevo1._domainkey 300 IN CNAME b1.greenrecon-org.dkim.brevo.com.
+brevo2._domainkey 300 IN CNAME b2.greenrecon-org.dkim.brevo.com.
+r.send 300 IN CNAME send-greenrecon-org.r.brand.brevosend.com.
+selector1._domainkey 300 IN CNAME selector1-greenrecon-org._domainkey.greenrecon19d.y-v1.dkim.mail.microsoft.
+selector2._domainkey 300 IN CNAME selector2-greenrecon-org._domainkey.greenrecon19d.y-v1.dkim.mail.microsoft.
+send 300 IN CNAME send-greenrecon-org.brand.brevosend.com.
+$ZONE heroes2others.org
+
+$ZONE hunnewellscottages.com
+@ 14400 IN A 192.30.129.194
+@ 14400 IN MX 0 hunnewellscottages.com.
+@ 14400 IN TXT "v=spf1 +a +mx +ip4:192.30.129.194 ~all"
+_acme-challenge 14400 IN TXT "QnRsM2WbnHUA1Y6Q_xZlM4E50fkR3XoBmXMLMsIqKqU"
+_autodiscover._tcp 14400 IN SRV 0 0 443 cpanelemaildiscovery.cpanel.net.
+_caldav._tcp 14400 IN SRV 0 0 2079 hunnewellscottages.com.
+_caldav._tcp 14400 IN TXT "path=/"
+_caldavs._tcp 14400 IN SRV 0 0 2080 hunnewellscottages.com.
+_caldavs._tcp 14400 IN TXT "path=/"
+_carddav._tcp 14400 IN SRV 0 0 2079 hunnewellscottages.com.
+_carddav._tcp 14400 IN TXT "path=/"
+_carddavs._tcp 14400 IN SRV 0 0 2080 hunnewellscottages.com.
+_carddavs._tcp 14400 IN TXT "path=/"
+_dmarc 14400 IN TXT "v=DMARC1; p=none;"
+autoconfig 14400 IN A 192.30.129.194
+autodiscover 14400 IN A 192.30.129.194
+cpanel 14400 IN A 192.30.129.194
+cpcalendars 14400 IN A 192.30.129.194
+cpcontacts 14400 IN A 192.30.129.194
+default._domainkey 14400 IN TXT "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArZB3sgNJGIm4O9UV6iTS6zmRULQpy3DESTAGPuKbbhmeH5Fh2+L9b08oeDgc3S9eLzA8DpW28Eua70ANczzgSF2Gqr5mKT8ijs/bL0Lw2sh0YKbktGSWx6hiyeLRKf4k17UW0na7rWOehxIEZSqrbc22OspKFb+Q17ZWeoQXlhQyNwWhkdpsfgMPBl+RrxgBp" "fW+z9HvmgmlgjLkizsgkxNqHh64i2owQ50sFfQk3HiKnVOQ5rCZs6ls9NpaKBSrgi58vSvKy3GNvBXw98qFl/f6gsxoDS29CRb1/XWn708ga0lPYS4BKi+JroTZJE18XtK2M9SgttJyrT9Z7zazLwIDAQAB;"
+ftp 14400 IN A 192.30.129.194
+mail 14400 IN CNAME hunnewellscottages.com.
+webdisk 14400 IN A 192.30.129.194
+webmail 14400 IN A 192.30.129.194
+whm 14400 IN A 192.30.129.194
+www 14400 IN CNAME hunnewellscottages.com.
+$ZONE kieranrunnelsdev.org
+
+$ZONE letsleadwise.org
+@ 60 IN MX 1 aspmx.l.google.com.
+@ 60 IN MX 10 alt3.aspmx.l.google.com.
+@ 60 IN MX 10 alt4.aspmx.l.google.com.
+@ 60 IN MX 5 alt1.aspmx.l.google.com.
+@ 60 IN MX 5 alt2.aspmx.l.google.com.
+@ 300 IN A 216.198.79.1
+@ 300 IN TXT "coursera-domain-verification=smF6eQSfA3hBR5qjaV95ut2SQ6rzGkGJTGfhCl6dtyr2DfOLILPjtWz6T9MrhhYw"
+@ 300 IN TXT "google-gws-recovery-domain-verification=65954481"
+@ 300 IN TXT "google-site-verification=H34DmaHpYNp66gWVNX_umYSSfMo281vJ32BWNlT5iJY"
+@ 300 IN TXT "google-site-verification=KKarZAls7LvKZi4O8LI_rnLSrsdRdvHu4X05BJg-HOQ"
+@ 300 IN TXT "v=spf1 include:_spf.google.com ~all"
+_acme-challenge.crm 300 IN TXT "Ckqfmc84t3DbC3ZVPqwVw5be1XBDqyt1W4nhNm842Vg"
+_acme-challenge.donation 300 IN TXT "86hfB4zSTjMYXz4qeo9mCi4sekqX2pA5g_jkrJGYnco"
+_acme-challenge.letstalk 300 IN TXT "sk-JqI4XY84QS32aysX7nUZ5-r0Ymbdvj6lKmqeFhsI"
+_dmarc 300 IN TXT "v=DMARC1; p=quarantine; sp=none; adkim=r; aspf=r; rua=mailto:95f19a3062534af6bd826ebd31524f6a@dmarc-reports.cloudflare.net,mailto:lakhani@letsleadwise.org"
+_sipfederationtls._tcp 3600 IN SRV 100 1 5061 sipfed.online.lync.com.
+_vercel 300 IN TXT "vc-domain-verify=blog.letsleadwise.org,c9c9618d9f92f6198751"
+_vercel 300 IN TXT "vc-domain-verify=blog.letsleadwise.org,c9c9618d9f92f6198751,dc"
+_vercel 300 IN TXT "vc-domain-verify=donation.letsleadwise.org,a0b8e69d1a17c9d896d9"
+_vercel 300 IN TXT "vc-domain-verify=letsleadwise.org,f0e6724d515a797dd0a6"
+_vercel 300 IN TXT "vc-domain-verify=letsleadwise.org,f0e6724d515a797dd0a6,dc"
+_vercel 300 IN TXT "vc-domain-verify=services.letsleadwise.org,87fe93313ad4a8133025"
+_vercel 300 IN TXT "vc-domain-verify=services.letsleadwise.org,87fe93313ad4a8133025,dc"
+_vercel 300 IN TXT "vc-domain-verify=www.letsleadwise.org,fd70fbad78830454f493,dc"
+app 300 IN CNAME careerwise-24457856-984f2.web.app.
+blog 600 IN CNAME 4ac53a71ddcb5336.vercel-dns-017.com.
+crm 300 IN CNAME leadwise-foundation-crm.web.app.
+crm 300 IN TXT "hosting-site=leadwise-foundation-crm"
+donation 300 IN CNAME c4850e447ec56d5c.vercel-dns-017.com.
+google._domainkey 300 IN TXT "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvLtGFGSS13jvVUlLcpH7jvzpu4DuaZbloDxhxHYiENikgUJ6fWlgEEO3r0Z8+18VhF2dqmQhxf4YeiPY6U5iAY4cSx0VRDTDNO+DmLT97gAb7O1KvMaxpseijKn7OXEVlEb83BjCNdsTPiR0Lf516YEtifZci6XuvpCBocX4+qUQzZtk12iCynhD9h+UigL/8" "96ndThkYNgsZSc8DIzezBRk7FaanP0C77RPhg4QaraE4nG5WsqbxzWApnsRxvgmqpIXjEl3mv//XPjaRzZfYmzuDwncs8iiRL5Cx3zQNUxa9UfcpI2LEXVaeE0xxCxq39+5b8FxiDQ06jp6e4X8ZQIDAQAB"
+letstalk 300 IN TXT "hosting-site=lets-talk-agent-b9b22"
+lta 300 IN CNAME lets-talk-agent.web.app.
+mentors 300 IN CNAME leadwisementors-495903-82d00.web.app.
+mentors 300 IN TXT "google-site-verification=zrXMfyMlgLDJs03_2OKLGCGIZOn23nHAxY5Jiq6nzbE"
+services 600 IN CNAME 75e5c271f644130b.vercel-dns-017.com.
+www 600 IN CNAME cbe14c7e328ebf10.vercel-dns-017.com.
+$ZONE nj4israel.org
+@ 300 IN A 185.199.108.153
+@ 300 IN A 185.199.109.153
+@ 300 IN A 185.199.110.153
+@ 300 IN A 185.199.111.153
+@ 300 IN MX 1 smtp.google.com.
+@ 300 IN TXT "google-site-verification=FiTeAv5taGMBh1ViD1yy7oPJl83vIZdqDp_BJXMthH4"
+@ 300 IN TXT "v=spf1 include:_spf.google.com ~all"
+_dmarc 300 IN TXT "v=DMARC1;  p=none; rua=mailto:32c6bd3ad0da47228f9fdd500ab1a9c0@dmarc-reports.cloudflare.net"
+_github-pages-challenge-freeforcharity 300 IN TXT "41c2f8b63d085427fa0a29cdcce41e"
+google._domainkey 300 IN TXT "v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCu6KMoUxFlxszRJU32xQeHcJjRB8hlrgcR++zyEboKeiNgpb22hZGKwYc7FFAKVcG4HoHhHSdt1VpObwxNx+sm8UGhcw9kcg3M6R3JDV7+jHa6h8CRhujCs0QmlgrvWshHPMZPNB5p+FFY/YnoCjerMg5LxFNp/M3yenkfsvyncwIDAQAB"
+staging 300 IN CNAME freeforcharity.github.io.
+www 300 IN CNAME freeforcharity.github.io.
+$ZONE npfan.org
+@ 300 IN A 205.196.210.5
+www 300 IN A 205.196.210.5
+$ZONE oimpacts.org
+
+$ZONE operationfullcircle.org
+
+$ZONE phoenixartsandadvocacy.org
+*._domainkey 300 IN TXT "v=DKIM1; p="
+@ 3600 IN MX 0 phoenixartsandadvocacy-org.mail.protection.outlook.com.
+@ 3600 IN TXT "MS=ms36868697"
+@ 3600 IN TXT "google-site-verification=Yu6OQcFeqbY-sV0ywp_j-4aYJEXyBvcT-5yEM3MGIoc"
+@ 3600 IN TXT "v=spf1 include:spf.protection.outlook.com -all"
+_dmarc 3600 IN TXT "v=DMARC1; p=none"
+_sip._tls 3600 IN SRV 100 1 443 sipdir.online.lync.com.
+_sipfederationtls._tcp 3600 IN SRV 100 1 5061 sipfed.online.lync.com.
+autodiscover 3600 IN CNAME autodiscover.outlook.com.
+enterpriseenrollment 3600 IN CNAME enterpriseenrollment-s.manage.microsoft.com.
+enterpriseregistration 3600 IN CNAME enterpriseregistration.windows.net.
+lyncdiscover 3600 IN CNAME webdir.online.lync.com.
+sip 3600 IN CNAME sipdir.online.lync.com.
+$ZONE qtbb.org
+
+$ZONE safemap.org
+@ 300 IN A 173.236.224.228
+@ 300 IN MX 0 mx1.mailchannels.net.
+@ 300 IN MX 0 mx2.mailchannels.net.
+@ 300 IN TXT "v=spf1 mx include:netblocks.dreamhost.com include:relay.mailchannels.net -all"
+_autodiscover._tcp 300 IN SRV 5 0 443 autoconfig.dreamhost.com.
+autoconfig 300 IN CNAME autoconfig.dreamhost.com.
+dreamhost._domainkey 300 IN TXT "v=DKIM1; k=rsa; h=sha256; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0ezC3SZy69k54AIx/RZE1mZq2pGyICsjJQBW+swi5z7i7fLemQFft8VS7BI3wdTVlAIsRS1pzvd3PBFZfaTWbJV9UVFrHA8YpVEoRWRx/OCV7IOXH5yIKblWg3LvYq/g4ICYx1K+MWjS9VyICjOrDrqdBlnoTr0WXXHBWhQg2pFbGAm0xc24D+z" "27saVunIX85es/JhIFwJJEF8g+yEKRmNz75rZ6TnXghPqSNc5wlKtemVnLzVXb92xzcEdBHMpkKM80SOZaPE2e78nx6RCyh89t4J390/a9p9O4BkiNolvXOaCsl2IdGiBfVga0d/3YqfJSLm8+JJ1D309mx+BHwIDAQAB"
+ftp 300 IN A 173.236.224.228
+mail 300 IN A 64.90.62.162
+mail 300 IN MX 0 mx1.mailchannels.net.
+mail 300 IN MX 0 mx2.mailchannels.net.
+mysql 300 IN A 208.113.246.20
+www 300 IN A 173.236.224.228
+$ZONE sfcityarts.org
+
+$ZONE stepeople.org
+@ 300 IN A 23.227.38.65
+@ 300 IN MX 10 mx.zoho.com.
+@ 300 IN MX 20 mx2.zoho.com.
+@ 300 IN MX 50 mx3.zoho.com.
+@ 300 IN TXT "v=spf1 include:zoho.com ~all"
+@ 300 IN TXT "zoho-verification=zb79048846.zmverify.zoho.com"
+www 300 IN CNAME shops.myshopify.com.
+zmail._domainkey 300 IN TXT "v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCATOmf4ATVadDPAwO2b3DjixurCzxPPrrnkCbX8klN4HL5tMS/9gtnVetlZisN55LnQxzQpMsYbZRtnEnSmAZPl+ry5j0s78XObcKVxWPmf382ma7nSwYEYnqTXLlhafD8MsALFVAceQwju7pVSJyTdrYRx5k6kkuy2Rd8A6eRKwIDAQAB"
+$ZONE tasteandseelocal.org
+@ 3600 IN MX 10 mx1.titan.email.
+@ 3600 IN MX 20 mx2.titan.email.
+@ 3600 IN TXT "v=spf1 include:spf.titan.email ~all"
+ftp 1800 IN A 147.79.126.77
+www 300 IN CNAME www.tasteandseelocal.org.cdn.hstgr.net.
+@ 300 IN CNAME tasteandseelocal.org.cdn.hstgr.net.
+$ZONE thestudiovisit.org
+@ 300 IN A 103.169.142.0
+@ 300 IN TXT "MS=ms47955285"
+@ 300 IN TXT "brevo-code:07a89ffa7158ca2d9a9f5c1a62addef0"
+@ 300 IN TXT "canva-domain-verify=c1de6156-e345-4e40-ac5c-cffdeec1560a"
+@ 300 IN TXT "v=spf1 include:spf.protection.outlook.com -all"
+@ 3600 IN MX 0 thestudiovisit-org.mail.protection.outlook.com.
+_dmarc 3600 IN TXT "v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com"
+autodiscover 3600 IN CNAME autodiscover.outlook.com.
+brevo1._domainkey 3600 IN CNAME b1.thestudiovisit-org.dkim.brevo.com.
+brevo2._domainkey 3600 IN CNAME b2.thestudiovisit-org.dkim.brevo.com.
+enterpriseenrollment 3600 IN CNAME enterpriseenrollment-s.manage.microsoft.com.
+enterpriseregistration 3600 IN CNAME enterpriseregistration.windows.net.
+www 300 IN A 103.169.142.0
+$ZONE thrivecollectionagency.org
+* 1800 IN A 66.22.16.138
+@ 1800 IN A 66.22.16.138
+$ZONE tpainepta.org
+
+$ZONE trinitylutheranconcord.org
+@ 300 IN MX 1 aspmx.l.google.com.
+@ 300 IN MX 10 alt3.aspmx.l.google.com.
+@ 300 IN MX 10 alt4.aspmx.l.google.com.
+@ 300 IN MX 5 alt1.aspmx.l.google.com.
+@ 300 IN MX 5 alt2.aspmx.l.google.com.
+@ 300 IN TXT "google-gws-recovery-domain-verification=48053769"
+dreamhost._domainkey.mail 300 IN TXT "v=DKIM1; k=rsa; h=sha256; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwrU1bFlKqdPdMMRC1jC6dD3Nsua14z+4nOMTSZUzIzT3sh7f+4haegtNyb9ed7T914wSdZVORgzhS2+5E2wHU40JNjXk08LvQ3oMpz9Mhf3GDf2il7cX3ZyMhA/ipeoyNjFpOYbeTcTDSFXSW4E/CfLbzmLgNe0RTKGxsXxhrOKTlfHo8QrMk3g" "0u26wRZQhfleozTlVa3oob4i6t8p0v8gG0jk3BXrGGsSF1AZZkNwuyDHhNpBJ8A9kYoI3Q/2O7qEAcLGri6rMGkL3r5G5Z5WmsRYvuo5N2aWvCAA3965CPoKTJRYSaaQRdCf4yg/0mcbsTdgnNArCcyVIWR4sUwIDAQAB"
+ftp 300 IN A 67.205.13.49
+mail 300 IN MX 0 mx1.dreamhost.com.
+mail 300 IN MX 0 mx2.dreamhost.com.
+mail 300 IN TXT "v=spf1 mx include:netblocks.dreamhost.com include:relay.mailchannels.net -all"
+mysql 300 IN A 208.113.244.68
+old 300 IN A 100.24.208.97
+old 300 IN A 35.172.94.1
+$ZONE trinityucclewistown.org
+@ 3600 IN MX 1 aspmx.l.google.com.
+@ 3600 IN MX 10 alt3.aspmx.l.google.com.
+@ 3600 IN MX 10 alt4.aspmx.l.google.com.
+@ 3600 IN MX 5 alt1.aspmx.l.google.com.
+@ 3600 IN MX 5 alt2.aspmx.l.google.com.
+@ 3600 IN TXT "google-site-verification=4IOrolke-2cj-X57CNvmw9RtrNBssChGHNORtqA6_eQ"
+@ 3600 IN TXT "v=spf1 include:_spf.google.com -all"
+_dmarc 300 IN TXT "v=DMARC1; p=none;"
+eot 300 IN CNAME eot.124252c4bb.alatus.eoidentity.com.
+$ZONE wisdomfinancialministries.org
+@ 300 IN TXT "GOOGLE-SITE-VERIFICATION=R8U7VQ375OUGGKKTA497GOEVQ0RYC-GSGKBKESH8UZY"
+@ 300 IN TXT "MS=ms96914916"
+@ 300 IN TXT "facebook-domain-verification=av67gqpz518eqs5k5nr4axogi5j85c"
+@ 300 IN TXT "v=spf1 include:spf.protection.outlook.com -all"
+@ 3600 IN MX 0 wisdomfinancialministries-org.mail.protection.outlook.com.
+_sip._tls 3600 IN SRV 100 1 443 sipdir.online.lync.com.
+_sipfederationtls._tcp 3600 IN SRV 100 1 5061 sipfed.online.lync.com.
+autodiscover 3600 IN CNAME autodiscover.outlook.com.
+enterpriseenrollment 3600 IN CNAME enterpriseenrollment-s.manage.microsoft.com.
+enterpriseregistration 3600 IN CNAME enterpriseregistration.windows.net.
+learn 300 IN A 66.33.195.159
+lyncdiscover 3600 IN CNAME webdir.online.lync.com.
+mail 300 IN MX 1 smtp.google.com.
+mysql 300 IN A 64.90.32.74
+selector1._domainkey 300 IN CNAME selector1-wisdomfinancialministries-org._domainkey.wisdomfinancialministries.onmicrosoft.com.
+selector2._domainkey 300 IN CNAME selector2-wisdomfinancialministries-org._domainkey.wisdomfinancialministries.onmicrosoft.com.
+sip 3600 IN CNAME sipdir.online.lync.com.
+$ZONE wonderseedstudios.org
+@ 3600 IN A 64.20.44.107
+@ 3600 IN MX 10 mail.wonderseedstudios.org.
+@ 3600 IN TXT "v=spf1 a mx ip4:64.20.44.106 include:wonderseedstudios.org ~all"
+ftp 3600 IN A 64.20.44.107
+mail 3600 IN A 64.20.44.107
+pop 3600 IN A 64.20.44.107
+smtp 3600 IN A 64.20.44.107
+www 3600 IN A 64.20.44.107
+$ZONE cactuswrenpreschool.com
+@ 1800 IN A 185.199.108.153
+@ 1800 IN A 185.199.109.153
+@ 1800 IN A 185.199.110.153
+@ 1800 IN A 185.199.111.153
+@ 3600 IN MX 10 smtp.google.com.
+@ 3600 IN TXT "google-site-verification=9DD5_6Vqe5A86C8SR5jd2HVox6KWoxVPSjCVfBuNDtk"
+@ 3600 IN TXT "v=spf1 include:_spf.google.com ~all"
+mail 3600 IN A 192.254.236.55
+webmail 3600 IN CNAME mail.cactuswrenpreschool.com.
+www 1800 IN CNAME freeforcharity.github.io.

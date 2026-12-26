@@ -11,5 +11,4 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
-      - run: python3 tmp-dns-inventory/rdap.py tmp-dns-inventory/enom.txt
-      - run: (command -v dig || (sudo apt-get update -q && sudo apt-get install -y -q bind9-dnsutils)) && python3 tmp-dns-inventory/collect.py tmp-dns-inventory/domains.txt
+      - run: (command -v dig || (sudo apt-get update -q && sudo apt-get install -y -q bind9-dnsutils)) && python3 tmp-dns-inventory/compare.py tmp-dns-inventory/zones.txt ns1.freeforcharity.org,ns2.freeforcharity.org,dane.ns.cloudflare.com,zainab.ns.cloudflare.com,jeff.ns.cloudflare.com,rita.ns.cloudflare.com

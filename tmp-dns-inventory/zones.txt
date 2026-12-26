@@ -10,52 +10,6 @@ default._domainkey 1799 IN TXT "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ
 selector1._domainkey 1799 IN CNAME selector1-3dmc2-com._domainkey.3dmc2.onmicrosoft.us.
 selector2._domainkey 1799 IN CNAME selector2-3dmc2-com._domainkey.3dmc2.onmicrosoft.us.
 www 1799 IN CNAME 3dmc2.com.
-$ZONE americanlegionpost64.com
-@ 300 IN MX 2 route1.mx.cloudflare.net.
-@ 300 IN MX 75 route3.mx.cloudflare.net.
-@ 300 IN MX 92 route2.mx.cloudflare.net.
-@ 300 IN TXT "MS=ms25460514"
-@ 300 IN TXT "v=spf1 include:_spf.mx.cloudflare.net ~all"
-_dmarc 300 IN TXT "v=DMARC1; p=none; rua=mailto:4407c573a342495fbf5ca69d6a462323@dmarc-reports.cloudflare.net"
-cf2024-1._domainkey 300 IN TXT "v=DKIM1; h=sha256; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAiweykoi+o48IOGuP7GR3X0MOExCUDY/BCRHoWBnh3rChl7WhdyCxW3jgq1daEjPPqoi7sJvdg5hEQVsgVRQP4DcnQDVjGMbASQtrY4WmB1VebF+RPJB2ECPsEDTpeiI5ZyUAwJaVX7r6bznU67g7LvFq35yIo4sdlmtZGV+i0H4cpYH9+3JJ78k" "m4KXwaf9xUJCWF6nxeD+qG6Fyruw1Qlbds2r85U9dkNDVAS3gioCvELryh1TxKGiVTkg4wqHTyHfWsp7KD3WQHYJn0RyfJJu6YEmL77zonn7p2SRMvTMP3ZEXibnC9gz3nnhR6wcYL8Q7zXypKTMD58bTixDSJwIDAQAB"
-$ZONE americanlegionpost64.org
-@ 300 IN TXT "MS=ms29646289"
-@ 300 IN TXT "google-site-verification=2Lzw0ICzJWe52mj2QeFaSd_FiUjrfex2wKxztpjR6XQ"
-@ 300 IN TXT "google-site-verification=vTbFX9JxruQ22sCL7VS1zb62-xpdIxDDh5MGFSIE2p4"
-@ 300 IN TXT "stripe-verification=f51c73b206bd30e939e29d462cd110058b6a398850927b702fd2289081a2b088"
-@ 300 IN TXT "v=spf1 include:spf.protection.outlook.com -all"
-@ 3600 IN MX 0 americanlegionpost64-org.mail.protection.outlook.com.
-_dmarc 300 IN TXT "v=DMARC1;  p=none; rua=mailto:b2462dd05ed143a59c0bfd2021c52eec@dmarc-reports.cloudflare.net"
-_sip._tls 3600 IN SRV 100 1 443 sipdir.online.lync.com.
-_sipfederationtls._tcp 3600 IN SRV 100 1 5061 sipfed.online.lync.com.
-autodiscover 3600 IN CNAME autodiscover.outlook.com.
-bounce 300 IN CNAME custom-email-domain.stripe.com.
-enterpriseenrollment 3600 IN CNAME enterpriseenrollment-s.manage.microsoft.com.
-enterpriseregistration 3600 IN CNAME enterpriseregistration.windows.net.
-k2._domainkey 3600 IN CNAME dkim2.mcsv.net.
-k2._domainkey.www 3600 IN CNAME dkim2.mcsv.net.
-k3._domainkey 3600 IN CNAME dkim3.mcsv.net.
-k3._domainkey.www 3600 IN CNAME dkim3.mcsv.net.
-lyncdiscover 3600 IN CNAME webdir.online.lync.com.
-selector1._domainkey 3600 IN CNAME selector1-americanlegionpost64-org._domainkey.ahwatukeepost64.onmicrosoft.com.
-selector2._domainkey 3600 IN CNAME selector2-americanlegionpost64-org._domainkey.ahwatukeepost64.onmicrosoft.com.
-sip 3600 IN CNAME sipdir.online.lync.com.
-staging 300 IN CNAME freeforcharity.github.io.
-staging 3600 IN MX 0 staging-americanlegionpost64-org.mail.protection.outlook.com.
-staging 3600 IN TXT "v=spf1 include:spf.protection.outlook.com ~all"
-2dspdg7mybcftypmb7i324rhjwsuk2bl._domainkey 300 IN CNAME 2dspdg7mybcftypmb7i324rhjwsuk2bl.dkim.custom-email-domain.stripe.com.
-76vskwvy7fwk5wiv4j337z3uuadq7q6w._domainkey 300 IN CNAME 76vskwvy7fwk5wiv4j337z3uuadq7q6w.dkim.custom-email-domain.stripe.com.
-jwu4ceaynk6xhj3pphesndvranbgchny._domainkey 300 IN CNAME jwu4ceaynk6xhj3pphesndvranbgchny.dkim.custom-email-domain.stripe.com.
-ndvcorsp4p7suu45dl7d4u34xapawvzo._domainkey 300 IN CNAME ndvcorsp4p7suu45dl7d4u34xapawvzo.dkim.custom-email-domain.stripe.com.
-pez5up5qfkfzre3ldesu56r73bdnjput._domainkey 300 IN CNAME pez5up5qfkfzre3ldesu56r73bdnjput.dkim.custom-email-domain.stripe.com.
-ttz4ftun5uucvo6ugqmbam75kmwgjo3p._domainkey 300 IN CNAME ttz4ftun5uucvo6ugqmbam75kmwgjo3p.dkim.custom-email-domain.stripe.com.
-autodiscover.staging 3600 IN CNAME autodiscover.outlook.com.
-enterpriseenrollment.staging 3600 IN CNAME enterpriseenrollment-s.manage.microsoft.com.
-enterpriseregistration.staging 3600 IN CNAME enterpriseregistration.windows.net.
-lyncdiscover.staging 3600 IN CNAME webdir.online.lync.com.
-sip.staging 3600 IN CNAME sipdir.online.lync.com.
-_sip._tls.staging 3600 IN SRV 100 1 443 sipdir.online.lync.com.
-_sipfederationtls._tcp.staging 3600 IN SRV 100 1 5061 sipfed.online.lync.com.
 $ZONE bowiesblessings.org
 @ 3600 IN A 103.169.142.0
 @ 3600 IN MX 0 bowiesblessings-org.mail.protection.outlook.com.

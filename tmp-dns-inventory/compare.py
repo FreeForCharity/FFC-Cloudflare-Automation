@@ -1,6 +1,6 @@
 """Compare each prepared zone, asked at its FFC name server, with what the domain answers today."""
 import concurrent.futures as cf, re, subprocess, sys
-FFC = sys.argv[2]
+FFCS = sys.argv[2].split(','); FFC = FFCS[0]
 def dig(n, t, s, tries=4):
     for _ in range(tries):
         o = subprocess.run(["dig", "+noall", "+comments", "+answer", "+norecurse", "+time=4", "+tries=2", "@" + s, "-t", t, "-q", n], capture_output=True, text=True).stdout
@@ -23,7 +23,9 @@ for l in open(sys.argv[1]):
     elif l.strip():
         p = l.split(None, 4); zones[cur].add((cur if p[0] == "@" else f"{p[0]}.{cur}", p[3]))
 def one(d):
-    st, _ = dig(d, "SOA", FFC); live = ns_of(d); ok = 0; bad = []
+    states = {s.split(".")[0]: dig(d, "SOA", s)[0] for s in FFCS}
+    FFC = next((s for s in FFCS if states[s.split(".")[0]] == "NOERROR"), FFCS[0]); st = str(states)
+    live = ns_of(d); ok = 0; bad = []
     for n, t in sorted(zones[d]):
         q = n.replace("*", "zq7probe")
         _, new = dig(q, t, FFC)

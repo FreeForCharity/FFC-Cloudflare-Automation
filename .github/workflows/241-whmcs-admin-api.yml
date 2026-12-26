@@ -1,7 +1,9 @@
 name: '241. WHMCS - Admin API (self-test / plan / apply) [WHMCS]'
-run-name:
-  "WHMCS Admin API: ${{ inputs.mode }} ${{ inputs.changes_file }}${{ inputs.mode == 'apply' &&
-  inputs.dry_run != true && ' (LIVE)' || '' }}"
+run-name: >-
+  ${{ inputs.mode == 'selftest' && 'CHECK ONLY, changes nothing: test the WHMCS settings tool' ||
+  format('{0}: change WHMCS settings from {1}', inputs.mode == 'apply' && inputs.dry_run != true &&
+  'LIVE' || 'PREVIEW, changes nothing', inputs.changes_file) }} (dry_run=${{ inputs.mode != 'apply'
+  || inputs.dry_run }})
 
 # Edits WHMCS admin settings the stock API cannot reach (email templates, product
 # text, custom field definitions, product group headings) through FFC's own WHMCS

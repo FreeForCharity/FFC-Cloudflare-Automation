@@ -1,7 +1,10 @@
 name: '754. Org - Team Membership [Org]'
-run-name:
-  '${{ inputs.action }} ${{ inputs.username }} on team ${{ inputs.team }} in ${{ inputs.org }}
-  (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.action == 'list' && format('CHECK ONLY, changes nothing: list the GitHub teams in {0}',
+  inputs.org) || format('{0}: {1} {2} {3} the GitHub team {4} in {5}', inputs.dry_run && 'PREVIEW,
+  changes nothing' || 'LIVE', inputs.action, inputs.username, inputs.action == 'remove' && 'from' ||
+  format('as {0} to', inputs.role), inputs.team, inputs.org) }} (dry_run=${{ inputs.action == 'list'
+  || inputs.dry_run }})
 
 # Lists the organization's teams, or adds / removes people on one team.
 #

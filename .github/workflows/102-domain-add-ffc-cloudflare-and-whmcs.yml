@@ -1,5 +1,8 @@
 name: '102. Domain - Add to FFC Cloudflare + WHMCS Nameservers (Admin) [CF+WHMCS]'
-run-name: 'Add Domain: ${{ inputs.domain }}'
+run-name: >-
+  LIVE: add ${{ inputs.domain }} to FFC's Cloudflare${{ inputs.update_whmcs_nameservers && ' and
+  change its nameservers in WHMCS' || '' }}${{ inputs.enforce_dry_run && ' (its standard DNS records
+  are only previewed)' || '' }}
 
 on:
   workflow_dispatch:

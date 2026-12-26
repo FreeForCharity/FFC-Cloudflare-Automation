@@ -1,5 +1,8 @@
 name: '128. DNS - Import Records into Zone (Admin) [CF]'
-run-name: 'Import DNS records: ${{ inputs.domain }} (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: add a list of DNS records to ${{
+  inputs.domain }}${{ inputs.allow_active_zone && ', allowed even if the domain is live' || '' }}
+  (dry_run=${{ inputs.dry_run }})
 
 # Copies a BIND-style record list into an EXISTING Cloudflare zone, before the domain's
 # nameservers are moved to Cloudflare. Wraps scripts/cloudflare-dns-import.py.

@@ -1,7 +1,7 @@
 name: '224. WHMCS - GitHub Pages Product Alignment [WHMCS+GH]'
-run-name:
-  'WHMCS GitHub-Pages product alignment (pid ${{ inputs.product_id }}, dry_run=${{ inputs.dry_run
-  }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: add WHMCS product ${{
+  inputs.product_id }} to every client whose site is on GitHub Pages (dry_run=${{ inputs.dry_run }})
 
 # Aligns the pid-40 "Hosted by GitHub Pages" marker onto the WHMCS clients whose
 # sites are hosted on GitHub Pages (one per FreeForCharity/FFC-EX-<domain> repo).

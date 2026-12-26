@@ -1,5 +1,8 @@
 name: '124. Cloudflare - Cache Purge (Admin) [CF]'
-run-name: 'Cache purge: ${{ inputs.domain }} (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: clear Cloudflare's saved copy of
+  ${{ inputs.purge_everything && 'the WHOLE site' || 'the listed pages' }} on ${{ inputs.domain }}
+  (dry_run=${{ inputs.dry_run }})
 
 # Purges Cloudflare's edge cache for a zone, by URL or wholesale. Wraps
 # scripts/cloudflare-cache-purge.ps1.

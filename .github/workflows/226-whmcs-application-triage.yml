@@ -1,5 +1,10 @@
 name: '226. WHMCS - Application Triage (rank + accept onboarding orders) [WHMCS]'
-run-name: 'WHMCS Application Triage (${{ inputs.mode }})'
+run-name: >-
+  ${{ inputs.mode == 'approve' && format('LIVE: ACCEPT the WHMCS orders {0}', inputs.orderids) ||
+  inputs.mode == 'reconcile' && format('LIVE: CANCEL the WHMCS orders {0}', inputs.orderids) ||
+  inputs.mode == 'reconcile-report' && 'CHECK ONLY, changes nothing: list duplicate or misfiled
+  charity applications' || 'CHECK ONLY, changes nothing: rank the charity applications that are
+  waiting' }}
 
 # Ranks PENDING charity onboarding applications by the mission-weighted FFC
 # READINESS score (the operator's definition of "best"), separately for

@@ -389,8 +389,13 @@ def repo_checks(args: argparse.Namespace, runner: Runner) -> int:
 
 
 def run_domain(display_title: str) -> str:
-    m = re.match(r"^Clone\+deploy (\S+) ->", display_title or "")
-    return m.group(1).lower() if m else ""
+    # 702's own run-name, old wording and new: a run can wait at its gate for days, so runs with
+    # the old title are still out there. Keep this in step with `run-name:` in 702.
+    m = re.match(
+        r"^(?:Clone\+deploy (\S+) ->|(?:LIVE|PREVIEW, changes nothing): copy the website (\S+) into )",
+        display_title or "",
+    )
+    return (m.group(1) or m.group(2)).lower() if m else ""
 
 
 def active_runs(args: argparse.Namespace, runner: Runner) -> int:

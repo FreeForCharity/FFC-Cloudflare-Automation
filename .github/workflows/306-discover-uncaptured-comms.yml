@@ -1,5 +1,7 @@
 name: '306. Discover - Uncaptured Comms (FFC Tenant M365, PII masked) [M365]'
-run-name: 'Discover uncaptured comms (M365 mailboxes)'
+run-name: >-
+  CHECK ONLY, changes nothing: look for charity requests we missed in FFC's shared mailboxes, last
+  ${{ inputs.since_days }} days
 
 # Automated track of Gap B (#492): scan the ORG-OWNED Microsoft 365 shared mailboxes for charity
 # inquiries, reconcile candidate domains against the sites-list (WHMCS reconciliation planned), and

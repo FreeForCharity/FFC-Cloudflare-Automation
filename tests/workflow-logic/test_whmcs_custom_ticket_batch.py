@@ -156,7 +156,7 @@ def test_the_workflow_gates_send_and_stays_out_of_the_broker_policy():
     assert "if: inputs.dry_run == false" in wf
     assert "default: true" in wf
     assert "${{ inputs.tickets_json }}" in wf.split("TICKETS_JSON:", 1)[1].splitlines()[0]
-    assert "inputs.tickets_json" not in wf.split("run-name:", 1)[1].splitlines()[0]
+    assert "inputs.tickets_json" not in wf.split("run-name:", 1)[1].split("\n\n", 1)[0]
     policy = (REPO_ROOT / "config" / "charity-lane-gate-policy.json").read_text(encoding="utf-8")
     assert "238-whmcs-ticket-custom-batch.yml" not in policy
 

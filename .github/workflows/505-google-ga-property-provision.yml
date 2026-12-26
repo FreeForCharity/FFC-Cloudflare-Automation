@@ -1,5 +1,7 @@
 name: '505. Google - GA4 Property Provision (per-charity) [GOOGLE]'
-run-name: 'GA4 Property Provision: ${{ inputs.domain }} (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: set up Google Analytics for ${{
+  inputs.domain }} (dry_run=${{ inputs.dry_run }})
 
 # Provision a per-charity GA4 property: one property under the FFC Supported Sites GA
 # account + one web data stream for the charity's domain, reporting the measurement id

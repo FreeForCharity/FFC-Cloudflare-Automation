@@ -128,6 +128,19 @@ not tell which record on which domain an issue-label run was about. `run_names_t
 the same module now holds it, with the polarity proved against the fleet rather than a fixture —
 both files are named when the fixes are reverted.
 
+**Convention: a title that waits for approval opens with whether it is live, then says in plain
+words what it does and to what.** On 2026-12-23 Clarke opened a waiting run and could not tell what
+it was for, and on 2026-12-26 a run he was asked to approve was titled only
+`Bulk enable Pages (dry_run=false)`. So the `run-name` of every workflow with a reviewed environment
+starts with `LIVE: `, `PREVIEW, changes nothing: ` or `CHECK ONLY, changes nothing: `, then one
+sentence a person outside the repo would understand, naming the site, repository, order or ticket.
+Say a costly choice there too (`113` says `LIVE, SPENDS MONEY` and the price limit). Keep email
+addresses, message text and pasted lists out, because titles are public and are shown before
+anything checks the input. When a script reads titles back (`736`, and
+`scripts/clone-702-preflight.py`), change its pattern in the same commit.
+`tests/workflow-logic/test_approval_titles.py` renders every title for each choice on the form and
+enforces all of this.
+
 **Why credential scope is a necessary condition.** Safety level describes what a job's own steps are
 written to produce. It does not bound what the job _can_ do. Once a broad org-scoped writer token is
 in `GITHUB_ENV`, the blast radius is everything that token can reach — a `Reads` label does not
@@ -234,7 +247,7 @@ gated daily run is what froze 703 for 97 holds. This is a named exception to the
 blast radius — **it does not extend to any broader writer PAT.** The remediation shape for
 114/221/401 is to narrow the credential until it matches, not to relabel the job (**221 has since
 been narrowed this way — #920**); see #915's out-of-scope note for the constraint on 703
-(`703-sites-list-generate.yml:118` needs a PAT so the opened PR triggers required checks, which
+(`703-sites-list-generate.yml:119` needs a PAT so the opened PR triggers required checks, which
 `GITHUB_TOKEN` will not do).
 
 This resolves the run-31 vs run-32 divergence (run 31 treated `github-prod` as write-and-pending;

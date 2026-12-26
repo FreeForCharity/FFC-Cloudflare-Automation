@@ -1,6 +1,9 @@
 name: '211. WHMCS - Order Update (accept/cancel/fraud) [WHMCS]'
-run-name:
-  'WHMCS Order Update #${{ inputs.order_id }} (${{ inputs.action }}) (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: ${{ inputs.action == 'fraud' &&
+  'mark as fraud' || inputs.action == 'release' && 'release the fraud hold on' || inputs.action }}
+  WHMCS order ${{ inputs.order_id }}${{ inputs.send_email && ' and email the client' || '' }}
+  (dry_run=${{ inputs.dry_run }})
 
 # Change one WHMCS order's state. Dry-run by default. There is intentionally NO
 # bulk / automatic accept-or-cancel: each live state change is a single explicit

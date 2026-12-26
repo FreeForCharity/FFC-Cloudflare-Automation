@@ -136,7 +136,7 @@ jobs:
           repo_input="${{ inputs.RepoName }}"
 """
 
-# 101-domain-status.yml:684 — a `number` input in a SINGLE-quoted JS literal
+# 101-domain-status.yml:685 — a `number` input in a SINGLE-quoted JS literal
 # inside a github-script step. Criterion 6 plus the `number` widening at once.
 _DEFECT_GITHUB_SCRIPT = """
 name: '999. Sample'

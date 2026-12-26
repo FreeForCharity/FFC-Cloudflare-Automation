@@ -21,6 +21,10 @@ run-name: >-
 # (whmcs-prod) runs them one by one through scripts/whmcs-ticket-reply.ps1.
 # One failure does not stop the rest; the job fails if any failed.
 #
+# `emailed` (a date) records a ticket answered by direct email: it adds a
+# staff-only note with fixed wording (AddTicketNote), so other staff and agents
+# see that the charity has been answered. Pair it with status Answered.
+#
 # Deliberately NOT in config/charity-lane-gate-policy.json: free text is never
 # approved by the broker (753) or the Onboarding Conductor, only by a human.
 
@@ -29,9 +33,10 @@ on:
     inputs:
       replies_json:
         description:
-          'JSON array of {"ticket":"#NNNNNN","message":"...","status":"Answered|Closed|..."} (at
-          most 40; message or status may be omitted, not both). No emails or phone numbers other
-          than 520-222-8104.'
+          'JSON array of
+          {"ticket":"#NNNNNN","message":"...","status":"Answered|Closed|...","emailed":"YYYY-MM-DD"}
+          (at most 40; ticket plus at least one other key). emailed adds a staff-only note that the
+          ticket was answered by direct email. No emails or phone numbers other than 520-222-8104.'
         required: true
         type: string
       admin_username:
@@ -120,9 +125,18 @@ jobs:
           $rows = [System.Collections.Generic.List[string]]::new()
           $failed = 0
           foreach ($p in $plan) {
-            $n = [string]$p.n; $t = [string]$p.ticket; $status = [string]$p.status; $msg = [string]$p.message
+            $n = [string]$p.n; $t = [string]$p.ticket; $status = [string]$p.status; $msg = [string]$p.message; $note = [string]$p.note
             try {
               if ($t -notmatch '^#[0-9A-Za-z-]{1,32}$') { throw "ticket '$t' is not a #number" }
+              if ($note) {
+                $null = & pwsh -NoProfile -File .\scripts\whmcs-ticket-reply.ps1 -TicketNumber $t -InternalNote -Message $note
+                if ($LASTEXITCODE -ne 0) { throw "adding the staff-only note failed (exit $LASTEXITCODE); nothing else was changed on this ticket" }
+                Write-Output "NOTE ${n} ${t}: staff-only note added"
+              }
+              if (-not $msg -and -not $status) {
+                $rows.Add("| $n | $t | note only | unchanged | ok |")
+                continue
+              }
               $cmd = @('-NoProfile', '-File', '.\scripts\whmcs-ticket-reply.ps1', '-TicketNumber', $t)
               if ($msg) { $cmd += @('-Message', $msg, '-AdminUsername', $env:ADMIN_USERNAME) }
               if ($status) { $cmd += @('-Status', $status) }
@@ -133,6 +147,7 @@ jobs:
               if (-not $m.Success) { throw 'no JSON result from whmcs-ticket-reply.ps1 (the reply may still have posted; check WHMCS before re-running)' }
               $res = $m.Value | ConvertFrom-Json
               $what = if ($msg) { 'replied' } else { 'status only' }
+              if ($note) { $what = "$what + note" }
               $shown = if ($status) { $status } else { 'unchanged' }
               Write-Output "DONE ${n} ${t}: $($res.action), status $shown"
               $rows.Add("| $n | $t | $what | $shown | ok |")

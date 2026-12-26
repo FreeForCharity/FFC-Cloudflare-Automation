@@ -96,6 +96,24 @@ credential is minted, so a refused template costs no Key Vault read; the resolve
   `AddTicketNote`s. Dry-run by default. A live (`dry_run=false`) client-visible reply is
   **human-gated** and requires a real WHMCS admin username (`admin_username`).
 
+### Record an answer that went out by direct email
+
+An email sent from a staff mailbox does not reach WHMCS, so nobody else can see that the charity was
+answered. Record it (Clarke, 2026-12-26):
+
+- **On a ticket: 246** (`246-whmcs-ticket-reply-batch.yml`) with
+  `[{"ticket":"#NNNNNN","status":"Answered","emailed":"YYYY-MM-DD"}]`. It adds a staff-only note
+  with fixed wording and sets the status, for up to 40 tickets behind one approval. First check that
+  the client has not written again since the email, so a newer question is never hidden behind
+  Answered.
+- **On an order with no ticket: 240** (`240-whmcs-status-notes.yml`) with
+  `<order id>,EMAILED-APPLICANT`.
+
+Both take only a number, a date or a code, so no charity name or email text reaches the public log.
+Prefer replying on the ticket itself. Do not copy support@ on a reply from a personal mailbox to get
+it recorded: WHMCS has filed such mail as the client's own reply and set the ticket to
+Customer-Reply (#2056).
+
 ## Eligibility policy: US nonprofits only (international → TechSoup)
 
 Free For Charity supports **nonprofits registered in the United States only**. When a request or

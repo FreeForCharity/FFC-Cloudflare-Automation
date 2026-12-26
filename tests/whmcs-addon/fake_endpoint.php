@@ -23,12 +23,16 @@ if (!$store instanceof MemoryStore) {
     $store->seed('tblcustomfields', ['id' => 390, 'type' => 'product', 'relid' => 41, 'fieldname' => 'Street address',
         'fieldtype' => 'text', 'description' => 'Optional', 'fieldoptions' => '', 'regexpr' => '', 'adminonly' => '',
         'required' => '', 'showorder' => 'on', 'showinvoice' => 'on', 'sortorder' => 10]);
+    // A support department set to Microsoft mail but never connected (empty client settings).
+    $store->seed('tblticketdepartments', ['id' => 1, 'name' => 'Support', 'mail_auth_config' => $store->encrypt(
+        '{"service_provider":"microsoft","oauth2_client_id":"","oauth2_client_secret":"","oauth2_refresh_token":""}')]);
 }
 
 $server = $_SERVER;
 $server['REMOTE_ADDR'] = '172.70.1.2';               // a Cloudflare edge
 $server['HTTP_CF_CONNECTING_IP'] = '20.231.116.111'; // APIM's egress IP
-$keys = ['read' => (string) getenv('FFC_TEST_READ_KEY'), 'write' => (string) getenv('FFC_TEST_WRITE_KEY')];
+$keys = ['read' => (string) getenv('FFC_TEST_READ_KEY'), 'write' => (string) getenv('FFC_TEST_WRITE_KEY'),
+    'secrets' => (string) getenv('FFC_TEST_SECRETS_KEY')];
 
 [$status, $payload] = Endpoint::process($server, (string) file_get_contents('php://input'), $store, $keys, time());
 file_put_contents($stateFile, serialize($store));

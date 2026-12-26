@@ -6,14 +6,18 @@ Signs each request with HMAC-SHA256 and sends it through APIM. Standard library 
 Environment:
   WHMCS_ADMIN_API_URL          default https://apim-ffc-gateway-prod.azure-api.net/whmcs/ffc-admin
   WHMCS_APIM_SUBSCRIPTION_KEY  APIM subscription key (whmcs-ops), from whmcs-secrets-from-kv
-  FFC_ADMIN_API_KEY_ID         "read" or "write"
+  FFC_ADMIN_API_KEY_ID         "read", "write" or "secrets"
   FFC_ADMIN_API_KEY            the matching signing key, from Key Vault
   GITHUB_RUN_URL               optional; recorded in the add-on's audit table
+  FFC_MAILAUTH_CLIENT_ID       mailauth-set only: the Microsoft application (client) ID
+  FFC_MAILAUTH_CLIENT_SECRET   mailauth-set only: its client secret (from Key Vault, never argv)
 
 Commands:
   call ACTION [--params JSON] [--apply]   one raw action (reads, or a single write)
   plan CHANGES_FILE                       read live state and preview every change (no writes)
   apply CHANGES_FILE                      re-read, then write every change; stops at the first error
+  mailauth-set --id N [--apply]           set one support department's Microsoft client ID and
+                                          secret (secrets key only); reads both from the environment
 
 A changes file lives under whmcs/admin-api/changes/ and looks like:
 
@@ -88,8 +92,8 @@ def http_transport(url: str, body: bytes, headers: dict) -> "tuple[int, dict]":
 class Client:
     def __init__(self, url: str, key_id: str, key: str, apim_key: str, run_url: str = "",
                  transport: Transport = http_transport):
-        if key_id not in ("read", "write"):
-            raise SystemExit("FFC_ADMIN_API_KEY_ID must be 'read' or 'write'")
+        if key_id not in ("read", "write", "secrets"):
+            raise SystemExit("FFC_ADMIN_API_KEY_ID must be 'read', 'write' or 'secrets'")
         if len(key) < 32:
             raise SystemExit("FFC_ADMIN_API_KEY is missing or shorter than 32 characters")
         self.url, self.key_id, self.key, self.apim_key = url, key_id, key, apim_key
@@ -202,6 +206,32 @@ def run_changes(client: Client, changes: list[dict], apply: bool) -> "tuple[bool
     return ok, results
 
 
+def set_mailauth(client: Client, dept_id: int, client_id: str, client_secret: str, apply: bool) -> dict:
+    """Reads the department's settings for their hash, then previews or applies the change.
+
+    The secret goes only into the signed request body. Responses never carry it.
+    """
+    if client.key_id != "secrets":
+        return {"result": "error", "message": "mailauth-set needs the secrets key"}
+    if not client_id or not client_secret:
+        return {"result": "error",
+                "message": "FFC_MAILAUTH_CLIENT_ID and FFC_MAILAUTH_CLIENT_SECRET must both be set"}
+    current = client.call("department.mailauth.get", {"id": dept_id})
+    if current["result"] != "success":
+        return {"result": "error", "step": "read", "response": current}
+    if not current["data"].get("ready"):
+        return {"result": "error", "step": "read", "message": "the department is not ready for this write",
+                "problems": current["data"].get("problems", [])}
+    resp = client.call("department.mailauth.set", {
+        "id": dept_id, "client_id": client_id, "client_secret": client_secret,
+        "expected_sha256": current["data"]["sha256"],
+    }, dry_run=not apply)
+    if resp["result"] != "success" and resp.get("error") == "no_change":
+        return {"result": "success", "status": "already set", "response": resp}
+    return {"result": resp["result"], "status": ("applied" if apply else "previewed")
+            if resp["result"] == "success" else "failed", "response": resp}
+
+
 def client_from_env() -> Client:
     run_url = os.environ.get("GITHUB_RUN_URL", "")
     if not run_url and os.environ.get("GITHUB_RUN_ID"):
@@ -226,9 +256,21 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--apply", action="store_true", help="send dry_run=false (writes)")
     for name in ("plan", "apply"):
         sub.add_parser(name).add_argument("changes_file")
+    m = sub.add_parser("mailauth-set")
+    m.add_argument("--id", type=int, required=True, help="support department id")
+    m.add_argument("--apply", action="store_true", help="write; without it the change is only previewed")
     args = ap.parse_args(argv)
 
     client = client_from_env()
+    if args.cmd == "mailauth-set":
+        out = set_mailauth(client, args.id, os.environ.get("FFC_MAILAUTH_CLIENT_ID", ""),
+                           os.environ.get("FFC_MAILAUTH_CLIENT_SECRET", ""), apply=args.apply)
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+        return 0 if out["result"] == "success" else 1
+    if args.cmd == "call" and args.action == "department.mailauth.set":
+        # Keeps the secret off the command line (process lists, shell history, logs).
+        print(json.dumps({"result": "error", "message": "use mailauth-set, which reads the secret from the environment"}))
+        return 1
     if args.cmd == "call":
         resp = client.call(args.action, json.loads(args.params), dry_run=not args.apply)
         print(json.dumps(resp, indent=2, ensure_ascii=False))

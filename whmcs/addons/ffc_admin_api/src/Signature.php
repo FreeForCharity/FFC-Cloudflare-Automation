@@ -3,7 +3,7 @@
  * Request signing for the FFC admin API.
  *
  * A caller signs:   "<timestamp>\n<nonce>\n<key id>\n<sha256 hex of the raw body>"
- * with HMAC-SHA256 under the key named by X-FFC-Key-Id ("read" or "write"),
+ * with HMAC-SHA256 under the key named by X-FFC-Key-Id ("read", "write" or "secrets"),
  * and sends the hex digest as X-FFC-Signature.
  *
  * Pure functions only: no WHMCS, no database, so tests run without WHMCS.
@@ -17,7 +17,8 @@ final class Signature
     /** Seconds a signed request stays valid either side of the server clock. */
     public const MAX_SKEW_SECONDS = 300;
 
-    public const KEY_IDS = ['read', 'write'];
+    /** Each key has its own scope of actions (Api::assertKeyMayRun). */
+    public const KEY_IDS = ['read', 'write', 'secrets'];
 
     public static function stringToSign(string $timestamp, string $nonce, string $keyId, string $body): string
     {

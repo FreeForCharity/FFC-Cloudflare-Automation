@@ -103,4 +103,25 @@ final class CapsuleStore implements Store
         $v = Capsule::table('tblconfiguration')->where('setting', 'Version')->value('value');
         return $v === null ? 'unknown' : (string) $v;
     }
+
+    public function encrypt(string $plain): string
+    {
+        if (!function_exists('encrypt')) {
+            throw new \RuntimeException('WHMCS encrypt() is not available');
+        }
+        return (string) \encrypt($plain);
+    }
+
+    public function decrypt(string $cipher): string
+    {
+        if (!function_exists('decrypt')) {
+            throw new \RuntimeException('WHMCS decrypt() is not available');
+        }
+        try {
+            $v = @\decrypt($cipher);
+        } catch (\Throwable $e) {
+            return '';
+        }
+        return is_string($v) ? $v : '';
+    }
 }

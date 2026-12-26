@@ -37,13 +37,27 @@ workflow 241 (GitHub runner)
 3. The caller is APIM's IP. `CF-Connecting-IP` is trusted only when the connection itself comes from
    a Cloudflare range, so hitting the origin directly cannot fake it.
 4. A valid HMAC-SHA256 signature (`X-FFC-Key-Id`, `X-FFC-Timestamp`, `X-FFC-Nonce`,
-   `X-FFC-Signature`) inside a 5-minute window, under the **read** or **write** key.
+   `X-FFC-Signature`) inside a 5-minute window, under the **read**, **write** or **secrets** key.
 5. A nonce never used before.
 
-Then `src/Api.php` runs one action from a fixed menu. The read key can read and preview; only the
-write key can apply. There is no delete, no generic query, no pricing column, Smarty tags that
-execute code (`{php}`, `{include}`, `{fetch}` and similar) are refused in templates, and "Show on
-invoice" cannot be turned off on a custom field (standing rule, 2026-11-13).
+Then `src/Api.php` runs one action from a fixed menu. Each key has its own scope
+(`Api::assertKeyMayRun`), because WHMCS API roles do not apply to add-on endpoints:
+
+- **read** reads and previews (dry runs) text edits.
+- **write** also applies text edits.
+- **secrets** does only `selftest` and the department mail sign-in actions below. Neither of the
+  other keys can change sign-in settings, even as a dry run, and the secrets key cannot read or edit
+  anything else.
+
+There is no delete, no generic query, no pricing column, and "Show on invoice" cannot be turned off
+on a custom field (standing rule, 2026-11-13). Template subjects and bodies go through an **allow
+list** (`Api::smartyProblem`): every Smarty tag must be a known block tag (`if`, `foreach`, `assign`
+and similar) or a variable, every modifier after `|` must be on a short list (`escape`,
+`date_format`, `default`, `upper` and similar), only `isset`, `empty`, `count`, `is_array`,
+`in_array` and `strlen` may be called, and `->method()`, `::` and `$var()` calls are refused. An
+unknown tag such as a leftover `{TRANSFER_PID}` placeholder is refused too. Text inside `{literal}`
+and `{* comments *}` is not checked. The older denylist (`{php}`, `{include}`, `{fetch}` and
+similar) still runs first.
 
 ## Every write is previewed, conditional, audited and reversible
 
@@ -51,10 +65,13 @@ invoice" cannot be turned off on a custom field (standing rule, 2026-11-13).
 - **Hash precondition.** A write names the record's current `sha256` (from a read). If anyone edited
   the record since, the write is refused with `conflict`.
 - **Audit.** The full before and after values go into `mod_ffc_admin_api_audit` with the GitHub run
-  URL, in the same transaction as the write, and a line goes to the WHMCS Activity Log.
+  URL, in the same transaction as the write, and a line goes to the WHMCS Activity Log. The one
+  exception is sign-in settings: their audit row holds only `set`, `empty` or `replaced` for the
+  secret and the last four characters of the client ID, and the Activity Log line names no values.
 - **Revert.** `{"action": "revert", "params": {"audit_id": N}}` restores that row's before-image
   (with the same hash check). An added custom field cannot be reverted, because the API never
-  deletes.
+  deletes, and sign-in settings cannot be reverted, because their audit row holds no secret (set
+  them again or rotate the secret instead).
 - **Backups.** The daily Softaculous WHMCS backup (files and the `freeforc_whmcs` database, synced
   to OneDrive by `cpanel-softaculous-backup-sync.yml` in FFC-IN-freeforcharity.org) includes the
   add-on's folder and its audit table automatically.
@@ -76,8 +93,17 @@ invoice" cannot be turned off on a custom field (standing rule, 2026-11-13).
 | `customfield.add` (`type`, `relid`, `fieldtype`, `fieldname`, …) | write | Add an application question (Show on invoice on)                  |
 | `revert` (`audit_id`)                                            | write | Restore a recorded before-image                                   |
 
+Department mail sign-in settings (`tblticketdepartments.mail_auth_config`):
+
+| Action                                                         | Key                         | What it does                                                                                                                                               |
+| -------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `department.mailauth.get` (`id`)                               | read, write, secrets        | Storage format, key names, provider, last 4 characters of the client ID, whether a secret and a connection token are set, `ready`, `problems` and `sha256` |
+| `department.mailauth.set` (`id`, `client_id`, `client_secret`) | secrets only (even dry run) | Sets that department's Microsoft application (client) ID and client secret; every other stored setting, the connection token included, is kept             |
+
 The schema guard runs before every action except `selftest`: if an upgrade renamed a column this
-add-on edits, every action refuses with `schema` instead of writing to the wrong place.
+add-on edits, every action refuses with `schema` instead of writing to the wrong place. The
+department table is checked separately (`selftest` reports it as `mailauth_problems`), so a change
+there blocks only the two sign-in actions.
 
 ## Making a change
 
@@ -94,6 +120,31 @@ add-on edits, every action refuses with `schema` instead of writing to the wrong
 
 Policy: applicant-facing wording still needs Clarke's approval before apply, as it did in the
 browser.
+
+## Setting a support department's Microsoft mail sign-in
+
+WHMCS's own setup for importing a department's mail from Microsoft 365 asks for an Entra app's
+client ID and client secret, then a **Sign in with Microsoft** (Connect) press that stores a
+connection token. This add-on sets only the first two, so the secret never has to be typed into a
+browser:
+
+1. Store the pair in Key Vault as `wr-all-ffc-whmcs-mailimport-<mail_app>-client-id` and
+   `wr-all-ffc-whmcs-mailimport-<mail_app>-client-secret` (for example `mail_app=support`).
+2. In WHMCS, choose Microsoft for the department's mail import once, so WHMCS stores its settings.
+3. Run **241** with `mode=mailauth-check` and `department_id=N`. It is read-only. Check that `ready`
+   is `true` and that `config_keys` includes the names in `Api::MAILAUTH_KEYS`; WHMCS does not
+   document this format, so the add-on refuses to write if the names differ, if the stored text is
+   neither JSON nor WHMCS-encrypted JSON, or if the department is set to another provider.
+4. Run **241** from `main` with `mode=mailauth-set`, `department_id=N`, `mail_app=...` and
+   `dry_run=false`. The plan job repeats the read-only check, then the `mailauth` job waits at the
+   `whmcs-prod` gate, loads the secrets key and the pair from Key Vault, and writes. The add-on
+   re-encrypts with WHMCS's own `encrypt()`, checks the result decrypts back, and writes the
+   settings and a redacted audit row in one transaction. A run with `dry_run=true` stops after the
+   check and loads no secret.
+5. In WHMCS, open the department and press **Sign in with Microsoft** once to store a fresh
+   connection token.
+
+To rotate the secret, put the new one in Key Vault and repeat steps 4 and 5.
 
 ## One-time setup (in order)
 
@@ -146,8 +197,10 @@ Clarke's yes on the PR that adds this add-on.
 
 ## Rotating the keys
 
-Run **242** with `mode=keys` and `rotate_keys=true`. The new pair goes to Key Vault and the server
-in one run; the old keys stop working at once.
+Run **242** with `mode=keys` and `rotate_keys=true`. The three new keys (read, write and
+`wr-all-ffc-whmcs-adminapi-secrets-key`) go to Key Vault and the server in one run; the old keys
+stop working at once. Without `rotate_keys`, a run of `mode=keys` adds a missing secrets key on its
+own and leaves the other two as they are.
 
 ## Compatibility
 

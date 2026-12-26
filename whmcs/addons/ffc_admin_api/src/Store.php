@@ -45,4 +45,10 @@ interface Store
     public function addonActive(): bool;
 
     public function whmcsVersion(): string;
+
+    /** Encrypts with WHMCS's own encrypt helper (the one its stored settings use). */
+    public function encrypt(string $plain): string;
+
+    /** Decrypts with WHMCS's own decrypt helper; returns '' when the value does not decrypt. */
+    public function decrypt(string $cipher): string;
 }

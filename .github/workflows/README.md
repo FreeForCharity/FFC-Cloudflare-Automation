@@ -130,7 +130,8 @@ Key Vault via the `whmcs-secrets-from-kv` action. Write workflows default to `dr
   Export Tickets [WHMCS]**: manual ticket open, issue→ticket (one-way), and ticket export.
 - **209. WHMCS - Tickets Triage [WHMCS]**: read-only. Surfaces Open/Customer-Reply tickets into the
   job summary + CSV artifact; can upsert a rolling `whmcs:triage` tracking issue. See
-  [docs/whmcs-support-tickets.md](../../docs/whmcs-support-tickets.md).
+  [docs/whmcs-support-tickets.md](../../docs/whmcs-support-tickets.md). Inbound email import (support mailbox → tickets) and its proposed
+  monitor: [docs/whmcs-support-mail-import.md](../../docs/whmcs-support-mail-import.md).
 - **207. WHMCS - Ticket Respond [WHMCS]**: post a templated reply/internal note to one ticket
   (`config/whmcs-ticket-templates.json`); dry-run by default, live reply is human-gated.
 - **210. WHMCS - Orders Triage [WHMCS]**: read-only. Summarizes orders by status (Pending/Fraud/

@@ -150,6 +150,21 @@ Record the decision and date per client (staff note via `AddTicketNote` / `inter
 country determination caveats above (country of record, US territories, travelling staff) apply
 equally here — be **100% sure** before touching a live charity.
 
+## Reading, answering and closing tickets (adjudication)
+
+| Need                                  | Workflow | Environment                 | Notes                                                                                                                   |
+| ------------------------------------- | -------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| List every ticket (subjects, status)  | 208      | `whmcs-prod-read` (no gate) | `status` blank = all. Names/emails masked.                                                                              |
+| Open + Customer-Reply queue           | 209      | `whmcs-prod-read` (no gate) | Also runs weekdays. `open_tracking_issue` upserts a rolling issue.                                                      |
+| Full thread text to write a reply     | 235      | `whmcs-prod` (approval)     | `statuses` sweep up to 300 tickets; output encrypted to the requester's key (`scripts/whmcs-ticket-thread-decrypt.py`). |
+| One templated reply                   | 207      | `whmcs-prod` (approval)     | Templates in `config/whmcs-ticket-templates.json`; `dry_run` default true.                                              |
+| Reply and/or set status, many at once | 246      | `whmcs-prod` (approval)     | `replies_json` up to 40 entries `{ticket, message, status}`; one approval for the batch; `dry_run` default true.        |
+| Open new tickets in bulk              | 236/238  | `whmcs-prod` (approval)     | Opens new tickets; does not answer existing ones.                                                                       |
+
+There is no workflow to merge or delete tickets; duplicates (for example a customer's emailed reply
+that opened a new ticket instead of joining the old one) are merged in the WHMCS admin UI. Inbound
+mail import is documented in [whmcs-support-mail-import.md](whmcs-support-mail-import.md).
+
 ## Note on the environment approval gate
 
 All WHMCS workflows use the `whmcs-prod` environment, which requires a deployment approval, so each

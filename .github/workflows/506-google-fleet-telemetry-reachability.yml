@@ -1,5 +1,7 @@
-name: '506. Google - Fleet Telemetry Reachability [GOOGLE]'
-run-name: 'Telemetry reachability'
+name: '506. Google - Check analytics and search setup of FFC sites, read-only [GOOGLE]'
+run-name:
+  "CHECK ONLY, changes nothing: analytics and search setup of ${{ inputs.domains || 'the default
+  list of FFC sites' }}, last ${{ inputs.days || '28' }} days"
 
 # Answers four questions the fleet could not previously answer, in one read-only pass:
 #   1. which domains have a GTM container (and is any container SHARED between sites)
@@ -56,11 +58,41 @@ concurrency:
 
 jobs:
   reachability:
-    name: Collect telemetry reachability
+    name: Read analytics and search setup (no approval)
     runs-on: windows-latest
     # google-prod-read is ungated — this workflow only reads.
     environment: google-prod-read
     steps:
+      - name: Write what this run does
+        shell: bash
+        env:
+          IN_DOMAINS: ${{ inputs.domains }}
+          IN_DAYS: ${{ inputs.days || '28' }}
+        run: |
+          set -euo pipefail
+          # The title shows both values as typed, so refuse what is not what it claims to be.
+          # Neither is echoed when it is refused: it is text nobody vouched for.
+          domain_re='^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z][A-Za-z0-9-]*[A-Za-z0-9]$'
+          names=$(printf '%s\n' "${IN_DOMAINS:-}" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | sed '/^$/d')
+          bad=$(printf '%s\n' "$names" | sed '/^$/d' | grep -cvE "$domain_re" || true)
+          if [ "$bad" -ne 0 ] || ! [[ "$IN_DAYS" =~ ^[0-9]{1,4}$ ]]; then
+            echo "::error::\`domains\` must be a list of domain names and \`days\` a number. Nothing was read."
+            echo "⛔ Refused: \`domains\` or \`days\` is not usable." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          sites="the default list, kept in \`scripts/google-telemetry-reachability.ps1\`"
+          if [ -n "$names" ]; then sites=$(printf '%s\n' "$names" | paste -sd ' ' | sed 's/ /, /g'); fi
+          cat >> "$GITHUB_STEP_SUMMARY" <<PLAN
+          # CHECK ONLY: this run changes nothing
+
+          - **Sites:** $sites
+          - **What for:** see which sites have Tag Manager, Google Analytics and Search Console set up, whether each live page really loads its tag, and how much traffic each had in the last $IN_DAYS days. It decides which site to fix next.
+          - **When:** every Monday by itself, or started by hand.
+          - **Approval:** none. It only reads.
+
+          The result is the file \`telemetry-reachability\` at the bottom of this page.
+          PLAN
+
       - uses: actions/checkout@v7.0.1
 
       - name: Validate required Azure secrets

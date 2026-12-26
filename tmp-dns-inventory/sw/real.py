@@ -18,4 +18,4 @@ def show(d):
         q=p["domains"][0]; out.append(f"RL  {sw.verdict(q)} {q.get('nameservers_now')}")
         out+=["RL  STOP "+x for x in q["stops"]]+["RL  note "+x for x in q["notes"]]+["RL  confirm "+x for x in c]
     print("\n".join(out),flush=True)
-with cf.ThreadPoolExecutor(8) as ex: list(ex.map(show,sorted(z)))
+with cf.ThreadPoolExecutor(8) as ex: list(ex.map(show,[d for d in sorted(z) if d in "letsleadwise.org safemap.org nj4israel.org npfan.org bowiesblessings.org thestudiovisit.org stepeople.org wonderseedstudios.org 3dmc2.com cactuswrenpreschool.com hunnewellscottages.com burnsurvivorscharity.org escdcpac.org thrivecollectionagency.org qtbb.org tpainepta.org tasteandseelocal.org".split()]))

@@ -48,18 +48,22 @@ TYPES = ("A", "AAAA", "CAA", "CNAME", "HTTPS", "MX", "NS", "SRV", "SVCB", "TXT")
 READ = ("NOERROR", "NXDOMAIN")
 PUBLIC = ("1.1.1.1", "8.8.8.8")
 PROXIED = "behind Cloudflare's proxy"
+# Every host is asked for its address as well as its CNAME: behind a proxy only the address shows.
+HOSTS = (
+    "www mail webmail email ftp sftp ssh smtp imap pop mx blog shop store app portal cpanel whm admin "
+    "api dev staging test old new m forum wiki docs support help donate events news calendar drive "
+    "remote vpn autodiscover autoconfig lyncdiscover sip enterpriseregistration enterpriseenrollment"
+).split()
+SELECTORS = (
+    "default google selector1 selector2 k1 k2 k3 s1 s2 zmail zoho mail dkim dreamhost protonmail "
+    "hostingermail-a titan1 brevo1 brevo2"
+).split()
 PROBES = (
     [("", t) for t in ("A", "AAAA", "MX", "TXT", "CAA", "HTTPS")]
-    + [(n, t) for n in ("www", "mail", "webmail", "ftp", "smtp", "imap", "pop", "blog", "shop", "app",
-                        "portal", "cpanel") for t in ("A", "AAAA", "CNAME")]
-    + [(n, "CNAME") for n in ("autodiscover", "autoconfig", "lyncdiscover", "sip", "calendar", "drive",
-                              "enterpriseregistration", "enterpriseenrollment")]
+    + [(n, t) for n in HOSTS for t in ("A", "AAAA", "CNAME")]
     + [("_dmarc", "TXT"), ("_autodiscover._tcp", "SRV"), ("_sip._tls", "SRV"),
        ("_sipfederationtls._tcp", "SRV")]
-    + [(f"{s}._domainkey", t) for s in ("default", "google", "selector1", "selector2", "k1", "k2", "k3",
-                                       "s1", "s2", "zmail", "zoho", "mail", "dkim", "dreamhost",
-                                       "protonmail", "hostingermail-a", "titan1", "brevo1", "brevo2")
-       for t in ("TXT", "CNAME")]
+    + [(f"{s}._domainkey", t) for s in SELECTORS for t in ("TXT", "CNAME")]
 )
 
 

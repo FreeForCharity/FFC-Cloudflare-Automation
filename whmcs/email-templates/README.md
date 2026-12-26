@@ -1,9 +1,33 @@
 # WHMCS Email Templates (Onboarding Journey)
 
-HTML bodies of the custom FFC onboarding/welcome emails. WHMCS stores these in its **database**
-(admin area, Setup → Email Templates), so this folder is a version-controlled mirror: edit here,
-review via PR, then apply in the admin per
-[`../docs/apply-email-templates.md`](../docs/apply-email-templates.md).
+HTML bodies of FFC's WHMCS email templates. WHMCS stores these in its **database** (admin area,
+Setup → Email Templates), so this folder is a version-controlled mirror.
+
+## Live WHMCS is the source of truth (2026-12-16)
+
+The live templates in WHMCS win over any file here. Before you quote, reuse or change wording from
+this folder, read the live template first with workflow **241** in `export` mode (read-only, no
+approval gate). On 2026-12-16 an agent quoted the Nov 13 copy of template 7, which still pointed
+people to Online Impacts, although the live template had already dropped it.
+
+- [`live-templates.json`](live-templates.json) lists **every** template (id, type, name, subject,
+  disabled, and the add-on's `sha256` of the live subject and message) as read on 2026-12-16, and
+  names the file that mirrors each FFC-edited one.
+- The `tmpl_<id>_*.html` files listed there (and `123_application_refile.html`) are **exact copies**
+  of the live message bodies, markup included. Two things differ on purpose: the onboarding discount
+  code is replaced by a `{DISCOUNT_CODE …}` placeholder (see below), and line endings are
+  normalised.
+- Templates with no file in the manifest are stock WHMCS wording; only their hash is tracked.
+- A change goes: edit in WHMCS (by hand, or with 241 `plan`/`apply` and a changes file under
+  `whmcs/admin-api/changes/`), then re-run 241 `export` and refresh the copy and the manifest in a
+  PR. A drift check that flags live changes the repo has not caught up with is proposed in the PR
+  that added this section.
+- Files not listed in the manifest (`tmpl_115.html`, `tmpl_116.html`, the `welcome_*` files) are
+  drafts or history, **not** what customers get. The live product welcome emails are 119 (domain),
+  120 (Microsoft 365), 121 (Google Workspace) and 122 (website).
+- The live 115, 116, 119 and 122 bodies show `????` where an emoji was meant (WHMCS's database lost
+  it). The copies keep `????` because that is what customers see; re-entering the emoji is a fix to
+  make in WHMCS.
 
 ## Discount code — read this first
 
@@ -66,7 +90,7 @@ is no longer a separate step. These changes were made **directly in the WHMCS ad
   2026-11-13, see below): one "Maintaining your charity's website?" line linking the site-owner
   guides, training track and common edits.
 
-## 2026-11-13: live export mirrored
+## 2026-11-13: live export mirrored (superseded by the 2026-12-16 export)
 
 The live bodies of templates **16, 115, 116 and 7** were mirrored from the read-only WHMCS export of
 2026-11-13 (`whmcs-live-forms-2026-11-13.md`, which also carries template 122 and both products'
@@ -89,14 +113,10 @@ How the mirrors differ from the database, on purpose:
 - **Emoji:** WHMCS stores the maintainer heading's emoji in 115/116 as `????` (lost in the
   database). The mirrors keep the intended emoji entity; re-entering it in the admin is a fix to
   make there.
-- **116 sentence, fix pending Clarke's sign-off.** Live 116 still reads "Once your domain points at
-  your website, because the nonprofit email programs require an active website to qualify, help you
-  set up your charity email (Microsoft 365 or Google Workspace)." The mirror carries the corrected
-  sentence, "Once your domain points at your website, we'll help you set up your charity email on
-  Microsoft 365 or Google Workspace (the nonprofit email programs require an active website to
-  qualify).", with an HTML comment quoting the live text. Apply it in the admin once Clarke signs
-  off, then delete the comment.
-- Templates 23 / 8 (ticket opened by admin / reply) and 122 (pid 40 welcome) are not mirrored.
+- **116 sentence.** The Nov 13 note asked to fix the "Once your domain points at your website…"
+  sentence in the admin. The 2026-12-16 export shows the corrected sentence is live.
+- Templates 23 / 8 (ticket opened by admin / reply) and 122 (pid 40 welcome) were not mirrored then;
+  they are now (see `live-templates.json`).
 
 ## Template ID / product mapping
 

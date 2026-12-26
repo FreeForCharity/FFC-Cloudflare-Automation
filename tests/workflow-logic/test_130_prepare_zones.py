@@ -184,7 +184,7 @@ def test_a_half_filled_zone_still_gets_the_ffc_defaults():
         names = pathlib.Path(tmp) / "names.txt"
         fake = FakeCloudflare(fail={"mail.one.example.org"})
         rc, _ = _run(GOOD, fake, "--apply", "--names-out", str(names))
-        assert rc == 1 and names.read_text().split() == ["one.example.org", "empty.example.net"]
+        assert rc == 1 and names.read_text(encoding="utf-8").split() == ["one.example.org", "empty.example.net"]
 
 
 def test_a_record_cloudflare_refuses_fails_that_zone_and_the_run():

@@ -3697,7 +3697,7 @@
     "In WPMUDEV": "No",
     "Server In Use": "InterServer DA",
     "Old Server Abandoned?": "No",
-    "Notes": "Live WordPress through the charity's own Cloudflare; its footer names InterServer (checked 2026-12-25). Needs a GitHub copy",
+    "Notes": "Live WordPress through the charity's own Cloudflare; its footer names InterServer. GitHub copy is online and ready for the switch (checked 2026-12-26)",
     "Cloudflare IP": "(no A record)",
     "Is In Cloudflare": "No",
     "Repo URL": "https://github.com/FreeForCharity/FFC-EX-phoenixartsandadvocacy.org",

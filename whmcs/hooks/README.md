@@ -27,9 +27,16 @@ order (with a friendly steer) if the two contradict each other:
 | 501(c)(3) Charity Onboarding       | 33  | not yet / pre-501(c)(3) / pending | **blocked** → use the Pre-501(c)(3) one |
 | either, answer matches the product |     | consistent                        | allowed                                 |
 
-The action point is `ShoppingCartValidateCheckout`, which fires server-side during checkout
-completion, before the order and invoice are created. Returning a non-empty array of error strings
-blocks checkout and shows those strings to the applicant; returning `[]` allows the order.
+The rule runs at two action points. `ShoppingCartValidateProductUpdate` fires when the applicant
+presses Continue on the application form, so a wrong answer is reported there, with every answer
+still on the page. `ShoppingCartValidateCheckout` fires during checkout completion, before the order
+and invoice are created, and is the backstop. Returning a non-empty array of error strings blocks
+the step and shows those strings to the applicant; returning `[]` allows it.
+
+Until 2026-12-26 only checkout was checked, and the pre-501(c)(3) form preselected the approved
+answer (its first option), so an applicant who left that question alone was refused at the last
+step, two pages after the form. The option order is fixed by
+`whmcs/admin-api/changes/2026-12-26-pre501c3-legal-status-default.json`.
 
 **The legal-status field id is resolved by name, not hardcoded.** On pid 16 the field happens to be
 id 3 and on pid 33 it is id 106, but the hook looks the id up at runtime via a `Capsule` query on
@@ -127,6 +134,10 @@ it reads `tblclients.companyname`). Read-only and fail-open: any exception retur
 applications also ask a required "Organization's legal name" question (`org-name`), which triage's
 org-name pattern already reads, so older accounts are still findable.
 
+WHMCS labels that box "Company Name (Optional)" on checkout and registration. The hook also adds a
+small script on those two pages that changes the placeholder to "Organization's legal name
+(required)".
+
 Manual test: register a new account with Company Name blank → refused with the message; fill it →
 accepted. Check out as an existing client whose Company Name is blank → refused with the "add it
 under Your Profile" hint.
@@ -151,6 +162,16 @@ It adds a style block through `ClientAreaHeadOutput` and a script through `Clien
 The script builds elements with `createElement` and `textContent`, never by writing HTML. No data,
 no template and no field text is changed.
 
+### `ffc_application_not_sent_notice.php`
+
+**Rule.** On `cart.php?a=view` and `cart.php?a=checkout`, while one of the two applications (pid 16
+or 33) is in the cart, a notice under the breadcrumb says the application is not sent yet and what
+is left to press. It changes no data, template, price or button.
+
+**Why.** After the last question the applicant lands on a "Shopping Cart" page with a $0.00 item,
+and nothing there says that checkout and an account form still follow. Some applicants stopped there
+believing they had applied.
+
 ## Deploy (FTPS)
 
 The hooks are deployed to the production WHMCS hooks directory:
@@ -161,6 +182,7 @@ public_html/hub/includes/hooks/ffc_promote_charity_record.php
 public_html/hub/includes/hooks/ffc_require_company.php
 public_html/hub/includes/hooks/ffc_cart_item_ids.php
 public_html/hub/includes/hooks/ffc_cart_field_help.php
+public_html/hub/includes/hooks/ffc_application_not_sent_notice.php
 ```
 
 Edit the file **here**, get it reviewed via PR, run `php -l` on it, then upload it over FTPS to that
@@ -177,11 +199,17 @@ public_html/hub/includes/hooks/ffc_promote_charity_record.php
 public_html/hub/includes/hooks/ffc_require_company.php
 public_html/hub/includes/hooks/ffc_cart_item_ids.php
 public_html/hub/includes/hooks/ffc_cart_field_help.php
+public_html/hub/includes/hooks/ffc_application_not_sent_notice.php
 ```
 
 Removing a file removes that behavior instantly — no config change, no restart. (The canonical
 copies stay here in git.) `ffc_promote_charity_record.php` is also idempotent (copy-if-empty), so
 removing it only stops future pre-fills; it never has to be "undone."
+
+## Tests
+
+`php tests/whmcs-hooks/run.php` runs the legal-status, Company Name and notice hooks against stubs
+(no WHMCS or network needed).
 
 ## Manual test plan
 

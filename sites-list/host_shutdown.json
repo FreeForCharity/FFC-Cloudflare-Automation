@@ -1,7 +1,7 @@
 {
   "$comment": "Host shutdown tracker (epic #1852). Hand-maintained by the per-host threads: change a site's stage or a host's status in a PR. Rendered on ffcadmin.org/sites-list/host-shutdown and in Clarke's private tracking page. Public file: no prices, passwords, mailbox content or personal email addresses. See sites-list/README.md.",
   "schema": 1,
-  "updated_at": "2026-12-25",
+  "updated_at": "2026-12-26",
   "epic": 1852,
   "stages": [
     {
@@ -490,7 +490,7 @@
       "status": "in_progress",
       "backup": "done",
       "summary": "28 accounts on the reseller. Checked site by site on 2026-12-25: ten more sites went live on GitHub Pages. Still tied to this server: phoenixartsandadvocacy.org, which most likely runs here; greenrecon.org, whose server is hidden behind the charity's own Cloudflare; and two staging names. A full backup of every account was made on the server on 2026-12-06.",
-      "next_step": "Copy phoenixartsandadvocacy.org to GitHub, confirm with Green Recon where its site runs, and retire the two staging names. Final backups of all 29 accounts are in OneDrive 1-Backups (byte-verified 2026-12-06). Remove old copies or close the server only with Clarke's yes.",
+      "next_step": "Switch phoenixartsandadvocacy.org once Clarke says yes, confirm with Green Recon where its site runs, and retire the two staging names. Final backups of all 29 accounts are in OneDrive 1-Backups (byte-verified 2026-12-06). Remove old copies or close the server only with Clarke's yes.",
       "sites": [
         {
           "domain": "cvrs-us.org",
@@ -764,14 +764,18 @@
         {
           "domain": "phoenixartsandadvocacy.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "parity",
           "repo": "FFC-EX-phoenixartsandadvocacy.org",
-          "note": "DirectAdmin account per the #1846 account list (2026-12-06), in the backup set. A live WordPress site loads through the charity's own Cloudflare account, and its footer names InterServer, so it most likely still runs here (checked 2026-12-25). It needs a GitHub copy: its FFC-EX repo has GitHub Pages turned off.",
-          "updated_at": "2026-12-25",
+          "note": "DirectAdmin account per the #1846 account list (2026-12-06), in the backup set. A live WordPress site loads through the charity's own Cloudflare account, and its footer names InterServer, so it most likely still runs here. Its GitHub copy is online, matches the live site and is ready for the switch, which waits for Clarke's yes and for someone who can open the charity's own Cloudflare account. The switch has to keep the charity's Microsoft 365 mail records (checked 2026-12-26).",
+          "updated_at": "2026-12-26",
           "links": [
             {
               "label": "FFC-EX-phoenixartsandadvocacy.org",
               "url": "https://github.com/FreeForCharity/FFC-EX-phoenixartsandadvocacy.org"
+            },
+            {
+              "label": "Switch PR 16 (held)",
+              "url": "https://github.com/FreeForCharity/FFC-EX-phoenixartsandadvocacy.org/pull/16"
             }
           ]
         },

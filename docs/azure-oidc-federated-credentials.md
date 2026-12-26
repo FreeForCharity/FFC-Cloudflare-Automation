@@ -38,6 +38,7 @@ credentials — the same convention as `vars.*_AZURE_KV_CLIENT_ID`).
 | `github-prod`                               | kv-writer                            | gated (GitHub writes)                                                                 |
 | `candid-prod-read`                          | kv-reader                            | ungated (801, 802) — **federated credential NOT created** (see below)                 |
 | `fraudlabspro-prod-read`                    | kv-reader                            | ungated (228 `fraud_review`) — **federated credential NOT created** (see below)       |
+| `hostinger-prod-read`                       | kv-reader                            | ungated (602) — **federated credential NOT created** (see `docs/hostinger-api.md`)    |
 | `charity-lane-broker`                       | FFC Application Intake               | ungated, `main` only (753); KV access is the broker PAT secret alone — **2026-11-12** |
 
 ## ✅ Resolved — `m365-prod` credential subject typo (found & fixed 2026-07-07)
@@ -252,6 +253,20 @@ this document exists to explain.
 > credential exists in Entra is still only answerable by `--live`. For `candid-prod-read` and
 > `fraudlabspro-prod-read` it demonstrably does not yet — that is #1006 Part A and #912 Part A, and
 > the map now says so out loud instead of omitting the question.
+
+## `hostinger-prod-read` — one Azure command (#1848)
+
+> **Status: NOT PROVISIONED.** Added for workflow 602 (Hostinger Websites Export). The environment
+> is ungated and holds no secrets; the job reads the `READ_ALL_FFC_AZURE_*` repo Variables.
+
+```bash
+az ad app federated-credential create \
+  --id 79a123d8-2f45-4925-a550-bbd849399daf \
+  --parameters '{"name":"github-oidc-hostinger-prod-read","issuer":"https://token.actions.githubusercontent.com","subject":"repo:FreeForCharity/FFC-Cloudflare-Automation:environment:hostinger-prod-read","audiences":["api://AzureADTokenExchange"]}'
+```
+
+The lane's secret is `read-all-ffc-hostinger-api-token`. Full setup, including why the Hostinger
+token is treated as an administrator credential: `docs/hostinger-api.md`.
 
 ## Auditing federated-credential subjects
 

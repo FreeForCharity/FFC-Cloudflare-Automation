@@ -76,9 +76,9 @@ def dig(name: str, rtype: str, server: str) -> Answer:
     if server not in PUBLIC:
         cmd.append("+norecurse")
     status, out = "NOANSWER", ""
-    for pause in (0, 1, 3):
+    for pause in (0, 1, 3):  # the last try goes over TCP, which a busy network does not drop
         time.sleep(pause)
-        out = subprocess.run([*cmd, "-t", rtype, "-q", name], capture_output=True, text=True, encoding="utf-8", check=False).stdout
+        out = subprocess.run([*cmd, *(["+tcp"] if pause == 3 else []), "-t", rtype, "-q", name], capture_output=True, text=True, encoding="utf-8", check=False).stdout
         m = re.search(r"status: (\w+)", out)
         if m:
             status = m[1]
@@ -159,6 +159,22 @@ def targets(domain: str, values: dict) -> set[tuple[str, str]]:
     return out
 
 
+def read_name(name: str, types: list[str], server: str, failed: list[str], ask=dig) -> list[tuple[str, str, Answer]]:
+    """The answers for one name. Stops at "no such name", which holds for every type."""
+    out = []
+    for rtype in types:
+        if failed:
+            break  # one unanswered question already stops the domain
+        a = ask(name.replace("*", "zq7probe", 1), rtype, server)
+        if a.status not in READ:
+            failed.append(f"{rtype} {name}: today's nameserver did not answer ({a.status})")
+            break
+        out.append((name, rtype, a))
+        if a.status == "NXDOMAIN":
+            break
+    return out
+
+
 def read_today(domain: str, zone: dict, servers: list[str], ask=dig) -> tuple[dict, list[str], bool]:
     """(today's answers, why they can't be relied on, does anybody answer)."""
     alive = [s for s in servers if (lambda a: a.status == "NOERROR" and a.auth and a.values)(ask(domain, "SOA", s))]
@@ -174,20 +190,22 @@ def read_today(domain: str, zone: dict, servers: list[str], ask=dig) -> tuple[di
     ask_for |= {((n + "." if n else "") + domain, t) for n, t in PROBES}
     ask_for |= {(n + domain, t) for n in ("*.", "www.") for t in ("A", "AAAA", "CNAME", "TXT", "MX")}
     ask_for |= targets(domain, zone)
-    today, why, seen = {}, [], set()
+    today, why, seen, failed = {}, [], set(), []
     while ask_for - seen:
-        batch = sorted(ask_for - seen)
+        batch = collections.defaultdict(list)
+        for name, rtype in sorted(ask_for - seen):
+            batch[name].append(rtype)
         seen |= ask_for
         with concurrent.futures.ThreadPoolExecutor(6) as pool:
-            replies = list(pool.map(lambda q: ask(q[0].replace("*", "zq7probe", 1), q[1], alive[0]), batch))
-        for (name, rtype), a in zip(batch, replies):
-            if a.status not in READ:
-                why.append(f"{rtype} {name}: today's nameserver did not answer ({a.status})")
-            elif a.referral:
+            replies = [r for rs in pool.map(lambda n: read_name(n, batch[n], alive[0], failed, ask), batch) for r in rs]
+        for name, rtype, a in replies:
+            if a.referral:
                 why.append(f"{name}: handed to other nameservers today, compare it by hand")
             elif a.values:
                 today[(name, rtype)] = set(a.values)
         ask_for |= targets(domain, today)
+    if failed:
+        return today, sorted(set(why)) + [f"{failed[0]}. Nothing more was read, run it again"], True
     for other in alive[1:]:
         for name in (domain, "www." + domain):
             for rtype in ("A", "AAAA", "MX", "TXT"):

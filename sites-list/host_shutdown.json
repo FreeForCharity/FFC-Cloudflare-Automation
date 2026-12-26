@@ -1,7 +1,7 @@
 {
   "$comment": "Host shutdown tracker (epic #1852). Hand-maintained by the per-host threads: change a site's stage or a host's status in a PR. Rendered on ffcadmin.org/sites-list/host-shutdown and in Clarke's private tracking page. Public file: no prices, passwords, mailbox content or personal email addresses. See sites-list/README.md.",
   "schema": 1,
-  "updated_at": "2026-12-25",
+  "updated_at": "2026-12-26",
   "epic": 1852,
   "stages": [
     {
@@ -764,10 +764,10 @@
         {
           "domain": "phoenixartsandadvocacy.org",
           "plan": "pages",
-          "stage": "todo",
+          "stage": "parity",
           "repo": "FFC-EX-phoenixartsandadvocacy.org",
-          "note": "DirectAdmin account per the #1846 account list (2026-12-06), in the backup set. A live WordPress site loads through the charity's own Cloudflare account, and its footer names InterServer, so it most likely still runs here (checked 2026-12-25). It needs a GitHub copy: its FFC-EX repo has GitHub Pages turned off.",
-          "updated_at": "2026-12-25",
+          "note": "DirectAdmin account per the #1846 account list (2026-12-06), in the backup set. A live WordPress site loads through the charity's own Cloudflare account, and its footer names InterServer, so it most likely still runs here. Its GitHub copy is online and being compared with the live site. A switch has to keep the charity's Microsoft 365 mail records, and the contact form needs a public email from the charity (checked 2026-12-26).",
+          "updated_at": "2026-12-26",
           "links": [
             {
               "label": "FFC-EX-phoenixartsandadvocacy.org",

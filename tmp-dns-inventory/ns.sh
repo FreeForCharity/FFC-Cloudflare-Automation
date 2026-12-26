@@ -1,4 +1,1 @@
-command -v whois >/dev/null || { sudo apt-get update -q >/dev/null; sudo apt-get install -y -q whois >/dev/null; }
-for d in technologymonastery.us darkclouds.us focusonfree.us; do echo "WQ == $d"; for h in whois.nic.us whois.enom.com; do whois -h $h $d 2>&1 | grep -iE '^ *(domain name|registrar:|registry expiry|registrar registration expiration|updated date|creation date|domain status|name server|no match|not found)' | sed "s/^/WQ $h /" | head -14; done; done
-for d in bboc4vets.org technologymonastery.org technomonasteries.org; do whois -h whois.publicinterestregistry.org $d 2>&1 | grep -iE '^ *(registrar:|registry expiry|updated date|domain status|name server|creation)' | sed "s/^/WQ $d /"; done
-for u in http://technologymonastery.us https://technologymonastery.us https://www.technologymonastery.us https://technologymonastery.org https://technomonasteries.org https://facinggiantsnc.org; do echo "WQ $u $(curl -s -o /dev/null -m 20 -w '%{http_code} %{redirect_url}' $u)"; done
+python3 tmp-dns-inventory/sw/real.py 2>&1

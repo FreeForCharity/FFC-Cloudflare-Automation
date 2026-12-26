@@ -42,6 +42,7 @@ import os
 import pathlib
 import re
 import sys
+import time
 import urllib.parse
 
 _HERE = pathlib.Path(__file__).resolve().parent
@@ -51,6 +52,7 @@ _spec.loader.exec_module(imp)
 
 PlanError = imp.PlanError
 MAX_ZONES = 60
+READ_TRIES, READ_WAIT = 10, 6  # Cloudflare lists a new zone's records a little late
 BESIDE_CNAME = frozenset({"TXT", "MX"})  # Cloudflare allows these at a name that has a CNAME
 OTHER = {"FFC": "CM", "CM": "FFC"}
 
@@ -185,6 +187,24 @@ def compare(wanted: list[dict], live: list[dict]) -> dict:
     }
 
 
+def read_back(records: list[dict], zone_id: str, token: str, failed: int) -> dict:
+    """Compare the zone with its list, giving Cloudflare up to a minute to catch up.
+
+    Right after the writes the record list and its own total can disagree, and records can be
+    absent. The first live run (2026-12-26) called 20 good zones failed for that reason.
+    """
+    for left in range(READ_TRIES - 1, -1, -1):
+        try:
+            res = compare(records, imp.fetch_records(zone_id, token))
+            if len(res["missing"]) <= failed or not left:
+                return res
+        except RuntimeError:
+            if not left:
+                raise
+        time.sleep(READ_WAIT)
+    raise AssertionError("unreachable")
+
+
 def apply_zone(zone: str, records: list[dict], step: dict, account: str, token: str) -> dict:
     z = step["zone"]
     out: dict = {"zone": zone, "created": z is None, "failed": []}
@@ -192,9 +212,20 @@ def apply_zone(zone: str, records: list[dict], step: dict, account: str, token: 
         body = {"name": zone, "type": "full", "account": {"id": account}, "jump_start": False}
         z = imp._api("POST", "/zones", token, body)["result"]
         imp.log(f"created  zone {zone}")
+    out["status"] = z.get("status")
+    out["assigned_name_servers"] = z.get("name_servers")
     if z.get("status") == "active":
         raise RuntimeError(f"{zone} came up active; no record written")
-    for p in step["plan"]:
+    plan = step["plan"]
+    if out["created"]:
+        # Cloudflare gives a zone it deleted earlier its old records back (greenrecon.org).
+        try:
+            old = imp.fetch_records(z["id"], token)
+            plan = imp.build_plan(records, old, BESIDE_CNAME) if old else plan
+        except (PlanError, RuntimeError) as exc:
+            out["failed"].append(f"the new zone came with records that do not fit the list: {exc}")
+            return out
+    for p in plan:
         r = p["record"]
         if p["action"] == "exists":
             continue
@@ -203,9 +234,10 @@ def apply_zone(zone: str, records: list[dict], step: dict, account: str, token: 
         except RuntimeError as exc:
             out["failed"].append(f"{r['type']} {r['name']}: {exc}")
             imp.log(f"::error::FAILED {r['type']} {r['name']} in {zone}: {exc}")
-    out.update(compare(records, imp.fetch_records(z["id"], token)))
-    out["status"] = z.get("status")
-    out["assigned_name_servers"] = z.get("name_servers")
+    try:
+        out.update(read_back(records, z["id"], token, len(out["failed"])))
+    except RuntimeError as exc:
+        out["failed"].append(f"could not be read back: {exc}")
     return out
 
 
@@ -268,7 +300,9 @@ def main(argv: list[str] | None = None) -> int:
         except (RuntimeError, OSError) as exc:
             res = {"zone": zone, "failed": [str(exc)]}
             imp.log(f"::error::{zone}: {exc}")
-        res["ok"] = not any(res.get(k) for k in ("failed", "missing", "proxied"))
+        # A zone made just now holds nothing but its list, unless Cloudflare brought old records back.
+        left_over = res.get("created") and res.get("extra")
+        res["ok"] = not left_over and not any(res.get(k) for k in ("failed", "missing", "proxied"))
         bad += not res["ok"]
         verdict["zones"].append(res)
     verdict["count"], verdict["not_ok"] = len(steps), bad

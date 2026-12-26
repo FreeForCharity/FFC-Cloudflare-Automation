@@ -8,10 +8,17 @@ permissions:
 jobs:
   inventory:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Read public DNS
         run: |
           command -v dig || (sudo apt-get update -q && sudo apt-get install -y -q bind9-dnsutils)
-          python3 tmp-dns-inventory/collect.py tmp-dns-inventory/domains.txt
+          awk 'NF' tmp-dns-inventory/domains.txt | tr ' ' '\n' | awk -v s=${{ matrix.shard }} '(NR-1)%16==s' > /tmp/d.txt
+          cat /tmp/d.txt
+          python3 tmp-dns-inventory/collect.py /tmp/d.txt

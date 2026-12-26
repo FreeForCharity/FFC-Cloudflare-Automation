@@ -205,3 +205,4 @@ with cf.ThreadPoolExecutor(5) as ex:
         try: res = f.result()
         except Exception as e: res = {"domain": futs[f], "FAILED": repr(e)}
         print("INV " + json.dumps(res), flush=True)
+# sharded

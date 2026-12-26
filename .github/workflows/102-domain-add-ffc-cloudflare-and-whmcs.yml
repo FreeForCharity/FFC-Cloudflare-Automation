@@ -61,7 +61,46 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Says on the run's page whether the domain is in use today, before anybody is asked to approve
+  # anything. A warning only (Clarke, 2026-12-26: "we want to know if it is doing it but not
+  # necessarily to block it"), so nothing here can stop the run: every step, and the job itself,
+  # carries continue-on-error. What it checks is in scripts/live-domain-warning.mjs.
+  live_check:
+    name: Is the domain in use today? (no approval)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+    outputs:
+      headline: ${{ steps.look.outputs.headline }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        continue-on-error: true
+
+      - name: Look at the website, the email and the nameservers
+        id: look
+        shell: bash
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          IN_DOMAIN: ${{ inputs.domain }}
+          IN_MOVES_NAMESERVERS: ${{ inputs.update_whmcs_nameservers }}
+          IN_RECORDS_PREVIEW_ONLY: ${{ inputs.enforce_dry_run }}
+          IN_JUMP_START: ${{ inputs.jump_start }}
+        run: |
+          node scripts/live-domain-warning.mjs \
+            --workflow=102 \
+            "--domain=$IN_DOMAIN" \
+            "--moves-nameservers=$IN_MOVES_NAMESERVERS" \
+            "--records-preview-only=$IN_RECORDS_PREVIEW_ONLY" \
+            "--jump-start=$IN_JUMP_START"
+
   whmcs_preflight:
+    name:
+      "Look the domain up in WHMCS, changes nothing (${{ needs.live_check.outputs.headline || 'COULD
+      NOT CHECK if the domain is in use' }})"
+    needs: [live_check]
     runs-on: windows-latest
     environment: whmcs-prod
     permissions:
@@ -178,6 +217,7 @@ jobs:
           }
 
   cloudflare_preflight:
+    name: Look the domain up in Cloudflare (no approval)
     runs-on: ubuntu-latest
     environment: cloudflare-prod-read
     needs: [whmcs_preflight]
@@ -289,9 +329,12 @@ jobs:
           }
 
   cloudflare_zone_create:
+    name:
+      "Create the domain's zone in Cloudflare (${{ needs.live_check.outputs.headline || 'COULD NOT
+      CHECK if the domain is in use' }})"
     runs-on: ubuntu-latest
     environment: cloudflare-prod-write
-    needs: [cloudflare_preflight]
+    needs: [live_check, cloudflare_preflight]
     permissions:
       contents: read
       id-token: write
@@ -385,9 +428,12 @@ jobs:
           }
 
   cloudflare_enforce_standard:
+    name:
+      "Set the standard DNS records (${{ needs.live_check.outputs.headline || 'COULD NOT CHECK if
+      the domain is in use' }})"
     runs-on: windows-latest
     environment: cloudflare-prod-write
-    needs: [cloudflare_zone_create]
+    needs: [live_check, cloudflare_zone_create]
     permissions:
       contents: read
       id-token: write
@@ -477,9 +523,12 @@ jobs:
           if-no-files-found: error
 
   whmcs_update_nameservers:
+    name:
+      "Move the nameservers (${{ needs.live_check.outputs.headline || 'COULD NOT CHECK if the domain
+      is in use' }})"
     runs-on: windows-latest
     environment: whmcs-prod
-    needs: [whmcs_preflight, cloudflare_zone_create, cloudflare_enforce_standard]
+    needs: [live_check, whmcs_preflight, cloudflare_zone_create, cloudflare_enforce_standard]
     if: ${{ inputs.update_whmcs_nameservers }}
     permissions:
       contents: read

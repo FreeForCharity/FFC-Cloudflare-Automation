@@ -72,7 +72,7 @@ jobs:
       id-token: write
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       # WHMCS credential from Key Vault at runtime via OIDC (single source of truth).
       # `scope: read` AND the READ_ALL_* identity must both be set: scope alone would
@@ -152,7 +152,7 @@ jobs:
       id-token: write
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       # Repository Variables, NOT environment secrets: `fraudlabspro-prod-read`
       # carries no secrets (#912, see 228).
@@ -216,7 +216,7 @@ jobs:
       issues: write
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Download unscreened verdicts artifact
         uses: actions/download-artifact@v8

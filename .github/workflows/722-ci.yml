@@ -49,7 +49,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
         with:
           # Full history: the large-blob guard below scans every commit a PR
           # introduces, not just its tip tree. ~26 MB / ~1300 commits, so the

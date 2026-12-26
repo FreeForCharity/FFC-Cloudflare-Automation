@@ -93,7 +93,7 @@ jobs:
           The result is the file \`telemetry-reachability\` at the bottom of this page.
           PLAN
 
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Validate required Azure secrets
         shell: bash

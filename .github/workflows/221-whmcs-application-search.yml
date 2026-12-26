@@ -49,7 +49,7 @@ jobs:
     runs-on: windows-latest
     environment: whmcs-prod-read
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       # WHMCS credential from Key Vault at runtime via OIDC (single source of truth).
       # `scope: read` AND the READ_ALL_* identity must both be set: scope alone would

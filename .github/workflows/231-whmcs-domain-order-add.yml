@@ -194,12 +194,21 @@ jobs:
           }
           $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
+      - name: Encrypt whmcs-domain-order-add (client data; public repo)
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            artifacts/order/order_add_result.json
+          output: artifacts/encrypted/whmcs-domain-order-add.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'false'
+
       - name: Upload result
         uses: actions/upload-artifact@v7
         with:
           name: whmcs-domain-order-add
           retention-days: 7
-          path: artifacts/order/order_add_result.json
+          path: artifacts/encrypted/whmcs-domain-order-add.ffcenc
           if-no-files-found: error
 
       - name: Comment result back to issue

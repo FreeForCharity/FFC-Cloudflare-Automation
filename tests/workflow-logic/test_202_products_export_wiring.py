@@ -84,7 +84,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from wf_extract import child_env, find_step, load_workflow  # noqa: E402
+from wf_extract import child_env, encrypt_step_for, find_step, load_workflow  # noqa: E402
 from wf_report import harden_report_streams  # noqa: E402
 
 _GUARD_PATH = (
@@ -639,6 +639,11 @@ def test_the_upload_step_still_consumes_both_inputs_raw():
     the comments become wrong. That should be a red test, not a stale paragraph.
     """
     step = find_step(_workflow(), JOB, ARTIFACT_STEP)
+    # Encrypted uploads (#1919): the raw inputs now reach the encrypt step's
+    # `paths:` (same newline-delimited glob grammar), so check that list.
+    enc = encrypt_step_for(_workflow()["jobs"][JOB]["steps"], step)
+    if enc is not None:
+        step = {"with": {"path": (enc.get("with") or {}).get("paths")}}
     # Same class as the two Copilot raised on #1328, fixed here rather than left
     # as the one unguarded lookup in a module that says it has none: a `with:`
     # block or a `path:` key that has gone away must name itself, not raise

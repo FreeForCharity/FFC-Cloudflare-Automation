@@ -1,5 +1,4 @@
-one(){ d=$1; t=${d##*.}; p=$( [ $t = org ] && echo a0.org.afilias-nst.info || echo a.gtld-servers.net ); n=$(dig +norec NS $d @$p +noall +authority | awk '{print $5}' | sort | tr '\n' ' ')
-echo "Q REG $d $n"; echo "Q MX $d now=[$(dig +short MX $d @1.1.1.1 | sort | tr '\n' ' ')] ffc=[$(dig +short MX $d @ns1.freeforcharity.org | sort | tr '\n' ' ')] goog=[$(dig +short MX $d @8.8.8.8 | sort | tr '\n' ' ')]"; }
-export -f one; xargs -P 8 -n1 bash -c 'one $0' < tmp-dns-inventory/sw15.txt
-python3 -u tmp-dns-inventory/web.py tmp-dns-inventory/sw15.txt
-# 1798325042
+q(){ echo "Q $1 $2 @$3 $(dig +time=4 +tries=1 $1 $2 @$3 | grep -vE '^;;? *(MSG|Query|WHEN|OPT|EDNS|global|Got|<)' | grep -E 'status|IN|EDE' | tr '\n\t' '  ')"; }
+for h in npfan.org www.npfan.org tasteandseelocal.org www.tasteandseelocal.org; do for s in ns1.freeforcharity.org ns2.freeforcharity.org 1.1.1.1 8.8.8.8 9.9.9.9 127.0.0.53; do q $h A $s; done
+echo "Q curl $h $(curl -sS -o /dev/null -m 15 -w '%{http_code} %{remote_ip} %{errormsg}' https://$h/ 2>&1)"; done
+q npfan.org A brenna.ns.cloudflare.com; q www.npfan.org A brenna.ns.cloudflare.com; q tasteandseelocal.org A ns1.dns-parking.com

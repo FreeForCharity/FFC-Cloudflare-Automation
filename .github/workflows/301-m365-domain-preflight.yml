@@ -1,4 +1,5 @@
-name: '301. M365 (FFC Tenant) - Domain Preflight (Read-only) [M365+CF]'
+name: "301. M365 (FFC Tenant) - Check a domain's Microsoft 365 and DNS setup, read-only [M365+CF]"
+run-name: 'CHECK ONLY, changes nothing: Microsoft 365 and DNS setup of ${{ inputs.domain }}'
 
 # INTERNAL (FFC Microsoft tenant): reads domain status from the FFC M365 tenant via Graph.
 # For charities running their OWN Microsoft tenant this preflight does not apply - their
@@ -17,7 +18,46 @@ on:
         type: string
 
 jobs:
+  # Ungated and without a credential, so the plan is on the run's page before the first approval
+  # is asked for: a waiting job has written no summary and no log.
+  plan:
+    name: 1. What this run will do (no approval)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Write the plan
+        shell: bash
+        env:
+          IN_DOMAIN: ${{ inputs.domain }}
+        run: |
+          set -euo pipefail
+          # The title shows `domain` as typed. Anything that is not a domain name is refused here,
+          # and not echoed: it is text nobody vouched for.
+          domain_re='^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z][A-Za-z0-9-]*[A-Za-z0-9]$'
+          if ! [[ "${IN_DOMAIN:-}" =~ $domain_re ]]; then
+            echo "::error::\`domain\` is not a domain name. Nothing was done and no approval was asked for."
+            echo "⛔ Refused: \`domain\` is not a domain name." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          cat >> "$GITHUB_STEP_SUMMARY" <<PLAN
+          # CHECK ONLY: this run changes nothing
+
+          - **Domain:** $IN_DOMAIN
+          - **What for:** see whether the domain is set up for Microsoft 365 mail in FFC's own tenant, and whether its DNS records agree. Run it before adding a domain or changing its mail.
+
+          | Job | What it does | Approval it waits for | If you decline |
+          | --- | --- | --- | --- |
+          | 2 | Reads the domain's status in FFC's Microsoft 365 | \`m365-prod\` | Nothing is read and the run stops |
+          | 3 | Reads the domain's records in Cloudflare and compares them | none | |
+
+          The results are in the logs of jobs 2 and 3.
+          PLAN
+
   graph:
+    name: 2. Read the domain in Microsoft 365
+    needs: [plan]
     runs-on: ubuntu-latest
     environment: m365-prod
 
@@ -98,6 +138,7 @@ jobs:
           pwsh -NoProfile -File scripts/m365-domain-preflight.ps1 -Domain $env:IN_DOMAIN -AccessToken $env:GRAPH_ACCESS_TOKEN -SkipCloudflare
 
   cloudflare:
+    name: 3. Read the domain's DNS in Cloudflare
     runs-on: ubuntu-latest
     environment: cloudflare-prod-read
     needs: [graph]

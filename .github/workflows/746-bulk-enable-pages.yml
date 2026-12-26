@@ -1,5 +1,10 @@
-name: '746. Repo - Bulk Enable GitHub Pages [Repo]'
-run-name: 'Bulk enable Pages (dry_run=${{ inputs.DryRun }})'
+name: '746. Repo - Turn on GitHub Pages for a list of sites [Repo]'
+# The title is what an approver reads first, so it says live or not, what is acted on and what
+# happens. GitHub displays a title and never runs it, so a free-text input may stand here; it may
+# not stand in a script body (#1080). The first job refuses a value that is not what it claims.
+run-name:
+  "${{ inputs.DryRun && 'PREVIEW, changes nothing' || 'LIVE' }}: turn on GitHub Pages and publish
+  the site for ${{ inputs.Domains }} (dry_run=${{ inputs.DryRun }})"
 
 # 732 can create a stub FFC-EX-<domain> repo without GitHub Pages turned on
 # (EnablePages defaults false there, and re-dispatching 732 for an EXISTING repo
@@ -43,6 +48,7 @@ jobs:
   # Ungated: confirm each repo (and its deploy.yml) actually exists BEFORE the
   # approval gate is spent, mirroring 732's own preflight/create split.
   preflight:
+    name: 1. Plan and check (no approval)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -55,6 +61,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           IN_DOMAINS: ${{ inputs.Domains }}
+          IN_DRY_RUN: ${{ inputs.DryRun }}
         shell: bash
         run: |
           set -euo pipefail
@@ -93,14 +100,35 @@ jobs:
 
           ready=()
           skipped=0
+          # A missing dry_run reads as live: the page must never promise less than the run does.
+          title="# LIVE: this run turns on GitHub Pages, for ${#domains[@]} site(s)"
+          if [ "${IN_DRY_RUN:-}" = "true" ]; then title="# PREVIEW: this run changes nothing"; fi
+          domain_re='^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z][A-Za-z0-9-]*[A-Za-z0-9]$'
+          cat >> "$GITHUB_STEP_SUMMARY" <<PLAN
+          $title
+
+          - **What for:** a repo made without a website gets one, at GitHub's own address, so there is a copy to look at.
+          - **Not touched:** DNS, live sites, and a repo whose Pages are already set up, though its site is published again.
+
+          | Job | What it does | Approval it waits for | If you decline |
+          | --- | --- | --- | --- |
+          | 1 | Checks that each repo exists and can publish (the list below) | none | |
+          | 2 | For each site marked ready: turns on Pages if it is off, then publishes the site | \`github-prod\` | Nothing is changed |
+
+          PLAN
           {
-            echo "## Bulk enable-Pages preflight"
+            echo "## Which sites are ready"
             echo ""
             echo "| Domain | Repo name | Default branch | deploy.yml | Verdict |"
             echo "| --- | --- | --- | --- | --- |"
           } >> "$GITHUB_STEP_SUMMARY"
 
           for d in "${domains[@]}"; do
+            if ! [[ "$d" =~ $domain_re ]]; then
+              echo "| (an entry that is not shown) | | | | ⛔ not a domain name |" >> "$GITHUB_STEP_SUMMARY"
+              skipped=$((skipped + 1))
+              continue
+            fi
             name="FFC-EX-$d"
 
             # Same "HTTP 404 = genuinely not found, anything else = could not
@@ -166,6 +194,7 @@ jobs:
           echo "::notice::Caveat carried from 732: this preflight sees repos visible to the ambient GITHUB_TOKEN (public repos + this repo) only — a PRIVATE FFC-EX-<domain> repo reads as 'not found' here even if it exists, and is skipped rather than reaching the gated job (Copilot review, #1252)."
 
   enable-pages:
+    name: 2. Turn on Pages and publish
     needs: preflight
     # Job-level block: the ungated preflight job keeps the repo default token.
     # `id-token: write` is required for the Key Vault OIDC exchange (#844).

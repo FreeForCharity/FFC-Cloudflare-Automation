@@ -1,5 +1,11 @@
-name: '119. DNS - Bulk Staging CNAME -> GitHub Pages (FFC-EX) [CF]'
-run-name: 'Bulk staging CNAME -> GH Pages (dry_run=${{ inputs.dry_run }})'
+name: '119. DNS - Point staging addresses at GitHub Pages, for one site or a list [CF]'
+# The title is what an approver reads first, so it says live or not, what is acted on and what
+# happens. GitHub displays a title and never runs it, so a free-text input may stand here; it may
+# not stand in a script body (#1080). The first job refuses a value that is not what it claims.
+run-name:
+  "${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: point the staging address of ${{
+  inputs.domains || 'EVERY domain on the default list' }} at ${{ inputs.target || 'GitHub Pages' }}
+  (dry_run=${{ inputs.dry_run }})"
 
 on:
   workflow_dispatch:
@@ -34,9 +40,9 @@ jobs:
   # Ungated, read-only, no credential: resolving the plan is pure input handling (#1509).
   #
   # Before clicking "Approve" on `cloudflare-prod-write` the reviewer sees the run name and
-  # the run summary and nothing else. `run-name` surfaces `dry_run` (#1107) and nothing about
-  # the TARGET: `domains` and `target` are `workflow_dispatch` inputs, and the REST run object
-  # carries no dispatch inputs at all, while the gated job is `waiting` and so has no logs.
+  # the run summary and nothing else. The title used to show `dry_run` (#1107) and nothing about
+  # the TARGET, the REST run object carries no dispatch inputs at all, and the gated job is
+  # `waiting` and so has no logs. The title now names both; a blank `domains` is spelled out here.
   # Measured on run 37137973071 (2026-10-03, dry_run=false): the approval screen showed a
   # workflow name, a mode flag, and no scope — and `docs/workflow-safety-and-approvals.md`
   # tells that approver to "read the dry-run preview first" for bulk DNS, which could not be
@@ -46,7 +52,7 @@ jobs:
   # So the plan is written here, where it needs no dispatch and cannot be starved by the lane
   # it describes. Shape ported from 702's preflight (#1506).
   preflight:
-    name: Preflight (read-only, ungated) - print which zones approval will rewrite
+    name: 1. Plan and check (no approval)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -159,6 +165,18 @@ jobs:
           )
           zone_count=$(printf '%s\n' "$domain_lines" | sed '/^$/d' | wc -l | tr -d ' ')
 
+          # The title shows `domains` as typed, so a value that is not a list of domain names
+          # could make it say anything. Counted, not echoed: this is the text nobody vouched for.
+          domain_re='^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z][A-Za-z0-9-]*[A-Za-z0-9]$'
+          bad=$(printf '%s\n' "$domain_lines" | grep -cvE "$domain_re" || true)
+          if [ -n "${IN_DOMAINS:-}" ] && [ -z "${IN_DOMAINS//[[:space:],]/}" ]; then bad=1; fi
+          if [ -n "${IN_TARGET// /}" ] && ! [[ "$IN_TARGET" =~ $domain_re ]]; then bad=1; fi
+          if [ "$bad" -ne 0 ]; then
+            echo "::error::\`domains\` must be a list of domain names (or empty for the default list) and \`target\` a host name. Nothing was changed and no approval was asked for."
+            echo "⛔ Refused: \`domains\` or \`target\` is not usable — no plan printed." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
           if [ "$IN_DRY_RUN" = "true" ]; then
             write_line="**dry_run=true — nothing is written.** Every zone is resolved and every record at \`staging.<domain>\` is listed, and the log says what it *would* delete and create. No record is deleted, changed or created."
             notice="dry_run=true: approving reads $zone_count zone(s) and writes NOTHING."
@@ -168,6 +186,14 @@ jobs:
           fi
 
           {
+            if [ "$IN_DRY_RUN" = "true" ]; then
+              echo "# PREVIEW: this run changes nothing"
+            else
+              echo "# LIVE: this run replaces the staging address of $zone_count site(s)"
+            fi
+            echo ""
+            echo "**What for:** a staging address shows a site's new copy on GitHub Pages while the real address stays on its old host. Declining changes nothing: the staging addresses stay as they are."
+            echo ""
             echo "## ✅ Preflight passed — what approving the \`cloudflare-prod-write\` gate will run"
             echo ""
             echo "| | |"
@@ -208,6 +234,7 @@ jobs:
           echo "::notice title=Approving cloudflare-prod-write will::$(esc "$notice")"
 
   bulk-staging-cname:
+    name: 2. Replace the staging DNS records
     runs-on: windows-latest
     environment: cloudflare-prod-write
     # The preflight summary names every zone this job rewrites. It is also the gate's

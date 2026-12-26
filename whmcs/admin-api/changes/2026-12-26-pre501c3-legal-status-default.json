@@ -5,8 +5,9 @@
       "action": "customfield.set",
       "id": 3,
       "set": {
-        "fieldoptions": "pre-501c(3) Nonprofit,US State Recognized Nonprofit,US Not-For-Profit,Other Charitable Organization,501c(3) Nonprofit"
-      }
+        "fieldoptions": "pre-501c(3) Nonprofit, US State Recognized Nonprofit, US Not-For-Profit, Other Charitable Organization, 501c(3) Nonprofit"
+      },
+      "expected_sha256": "3675789530bdd7cb5cc7a641d313fa765574b57dab4b61ad621c724a82d06829"
     }
   ]
 }

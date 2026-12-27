@@ -86,16 +86,16 @@ $ErrorActionPreference = 'Stop'
 # single generic writer.
 $TargetMap = @{
     # client: GetClientsDetails returns the record inline, so ReadList is $null.
+    # Its Custom Client Fields (EIN, mission, ...) take customfield:<id>; 249 lists the ids.
     client  = @{
-        WriteAction = 'UpdateClient'
-        IdParam     = 'clientid'
-        ReadAction  = 'GetClientsDetails'
-        ReadIdParam = 'clientid'
-        ReadList    = $null
-        ReadChild   = 'client'
-        Fields      = @('firstname', 'lastname', 'companyname', 'email', 'address1', 'address2',
+        WriteAction  = 'UpdateClient'
+        IdParam      = 'clientid'
+        ReadAction   = 'GetClientsDetails'
+        ReadIdParam  = 'clientid'
+        ReadList     = $null
+        ReadChild    = 'client'
+        Fields       = @('firstname', 'lastname', 'companyname', 'email', 'address1', 'address2',
             'city', 'state', 'postcode', 'country', 'phonenumber', 'notes')
-        # Custom Client Fields (EIN, mission, ...). Ids and names come from 249.
         CustomFields = $true
     }
     contact = @{

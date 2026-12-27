@@ -207,6 +207,29 @@ def test_a_located_run_id_is_recorded():
     assert rows == [f"{DOMAIN}\t4242"], rows
 
 
+def test_the_run_id_comes_from_the_dispatch_itself_when_gh_says_it():
+    """The run list can still be showing an older run: here it would answer 1111."""
+    url = f"https://github.com/FreeForCharity/FFC-EX-{DOMAIN}/actions/runs/4242"
+    _out, _err, log, _rc = run_step(
+        "Dispatch Post-Deploy Smoke Test",
+        {"TEST_WORKFLOW_RUN_URL": f"Created workflow_dispatch event\n{url}", "TEST_RUN_ID": "1111"},
+    )
+    rows = SMOKE_TSV.read_text(encoding="utf-8").splitlines()
+    assert rows == [f"{DOMAIN}\t4242"], rows
+    assert "run list" not in log, log
+
+
+def test_a_run_that_is_slow_to_show_is_waited_for_not_failed():
+    """2026-12-25: one look after five seconds counted a passing smoke as a failure."""
+    _out, _err, log, _rc = run_step(
+        "Dispatch Post-Deploy Smoke Test", {"TEST_RUN_ID": "4242", "TEST_RUN_LIST_SLOW": "4"}
+    )
+    rows = SMOKE_TSV.read_text(encoding="utf-8").splitlines()
+    assert rows == [f"{DOMAIN}\t4242"], rows
+    assert log.count("run list") == 5, log
+    assert "--created >=" in log, "an older run must not be taken for this one"
+
+
 def test_an_empty_run_list_is_still_no_run_id():
     """`gh run list` succeeding with no rows is a different fact from failing,
     and both have to reach the same NO_RUN_ID branch — a run that was never

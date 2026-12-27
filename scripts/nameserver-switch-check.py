@@ -117,6 +117,8 @@ def norm(rtype: str, value: str) -> str:
         return "".join(parts) if parts else value
     if rtype == "AAAA":
         return str(ipaddress.ip_address(value))
+    if rtype in ("HTTPS", "SVCB"):  # Cloudflare changes this public key every few hours
+        value = re.sub(r"\sech=\S+", "", value)
     return " ".join(w.rstrip(".") for w in value.lower().replace('"', "").split())
 
 
@@ -425,8 +427,8 @@ def serves(domain: str, zone: dict, target: list[str], ask=dig) -> list[str]:
         if a.status not in READ:
             out.append(f"{rtype} {name}: {target[0]} did not answer")
         elif want == {ANY}:
-            # Through the proxy, or from the stored address while the zone is still pending.
-            if not any(ask(asked, t, target[0]).values for t in ADDRESS):
+            # Through the proxy, or as stored while the zone is still pending: an address, or an alias.
+            if not a.alias and not any(ask(asked, t, target[0]).values for t in ADDRESS):
                 out.append(f"{rtype} {name}: {target[0]} gives no address for it")
         elif not (want <= got if rtype == "CAA" else want == got):
             out.append(f"{rtype} {name}: {target[0]} does not give what the plan showed")

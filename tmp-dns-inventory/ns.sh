@@ -1,2 +1,2 @@
-for p in /wordpress/wp-content/themes/cityarts2023/style.css?v=1707215382 /wordpress/wp-content/uploads/2026/11/Rollins.web_.1280x642-1280x642.jpg /wordpress/wp-content/themes/cityarts2023/images/logo-square.png; do for i in 1 2; do echo "Q $(curl -sI -A 'Mozilla/5.0 Chrome/130' -m 15 "https://www.cityarts.net$p" | tr -d '\r' | grep -iE '^(HTTP|cf-cache-status|age|cache-control|server)' | tr '\n' ';') ${p##*/}"; done; done
-echo "Q $(curl -sIL -A 'Mozilla/5.0 Chrome/130' -m 15 https://cdn.sfcityarts.org/wordpress/wp-content/themes/cityarts2023/images/logo-square.png | tr -d '\r' | grep -iE '^(HTTP|cf-cache|location|cache-control)' | tr '\n' ';')"
+cp tmp-dns-inventory/chk131.py scripts/chk131tmp.py
+timeout 280 python3 tmp-dns-inventory/live.py sfcityarts.org letsleadwise.org qtbb.org safemap.org bboc4vets.org cactuswrenpreschool.com | sed 's/^/Q /'

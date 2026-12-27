@@ -2058,6 +2058,9 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "client_id"
+      ],
       "environments": [
         "whmcs-prod-read"
       ],

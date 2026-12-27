@@ -1,8 +1,4 @@
-for q in sfcityarts.org; do for i in 1 2 3; do curl -s -m 25 "https://crt.sh/?q=%25.$q&output=json" -o /tmp/c.json -w "Q crt %{http_code} %{size_download}\n"; python3 - <<'P' && break
-import json
-d=json.load(open('/tmp/c.json')); r=sorted((x['not_before'][:10],x['issuer_name'][:60],x['name_value'].replace('\n',' ')) for x in d)
-print('Q CTN',sorted({n for x in d for n in x['name_value'].split()})); [print('Q CT',*x) for x in r[:8]]; print('Q CT ..',len(r),r[-1])
-P
-sleep 5; done; done
-curl -s -m 25 'https://api.certspotter.com/v1/issuances?domain=sfcityarts.org&include_subdomains=true&expand=dns_names&expand=issuer' | cut -c1-900 | sed 's/^/Q CS /'
-curl -s -m 25 'https://urlscan.io/api/v1/search/?q=domain:sfcityarts.org&size=50' | python3 -c 'import json,sys;d=json.load(sys.stdin);r=sorted((x["task"]["time"][:10],x["page"].get("domain"),x["page"].get("ip"),x["page"].get("asnname"),x["page"].get("server"),x["task"]["url"][:80]) for x in d["results"]);print("Q US",d.get("total"));[print("Q US",*x) for x in r[:12]+r[-3:]]'
+for i in 1 2 3 4; do a=$(dig +short cdn.sfcityarts.org @1.1.1.1 | tr '\n' ' '); b=$(dig +short cdn.sfcityarts.org @8.8.8.8 | tr '\n' ' '); f=$(dig +short cdn.sfcityarts.org @ns1.freeforcharity.org | tr '\n' ' '); u=/wordpress/wp-content/themes/cityarts2023/style.css?v=1707215382; r=$(curl -s -m 12 -o /dev/null -w '%{http_code} %{redirect_url} ssl=%{ssl_verify_result}' "https://cdn.sfcityarts.org$u"); IP=$(dig +short sfcityarts.org @ns1.freeforcharity.org | head -1); s=$(curl -s -m 12 --resolve cdn.sfcityarts.org:443:$IP -o /dev/null -w '%{http_code} %{redirect_url} ssl=%{ssl_verify_result}' "https://cdn.sfcityarts.org$u"); echo "Q $(date -u +%T) cf=[$a] g=[$b] ffc=[$f] css=$r | direct=$s"; case "$r" in 301*) break;; esac; sleep 20; done
+curl -sL -m 25 -A "Mozilla/5.0 Chrome/130" https://www.cityarts.net/ > /tmp/p
+for u in $(grep -oE 'https?://cdn.sfcityarts.org/[^"'"'"' ),<>]+' /tmp/p | sort -u); do IP=$(dig +short sfcityarts.org @ns1.freeforcharity.org | head -1); echo "Q FILE $(curl -sL -m 15 --resolve cdn.sfcityarts.org:443:$IP -o /tmp/a -w '%{http_code} %{size_download} %{num_redirects} %{content_type}' "$u") ${u##*/}"; done
+for u in sfcityarts.org www.sfcityarts.org; do for s in http https; do echo "Q FWD $s://$u $(curl -s -m 15 -o /dev/null -w '%{http_code} %{redirect_url}' $s://$u/test)"; done; done

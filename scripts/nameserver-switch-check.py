@@ -468,7 +468,7 @@ def confirm(plan: dict, domain: str, tries: int = 20, wait: float = 15, ask=dig)
     return out
 
 
-def landed(target: list[str], domain: str, tries: int = 20, wait: float = 15) -> list[str]:
+def landed(target: list[str], domain: str, tries: int = 60, wait: float = 15) -> list[str]:
     servers: list[str] = []
     for left in range(tries - 1, -1, -1):
         servers = registry(domain)[0]

@@ -77,6 +77,14 @@ def test_host_note_says_whose_interserver_account_it_is():
 
 
 @case
+def test_emailed_applicant_note_names_no_one_and_claims_no_status():
+    line = p.build_plan("900,EMAILED-APPLICANT", "2026-12-26", "")["entries"][0]["line"]
+    assert line == (
+        "[FFC status 2026-12-26] Order 900: answered by direct email, waiting on the applicant (EMAILED-APPLICANT)."
+    ), line
+
+
+@case
 def test_free_text_cannot_reach_the_line():
     # Only the order id and a known code are taken from the input.
     for code, phrase in p.PHRASES.items():

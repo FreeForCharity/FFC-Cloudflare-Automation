@@ -2018,10 +2018,10 @@
       "environments": [
         "whmcs-prod"
       ],
-      "description": "Replies ON EXISTING tickets with hand-written text (AddTicketReply) and/or sets each ticket's status (UpdateTicket), in ONE run behind ONE whmcs-prod approval. Clarke, 2026-12-12: \"Why are you not working these tickets in WHMCS?\"  207 replies in place but always prepends a canned template, takes one ticket per run and needs one gate per run. 238 batches free text but opens a NEW ticket, so the original stays Customer-Reply/Open and is double-counted. And nothing could set Answered or Closed, so tickets answered by plain email stayed Open in WHMCS forever.  `plan` (no environment, no WHMCS credential) validates `replies_json` with scripts/whmcs_ticket_reply_batch.py and writes every reply and status verbatim to the run summary, so the approver reads exactly what goes out. `send` (whmcs-prod) runs them one by one through scripts/whmcs-ticket-reply.ps1. One failure does not stop the rest; the job fails if any failed.  Deliberately NOT in config/charity-lane-gate-policy.json: free text is never approved by the broker (753) or the Onboarding Conductor, only by a human.",
+      "description": "Replies ON EXISTING tickets with hand-written text (AddTicketReply) and/or sets each ticket's status (UpdateTicket), in ONE run behind ONE whmcs-prod approval. Clarke, 2026-12-12: \"Why are you not working these tickets in WHMCS?\"  207 replies in place but always prepends a canned template, takes one ticket per run and needs one gate per run. 238 batches free text but opens a NEW ticket, so the original stays Customer-Reply/Open and is double-counted. And nothing could set Answered or Closed, so tickets answered by plain email stayed Open in WHMCS forever.  `plan` (no environment, no WHMCS credential) validates `replies_json` with scripts/whmcs_ticket_reply_batch.py and writes every reply and status verbatim to the run summary, so the approver reads exactly what goes out. `send` (whmcs-prod) runs them one by one through scripts/whmcs-ticket-reply.ps1. One failure does not stop the rest; the job fails if any failed.  `emailed` (a date) records a ticket answered by direct email: it adds a staff-only note with fixed wording (AddTicketNote), so other staff and agents see that the charity has been answered. Pair it with status Answered.  Deliberately NOT in config/charity-lane-gate-policy.json: free text is never approved by the broker (753) or the Onboarding Conductor, only by a human.",
       "safetyLevel": "Writes (gated)",
       "approvalEnv": "\u2705 whmcs-prod",
-      "guard": "`dry_run` (default true); one run posts a hand-written client-visible reply (AddTicketReply, as `admin_username`, default globaladmin) and/or sets the status (UpdateTicket) on each EXISTING ticket in `replies_json` (at most 40, by `#number`); the ungated `plan` job validates with `scripts/whmcs_ticket_reply_batch.py` (same email/phone refusals as 238) and writes every reply and status verbatim to the run summary before the single approval; never in the gate-broker policy",
+      "guard": "`dry_run` (default true); one run posts a hand-written client-visible reply (AddTicketReply, as `admin_username`, default globaladmin) and/or sets the status (UpdateTicket) on each EXISTING ticket in `replies_json` (at most 40, by `#number`), and with `emailed` (a date) adds a fixed staff-only note that the ticket was answered by direct email (AddTicketNote); the ungated `plan` job validates with `scripts/whmcs_ticket_reply_batch.py` (same email/phone refusals as 238) and writes every reply and status verbatim to the run summary before the single approval; never in the gate-broker policy",
       "category": "WHMCS",
       "categoryCode": "WHMCS"
     },
@@ -2045,6 +2045,26 @@
       "safetyLevel": "Writes (verify default)",
       "approvalEnv": "\u2705 whmcs-prod",
       "guard": "mode=verify (read-only compare) vs deploy (uploads whmcs/addons/ffc_linkedin_verify; never deletes) vs config (writes the FFC Verify LinkedIn app's client id and secret from Key Vault to .ffc_linkedin_verify/config.json outside public_html, chmod 600, values passed by env never argv); deploy and config refuse refs other than main; shares 227's FTPS concurrency group",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
+      "number": 249,
+      "title": "WHMCS - Client Custom Fields (by name, read-only)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "249-whmcs-client-custom-fields.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod-read"
+      ],
+      "description": "",
+      "safetyLevel": "Reads",
+      "approvalEnv": "whmcs-prod-read",
+      "guard": "read-only; one client per dispatch; joins GetClientsDetails values with the field names from the Admin API add-on (`customfield.list`, READ key); prints a value only for fields named as public charity data and never for email/phone/address/officer/contact fields; masks emails and phones inside printed values",
       "category": "WHMCS",
       "categoryCode": "WHMCS"
     },

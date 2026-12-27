@@ -57,10 +57,11 @@ param(
     [string]$Domains,
     [switch]$SkipCname,
     [switch]$DryRun,
-    [string]$HostPapaIp = '216.222.200.253'
+    [string]$HostPapaIp = '216.222.200.253',
+    [switch]$LegacyFromZone
 )
 $bound = $PSBoundParameters.ContainsKey('HostPapaIp')
-Write-Output "CALLED HostPapaIp=[$HostPapaIp] Bound=[$bound] DryRun=[$DryRun]"
+Write-Output "CALLED HostPapaIp=[$HostPapaIp] Bound=[$bound] DryRun=[$DryRun] FromZone=[$LegacyFromZone]"
 """
 
 # GitHub's `shell: pwsh` wrapper (see test_119 for why the epilogue matters).
@@ -187,6 +188,14 @@ def test_a_valid_ip_is_bound_trimmed():
     assert f"CALLED HostPapaIp=[{INTERSERVER_IP}] Bound=[True]" in out, out
 
 
+def test_the_word_zone_leaves_the_address_to_the_script():
+    out, rc, _ = _run(" zone ")
+    assert rc == 0, out
+    assert "Bound=[False] DryRun=[True] FromZone=[True]" in out, out
+    out, rc, _ = _run(INTERSERVER_IP)
+    assert "FromZone=[False]" in out, out
+
+
 def test_malformed_values_fail_the_step_before_the_script_runs():
     for value in ("174.138.190", "174.138.190.256", "2001:db8::1", "010.1.1.1", "x"):
         out, rc, _ = _run(value)
@@ -213,6 +222,7 @@ def test_an_injection_payload_is_rejected_as_data():
 NEEDS_PWSH = {
     "test_a_blank_input_leaves_the_script_default_in_place",
     "test_a_valid_ip_is_bound_trimmed",
+    "test_the_word_zone_leaves_the_address_to_the_script",
     "test_malformed_values_fail_the_step_before_the_script_runs",
     "test_a_github_pages_address_is_refused",
     "test_an_injection_payload_is_rejected_as_data",

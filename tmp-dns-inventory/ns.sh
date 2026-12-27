@@ -1,2 +1,2 @@
-cp tmp-dns-inventory/chk131.py scripts/chk131tmp.py; cp -n tmp-dns-inventory/cloudflare*.py scripts/
-timeout 280 python3 tmp-dns-inventory/gr.py | sed "s/^/Q /"
+for u in https://cloud.greenrecon.org/ http://cloud.greenrecon.org/ https://staging.greenrecon.org/; do echo "Q $u $(curl -s -o /tmp/b -D /tmp/h -m 20 -w '%{http_code} %{size_download} %{redirect_url}' "$u") $(grep -iE '^(server|cf-mitigated|x-powered-by|location)' /tmp/h | tr -d '\r' | tr '\n' ';') title=$(grep -oiE '<title>[^<]*' /tmp/b | head -1) $(grep -oE 'error code: ?[0-9]+|Error [0-9]{4}' /tmp/b | head -1)"; done
+for t in A CNAME; do echo "Q staging $t $(dig +noall +comments @athena.ns.cloudflare.com staging.greenrecon.org $t | grep -o 'status: [A-Z]*') "; done

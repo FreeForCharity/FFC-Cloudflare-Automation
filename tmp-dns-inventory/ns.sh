@@ -1,1 +1,1 @@
-echo "Q cloud=$(dig +short @ns1.freeforcharity.org cloud.greenrecon.org | grep -c .)"
+rm -rf /tmp/m; git clone -q --depth 1 https://github.com/FreeForCharity/FFC-Cloudflare-Automation /tmp/m && cd /tmp/m && node scripts/cutover-guard.mjs --domains=greenrecon.org --legacy-ip=zone --purpose="first go-live" --plan --report-only 2>&1 | sed 's/^/Q /'

@@ -18,9 +18,11 @@ site. Differences that can reach mail need the domain named as `one.example.org+
 a DNSSEC record, a failed lookup, old nameservers that disagree or a subdomain handed elsewhere:
 switch such a domain by hand with 102.
 
-Only names somebody can think of can be checked. PROBES asks for the usual ones beside every name
-in the zone, and every host today's records point at is followed. A name nobody would guess can
-still be lost. The plan and the logs are public, so a record of the zone that nobody can look up is
+Names are found in four ways: the ones in the zone, the usual ones in PROBES, every host today's
+records point at, and every host inside the domain that the live site's own pages or the public
+certificate logs name. A name the live site's pages use stops the domain while FFC's zone has nothing
+for it, and --accept does not waive that: add the record first. A name that shows up in none of these
+can still be lost. The plan and the logs are public, so a record of the zone that nobody can look up is
 counted, not named, and an address that is hidden today is never printed.
 """
 
@@ -29,6 +31,8 @@ from __future__ import annotations
 import argparse
 import collections
 import concurrent.futures
+import html
+import http.client
 import importlib.util
 import ipaddress
 import json
@@ -38,6 +42,8 @@ import re
 import subprocess
 import sys
 import time
+import urllib.parse
+import urllib.request
 
 _HERE = pathlib.Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("cf_zones_prepare", _HERE / "cloudflare-zones-prepare.py")
@@ -58,12 +64,24 @@ MAIL_HOSTS = ("mail", "smtp", "imap", "pop", "mx", "autodiscover", "autoconfig")
 HOSTS = (
     "www mail webmail email ftp sftp ssh smtp imap pop mx blog shop store app portal cpanel whm admin "
     "api dev staging test old new m forum wiki docs support help donate events news calendar drive "
-    "remote vpn autodiscover autoconfig lyncdiscover sip enterpriseregistration enterpriseenrollment"
+    "remote vpn autodiscover autoconfig lyncdiscover sip enterpriseregistration enterpriseenrollment "
+    # Files and images a site loads, newsletters, and what people run at home or in an office.
+    "cdn static assets media images img files file video download downloads "
+    "newsletter send go link links click track bounce bounces mta-sts "
+    "cloud nextcloud nas home server office share photos plex jellyfin git n8n proxy vault auth sso login "
+    "uptime status monitor grafana dashboard homeassistant ha rdp gateway router tunnel "
+    "secure pay payments give register registration members member crm intranet hub learn training "
+    "survey booking book tickets gallery archive library jobs careers community "
+    "www2 web site web1 beta demo preview sandbox backup db sql mysql phpmyadmin plesk webdisk cpcontacts "
+    "cpcalendars ns1 ns2 relay mx1 mx2 mail2 exchange owa chat meet voip pbx phone"
 ).split()
 SELECTORS = (
     "default google selector1 selector2 k1 k2 k3 s1 s2 zmail zoho mail dkim dreamhost protonmail "
     "hostingermail-a titan1 brevo1 brevo2 ctct1 ctct2 pm mandrill mte1 mte2 sig1 fm1 fm2 fm3"
 ).split()
+MAX_PAGES = 12
+MAX_NAMES = 300
+MEDIA = re.compile(r"\.(?:avif|gif|ico|jpe?g|mp[34]|pdf|png|svg|ttf|webp|woff2?|zip)$", re.I)
 PROBES = (
     [("", t) for t in ("A", "AAAA", "MX", "TXT", "CAA", "HTTPS")]
     + [(n, t) for n in HOSTS for t in ("A", "AAAA", "CNAME")]
@@ -139,6 +157,72 @@ def registry(domain: str, ask=dig) -> tuple[list[str], bool | None]:
         if got and ds.status in READ:
             return sorted(got), bool(ds.values)
     return [], None
+
+
+def fetch(url: str, timeout: float = 25, limit: int = 3_000_000) -> tuple[str, str]:
+    """(address after redirects, text). Raises OSError or ValueError when it can't be read."""
+    ask = urllib.request.Request(url, headers={"User-Agent": "FFC-nameserver-switch-check"})
+    try:
+        with urllib.request.urlopen(ask, timeout=timeout) as reply:
+            return reply.geturl(), reply.read(limit).decode("utf-8", "replace")
+    except http.client.HTTPException as exc:  # a link with a space in it, or an answer cut short
+        raise OSError(str(exc)) from exc
+
+
+def hosts_in(domain: str, text: str) -> set[str]:
+    """Every host below the domain that a text names, whatever way its links are escaped."""
+    text = re.sub(r"\\u002f", "/", urllib.parse.unquote(text), flags=re.I).replace("\\/", "/").lower()
+    label = r"[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?"
+    return set(re.findall(rf"(?<![\w.-])(?:{label}\.)+{re.escape(domain)}(?![\w-]|\.\w)", text))
+
+
+def on_the_site(domain: str) -> tuple[set[str], bool]:
+    """(hosts of the domain that the live site's pages use, could a page be read).
+
+    A redirect is followed, so for a domain that only forwards the other site's pages are read: that
+    site may load its images or styles from here.
+    """
+    found, links, read = set(), {}, False
+    for host in (domain, "www." + domain):
+        for scheme in ("https", "http"):
+            try:
+                url, text = fetch(f"{scheme}://{host}/")
+            except (OSError, ValueError):
+                continue
+            read = True
+            found |= hosts_in(domain, text) | hosts_in(domain, url)
+            for link in re.findall(r"""(?:href|src)\s*=\s*["']([^"'#]+)""", text, re.I):
+                full = urllib.parse.urljoin(url, html.unescape(link))
+                at = urllib.parse.urlsplit(full)
+                if at.scheme in ("http", "https") and at.hostname == urllib.parse.urlsplit(url).hostname and not MEDIA.search(at.path):
+                    links[full] = None
+            break
+
+    def names(link: str) -> set[str]:
+        try:
+            return hosts_in(domain, fetch(link)[1])
+        except (OSError, ValueError):
+            return set()
+
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        found = found.union(*pool.map(names, list(links)[:MAX_PAGES]))
+    return found, read
+
+
+def in_certificates(domain: str) -> set[str] | None:
+    """Hosts below the domain in the public certificate logs, or None when no log could be read."""
+    crt = "https://crt.sh/?output=json&q=%25." + domain
+    spot = "https://api.certspotter.com/v1/issuances?include_subdomains=true&expand=dns_names&domain=" + domain
+    # Both are free services that turn a busy caller away for a while, so a batch needs patience.
+    for pause, url in ((0, crt), (0, spot), (15, crt), (30, crt), (60, crt), (0, spot)):
+        time.sleep(pause)
+        try:
+            rows = json.loads(fetch(url, timeout=45, limit=60_000_000)[1])
+            named = " ".join(n for r in rows for n in [r.get("name_value") or "", *(r.get("dns_names") or [])])
+        except (OSError, ValueError, AttributeError, TypeError):
+            continue
+        return hosts_in(domain, named.replace("*.", " "))
+    return None
 
 
 def zone_values(records: list[dict]) -> dict[tuple[str, str], set[str]]:
@@ -345,14 +429,32 @@ def check_one(domain: str, web: bool, mail: bool, target: list[str], token: str,
         row["same_zone"] = True
         row["notes"].append("this same zone already answers for it, under Cloudflare's own nameserver names")
         return row
-    today, why, row["alive"] = read_today(domain, zone, servers, ask)
+    used, read = on_the_site(domain)
+    issued = in_certificates(domain)
+    more = sorted(used | (issued or set()))
+    if len(more) > MAX_NAMES:
+        row["stops"].append(f"{len(more)} names found on its site and in certificates, more than one run can compare")
+        more = more[:MAX_NAMES]
+    today, why, row["alive"] = read_today(domain, zone, servers, ask, also={(n, t) for n in more for t in (*ADDRESS, "CNAME")})
     row["stops"] += why
+    if row["alive"] and issued is None:
+        row["stops"].append("the certificate logs could not be read, so a name could be missed. Run it again")
+    if row["alive"] and not read:
+        row["notes"].append("no page of its site could be read, so its links were not checked")
     if not row["alive"] and not why:
         row["notes"].append("nobody answers for this domain today, so there is nothing to lose")
     lost, notes = differences(zone, today, ask)
     row["notes"] += notes
+    live = {n for n, t in today if t in (*ADDRESS, "CNAME")}
+    if any(("*." + domain, t) in today for t in (*ADDRESS, "CNAME")):
+        live |= used  # the old wildcard answers for every one of them
+    left_out = {n for n in used & live if not any(covered(zone, n, t) for t in (*ADDRESS, "CNAME"))}
+    row["stops"] += [f"{n}: the live site's own pages use it, and FFC's zone has nothing for it. Add the record first"
+                     for n in sorted(left_out)]
     unseen = 0
     for name, rtype, text in lost:
+        if name in left_out and rtype in (*ADDRESS, "CNAME"):
+            continue
         ok = web and (mail or web_only(name, rtype))
         if (name, rtype) not in today and name not in (domain, "www." + domain) and PROXIED in zone[(name, rtype)]:
             unseen += 1

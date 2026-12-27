@@ -55,6 +55,32 @@ Describe 'Get-CnameFlipStrategy (workflow 120 cname-flip)' {
     }
 }
 
+Describe 'Select-LegacyApexIp (workflow 120 legacy_apex_ip=zone)' {
+    BeforeAll { $script:Pages = @('185.199.108.153', '185.199.109.153') }
+
+    It 'returns the one address that is not a GitHub Pages one' {
+        Select-LegacyApexIp -ApexIps @('203.0.113.9', '185.199.108.153') -PagesIps $script:Pages | Should -Be '203.0.113.9'
+    }
+
+    It 'returns nothing when the zone is already on GitHub Pages or empty' {
+        Select-LegacyApexIp -ApexIps $script:Pages -PagesIps $script:Pages | Should -BeNullOrEmpty
+        Select-LegacyApexIp -ApexIps @() -PagesIps $script:Pages | Should -BeNullOrEmpty
+    }
+
+    It 'refuses to choose between two, and names neither' {
+        $said = ''
+        try { Select-LegacyApexIp -ApexIps @('203.0.113.9', '198.51.100.7') -PagesIps $script:Pages } catch { $said = $_.Exception.Message }
+        $said | Should -Match 'holds 2 old apex'
+        $said | Should -Not -Match '203\.0\.113|198\.51'
+    }
+
+    It 'the script masks the old addresses before it prints any record' {
+        $text = Get-Content -Raw $script:ScriptPath
+        $text.IndexOf('::add-mask::$($r.content)') | Should -BeGreaterThan 0
+        $text.IndexOf('::add-mask::$($r.content)') | Should -BeLessThan $text.IndexOf('apex A record(s):"')
+    }
+}
+
 Describe 'workflow 120 cname-flip uses the pure strategy selector' {
     It 'the bulk-cutover script invokes Get-CnameFlipStrategy at a real call site (no drift from the tested logic)' {
         # Match the actual assignment (not a bare substring that a comment or

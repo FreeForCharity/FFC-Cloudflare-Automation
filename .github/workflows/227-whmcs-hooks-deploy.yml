@@ -1,5 +1,7 @@
 name: '227. cPanel - Deploy WHMCS Hooks (FTPS/lftp) [cPanel]'
-run-name: 'cPanel Deploy WHMCS Hooks (${{ inputs.mode }})'
+run-name: >-
+  ${{ inputs.mode == 'deploy' && 'LIVE: upload to the WHMCS server' || 'CHECK ONLY, changes nothing:
+  compare with the WHMCS server' }}: ${{ inputs.hooks || 'every FFC hook file' }}
 
 # Deploys the version-controlled WHMCS hooks in whmcs/hooks/*.php to the production
 # cPanel host, replacing the manual-FTPS runbook. It uses the SAME proven transport

@@ -1,5 +1,9 @@
 name: '103. Domain - Enforce Standard (GitHub Apex + M365) [CF+M365]'
-run-name: 'Enforce Domain Standard: ${{ inputs.domain }} (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: set the ${{
+  inputs.github_pages_only && 'GitHub Pages DNS records' || 'standard website and email DNS records'
+  }} on ${{ inputs.domain }}${{ inputs.manage_m365 && !inputs.github_pages_only && ' and turn on its
+  Microsoft 365 DKIM' || '' }} (dry_run=${{ inputs.dry_run }})
 
 # HYBRID - Cloudflare DNS + optional FFC-tenant M365. The cloudflare_enforce job writes
 # tenant-agnostic DNS (apex/www, MX/SPF/DMARC). It points the domain at GitHub Pages, so never run it

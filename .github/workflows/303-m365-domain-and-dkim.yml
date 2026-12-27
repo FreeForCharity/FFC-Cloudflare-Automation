@@ -1,5 +1,9 @@
 name: '303. M365 (FFC Tenant) - Domain Status + DKIM (Toolbox) [M365]'
-run-name: 'M365: ${{ inputs.domain }}'
+run-name: >-
+  ${{ inputs.action == 'dkim-enable' && 'LIVE: turn on DKIM email signing' || inputs.action ==
+  'dkim-check' && inputs.create_if_missing && 'LIVE: check DKIM email signing, creating it if
+  missing,' || inputs.action == 'dkim-check' && 'CHECK ONLY, changes nothing: DKIM email signing' ||
+  'CHECK ONLY, changes nothing: Microsoft 365 status' }} for ${{ inputs.domain }}
 
 on:
   workflow_dispatch:

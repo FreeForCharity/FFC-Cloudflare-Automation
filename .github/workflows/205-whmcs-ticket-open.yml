@@ -1,5 +1,9 @@
 name: '205. WHMCS - Open Ticket (manual) [WHMCS]'
-run-name: 'WHMCS Open Ticket (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: open a WHMCS support ticket for ${{
+  inputs.client_id && format('client {0}', inputs.client_id) || 'the client with the given email'
+  }}${{ inputs.template && format(', template {0}', inputs.template) || '' }} (dry_run=${{
+  inputs.dry_run }})
 
 # Manually open a WHMCS support ticket (new request or break/fix logging).
 # Defaults to dry-run (no ticket created).

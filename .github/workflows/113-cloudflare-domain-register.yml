@@ -1,6 +1,13 @@
 name: '113. Domain - Registrar Search / Check / Register (Admin, DRAFT) [CF]'
-run-name:
-  "Registrar (${{ inputs.mode || 'label-check' }}): ${{ inputs.domain || inputs.search_query }}"
+run-name: >-
+  ${{ inputs.mode == 'execute-register' && format('LIVE, SPENDS MONEY: register the domain {0}
+  ({1})', inputs.domain, (inputs.max_registration_cost || '20') == 0 && 'NO PRICE LIMIT' ||
+  format('price limit {0}', inputs.max_registration_cost || '20')) || inputs.mode ==
+  'dry-run-register' && format('PREVIEW, buys nothing: register the domain {0}', inputs.domain) ||
+  inputs.mode == 'search' && format('CHECK ONLY, buys nothing: search for free domain names like
+  {0}', inputs.search_query) || inputs.mode && format('CHECK ONLY, buys nothing: is the domain {0}
+  free', inputs.domain) || format('CHECK ONLY, buys nothing: is the domain in issue #{0} free',
+  github.event.issue.number) }}
 
 # DRAFT: Wraps the Cloudflare Registrar API (beta) via
 #   scripts/cloudflare-domain-search.ps1     (suggest available names; read-only)

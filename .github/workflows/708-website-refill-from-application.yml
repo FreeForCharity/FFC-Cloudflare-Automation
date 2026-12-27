@@ -1,7 +1,10 @@
 name: '708. Website - Refill From Application (FFC-EX PR) [GH]'
-run-name:
-  "708: refill ${{ inputs.target_repos && 'a list of sites' || format('client {0} -> {1}',
-  inputs.client_id, inputs.target_repo || '(application domain)') }} (dry_run=${{ inputs.dry_run }})"
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: refill ${{ inputs.target_repos &&
+  format('these websites from their charities'' applications (dry_run={0}): {1}', inputs.dry_run,
+  inputs.target_repos) || format('the website {0} from the application of {1} (dry_run={2})',
+  inputs.target_repo || 'named in the application', inputs.client_id && format('client {0}',
+  inputs.client_id) || 'its charity', inputs.dry_run) }}
 
 # Fills an ALREADY-BUILT charity site from the charity's WHMCS application and
 # opens a pull request on its FFC-EX repo. Clarke, 2026-12-12: "We need to

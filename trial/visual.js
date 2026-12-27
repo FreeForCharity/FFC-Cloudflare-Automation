@@ -96,7 +96,19 @@ const { chromium } = require('playwright');
     { name: 'givingfuel', hosts: ['givingfuel.com'] },
     { name: 'venmo', hosts: ['venmo.com'] },
   ];
-  const donationSurfaces = await page.evaluate((providers) => {
+  // A provider's address counts only where a gift can be made. Its help and
+  // privacy pages, and its bare home page, take none: the cookie policy every
+  // site ships links support.zeffy.com, and that alone passed 33 previews that
+  // had no way to give (Dec 26 2026).
+  const takesGifts = (u) => {
+    try {
+      const x = new URL(u, url);
+      if (/^(support|help|developer)\./.test(x.hostname)) return false;
+      if (x.pathname === '/' && !x.search) return false;
+      return !/\/(legalhub|legal|privacy|privacy-full|privacy-policy|terms|terms-of-service|cookie-policy)(\/|$)/i.test(x.pathname);
+    } catch (e) { return true; }
+  };
+  const donationSurfaces = (await page.evaluate((providers) => {
     const out = [];
     const provOf = (u) => {
       for (const p of providers) if (p.hosts.some(h => (u || '').includes(h))) return p.name;
@@ -125,12 +137,13 @@ const { chromium } = require('playwright');
       out.push({ provider: p, kind: 'form', url: fm.getAttribute('action'), probe });
     }
     return out;
-  }, PROVIDERS).catch(() => []);
+  }, PROVIDERS).catch(() => [])).filter(s => takesGifts(s.url));
   // Donation surfaces often live on subpages (/membership, /donate)
   // rather than the homepage (first case: MCHS's PayPal membership
   // page). When the homepage shows nothing, sweep the sitemap routes'
-  // served HTML (bounded) for provider hosts — presence anywhere on
-  // the site counts.
+  // served HTML (bounded) for provider hosts — a link, form or embed
+  // anywhere on the site counts. <link> and <meta> do not: the
+  // layout preconnects to Zeffy on every page.
   const sitewideProviders = new Set(donationSurfaces.map(s => s.provider));
   if (donationSurfaces.length === 0) {
     try {
@@ -149,8 +162,11 @@ const { chromium } = require('playwright');
       for (const path of routes) {
         try {
           const html = await (await fetch(base + path)).text();
+          const addresses = (html.match(/<(?!link\b|meta\b)[a-z][^<>]*>/gi) || [])
+            .flatMap(tag => tag.match(/(?:https?:)?\/\/[^\s"'<>]+/gi) || [])
+            .map(u => u.replace(/&amp;/g, '&')).filter(takesGifts);
           for (const p of PROVIDERS) {
-            if (p.hosts.some(h => html.includes(h))) {
+            if (addresses.some(u => p.hosts.some(h => u.includes(h)))) {
               sitewideProviders.add(p.name);
               donationSurfaces.push({ provider: p.name, kind: 'page', url: base + path });
             }

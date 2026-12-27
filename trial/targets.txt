@@ -60,3 +60,7 @@ default freeforcharity.github.io/FFC-EX-thecoreyvmoorejrinitiative.org
 default freeforcharity.github.io/FFC-EX-ptpnpo.org
 apex staging.centralpa4thfest.org
 default staging.centralpa4thfest.org
+apex ihadrousa.org
+apex emc-professional.com
+apex stylesbysheba.com
+apex cvrs-us.org

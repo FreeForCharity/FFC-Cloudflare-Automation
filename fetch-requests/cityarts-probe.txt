@@ -1,0 +1,4 @@
+# Probe: can the honest FFC fetcher read City Arts' public pages?
+https://www.cityarts.net/ home.html
+https://www.cityarts.net/sitemap.xml sitemap.xml
+https://www.cityarts.net/about/ about.html

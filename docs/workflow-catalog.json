@@ -798,6 +798,11 @@
       "triggers": [
         "workflow_dispatch"
       ],
+      "inputs": [
+        "dry_run",
+        "purpose",
+        "zones"
+      ],
       "environments": [
         "cloudflare-prod-read",
         "cloudflare-prod-write"
@@ -819,6 +824,12 @@
       "file": "131-switch-nameservers.yml",
       "triggers": [
         "workflow_dispatch"
+      ],
+      "inputs": [
+        "accept_differences",
+        "domains",
+        "dry_run",
+        "purpose"
       ],
       "environments": [
         "cloudflare-prod-read",

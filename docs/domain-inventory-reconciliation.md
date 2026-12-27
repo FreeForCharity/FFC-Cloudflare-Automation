@@ -297,7 +297,8 @@ Create a comparison table (in Excel, Google Sheets, or PowerShell) with these co
 1. Investigate domain ownership:
    - Check who created the Cloudflare zone (audit logs)
    - Search WHMCS for similar domains (e.g., different TLD)
-2. If domain is truly orphaned:
+2. If domain is truly orphaned (its DNS doesn't answer for a website or for mail; a live domain is
+   in use, whatever the lists say):
    - Create a GitHub issue to **Remove Domain from Cloudflare**
    - Document the decision
 3. If domain is owned externally but still needed:

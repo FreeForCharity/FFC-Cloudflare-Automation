@@ -1,7 +1,8 @@
 name: '129. DNS - GitHub Pages Domain Challenge (Bulk) (Admin) [CF]'
 # GitHub cuts a run title at 512 characters, so the mode comes before the list.
-run-name:
-  'GitHub Pages domain challenge (dry_run=${{ inputs.dry_run }}) domains=${{ inputs.domains }}'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: add the DNS proof that FFC owns
+  these domains on GitHub Pages (dry_run=${{ inputs.dry_run }}) domains=${{ inputs.domains }}
 
 # Adds the TXT records that prove to GitHub that the FreeForCharity organization owns a domain, for
 # many zones in one approved run. Wraps scripts/cloudflare-pages-challenge.py.

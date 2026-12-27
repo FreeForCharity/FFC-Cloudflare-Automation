@@ -1,5 +1,6 @@
 name: '401. Zeffy - Campaigns Export [ZEFFY]'
-run-name: 'Zeffy Campaigns Export'
+run-name: >-
+  LIVE: refresh the public list of FFC's Zeffy campaigns (opens a pull request)
 
 # Read-only export of Zeffy campaigns/events (GET /api/v1/campaigns) via OIDC -> Key Vault.
 # This endpoint returns NO personal data (forms/events only: title, target, volume, dates, URLs),

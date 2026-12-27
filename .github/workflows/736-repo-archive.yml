@@ -1,5 +1,7 @@
 name: '736. Repo - Archive / Application Denied (Admin) [Repo]'
-run-name: 'Archive ${{ inputs.repo }} (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: archive the repository ${{
+  inputs.repo }} (dry_run=${{ inputs.dry_run }})
 
 # Destructive-adjacent, so heavily guarded. This workflow ONLY archives a repository
 # (`archived: true`) — it NEVER deletes one. Archiving is fully reversible (a maintainer can
@@ -163,15 +165,16 @@ jobs:
             echo "::error::Preflight could not parse the prior-runs API response for $THIS_REPO (unexpected payload shape?). Failing safe rather than guessing. Details: $runs"
             exit 1
           fi
-          # Extract the exact repo token from the run-name format ("Archive
-          # <repo> (dry_run=true)") and normalize it the same way the repo
-          # input itself is normalized above, then compare for EQUALITY —
+          # Extract the exact repo token from this workflow's own run-name (keep the
+          # pattern in step with `run-name:` at the top of this file) and normalize
+          # it the same way the repo input itself is normalized above, then compare
+          # for EQUALITY —
           # not substring containment, which would let a dry-run for
           # "FFC-EX-example.org.uk" satisfy a live archive of
           # "FFC-EX-example.org".
           while IFS= read -r title; do
             [ -z "$title" ] && continue
-            run_repo=$(printf '%s' "$title" | sed -n -E 's/^Archive (.*) \(dry_run=true\)$/\1/p')
+            run_repo=$(printf '%s' "$title" | sed -n -E 's/^PREVIEW, changes nothing: archive the repository (.*) \(dry_run=true\)$/\1/p')
             [ -z "$run_repo" ] && continue
             run_name="${run_repo##*/}"
             run_name="$(printf '%s' "$run_name" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"

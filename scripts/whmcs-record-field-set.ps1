@@ -45,7 +45,7 @@ param(
     [Parameter(Mandatory = $true)]
     [int]$RecordId,
 
-    # Field name, or customfield:<id> for a service's product custom field.
+    # Field name, or customfield:<id> for a client or service custom field.
     [Parameter(Mandatory = $true)]
     [string]$Field,
 
@@ -86,15 +86,17 @@ $ErrorActionPreference = 'Stop'
 # single generic writer.
 $TargetMap = @{
     # client: GetClientsDetails returns the record inline, so ReadList is $null.
+    # Its Custom Client Fields (EIN, mission, ...) take customfield:<id>; 249 lists the ids.
     client  = @{
-        WriteAction = 'UpdateClient'
-        IdParam     = 'clientid'
-        ReadAction  = 'GetClientsDetails'
-        ReadIdParam = 'clientid'
-        ReadList    = $null
-        ReadChild   = 'client'
-        Fields      = @('firstname', 'lastname', 'companyname', 'email', 'address1', 'address2',
+        WriteAction  = 'UpdateClient'
+        IdParam      = 'clientid'
+        ReadAction   = 'GetClientsDetails'
+        ReadIdParam  = 'clientid'
+        ReadList     = $null
+        ReadChild    = 'client'
+        Fields       = @('firstname', 'lastname', 'companyname', 'email', 'address1', 'address2',
             'city', 'state', 'postcode', 'country', 'phonenumber', 'notes')
+        CustomFields = $true
     }
     contact = @{
         WriteAction = 'UpdateContact'
@@ -106,7 +108,7 @@ $TargetMap = @{
         Fields      = @('firstname', 'lastname', 'companyname', 'email', 'address1', 'address2',
             'city', 'state', 'postcode', 'country', 'phonenumber')
     }
-    # service: the only target that also accepts customfield:<id>.
+    # service: product custom fields via customfield:<id> (client accepts it too).
     service = @{
         WriteAction  = 'UpdateClientProduct'
         IdParam      = 'serviceid'
@@ -199,10 +201,17 @@ function Get-WhmcsRecord {
 }
 
 function Get-WhmcsCustomFieldValue {
-    # Current value of a product custom field by id, or $null when not present.
+    # Current value of a client or product custom field by id, or $null when not present.
     param($Record, [Parameter(Mandatory = $true)][string]$FieldId)
     foreach ($f in @(Get-WhmcsNodeList -Node $Record.customfields -ChildName 'customfield')) {
-        if ([string]$f.id -eq $FieldId) { return [string]$f.value }
+        if ([string]$f.id -eq $FieldId) {
+            # A "link" custom field comes back rendered, <a href="URL" target="_blank">URL</a>,
+            # and an empty one as <a href="" target="_blank"></a>. Compare the URL, so an
+            # empty link reads as empty and a set one matches the value it was set to.
+            $v = [string]$f.value
+            if ($v -match '^\s*<a\s+href="([^"]*)"[^>]*>.*</a>\s*$') { return $Matches[1] }
+            return $v
+        }
     }
     return $null
 }
@@ -218,7 +227,7 @@ try {
 
     if ($field -match '^customfield:(\d+)$') {
         if (-not $spec.CustomFields) {
-            throw "Target '$Target' does not support custom fields; only 'service' does."
+            throw "Target '$Target' does not support custom fields; only 'client' and 'service' do."
         }
         $customFieldId = $Matches[1]
     }
@@ -240,7 +249,7 @@ try {
     }
     $body[$spec.IdParam] = $RecordId
     if ($customFieldId) {
-        # WHMCS takes product custom fields as base64(serialize(array(id=>value))).
+        # WHMCS takes client and product custom fields as base64(serialize(array(id=>value))).
         $body.customfields = ConvertTo-WhmcsCustomFields -Json (@{ $customFieldId = $Value } | ConvertTo-Json -Compress)
     }
     else {
@@ -276,7 +285,15 @@ try {
     }
 
     $previous = if ($customFieldId) {
-        Get-WhmcsCustomFieldValue -Record $record -FieldId $customFieldId
+        $current = Get-WhmcsCustomFieldValue -Record $record -FieldId $customFieldId
+        # GetClientsDetails lists every defined client field, empty ones included. A
+        # field that is not in that list means either a wrong id or a response shape
+        # this script cannot read - and reading it as '' would switch the overwrite
+        # guard off. So a client custom field must be found before it is written.
+        if ($Target -eq 'client' -and $null -eq $current) {
+            throw "client $RecordId has no custom field $customFieldId in $($spec.ReadAction); refusing to write. Check the id with 249."
+        }
+        $current
     }
     elseif ($record.PSObject.Properties[$field]) {
         [string]$record.$field

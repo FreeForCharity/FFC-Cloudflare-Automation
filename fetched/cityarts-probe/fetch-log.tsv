@@ -1,0 +1,4 @@
+status	bytes	sha256	dest	url
+200	41207	955d9a9a2b7ec4b677cf2bae6e927621cc6ba971ac03cc4dcade4f3b1ec8c340	home.html	https://www.cityarts.net/
+200	1240	25e7dfcfbe974fa913e044465cf9ac0b382718841a7cbc694f285f545ca3f266	sitemap.xml	https://www.cityarts.net/sitemap.xml
+200	40642	3f004cab45815432bc9bf4725bfdba404c61efc5edecd88fc2bdd2a2104ea3fb	about.html	https://www.cityarts.net/about/

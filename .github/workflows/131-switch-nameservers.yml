@@ -8,6 +8,11 @@ run-name: >-
 # that FFC's zone answers what the domain answers today, and the run stops before any approval when
 # one would lose something. Wraps scripts/nameserver-switch-check.py.
 #
+# Names are also looked for where nobody would guess them: in the live site's own pages, after any
+# redirect, and in the public certificate logs. On Dec 27, 2026 a domain that only forwarded was
+# switched without the record another site loaded its images and styles from. A name those pages use
+# stops the run while FFC's zone has nothing for it, whatever is accepted: add the record first.
+#
 # A domain nobody answers for today has nothing to lose and passes. `accept_differences` names the
 # domains whose website differences are wanted, such as a holding page in place of a dead site. Name one
 # as `one.org+mail` to accept what can reach its mail too. A lookup that fails, a DNSSEC record, old

@@ -49,6 +49,12 @@
     The legacy HostPapa IP to delete from Cloudflare apex A records.
     Default: 216.222.200.253
 
+.PARAMETER LegacyFromZone
+    Read the old address from the zone itself instead of being told it: the one apex A
+    record that is not a GitHub Pages address. It is masked in the GitHub log, because a
+    site behind Cloudflare's proxy has a server address nobody else should learn. With
+    more than one such record nothing in the zone is changed.
+
 .EXAMPLE
     # Dry-run for a single domain
     $env:CLOUDFLARE_API_TOKEN_FFC = '...'
@@ -80,6 +86,8 @@ param(
 
     [string]$HostPapaIp = '216.222.200.253',
 
+    [switch]$LegacyFromZone,
+
     # Target of the standard www CNAME (FFC org Pages host). #774: the dns-flip
     # upserts www alongside the apex A records — the first live cutover shipped
     # without www because only the apex was written here. Defaults to the
@@ -110,6 +118,26 @@ function Get-CnameFlipStrategy {
         return 'switch-style'
     }
     return 'legacy-commit'
+}
+
+# ---------------------------------------------------------------------------
+# Pure decision: the one old apex address a zone holds (-LegacyFromZone).
+# Returns '' when every apex A record is already a GitHub Pages address, and
+# throws, without naming an address, when there is more than one to choose from.
+# ---------------------------------------------------------------------------
+function Select-LegacyApexIp {
+    [OutputType([string])]
+    param(
+        [AllowEmptyCollection()]
+        [string[]]$ApexIps,
+        [string[]]$PagesIps
+    )
+    $old = @($ApexIps | Where-Object { $_ -and $PagesIps -notcontains $_ } | Select-Object -Unique)
+    if ($old.Count -gt 1) {
+        throw "the zone holds $($old.Count) old apex A addresses, so it is not clear which one to replace. Remove the extra one first (126 lists them)."
+    }
+    if ($old.Count -eq 1) { return $old[0] }
+    return ''
 }
 
 # When dot-sourced (e.g. by the Pester tests in scripts/tests), expose the pure
@@ -225,7 +253,7 @@ function Set-GhFileContent {
 Write-Host '=== Bulk cutover: staging.<domain> -> apex <domain> (GH Pages + Cloudflare) ==='
 Write-Host "Mode        : $(if ($DryRun) { 'DRY-RUN (no changes)' } else { 'APPLY (will commit + update DNS)' })"
 Write-Host "Skip DNS    : $($SkipDns.IsPresent)"
-Write-Host "HostPapa IP : $HostPapaIp  (will be deleted)"
+Write-Host "HostPapa IP : $(if ($LegacyFromZone) { 'read from each zone, not shown' } else { $HostPapaIp })  (will be deleted)"
 Write-Host "GH Pages IPs: $($GhPagesIps -join ', ')"
 if ($cfTokens.Count -gt 0) {
     Write-Host "CF Tokens   : $(($cfTokens | ForEach-Object { $_.name }) -join ', ')"
@@ -429,6 +457,14 @@ foreach ($domain in $domainList) {
                 Write-Host "[$domain]   Zone resolved via $($zone.Account) token (id $($zone.ZoneId))"
 
                 $apexRecords = @(Get-CfDnsRecords -ZoneId $zone.ZoneId -Token $zone.Token -Type A -Name $domain)
+                if ($LegacyFromZone) {
+                    # Mask first: everything below prints what it finds, and this log is public.
+                    $wwwOld = @(Get-CfDnsRecords -ZoneId $zone.ZoneId -Token $zone.Token -Name "www.$domain")
+                    foreach ($r in @($apexRecords) + @($wwwOld | Where-Object { $_.type -in @('A', 'AAAA') })) {
+                        if ($r.content -and $GhPagesIps -notcontains $r.content) { Write-Host "::add-mask::$($r.content)" }
+                    }
+                    $HostPapaIp = Select-LegacyApexIp -ApexIps @($apexRecords | ForEach-Object { $_.content }) -PagesIps $GhPagesIps
+                }
                 Write-Host "[$domain]   Found $($apexRecords.Count) apex A record(s):"
                 foreach ($r in $apexRecords) {
                     Write-Host ("    - A {0} -> {1} (proxied={2}, ttl={3}, id={4})" -f $r.name, $r.content, $r.proxied, $r.ttl, $r.id)

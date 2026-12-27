@@ -9,4 +9,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
-      - run: python3 trial/look.py
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: |
+          mkdir -p /tmp/pw && cp trial/visual.js /tmp/pw/ && cd /tmp/pw && npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1.62.1 >/dev/null
+          npx --no-install playwright install --with-deps chromium >/dev/null 2>&1
+          cd "$GITHUB_WORKSPACE" && xargs -P 6 -L 1 bash trial/one.sh < trial/targets.txt || true
+          cat /tmp/o/*/out

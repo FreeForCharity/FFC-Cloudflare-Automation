@@ -1,4 +1,4 @@
-name: Trial of the 120 safety check, reads websites and changes nothing
+name: Trial, reads websites and changes nothing
 on:
   push:
     branches: [claude/live-check-trial]
@@ -9,15 +9,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-      - env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          node scripts/cutover-guard.mjs --domains=phoenixartsandadvocacy.org,youngfatherscare.org,greenrecon.org,emc-professional.com --legacy-ip=ask --report-only
-          for r in FFC-EX-emc-professional.com FFC-EX-restoreohioswild.org; do
-            id=$(gh api "repos/FreeForCharity/$r/actions/workflows/post-deploy-smoke.yml/runs?branch=main&status=completed&per_page=1" --jq '.workflow_runs[0].id')
-            j=$(gh api "repos/FreeForCharity/$r/actions/runs/$id/jobs" --jq '.jobs[0].id')
-            echo "$r run $id job $j"; gh api "repos/FreeForCharity/$r/check-runs/$j/annotations?per_page=100" --jq 'map(.annotation_level + ": " + .message[0:80])'
-          done
+      - run: python3 trial/look.py

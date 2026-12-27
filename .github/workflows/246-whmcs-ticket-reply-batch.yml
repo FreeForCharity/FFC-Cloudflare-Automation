@@ -1,6 +1,8 @@
 name: '246. WHMCS - Reply In Place + Set Status (batch, one approval) [WHMCS]'
 # Fixed text on purpose: run-name is public and rendered before validation.
-run-name: 'WHMCS Ticket Reply Batch (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: reply to clients on a list of WHMCS
+  tickets and set their status (dry_run=${{ inputs.dry_run }})
 
 # Replies ON EXISTING tickets with hand-written text (AddTicketReply) and/or
 # sets each ticket's status (UpdateTicket), in ONE run behind ONE whmcs-prod

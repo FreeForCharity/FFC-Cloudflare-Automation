@@ -1,0 +1,192 @@
+name: '131. DNS - Switch Nameservers to FFC (Bulk) (Admin) [CF+WHMCS]'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: hand domains to FFC's nameservers
+  after a record by record check (dry_run=${{ inputs.dry_run }}): ${{ inputs.purpose }}
+
+# Moves many domains onto FFC's nameservers in ONE approved run, once 130 has made and filled their
+# zones. This is the step visitors and mail do see, so the ungated first job proves for each domain
+# that FFC's zone answers what the domain answers today, and the run stops before any approval when
+# one would lose something. Wraps scripts/nameserver-switch-check.py.
+#
+# A domain nobody answers for today has nothing to lose and passes. `accept_differences` names the
+# domains whose website differences are wanted, such as a holding page in place of a dead site. Name one
+# as `one.org+mail` to accept what can reach its mail too. A lookup that fails, a DNSSEC record, old
+# nameservers that disagree or a subdomain handed elsewhere stops the run whatever is accepted.
+#
+# Two jobs wait for approval at the same moment, so one "Review deployments" covers both:
+#   - Cloudflare: turn the ns1/ns2.freeforcharity.org pair on for each zone (110's setting)
+#   - WHMCS: tell the registrar. For each domain it first waits until FFC's nameservers serve what
+#     the plan showed and checks that today's answers have not changed. One that fails is left as it
+#     is, and the others go on. The registrar is read back after every change (#1953), old third to
+#     fifth nameservers are emptied, and a domain counts as switched once the registry lists the pair.
+#
+# To undo one: 102's script with the old nameservers, which the plan prints.
+
+on:
+  workflow_dispatch:
+    inputs:
+      domains:
+        description: 'Domains to switch, separated by commas or spaces. Each needs a zone (130).'
+        required: true
+        type: string
+      accept_differences:
+        description:
+          'Of those, the ones whose website may answer differently afterwards. Add +mail to a name
+          to accept mail changes too. Leave blank for none.'
+        required: false
+        type: string
+        default: ''
+      purpose:
+        description: 'What this is for, in a few words. Shown in the run title.'
+        required: true
+        type: string
+      dry_run:
+        description: 'Dry Run (check and print the plan, nothing is changed)'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: 131-switch-nameservers
+  cancel-in-progress: false
+
+env:
+  NS1: ${{ vars.FFC_CUSTOM_NAMESERVER_1 || 'ns1.freeforcharity.org' }}
+  NS2: ${{ vars.FFC_CUSTOM_NAMESERVER_2 || 'ns2.freeforcharity.org' }}
+
+jobs:
+  check:
+    name: Check every domain against today's answers (read-only, ungated)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: cloudflare-prod-read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/cloudflare-tokens-from-kv
+        with:
+          scope: read
+          azure-client-id: ${{ secrets.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ secrets.READ_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Compare each zone with today's answers
+        shell: bash
+        env:
+          IN_DOMAINS: ${{ inputs.domains }}
+          IN_ACCEPT: ${{ inputs.accept_differences }}
+        run: |
+          set -euo pipefail
+          # Fail closed on an empty mapping (#1150, ledger L214).
+          if [ -z "${IN_DOMAINS// /}" ]; then
+            echo '::error::IN_DOMAINS is empty: nothing to switch.'
+            exit 1
+          fi
+          command -v dig > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q bind9-dnsutils; }
+          mkdir -p plan
+          rc=0
+          python3 scripts/nameserver-switch-check.py check "--domains=$IN_DOMAINS" \
+            "--accept=$IN_ACCEPT" "--target=$NS1,$NS2" --plan-out=plan/plan.json \
+            > "$RUNNER_TEMP/report.md" || rc=$?
+          cat "$RUNNER_TEMP/report.md"
+          grep -v '^::' "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY" || true
+          exit "$rc"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nameserver-plan
+          path: plan/plan.json
+          retention-days: 30
+          if-no-files-found: error
+
+  zone_pair:
+    name: Turn FFC's nameserver pair on for each zone
+    needs: check
+    if: inputs.dry_run != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: cloudflare-prod-write
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: nameserver-plan
+          path: plan
+
+      - uses: ./.github/actions/cloudflare-tokens-from-kv
+        with:
+          scope: write
+          azure-client-id: ${{ secrets.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ secrets.WR_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Set the pair
+        shell: bash
+        run: |
+          set -euo pipefail
+          bad=0
+          while IFS= read -r zone; do
+            pwsh -NoProfile -File scripts/cloudflare-custom-nameservers.ps1 -Zone "$zone" -Enable \
+              < /dev/null || { echo "::error::$zone: nameserver pair not set"; bad=1; }
+          done < <(jq -r '.domains[] | select(.done | not) | .domain' plan/plan.json)
+          exit "$bad"
+
+  switch:
+    name: Change the nameservers at the registrar
+    needs: check
+    if: inputs.dry_run != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    environment: whmcs-prod
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: nameserver-plan
+          path: plan
+
+      - uses: ./.github/actions/whmcs-secrets-from-kv
+        with:
+          azure-client-id: ${{ vars.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.WR_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Switch one domain at a time, each checked again first
+        shell: bash
+        env:
+          WHMCS_API_URL: 'https://apim-ffc-gateway-prod.azure-api.net/whmcs/api.php'
+        run: |
+          set -euo pipefail
+          command -v dig > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q bind9-dnsutils; }
+          bad=0
+          sent=''
+          { echo '### Result'; echo ''; } >> "$GITHUB_STEP_SUMMARY"
+          while IFS= read -r domain; do
+            echo "::group::$domain"
+            if ! python3 scripts/nameserver-switch-check.py confirm --plan plan/plan.json \
+              "--domain=$domain" < /dev/null; then
+              result='left as it is: the check just before the switch did not pass'
+              bad=1
+            elif pwsh -NoProfile -File scripts/whmcs-domain-nameservers-update.ps1 -Domain "$domain" \
+              -NameServer1 "$NS1" -NameServer2 "$NS2" -Exact < /dev/null; then
+              sent="$sent $domain"
+              result='the registrar took it'
+            else
+              result='the registrar step failed: read what it holds before trying again'
+              bad=1
+            fi
+            echo '::endgroup::'
+            echo "$domain: $result"
+            echo "- $domain: $result" >> "$GITHUB_STEP_SUMMARY"
+          done < <(jq -r '.domains[] | select(.done | not) | .domain' plan/plan.json)
+          for domain in $sent; do
+            result='switched, the registry lists the pair'
+            python3 scripts/nameserver-switch-check.py landed --plan plan/plan.json \
+              "--domain=$domain" || { result='the registry does not list the pair yet'; bad=1; }
+            echo "$domain: $result"
+            echo "- $domain: $result" >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit "$bad"

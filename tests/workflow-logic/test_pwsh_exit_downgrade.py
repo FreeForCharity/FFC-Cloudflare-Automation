@@ -462,7 +462,7 @@ def test_a_string_ending_in_an_at_quote_is_not_a_here_string_opener():
 
     Kept because it pins the DESIGN CHOICE the fix had to make, and the rejected
     alternative is the natural one. `'@'` is this repo's DNS apex record name
-    (105-manage-record.yml:248) and ends with `@'`; a regex over the raw line
+    (105-manage-record.yml:249) and ends with `@'`; a regex over the raw line
     cannot tell it from an opener, and the quote-tracking loop can, because by
     that `@` it is already inside a literal. Measured while writing this: a
     `grep -E "@'\\s*$"` over the workflow tree reports exactly that apex line and

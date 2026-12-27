@@ -1,5 +1,8 @@
 name: '223. WHMCS - Import Cloudflare Registrar Domains as Domain Records [WHMCS+CF]'
-run-name: 'Import Cloudflare domains -> WHMCS records (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: add domains registered in
+  Cloudflare to their clients' WHMCS records${{ inputs.accept_onboarding && ' and accept those
+  clients'' pending orders' || '' }} (dry_run=${{ inputs.dry_run }})
 
 # Creates a real WHMCS domain record for each Cloudflare-registered domain in the
 # supplied domain->client map, populated with live registrar facts (expiry,

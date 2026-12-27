@@ -1,7 +1,8 @@
 name: '111. DNS - Create Redirect Rule (Admin) [CF]'
-run-name:
-  'Redirect Rule: ${{ inputs.source_domain }} → ${{ inputs.target_domain }} (dry_run=${{
-  inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: redirect ${{ inputs.source_domain
+  }}${{ inputs.match_all_hosts && ' and every address under it' || '' }} to ${{ inputs.target_domain
+  }} (dry_run=${{ inputs.dry_run }})
 
 on:
   workflow_dispatch:

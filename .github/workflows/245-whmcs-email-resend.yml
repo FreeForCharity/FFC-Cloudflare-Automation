@@ -1,6 +1,8 @@
 name: '245. WHMCS - Re-send Client Emails (batch, one approval) [WHMCS]'
 # Fixed text on purpose: run-name is public and rendered before validation.
-run-name: 'WHMCS Email Re-send (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: send a list of WHMCS emails to
+  clients again (dry_run=${{ inputs.dry_run }})
 
 # Re-sends stock WHMCS client emails for existing records, in ONE run behind ONE
 # whmcs-prod approval. WHMCS never retries a failed send, so after a mail outage

@@ -64,7 +64,16 @@ MAIL_HOSTS = ("mail", "smtp", "imap", "pop", "mx", "autodiscover", "autoconfig")
 HOSTS = (
     "www mail webmail email ftp sftp ssh smtp imap pop mx blog shop store app portal cpanel whm admin "
     "api dev staging test old new m forum wiki docs support help donate events news calendar drive "
-    "remote vpn autodiscover autoconfig lyncdiscover sip enterpriseregistration enterpriseenrollment"
+    "remote vpn autodiscover autoconfig lyncdiscover sip enterpriseregistration enterpriseenrollment "
+    # Files and images a site loads, newsletters, and what people run at home or in an office.
+    "cdn static assets media images img files file video download downloads "
+    "newsletter send go link links click track bounce bounces mta-sts "
+    "cloud nextcloud nas home server office share photos plex jellyfin git n8n proxy vault auth sso login "
+    "uptime status monitor grafana dashboard homeassistant ha rdp gateway router tunnel "
+    "secure pay payments give register registration members member crm intranet hub learn training "
+    "survey booking book tickets gallery archive library jobs careers community "
+    "www2 web site web1 beta demo preview sandbox backup db sql mysql phpmyadmin plesk webdisk cpcontacts "
+    "cpcalendars ns1 ns2 relay mx1 mx2 mail2 exchange owa chat meet voip pbx phone"
 ).split()
 SELECTORS = (
     "default google selector1 selector2 k1 k2 k3 s1 s2 zmail zoho mail dkim dreamhost protonmail "

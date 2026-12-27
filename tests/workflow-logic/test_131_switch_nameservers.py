@@ -200,6 +200,13 @@ def test_a_name_beside_the_zone_is_probed():
     assert rc == 1 and any("A lyncdiscover" in s for s in row["stops"]), row
 
 
+def test_usual_names_for_files_and_home_servers_are_probed():
+    for name in ("cloud", "cdn", "uptime"):
+        rc, row, _ = run(old={**TODAY, (f"{name}.{D}", "A"): {"104.21.5.6"}})
+        assert rc == 1 and any(f"A {name}." in s for s in row["stops"]), (name, row)
+    assert len(sw.HOSTS) == len(set(sw.HOSTS)), "a name is listed twice"
+
+
 def test_accepting_a_new_website_does_not_accept_lost_mail():
     rc, row, _ = run([], flags=("--accept", D))
     assert rc == 1 and len(row["stops"]) == 2 and all(s[:3] in ("MX ", "TXT") for s in row["stops"]), row

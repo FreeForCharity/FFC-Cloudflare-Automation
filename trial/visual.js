@@ -5,7 +5,8 @@ const { chromium } = require('playwright');
   // Preview = no custom domain yet. The rules a live site must pass are
   // checked here as warnings. Skipping them meant that a site first heard
   // of them after its domain had moved (Dec 23-26 2026: 9 of 26 switches).
-  const preview = String(process.env.SMOKE_MODE || '') === 'default';
+  // A staging.<domain> address is the same thing under a nicer name.
+  const preview = String(process.env.SMOKE_MODE || '') === 'default' || /^https?:\/\/staging\./i.test(url);
   // Each comma-separated entry may list '|'-separated alternatives
   // (the footer standard moved /tos -> /terms-of-service; accept both).
   const requiredLinks = (process.env.SMOKE_REQUIRED_FOOTER_LINKS || '/privacy-policy,/terms-of-service|/tos')
@@ -156,7 +157,11 @@ const { chromium } = require('playwright');
         const sm = await (await fetch(base + '/sitemap.xml')).text();
         routes = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)]
           .map(m => new URL(m[1]).pathname)
-          .map(p => (folder && p.startsWith(folder + '/') ? p.slice(folder.length) : p)).slice(0, 40);
+          .map(p => (folder && p.startsWith(folder + '/') ? p.slice(folder.length) : p));
+        // Forty routes at most, those named for giving first: a large
+        // site lists its donate page long after its fortieth.
+        const giving = (p) => /donat|giv(e|ing)|support|member|contribut/i.test(p);
+        routes = [...routes.filter(giving), ...routes.filter(p => !giving(p))].slice(0, 40);
       } catch { /* no sitemap */ }
       if (routes.length === 0) routes = ['/donate/', '/donations/', '/membership/', '/support/', '/give/'];
       for (const path of routes) {

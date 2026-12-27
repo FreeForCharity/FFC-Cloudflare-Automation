@@ -1,66 +1,65 @@
-default freeforcharity.github.io/FFC-EX-tamkeensports.org
-default freeforcharity.github.io/FFC-EX-ctvip.org
-default freeforcharity.github.io/FFC-EX-e2inc.org
-default freeforcharity.github.io/FFC-EX-homesforchange.org
-default freeforcharity.github.io/FFC-EX-ksgf.org
-default freeforcharity.github.io/FFC-EX-movewithcompassion.org
-default freeforcharity.github.io/FFC-EX-nu4children.org
-default freeforcharity.github.io/FFC-EX-thebirf.org
-default freeforcharity.github.io/FFC-EX-greenrecon.org
-default freeforcharity.github.io/FFC-EX-technomonasteries.org
-default freeforcharity.github.io/FFC-EX-phoenixartsandadvocacy.org
-default freeforcharity.github.io/FFC-EX-SRRN.net
-default freeforcharity.github.io/FFC-EX-scwcinc.org
-default freeforcharity.github.io/FFC-EX-transferca.org
-default freeforcharity.github.io/FFC-EX-graftonareahistory.org
-default freeforcharity.github.io/FFC-EX-hunnewellscottages.com
-default freeforcharity.github.io/FFC-EX-letspiritlead.org
-default freeforcharity.github.io/FFC-EX-bringingpeople2people.org
-default freeforcharity.github.io/FFC-EX-stepsforsmilesusa.org
-default freeforcharity.github.io/FFC-EX-iwilf.org
-default freeforcharity.github.io/FFC-EX-youngfatherscare.org
-default freeforcharity.github.io/FFC-EX-myservicehours.org
-default freeforcharity.github.io/FFC-EX-kainkaryasri.org
-default freeforcharity.github.io/FFC-EX-acharyaapp.org
-default freeforcharity.github.io/FFC-EX-escdcpac.org
-default freeforcharity.github.io/FFC-EX-birthfree.org
-default freeforcharity.github.io/FFC-EX-burnsurvivorscharity.org
-default freeforcharity.github.io/FFC-EX-heroes2others.org
-default freeforcharity.github.io/FFC-EX-npfan.org
-default freeforcharity.github.io/FFC-EX-qtbb.org
-default freeforcharity.github.io/FFC-EX-safemap.org
-default freeforcharity.github.io/FFC-EX-thrivecollectionagency.org
-default freeforcharity.github.io/FFC-EX-nestiva.org
-default freeforcharity.github.io/FFC-EX-oakgrovecommunitycloset.org
-default freeforcharity.github.io/FFC-EX-teamwrangler.org
-default freeforcharity.github.io/FFC-EX-thedeviators.org
-default freeforcharity.github.io/FFC-EX-tribute-aviation.org
-default freeforcharity.github.io/FFC-EX-vcof.org
-default freeforcharity.github.io/FFC-EX-viewpointnorth.org
-default freeforcharity.github.io/FFC-EX-vtyouthchat.org
-default freeforcharity.github.io/FFC-EX-dmgasatx.org
-default freeforcharity.github.io/FFC-EX-galatians62.com
-default freeforcharity.github.io/FFC-EX-restoreohioswild.org
-default freeforcharity.github.io/FFC-EX-everyvoicematters.org
-default freeforcharity.github.io/FFC-EX-james3atheart.org
-default freeforcharity.github.io/FFC-EX-eastridgepto.org
-default freeforcharity.github.io/FFC-EX-mindfulmovesproject.org
-default freeforcharity.github.io/FFC-EX-btsscv.org
-default freeforcharity.github.io/FFC-EX-caresus.org
-default freeforcharity.github.io/FFC-EX-genesisbridgecharities.org
-default freeforcharity.github.io/FFC-EX-projectherinc.org
-default freeforcharity.github.io/FFC-EX-seniorassistancemission.org
-default freeforcharity.github.io/FFC-EX-stocktonbrainboosters.org
-default freeforcharity.github.io/FFC-EX-yourexpressivearts.org
-default freeforcharity.github.io/FFC-EX-busineighbor.org
-default freeforcharity.github.io/FFC-EX-naturaldividends.org
-default freeforcharity.github.io/FFC-EX-npbandparents.org
-default freeforcharity.github.io/FFC-EX-turksotx.org
-default freeforcharity.github.io/FFC-EX-thecoreyvmoorejrinitiative.org
-default freeforcharity.github.io/FFC-EX-ptpnpo.org
+default freeforcharity.github.io/FFC-EX-tamkeensports.org 
+default freeforcharity.github.io/FFC-EX-ctvip.org 
+default freeforcharity.github.io/FFC-EX-e2inc.org 
+default freeforcharity.github.io/FFC-EX-homesforchange.org 
+default freeforcharity.github.io/FFC-EX-ksgf.org 
+default freeforcharity.github.io/FFC-EX-movewithcompassion.org manual
+default freeforcharity.github.io/FFC-EX-nu4children.org 
+default freeforcharity.github.io/FFC-EX-thebirf.org manual
+default freeforcharity.github.io/FFC-EX-greenrecon.org 
+default freeforcharity.github.io/FFC-EX-technomonasteries.org 
+default freeforcharity.github.io/FFC-EX-phoenixartsandadvocacy.org 
+default freeforcharity.github.io/FFC-EX-SRRN.net manual
+default freeforcharity.github.io/FFC-EX-scwcinc.org 
+default freeforcharity.github.io/FFC-EX-transferca.org 
+default freeforcharity.github.io/FFC-EX-graftonareahistory.org manual
+default freeforcharity.github.io/FFC-EX-hunnewellscottages.com none
+default freeforcharity.github.io/FFC-EX-letspiritlead.org 
+default freeforcharity.github.io/FFC-EX-bringingpeople2people.org 
+default freeforcharity.github.io/FFC-EX-stepsforsmilesusa.org 
+default freeforcharity.github.io/FFC-EX-iwilf.org 
+default freeforcharity.github.io/FFC-EX-youngfatherscare.org 
+default freeforcharity.github.io/FFC-EX-myservicehours.org 
+default freeforcharity.github.io/FFC-EX-kainkaryasri.org 
+default freeforcharity.github.io/FFC-EX-acharyaapp.org 
+default freeforcharity.github.io/FFC-EX-escdcpac.org 
+default freeforcharity.github.io/FFC-EX-birthfree.org none
+default freeforcharity.github.io/FFC-EX-burnsurvivorscharity.org none
+default freeforcharity.github.io/FFC-EX-heroes2others.org none
+default freeforcharity.github.io/FFC-EX-npfan.org none
+default freeforcharity.github.io/FFC-EX-qtbb.org none
+default freeforcharity.github.io/FFC-EX-safemap.org none
+default freeforcharity.github.io/FFC-EX-thrivecollectionagency.org none
+default freeforcharity.github.io/FFC-EX-nestiva.org 
+default freeforcharity.github.io/FFC-EX-oakgrovecommunitycloset.org 
+default freeforcharity.github.io/FFC-EX-teamwrangler.org 
+default freeforcharity.github.io/FFC-EX-thedeviators.org 
+default freeforcharity.github.io/FFC-EX-tribute-aviation.org 
+default freeforcharity.github.io/FFC-EX-vcof.org 
+default freeforcharity.github.io/FFC-EX-viewpointnorth.org 
+default freeforcharity.github.io/FFC-EX-vtyouthchat.org 
+default freeforcharity.github.io/FFC-EX-dmgasatx.org 
+default freeforcharity.github.io/FFC-EX-galatians62.com 
+default freeforcharity.github.io/FFC-EX-restoreohioswild.org 
+default freeforcharity.github.io/FFC-EX-everyvoicematters.org 
+default freeforcharity.github.io/FFC-EX-james3atheart.org 
+default freeforcharity.github.io/FFC-EX-eastridgepto.org 
+default freeforcharity.github.io/FFC-EX-mindfulmovesproject.org 
+default freeforcharity.github.io/FFC-EX-btsscv.org 
+default freeforcharity.github.io/FFC-EX-caresus.org 
+default freeforcharity.github.io/FFC-EX-genesisbridgecharities.org 
+default freeforcharity.github.io/FFC-EX-projectherinc.org 
+default freeforcharity.github.io/FFC-EX-seniorassistancemission.org 
+default freeforcharity.github.io/FFC-EX-stocktonbrainboosters.org 
+default freeforcharity.github.io/FFC-EX-yourexpressivearts.org 
+default freeforcharity.github.io/FFC-EX-busineighbor.org 
+default freeforcharity.github.io/FFC-EX-naturaldividends.org 
+default freeforcharity.github.io/FFC-EX-npbandparents.org 
+default freeforcharity.github.io/FFC-EX-turksotx.org 
+default freeforcharity.github.io/FFC-EX-thecoreyvmoorejrinitiative.org 
+default freeforcharity.github.io/FFC-EX-ptpnpo.org 
 apex staging.centralpa4thfest.org
-default staging.centralpa4thfest.org
-apex ihadrousa.org
-apex emc-professional.com
+apex ihadrousa.org none
+apex emc-professional.com none
+apex cvrs-us.org manual
 apex stylesbysheba.com
-apex cvrs-us.org

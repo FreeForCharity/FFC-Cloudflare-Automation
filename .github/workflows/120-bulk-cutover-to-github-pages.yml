@@ -572,21 +572,32 @@ jobs:
           for d in $domains; do
             repo="FreeForCharity/FFC-EX-${d}"
             echo "Dispatching smoke for $repo ..."
-            if ! gh workflow run "Post-Deploy Smoke Test" --repo "$repo" --ref main 2>&1; then
+            started=$(date -u -d '30 seconds ago' +%Y-%m-%dT%H:%M:%SZ)
+            if ! sent=$(gh workflow run "Post-Deploy Smoke Test" --repo "$repo" --ref main 2>&1); then
+              printf '%s\n' "$sent"
               echo "::warning::Could not dispatch smoke for $repo (workflow may not exist on this repo)"
               printf '%s\tDISPATCH_FAILED\n' "$d" >> "$smoke_tsv"
               continue
             fi
-            # Settle a few seconds so the run is registered before we grab its id.
-            sleep 5
+            printf '%s\n' "$sent"
+            # Current `gh` answers a dispatch with the new run's own address, so take the id
+            # from there. Looking it up in the run list instead, once, after five seconds,
+            # counted a smoke that passed as a failure (2026-12-25) and could as well have
+            # picked up an older run. The list is the fallback for a `gh` that says nothing:
+            # asked until the run shows, and only for a run started since this dispatch.
+            run_id=$(printf '%s\n' "$sent" | sed -nE "s#.*/actions/runs/([0-9]+).*#\1#p" | tail -n 1)
             # An unreadable run list must land in the NO_RUN_ID branch below. The old
             # form captured the error body instead, which is non-empty and not "null",
             # so it was carried forward as if it were a run id — the poll step then
             # failed on every request and reported a smoke FAILURE for a run that was
             # very likely fine.
-            if ! run_id=$(gh_get run list --repo "$repo" --workflow "Post-Deploy Smoke Test" --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId'); then
-              run_id=""
-            fi
+            for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+              if [ -n "$run_id" ]; then break; fi
+              sleep 5
+              if ! run_id=$(gh_get run list --repo "$repo" --workflow "Post-Deploy Smoke Test" --event workflow_dispatch --created ">=$started" --limit 1 --json databaseId --jq '.[0].databaseId // empty'); then
+                run_id=""
+              fi
+            done
             if [ -z "$run_id" ] || [ "$run_id" = "null" ]; then
               echo "::warning::Could not locate dispatched smoke run for $repo"
               printf '%s\tNO_RUN_ID\n' "$d" >> "$smoke_tsv"

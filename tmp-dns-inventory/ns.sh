@@ -1,9 +1,8 @@
-d=hunnewellscottages.com; for h in www webdisk webmail whm mail cpanel ftp; do echo "Q HW $h old=$(dig +short A $h.$d @ns1.springshosting.net | tr '\n' ' ') new=$(dig +short A $h.$d @ns1.freeforcharity.org | tr '\n' ' ')"; done
-for h in cdn www ""; do echo "Q SF ${h:-@} cf=$(dig +short A ${h:+$h.}sfcityarts.org @1.1.1.1 | tr '\n' ' ') g=$(dig +short A ${h:+$h.}sfcityarts.org @8.8.8.8 | tr '\n' ' ') ffc=$(dig +short A ${h:+$h.}sfcityarts.org @ns1.freeforcharity.org | tr '\n' ' ')"; done
-for t in NS MX TXT A; do echo "Q CA $t $(dig +short $t cityarts.net @1.1.1.1 | tr '\n' ' ' | cut -c1-900)"; done; echo "Q CA www $(dig +short www.cityarts.net @1.1.1.1 | tr '\n' ' ')"
-curl -s -m 20 -L https://rdap.org/domain/cityarts.net | python3 -c 'import json,sys;d=json.load(sys.stdin);print("Q RDAP",[(e["eventAction"],e["eventDate"]) for e in d["events"]],[v[3] for x in d["entities"] if "registrar" in x["roles"] for v in x["vcardArray"][1] if v[0]=="fn"])'
-curl -sL -m 25 -A "Mozilla/5.0 Chrome/130" -D /tmp/h https://www.cityarts.net/ > /tmp/p; sed 's/^/Q H /' /tmp/h | cut -c1-200
-grep -oiE '<meta[^>]*(generator|description|author)[^>]*>' /tmp/p | cut -c1-300 | sed 's/^/Q M /'; grep -oE 'wp-content/(plugins|themes)/[a-zA-Z0-9_-]+' /tmp/p | sort | uniq -c | sed 's/^/Q P /'; grep -oE 'wp-includes/[^"'"'"' ]*ver=[0-9.]+' /tmp/p | sort -u | head -5 | sed 's/^/Q V /'
-curl -sL -m 20 -A "Mozilla/5.0" https://www.cityarts.net/wp-json/ | python3 -c 'import json,sys;d=json.load(sys.stdin);print("Q J",d.get("name"),d.get("description"),d.get("url"),d.get("home"),d.get("timezone_string"),d.get("namespaces"))'
-sed 's/<[^>]*>/ /g' /tmp/p | grep -iE '501|nonprofit|non-profit|EIN|tax|©|copyright' | tr -s ' ' | cut -c1-300 | head | sed 's/^/Q T /'
-curl -sI -m 15 https://www.cityarts.net/wordpress/wp-login.php | tr -d '\r' | grep -iE '^(HTTP|server|x-|set-cookie|location)' | cut -c1-160 | sed 's/^/Q L /'
+for q in sfcityarts.org; do for i in 1 2 3; do curl -s -m 25 "https://crt.sh/?q=%25.$q&output=json" -o /tmp/c.json -w "Q crt %{http_code} %{size_download}\n"; python3 - <<'P' && break
+import json
+d=json.load(open('/tmp/c.json')); r=sorted((x['not_before'][:10],x['issuer_name'][:60],x['name_value'].replace('\n',' ')) for x in d)
+print('Q CTN',sorted({n for x in d for n in x['name_value'].split()})); [print('Q CT',*x) for x in r[:8]]; print('Q CT ..',len(r),r[-1])
+P
+sleep 5; done; done
+curl -s -m 25 'https://api.certspotter.com/v1/issuances?domain=sfcityarts.org&include_subdomains=true&expand=dns_names&expand=issuer' | cut -c1-900 | sed 's/^/Q CS /'
+curl -s -m 25 'https://urlscan.io/api/v1/search/?q=domain:sfcityarts.org&size=50' | python3 -c 'import json,sys;d=json.load(sys.stdin);r=sorted((x["task"]["time"][:10],x["page"].get("domain"),x["page"].get("ip"),x["page"].get("asnname"),x["page"].get("server"),x["task"]["url"][:80]) for x in d["results"]);print("Q US",d.get("total"));[print("Q US",*x) for x in r[:12]+r[-3:]]'

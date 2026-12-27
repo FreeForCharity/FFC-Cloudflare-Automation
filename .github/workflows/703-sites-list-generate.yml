@@ -1,5 +1,6 @@
 name: '703. Sites List - Generate (CSV + JSON) [GH]'
-run-name: 'Generate Sites List'
+run-name: >-
+  LIVE: refresh FFC's list of sites (opens a pull request)
 
 # Generates the merged FFC sites list from the WHMCS / Cloudflare / WPMUDEV
 # exports plus the curated base list, runs per-domain health checks, and

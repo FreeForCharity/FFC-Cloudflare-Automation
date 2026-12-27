@@ -1,5 +1,7 @@
 name: '118. Domain - Registrar Lock / Unlock [WHMCS]'
-run-name: 'Domain lock ${{ inputs.action }} ${{ inputs.domain }} (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: ${{ inputs.action }} ${{
+  inputs.domain }} at its registrar (dry_run=${{ inputs.dry_run }})
 
 # Reads or changes a domain's registrar lock (clientTransferProhibited) in WHMCS,
 # ahead of an eNOM -> Cloudflare transfer (project #157). dry_run only reads the

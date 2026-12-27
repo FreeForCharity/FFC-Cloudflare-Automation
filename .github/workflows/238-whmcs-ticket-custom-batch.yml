@@ -1,6 +1,8 @@
 name: '238. WHMCS - Open Custom Tickets (batch, one approval) [WHMCS]'
 # Fixed text on purpose: run-name is public and rendered before validation.
-run-name: 'WHMCS Custom Ticket Batch (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: open a list of new WHMCS tickets
+  with their own wording (dry_run=${{ inputs.dry_run }})
 
 # Opens one NEW WHMCS ticket per entry, each with its own subject and message,
 # in ONE run behind ONE whmcs-prod approval (Clarke, 2026-11-15: "approve

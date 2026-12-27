@@ -1,5 +1,8 @@
 name: '244. cPanel - Deploy WHMCS Zeffy gateway (FTPS/lftp) [cPanel]'
-run-name: 'cPanel Deploy WHMCS Zeffy gateway (${{ inputs.mode }} @ ${{ inputs.module_ref }})'
+run-name: >-
+  ${{ inputs.mode == 'deploy' && 'LIVE: upload the Zeffy payment module to the WHMCS server' ||
+  'CHECK ONLY, changes nothing: compare the Zeffy payment module with the WHMCS server' }} (version
+  ${{ inputs.module_ref }})
 
 # Deploys the open-source Zeffy payment gateway for WHMCS
 # (github.com/FreeForCharity/FFC-IN-WHMCS-Zeffy-Gateway) to FFC's production WHMCS.

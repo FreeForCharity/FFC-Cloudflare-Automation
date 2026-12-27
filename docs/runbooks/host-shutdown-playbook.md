@@ -5,6 +5,9 @@ The checklist for retiring a hosting account FFC pays for. The reasoning behind 
 shutdowns and site migrations" (`docs/lessons-ledger.md`, L380 onward). Every cancel, delete, live
 DNS change and billing change needs Clarke's own yes.
 
+**A live domain means the site is in use.** If its DNS answers, treat the site as in use until its
+new home is proven. If Cloudflare hides the host and you can't tell, it is in use: don't delete it.
+
 ## Before you start
 
 - [ ] Read the `host-shutdown` skill and section 0 of the `wordpress-to-pages-migration` skill. Do
@@ -26,8 +29,13 @@ DNS change and billing change needs Clarke's own yes.
 - [ ] Ask each charity whether it has another site or a DNS plan of its own.
 - [ ] When the old nameserver hides its zone, build the list of names from certificate logs, common
       names and the panel. Include the old host's DKIM and SPF if any subdomain stays there.
-- [ ] For each domain: does the apex resolve to this host now, and does the panel show traffic this
-      month? A file copy with no traffic is not a hosted site.
+- [ ] For each domain: is it live, and where is it served from? The host's own address or traffic in
+      its panel proves it is here. A Cloudflare address, no traffic or an error page does not prove
+      it isn't.
+- [ ] Domain behind Cloudflare: 109 shows the real address when the zone is ours. When it is the
+      charity's, open a made-up address on the live domain and look for it in the old host's access
+      log, or ask the owner for a DNS export (`host-shutdown` skill, section 1). Can't tell? It is
+      in use.
 - [ ] A site is on GitHub only if the apex resolves to Pages **and** the response carries
       `x-github-request-id`. Staging records and repo settings prove nothing. From the cloud, read
       DNS with workflows 121 and 109.
@@ -97,8 +105,12 @@ DNS change and billing change needs Clarke's own yes.
 ## 6. Cancel and record
 
 - [ ] Every site is live with parity or retired with Clarke's yes, and every backup is verified.
-- [ ] One proof pack per site before its old copy is deleted: live DNS, who serves it now, pages and
-      media, mail host, backup date against last change, recent mail and tickets.
+- [ ] One proof pack per site before its old copy is deleted: live DNS, who serves it now and how
+      that was proven, what visitors see today and where it loads from afterward, pages and media,
+      mail host, backup date against last change, recent mail and tickets.
+- [ ] The delete request names every domain, and no tracker disagrees with the live check.
+- [ ] Right after any delete, plan change or server move, and again two days later: every domain
+      that was ever on the host opens at its bare and `www` address over https.
 - [ ] The host listed again on the last day; anything new since the inventory has a backup.
 - [ ] Last day for each yes worked back from the renewal date; portal sign-in arranged before it.
 - [ ] Present service id, IP, price and renewal date; cancel only on Clarke's explicit yes.

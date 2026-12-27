@@ -1,5 +1,6 @@
 name: '110. DNS - Create Zone (Admin) [CF]'
-run-name: 'Create Zone: ${{ inputs.domain }} (${{ inputs.account }})'
+run-name: >-
+  LIVE: create ${{ inputs.domain }} as a new zone in the ${{ inputs.account }} Cloudflare account
 
 on:
   workflow_dispatch:

@@ -1,5 +1,7 @@
 name: '114. Domain - Validate Cloudflare Registrar API Access (Read-only) [CF]'
-run-name: 'Validate Registrar access: ${{ inputs.account }}'
+run-name: >-
+  CHECK ONLY, changes nothing: does our access to Cloudflare's domain registrar work (${{
+  inputs.account }} account)
 
 # READ-ONLY: probes whether the selected Cloudflare token has Registrar API
 # rights (read + write). Never registers or changes anything. Wraps

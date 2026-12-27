@@ -1,5 +1,9 @@
 name: '106. DNS - Enforce Standard (DNS-only) [CF]'
-run-name: 'Enforce Standard: ${{ inputs.domain }} (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: set the ${{ inputs.pages_only &&
+  'GitHub Pages DNS records' || 'standard DNS records' }} on ${{ inputs.domain }}${{
+  inputs.confirm_mail_change && !inputs.pages_only && ', and MOVE ITS EMAIL to another provider' ||
+  '' }} (dry_run=${{ inputs.dry_run }})
 
 on:
   workflow_dispatch:

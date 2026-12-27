@@ -1,5 +1,7 @@
 name: '231. WHMCS - Domain Order Add (Register/Transfer) (Admin) [WHMCS]'
-run-name: 'Domain Order Add (${{ inputs.mode }}, ${{ inputs.order_type }}): ${{ inputs.domain }}'
+run-name: >-
+  ${{ inputs.mode == 'execute' && 'LIVE' || 'PREVIEW, changes nothing' }}: place a WHMCS order to
+  ${{ inputs.order_type }} ${{ inputs.domain }} for client ${{ inputs.client_id }}
 
 # Places a WHMCS domain order for an existing client by wrapping
 # scripts/whmcs-order-add.ps1 (WHMCS AddOrder). This is the entry point the

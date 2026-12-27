@@ -40,8 +40,8 @@ on:
         type: string
       field:
         description:
-          'Field name, or customfield:<id> for a service custom field; ignored when batch_json is
-          set'
+          'Field name, or customfield:<id> for a client or service custom field; ignored when
+          batch_json is set'
         required: false
         type: string
       value:

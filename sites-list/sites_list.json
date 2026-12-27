@@ -2860,7 +2860,7 @@
     "In WPMUDEV": "Yes",
     "Server In Use": "GitHub Pages",
     "Old Server Abandoned?": "Yes",
-    "Notes": "On GitHub Pages, restored from the Dec 4 backup and live over http (checked 2026-12-26); https certificate pending",
+    "Notes": "On GitHub Pages, restored from the Dec 4 backup; https enforced (checked 2026-12-27)",
     "Cloudflare IP": "185.199.108.153;185.199.109.153;185.199.110.153;185.199.111.153",
     "Is In Cloudflare": "Yes",
     "Repo URL": "https://github.com/FreeForCharity/FFC-EX-ftnfcog.org",

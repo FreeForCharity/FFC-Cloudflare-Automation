@@ -67,6 +67,12 @@ Every step below was missed once on one site, and each miss read as success some
   for its files over https. Check binding, certificate and build in that order, and tell Clarke to
   expect it before he opens the site. Do not blame his cache, and do not use a caching fetch tool as
   proof (L495).
+- **The charity's own old Cloudflare zone still answers.** Public resolvers are right, yet Settings →
+  Pages says "improperly configured (NotServedByPagesError)", because GitHub's check still reads the
+  old name servers (their NS records live 24 hours). Ask the old name servers directly to confirm.
+  Before a re-bind, press **Check again** on that page and test https: on ftnfcog.org (2026-12-27)
+  it answered "Certificate already exists", and https worked two minutes later while the DNS warning
+  still showed. A re-bind the evening before had not helped.
 
 A site served from a subdomain has no `www`, so set the repo variable `SMOKE_REQUIRE_WWW` to `false`
 or its smoke test stays red.

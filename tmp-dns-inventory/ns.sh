@@ -11,3 +11,4 @@ grep -E 'DIFF|\(' /tmp/c.txt; awk '{split($4,a,"."); print $3}' /tmp/c.txt | sor
 for h in app blog crm donation services mentors lta letstalk; do echo "Q SUB $h $(curl -sL -m 15 -o /dev/null -w '%{http_code} %{url_effective}' https://$h.letsleadwise.org/)"; done
 for u in facinggiantsnc.com www.facinggiantsnc.com sfcityarts.org www.sfcityarts.org; do for s in http https; do echo "Q FWD $s://$u $(curl -s -m 15 -o /dev/null -w '%{http_code} %{redirect_url}' $s://$u/test)"; done; done
 python3 -u tmp-dns-inventory/web.py tmp-dns-inventory/sw15.txt
+# 1798335498

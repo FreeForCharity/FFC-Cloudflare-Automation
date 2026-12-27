@@ -49,17 +49,17 @@ def test_a_valid_batch_plans_in_order_and_verbatim():
     assert [p["ticket"] for p in plan] == ["#483339", "#329605", "#030333"]
     assert [p["n"] for p in plan] == [1, 2, 3]
     assert plan[0]["message"] == GOOD[0]["message"].strip()
-    assert plan[1] == {"n": 2, "ticket": "#329605", "message": "", "status": "Closed"}
+    assert plan[1] == {"n": 2, "ticket": "#329605", "message": "", "status": "Closed", "note": ""}
     assert plan[2]["status"] == ""
 
 
 def test_the_summary_shows_every_message_and_status():
     text = mod.summary(mod.build_plan(json.dumps(GOOD)))
-    assert "3 ticket(s): 2 reply/replies, 1 status-only" in text
+    assert "3 ticket(s): 2 reply/replies, 1 without a reply, 0 staff-only note(s)" in text
     assert "ticket #483339, status after: Answered" in text
     assert "ticket #329605, status after: Closed" in text
     assert "status after: (unchanged)" in text
-    assert "status change only" in text
+    assert "No reply to the client" in text
     assert GOOD[0]["message"].strip() in text
 
 
@@ -69,13 +69,39 @@ def test_malformed_batches_refuse():
     refuses([GOOD[1]] * 41, "at most 40")
     refuses([{"ticket": "483339", "status": "Closed"}], "leading '#'")
     refuses([{"ticket": "#48 3339", "status": "Closed"}], "leading '#'")
-    refuses([{"ticket": "#1"}], "give a message, a status, or both")
-    refuses([{"ticket": "#1", "message": "  ", "status": ""}], "give a message, a status, or both")
+    refuses([{"ticket": "#1"}], "give a message, a status, an emailed date")
+    refuses([{"ticket": "#1", "message": "  ", "status": ""}], "give a message, a status, an emailed date")
     refuses([{"ticket": "#1", "status": "Resolved"}], "status must be one of")
     refuses([{"ticket": "#1", "status": "closed"}], "status must be one of")
     refuses([{**GOOD[1], "client_id": "4"}], "unknown keys")
     refuses([GOOD[1], GOOD[1]], "repeats ticket #329605")
     refuses([{"ticket": "#1", "message": 5}], "message must be a string")
+
+
+def test_emailed_adds_a_fixed_staff_only_note():
+    plan = mod.build_plan(json.dumps([
+        {"ticket": "#1", "status": "Answered", "emailed": "2026-12-20"},
+        {"ticket": "#2", "emailed": "2026-12-20"},
+    ]))
+    note = ("Answered by direct email on 2026-12-20, outside this ticket."
+            " The email is in the sender's Sent Items.")
+    assert [p["note"] for p in plan] == [note, note]
+    assert plan[0]["status"] == "Answered" and plan[1]["status"] == ""
+    text = mod.summary(plan)
+    assert "2 staff-only note(s)" in text and f"Staff-only note: {note}" in text
+    # Only a real, past date gets in: no free text can reach the note or the public log.
+    for bad in ("yesterday", "2026-13-01", "2026-12-20 to Pat", "20261220", 20261220, True):
+        refuses([{"ticket": "#1", "emailed": bad}], "emailed must be a date")
+    refuses([{"ticket": "#1", "emailed": "2999-01-01"}], "in the future")
+
+
+def test_the_workflow_adds_the_note_before_the_status_and_only_as_staff():
+    wf = WORKFLOW.read_text(encoding="utf-8")
+    send = wf.split("Reply and set status on every ticket", 1)[1]
+    note = send.index("-InternalNote -Message $note")
+    assert note < send.index("$cmd += @('-Status', $status)")
+    assert send.count("-InternalNote") == 1
+    assert "nothing else was changed on this ticket" in send
 
 
 def test_pii_and_unsafe_text_refuse():
@@ -136,6 +162,8 @@ TESTS = [
     test_a_valid_batch_plans_in_order_and_verbatim,
     test_the_summary_shows_every_message_and_status,
     test_malformed_batches_refuse,
+    test_emailed_adds_a_fixed_staff_only_note,
+    test_the_workflow_adds_the_note_before_the_status_and_only_as_staff,
     test_pii_and_unsafe_text_refuse,
     test_cli_writes_the_plan_and_fails_closed,
     test_reply_script_has_a_status_path_and_keeps_attribution,

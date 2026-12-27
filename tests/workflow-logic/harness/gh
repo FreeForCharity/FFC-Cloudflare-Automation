@@ -433,6 +433,10 @@ print(json.dumps(rows))'
           echo '{"message":"Bad credentials","status":"401"}'
           exit 1
         fi
+        # Answers with nothing for the first N asks, the way a new run is slow to show.
+        if [ "$(grep -c '^run list' "${TEST_GH_LOG:-/dev/null}")" -le "${TEST_RUN_LIST_SLOW:-0}" ]; then
+          exit 0
+        fi
         printf '%s\n' "${TEST_RUN_ID:-}"
         ;;
       view)
@@ -450,6 +454,8 @@ print(json.dumps(rows))'
       echo "could not dispatch workflow" >&2
       exit 1
     fi
+    # Current gh answers with the new run's address; an older one says nothing.
+    if [ -n "${TEST_WORKFLOW_RUN_URL:-}" ]; then echo "$TEST_WORKFLOW_RUN_URL"; fi
     ;;
   issue)
     # 736 archive: gh issue comment|close|list <n|--repo r> ...

@@ -45,6 +45,9 @@ PHRASES = {
     # Not a status: where the site runs, when it is on a server FFC does not own
     # (Clarke, 2026-12-25, for American Legion Post 64).
     "HOST-OWN-INTERSERVER": "site runs on the charity's own individual InterServer account, not an FFC one",
+    # Not a status either: the applicant was answered from a mailbox, not from
+    # WHMCS, so staff and agents would not see it otherwise (Clarke, 2026-12-26).
+    "EMAILED-APPLICANT": "answered by direct email, waiting on the applicant",
 }
 
 

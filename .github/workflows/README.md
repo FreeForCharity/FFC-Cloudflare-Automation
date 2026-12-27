@@ -606,6 +606,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 245 | WHMCS - Re-send Client Emails (batch, one approval) [WHMCS] | `245-whmcs-email-resend.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
 | 246 | WHMCS - Reply In Place + Set Status (batch, one approval) [WHMCS] | `246-whmcs-ticket-reply-batch.yml` | workflow_dispatch | Writes (gated) | ✅ whmcs-prod |
 | 247 | cPanel - Deploy WHMCS Verify with LinkedIn add-on (FTPS/lftp) [cPanel] | `247-whmcs-linkedin-verify-deploy.yml` | workflow_dispatch | Writes (verify default) | ✅ whmcs-prod |
+| 249 | WHMCS - Client Custom Fields (by name, read-only) [WHMCS] | `249-whmcs-client-custom-fields.yml` | workflow_dispatch | Reads | whmcs-prod-read |
 ### 3xx — Microsoft (M365 / Azure / Graph)
 
 | # | Workflow | File | Triggers | Safety | Approval env |

@@ -274,9 +274,14 @@ Get ready, with nothing changed yet:
       has moved, and carries on.
 - [ ] Its `deploy.yml` has `workflow_dispatch`, or 120 can't start the deploy it needs after the
       bind.
+- [ ] The repo has the current `post-deploy-smoke.yml` and `scripts/classify-donation-response.cjs`,
+      byte for byte from `FFC-IN-FFC_Single_Page_Template`. Then the preview's own run lists what
+      would fail after the switch ("Before the switch: ..."), and 121 and job 1 of 120 repeat it. An
+      older copy says nothing until the domain has moved. Settle each line first (L537).
 - [ ] The smoke test knows how this site takes donations: `donationScope` in
-      `.github/smoke.config.json`. Open the donate page and reach the payment step; a security tag
-      can block it.
+      `.github/smoke.config.json`. `manual` is for gifts the test can't follow, like a bank app code
+      or a phone call; `none` only for a site that takes no gifts. Open the donate page and reach
+      the payment step; a security tag can block it.
 - [ ] Run 121. Its "Switch check" lists what 120 will refuse and names the old address to give it; a
       missing `public/CNAME` is expected there until the pull request merges. Before that merge
       "Artifact apex-ready" may show as a blocker, and that one is expected. Any other blocker is
@@ -345,11 +350,11 @@ zone and does the Pages step, still with both approvals.
 - [ ] The naked domain has exactly GitHub's four A records and no foreign AAAA. One old address
       beside them keeps sending some visitors to the old host.
 - [ ] Compare the zone with the "must be identical" list. Mail still arrives.
-- [ ] Smoke test red? Read which check. Known false alarms: Zeffy answers 403 to robots; older
-      copies' test reads the first `<footer>`, which can be the old theme's (take the footer part of
-      `post-deploy-smoke.yml` from the footer-only template before the switch); it can test the
-      build from before the switch, and re-running it tests the same old build, so dispatch a new
-      one on `main`.
+- [ ] Smoke test red? Read which check. Known false alarms: Zeffy answers 403 to robots; an older
+      copy reads only the first `<footer>`, which can be the old theme's, and asks a PayPal button's
+      form for its bare address, which is always a 404 (bring the current copy over, as in the list
+      before the switch); it can test the build from before the switch, and re-running it tests the
+      same old build, so dispatch a new one on `main`.
 - [ ] Close the "Production deployment failed" issues the switch opened, once you know why.
 - [ ] Each question only the charity can answer has its own issue on the site repo (L469).
 - [ ] Tell the owner, on a draft Clarke approves: the live link, <https://ffcadmin.org/site-owner/>

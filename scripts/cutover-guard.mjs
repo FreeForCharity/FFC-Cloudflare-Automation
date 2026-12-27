@@ -23,7 +23,8 @@
  *
  *   node scripts/cutover-guard.mjs --domains=a.org,b.org [--legacy-ip=1.2.3.4]
  *        [--skip-dns] [--skip-cname] [--no-mail] [--report-only] [--plan [--purpose=text]]
- *        (--legacy-ip=ask names the old address instead of refusing it)
+ *        (--legacy-ip=ask names the old address instead of refusing it, and
+ *        --legacy-ip=zone leaves it to the run, which reads the zone and keeps it out of the log)
  *   node scripts/cutover-guard.mjs --self-test
  *
  * Exit codes: 0 nothing refused (or --report-only), 1 refused, 2 usage.
@@ -174,7 +175,13 @@ export function judge(f) {
   const old = f.a.filter((ip) => !GH_PAGES_IPV4.has(ip) && !isCloudflare(ip));
   // 121 runs this before anyone has typed the old address, so there it says which one to give.
   const ask = f.legacyIp === 'ask' && old.length === 1;
-  const legacy = ask ? old[0] : f.legacyIp && f.legacyIp !== 'ask' ? f.legacyIp : DEFAULT_LEGACY_IP;
+  const fromZone = f.legacyIp === 'zone';
+  const legacy =
+    ask || (fromZone && old.length === 1)
+      ? old[0]
+      : f.legacyIp && f.legacyIp !== 'ask'
+        ? f.legacyIp
+        : DEFAULT_LEGACY_IP;
   const strayA = old.filter((ip) => ip !== legacy);
   if (ask && !already) note.push(`give 120 legacy_apex_ip=${legacy}`);
   if (strayA.length)
@@ -192,6 +199,10 @@ export function judge(f) {
   if (proxied && !f.legacyIp)
     stop.push(
       'the domain is behind the Cloudflare proxy, so its real address is hidden, and no legacy_apex_ip was given. Read it in 126 and give it, or it stays beside GitHub',
+    );
+  else if (proxied && fromZone)
+    note.push(
+      'the domain is behind the Cloudflare proxy. The run reads the old address from the zone, does not show it, and changes nothing there if it finds more than one. In 126, check that there is no AAAA',
     );
   else if (proxied)
     note.push(
@@ -471,6 +482,17 @@ async function selfTest() {
     [
       'old address asked for, two found',
       { legacyIp: 'ask', a: ['203.0.113.9', '198.51.100.7'] },
+      /would stay/,
+    ],
+    ['old address left to the zone', { legacyIp: 'zone' }, null],
+    [
+      'old address left to the zone, behind the proxy',
+      { legacyIp: 'zone', a: ['104.21.3.4'] },
+      null,
+    ],
+    [
+      'old address left to the zone, two seen',
+      { legacyIp: 'zone', a: ['203.0.113.9', '198.51.100.7'] },
       /would stay/,
     ],
     ['IPv6 stays', { aaaa: ['2001:db8::1'] }, /IPv6/],

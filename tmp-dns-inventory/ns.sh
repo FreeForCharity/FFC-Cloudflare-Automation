@@ -1,8 +1,5 @@
-for d in sfcityarts.org letsleadwise.org; do echo "Q REG $d $(dig +norec NS $d @a0.org.afilias-nst.info +noall +authority +answer | awk '$4=="NS"{print $5"/"$2}' | sort -u | tr '\n' ' ')"; done
-for h in cdn www "" images media static assets blog mail wordpress shop tickets staging dev; do f=${h:+$h.}sfcityarts.org; for s in eve.ns.cloudflare.com ns1.freeforcharity.org 1.1.1.1 8.8.8.8; do for t in A CNAME; do echo "Q $f $t @$s $(dig +short $t $f @$s | sort | tr '\n' ' ') [$(dig $t $f @$s | grep -o 'status: [A-Z]*')]"; done; done; done | grep -vE '  \[status: NXDOMAIN\]|cityarts.org CNAME @[^ ]+  \['
-curl -sL -m 25 -A "Mozilla/5.0 Chrome/130" https://www.cityarts.net/ -D /tmp/h > /tmp/p; grep -iE '^(server|x-|via|cf-|link|age)' /tmp/h | cut -c1-160 | sed 's/^/Q H /'
-grep -oE '(https?:)?//[A-Za-z0-9.-]*sfcityarts.org' /tmp/p | sort | uniq -c | sed 's/^/Q REF /'; grep -oE '(https?:)?//[A-Za-z0-9.-]+' /tmp/p | sort | uniq -c | sort -rn | head -30 | sed 's/^/Q HOST /'
-for u in $(grep -oE 'https?://cdn.sfcityarts.org/[^"'"'"' ),<>]+' /tmp/p | sort -u | head -6); do echo "Q IMG $(curl -s -m 15 -o /dev/null -w '%{http_code} %{size_download} %{remote_ip}' "$u") $u"; done
-u=$(grep -oE 'https?://cdn.sfcityarts.org/[^"'"'"' ),<>]+' /tmp/p | head -1); curl -sI -m 15 "$u" | cut -c1-160 | sed 's/^/Q CDNH /'
-for r in 104.21.24.62; do echo "Q OLD $(curl -s -m 15 --resolve cdn.sfcityarts.org:443:$r -o /dev/null -w '%{http_code} %{size_download}' "$u") via old edge"; done
-echo | openssl s_client -connect cdn.sfcityarts.org:443 -servername cdn.sfcityarts.org 2>/dev/null | openssl x509 -noout -issuer -subject -dates -ext subjectAltName 2>/dev/null | sed 's/^/Q CERT /'
+curl -sL -m 25 -A "Mozilla/5.0 Chrome/130" https://www.cityarts.net/ > /tmp/p
+for u in $(grep -oE 'https?://cdn.sfcityarts.org/[^"'"'"' ),<>]+' /tmp/p | sort -u); do v=${u/cdn.sfcityarts.org/www.cityarts.net}; a=$(curl -s -m 15 -o /tmp/a -w '%{http_code} %{size_download}' "$u"); b=$(curl -sL -m 15 -o /tmp/b -w '%{http_code} %{size_download} %{num_redirects}' "$v"); cmp -s /tmp/a /tmp/b && c=same || c=differs; echo "Q PAIR $c [$a] [$b] ${u#https://cdn.sfcityarts.org}"; done
+for d in sfcityarts.org letsleadwise.org; do echo "Q REG $d $(dig +norec NS $d @a0.org.afilias-nst.info +noall +authority | awk '{print $5"/"$2}' | sort | tr '\n' ' ')"; done
+echo "Q CT $(curl -s -m 30 'https://crt.sh/?q=%25.sfcityarts.org&output=json' | python3 -c 'import json,sys;d=json.load(sys.stdin);print(sorted({n for r in d for n in r["name_value"].split()}), min(r["not_before"] for r in d))')"
+echo "Q CT2 $(curl -s -m 30 'https://crt.sh/?q=%25.letsleadwise.org&output=json' | python3 -c 'import json,sys;d=json.load(sys.stdin);print(sorted({n for r in d for n in r["name_value"].split()}))')"

@@ -73,6 +73,15 @@ def test_contact_details_inside_a_public_value_are_masked():
     assert "[email hidden]" in value and "[phone hidden]" in value
 
 
+def test_an_empty_rendered_link_is_empty_and_a_set_one_is_its_url():
+    rep = report([
+        {"id": 8, "value": '<a href="" target="_blank"></a>'},
+        {"id": 6, "value": '<a href="https://wonder.org/" target="_blank">https://wonder.org/</a>'},
+    ])
+    assert by_id(rep)[8]["state"] == "empty"
+    assert by_id(rep)[6]["value"] == "https://wonder.org/"
+
+
 def test_the_ein_prints():
     assert by_id(report([{"id": 5, "value": "82-5116959"}]))[5]["value"] == "82-5116959"
 

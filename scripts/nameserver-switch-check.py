@@ -32,6 +32,7 @@ import argparse
 import collections
 import concurrent.futures
 import html
+import http.client
 import importlib.util
 import ipaddress
 import json
@@ -152,8 +153,11 @@ def registry(domain: str, ask=dig) -> tuple[list[str], bool | None]:
 def fetch(url: str, timeout: float = 25, limit: int = 3_000_000) -> tuple[str, str]:
     """(address after redirects, text). Raises OSError or ValueError when it can't be read."""
     ask = urllib.request.Request(url, headers={"User-Agent": "FFC-nameserver-switch-check"})
-    with urllib.request.urlopen(ask, timeout=timeout) as reply:
-        return reply.geturl(), reply.read(limit).decode("utf-8", "replace")
+    try:
+        with urllib.request.urlopen(ask, timeout=timeout) as reply:
+            return reply.geturl(), reply.read(limit).decode("utf-8", "replace")
+    except http.client.HTTPException as exc:  # a link with a space in it, or an answer cut short
+        raise OSError(str(exc)) from exc
 
 
 def hosts_in(domain: str, text: str) -> set[str]:

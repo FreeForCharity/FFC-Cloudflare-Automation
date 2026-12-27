@@ -28,6 +28,8 @@ _spec = importlib.util.spec_from_file_location("ns_switch", SCRIPT)
 sw = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sw)
 
+REAL_FETCH = sw.fetch
+
 D = "one.example.org"
 OLD, OLD2, NEW, NEW2 = "ns.old-host.net", "ns2.old-host.net", "ns1.ffc.example", "ns2.ffc.example"
 PAIR = {(D, "NS"): {NEW, NEW2}}
@@ -175,6 +177,14 @@ def test_unreadable_certificate_logs_stop_the_run():
     finally:
         sw.time.sleep = was
     assert rc == 1 and any("certificate logs could not be read" in s for s in row["stops"]), row
+
+
+def test_a_link_nobody_can_open_is_an_ordinary_failure():
+    try:
+        REAL_FETCH("http://192.0.2.1/a b.css")
+    except OSError:
+        return
+    raise AssertionError("a bad link must not end the run")
 
 
 def test_only_hosts_below_the_domain_are_taken_from_a_text():

@@ -46,6 +46,22 @@ RECORDS = [
 ]
 
 
+HOME = f"https://{D}/"
+LOGS = {"crt.sh": "[]"}  # the certificate log answers and knows nothing
+
+
+def web(pages):
+    """A fake web. Keys are whole addresses, or a host for every address there. A tuple is a redirect."""
+
+    def fetch(url, **_):
+        page = pages.get(url, pages.get(url.split("/")[2]))
+        if page is None:
+            raise OSError("no answer")
+        return page if isinstance(page, tuple) else (url, page)
+
+    return fetch
+
+
 def world(old=TODAY, new=None, records=RECORDS, public=None, old2=None, broken=()):
     """Fake DNS. A server without answers refuses, a (name, type) in `broken` fails at the old host."""
     new = {**sw.zone_values(records), **PAIR} if new is None else new
@@ -74,7 +90,8 @@ def registry(servers=(OLD,), signed=False):
         sw.registry = was
 
 
-def run(records=RECORDS, old=TODAY, flags=(), servers=(OLD,), signed=False, **dns):
+def run(records=RECORDS, old=TODAY, flags=(), servers=(OLD,), signed=False, pages=None, **dns):
+    sw.fetch = web(LOGS if pages is None else pages)
     os.environ["CLOUDFLARE_API_TOKEN_FFC"] = "ffc"
     sw.prep.find_zone = lambda d, t: None if records is None else {"id": "z", "name": d}
     sw.imp.fetch_records = lambda z, t: records
@@ -113,6 +130,56 @@ def test_a_leftover_second_mail_policy_stops_the_run():
 def test_a_proxied_answer_is_an_unknown_server_and_stops_the_run():
     rc, row, _ = run(old={**TODAY, (D, "A"): {"104.21.5.6"}})
     assert rc == 1 and any("real server is not known" in s for s in row["stops"]), row
+
+
+CDN = {**TODAY, ("files7." + D, "A"): {"104.21.5.6"}}
+
+
+def test_a_name_the_live_site_uses_stops_the_run_even_when_accepted():
+    # The domain only forwards, and the page it forwards to loads its styles from a name nobody guesses.
+    for link in (f"<link href='https://files7.{D}/a.css'>", f'"https:\\/\\/files7.{D}\\/a.js"', f"u=https%3A%2F%2FFILES7.{D}%2Fa"):
+        pages = {**LOGS, HOME: ("https://www.other.example.net/", link)}
+        for flags in ((), ("--accept", D), ("--accept", D + "+mail")):
+            rc, row, _ = run(old=CDN, pages=pages, flags=flags)
+            assert rc == 1 and [s for s in row["stops"] if "Add the record first" in s and "files7." in s], (link, flags, row)
+    # With the record in the zone it is compared like any other name.
+    recs = [*RECORDS, {"type": "CNAME", "name": "files7." + D, "content": "other.example.net"}]
+    rc, row, _ = run(recs, old=CDN, pages=pages, flags=("--accept", D))
+    assert rc == 0, row
+    # A dead link is not a name anybody has.
+    assert run(pages=pages)[0] == 0
+
+
+def test_a_name_on_a_further_page_or_behind_a_wildcard_is_found():
+    pages = {**LOGS, HOME: '<a href="/about">x</a><a href="/big.pdf">y</a>', HOME + "about": f"<img src=//files7.{D}/x.png>"}
+    rc, row, _ = run(old=CDN, pages=pages, flags=("--accept", D))
+    assert rc == 1 and any("files7." in s for s in row["stops"]), row
+    old = {**TODAY, **{(n + "." + D, "A"): {"192.0.2.1"} for n in ("zq7probe", "files7")}}
+    rc, row, _ = run(old=old, pages=pages, flags=("--accept", D))
+    assert rc == 1 and any("files7." in s for s in row["stops"]), row
+
+
+def test_a_name_in_the_certificate_logs_is_compared():
+    crt = json.dumps([{"name_value": f"*.{D}\nfiles7.{D}"}])
+    spot = json.dumps([{"dns_names": [f"files7.{D}", "x.example.net"]}])
+    for logs in ({"crt.sh": crt}, {"api.certspotter.com": spot}, {"crt.sh": "<html>busy", "api.certspotter.com": spot}):
+        rc, row, _ = run(old=CDN, pages=logs)
+        assert rc == 1 and any("A files7." in s for s in row["stops"]), (logs, row)
+        assert any("no page of its site could be read" in n for n in row["notes"]), row
+
+
+def test_unreadable_certificate_logs_stop_the_run():
+    was, sw.time.sleep = sw.time.sleep, lambda n: None
+    try:
+        rc, row, _ = run(pages={HOME: "hello"}, flags=("--accept", D))
+    finally:
+        sw.time.sleep = was
+    assert rc == 1 and any("certificate logs could not be read" in s for s in row["stops"]), row
+
+
+def test_only_hosts_below_the_domain_are_taken_from_a_text():
+    text = f"a.{D} b.{D}.evil.net c.{D}-x.net xone.example.org {D} info@d.{D}, e.{D}. *.{D}"
+    assert sw.hosts_in(D, text) == {"a." + D, "d." + D, "e." + D}
 
 
 def test_a_name_beside_the_zone_is_probed():

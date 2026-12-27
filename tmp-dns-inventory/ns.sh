@@ -1,5 +1,8 @@
-one(){ d=$1; t=${d##*.}; p=$(dig +short NS $t. | head -1); n=$(dig +norec NS $d @$p +noall +authority +answer | awk '$4=="NS"{print $5}' | sort -u | tr '\n' ' ')
-echo "Q REG $d $n"; for t in A AAAA MX TXT; do for h in "" www. mail. _dmarc.; do for s in 1.1.1.1 ns1.freeforcharity.org; do v=$(dig +short $t $h$d @$s | sort | tr '\n' ' '); [ -n "$v" ] && echo "Q VAL $h$d $t @$s $v"; done; done; done; echo "Q SOA $d $(dig +short SOA $d @ns1.freeforcharity.org) | $(dig SOA $d @1.1.1.1 | grep -o 'status: [A-Z]*')"; }
-export -f one; xargs -n1 bash -c 'one $0' < tmp-dns-inventory/sw15.txt
-python3 -u tmp-dns-inventory/web.py tmp-dns-inventory/sw15.txt
-# 2
+for d in sfcityarts.org letsleadwise.org; do echo "Q REG $d $(dig +norec NS $d @a0.org.afilias-nst.info +noall +authority +answer | awk '$4=="NS"{print $5"/"$2}' | sort -u | tr '\n' ' ')"; done
+for h in cdn www "" images media static assets blog mail wordpress shop tickets staging dev; do f=${h:+$h.}sfcityarts.org; for s in eve.ns.cloudflare.com ns1.freeforcharity.org 1.1.1.1 8.8.8.8; do for t in A CNAME; do echo "Q $f $t @$s $(dig +short $t $f @$s | sort | tr '\n' ' ') [$(dig $t $f @$s | grep -o 'status: [A-Z]*')]"; done; done; done | grep -vE '  \[status: NXDOMAIN\]|cityarts.org CNAME @[^ ]+  \['
+curl -sL -m 25 -A "Mozilla/5.0 Chrome/130" https://www.cityarts.net/ -D /tmp/h > /tmp/p; grep -iE '^(server|x-|via|cf-|link|age)' /tmp/h | cut -c1-160 | sed 's/^/Q H /'
+grep -oE '(https?:)?//[A-Za-z0-9.-]*sfcityarts.org' /tmp/p | sort | uniq -c | sed 's/^/Q REF /'; grep -oE '(https?:)?//[A-Za-z0-9.-]+' /tmp/p | sort | uniq -c | sort -rn | head -30 | sed 's/^/Q HOST /'
+for u in $(grep -oE 'https?://cdn.sfcityarts.org/[^"'"'"' ),<>]+' /tmp/p | sort -u | head -6); do echo "Q IMG $(curl -s -m 15 -o /dev/null -w '%{http_code} %{size_download} %{remote_ip}' "$u") $u"; done
+u=$(grep -oE 'https?://cdn.sfcityarts.org/[^"'"'"' ),<>]+' /tmp/p | head -1); curl -sI -m 15 "$u" | cut -c1-160 | sed 's/^/Q CDNH /'
+for r in 104.21.24.62; do echo "Q OLD $(curl -s -m 15 --resolve cdn.sfcityarts.org:443:$r -o /dev/null -w '%{http_code} %{size_download}' "$u") via old edge"; done
+echo | openssl s_client -connect cdn.sfcityarts.org:443 -servername cdn.sfcityarts.org 2>/dev/null | openssl x509 -noout -issuer -subject -dates -ext subjectAltName 2>/dev/null | sed 's/^/Q CERT /'

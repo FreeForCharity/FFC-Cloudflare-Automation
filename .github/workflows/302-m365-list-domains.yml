@@ -1,5 +1,6 @@
 name: '302. M365 (FFC Tenant) - List Tenant Domains [M365]'
-run-name: 'M365: List tenant domains'
+run-name: >-
+  CHECK ONLY, changes nothing: list the domains in FFC's Microsoft 365
 
 on:
   workflow_dispatch:

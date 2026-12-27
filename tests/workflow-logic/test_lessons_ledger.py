@@ -392,7 +392,7 @@ def test_a_docs_path_tier_is_not_mistaken_for_an_attempt_at_the_doc_tier():
 #     nothing about DKIM — wrong by 166 lines, in a row whose conclusion rested
 #     on it. Caught by an LLM reviewer on #1093; the 26-test suite was green
 #     before and after.
-#   * `105-manage-record.yml:178-184` drifted three times in a week as ordinary
+#   * `105-manage-record.yml:179-185` drifted three times in a week as ordinary
 #     churn moved content above it, and landed on an `actions/checkout` block.
 #
 # What is decidable here is narrow, and the narrowness is deliberate: whether
@@ -862,7 +862,7 @@ def test_the_citation_guard_sees_a_line_past_the_end_of_the_file():
 def test_the_citation_guard_sees_a_line_that_content_moved_off():
     """Both shapes of the 105 drift: the empty line, and the bare `#`.
 
-    `105-manage-record.yml:178` was empty when #1095 was filed and a lone `#` by
+    `105-manage-record.yml:179` was empty when #1095 was filed and a lone `#` by
     the time it was fixed — the same defect, one week of churn apart. A rule
     written as `line.strip()` catches the first and passes the second.
     """

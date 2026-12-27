@@ -1,4 +1,6 @@
 name: '601. WPMUDEV - Export Sites/Domains (Read-only) [WPMUDEV]'
+run-name: >-
+  CHECK ONLY, changes nothing: list the sites and domains in WPMU DEV
 
 on:
   workflow_dispatch:

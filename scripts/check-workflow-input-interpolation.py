@@ -54,7 +54,7 @@ WHICH INPUT TYPES COUNT AS FREE TEXT
     counted `type: string` only. It is the fail-safe direction and it is not
     hypothetical here:
 
-        101-domain-status.yml:684   const issueNumber = Number('${{ inputs.issue_number }}');
+        101-domain-status.yml:685   const issueNumber = Number('${{ inputs.issue_number }}');
 
     `issue_number` is `type: number`, sitting in a SINGLE-quoted JS literal in a
     `github-script` step, in a workflow that enters `m365-prod`. If GitHub does
@@ -1470,7 +1470,7 @@ def compare(current: dict[str, tuple[str, ...]],
 
 REMEDY = (
     "Pass the value through `env:` instead of interpolating it into the script "
-    "body, which is what 105-manage-record.yml:178-184 already does:\n"
+    "body, which is what 105-manage-record.yml:179-185 already does:\n"
     "    env:\n"
     "      DOMAIN: ${{ inputs.domain }}\n"
     "    run: |\n"

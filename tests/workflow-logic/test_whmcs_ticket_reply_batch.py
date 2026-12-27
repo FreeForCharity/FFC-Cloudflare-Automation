@@ -123,7 +123,7 @@ def test_the_workflow_gates_send_and_stays_out_of_the_broker_policy():
     assert "if: inputs.dry_run == false" in wf
     assert "default: true" in wf
     assert "${{ inputs.replies_json }}" in wf.split("REPLIES_JSON:", 1)[1].splitlines()[0]
-    assert "inputs.replies_json" not in wf.split("run-name:", 1)[1].splitlines()[0]
+    assert "inputs.replies_json" not in wf.split("run-name:", 1)[1].split("\n\n", 1)[0]
     # Inputs reach the shell only through env, never interpolated into the script.
     send = wf.split("Reply and set status on every ticket", 1)[1]
     assert "${{ inputs." not in send.split("run: |", 1)[1]

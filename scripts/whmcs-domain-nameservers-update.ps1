@@ -50,7 +50,13 @@ param(
     # Fail (instead of warn) when the public registry (RDAP) does not yet list the
     # new nameservers after the registrar accepted them.
     [Parameter()]
-    [switch]$RequireRegistryMatch
+    [switch]$RequireRegistryMatch,
+
+    # Make the set EXACTLY the names given: a slot left out is emptied. Without this a
+    # domain moving from four nameservers to two keeps the old third and fourth, so part
+    # of its visitors and mail would still be answered by the old provider.
+    [Parameter()]
+    [switch]$Exact
 )
 
 $ErrorActionPreference = 'Stop'
@@ -287,13 +293,14 @@ function ConvertTo-NameServerList {
 function Get-NameServerDiffCount {
     param(
         [Parameter(Mandatory = $true)][AllowEmptyString()][string[]]$Wanted,
-        [Parameter(Mandatory = $true)][AllowEmptyString()][string[]]$Current
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string[]]$Current,
+        [Parameter()][switch]$Exact
     )
 
     $n = 0
     for ($i = 0; $i -lt 5; $i++) {
         $w = if ($Wanted[$i]) { $Wanted[$i] } else { '' }
-        if ($w -and $w -ne $Current[$i]) { $n++ }
+        if (($w -or $Exact) -and $w -ne $Current[$i]) { $n++ }
     }
     return $n
 }
@@ -379,9 +386,9 @@ try {
 
     $ns1 = if ($NameServer1) { $NameServer1.Trim().ToLowerInvariant() } else { $env:WHMCS_NAMESERVER_1 }
     $ns2 = if ($NameServer2) { $NameServer2.Trim().ToLowerInvariant() } else { $env:WHMCS_NAMESERVER_2 }
-    $ns3 = if ($NameServer3) { $NameServer3.Trim().ToLowerInvariant() } else { $env:WHMCS_NAMESERVER_3 }
-    $ns4 = if ($NameServer4) { $NameServer4.Trim().ToLowerInvariant() } else { $env:WHMCS_NAMESERVER_4 }
-    $ns5 = if ($NameServer5) { $NameServer5.Trim().ToLowerInvariant() } else { $env:WHMCS_NAMESERVER_5 }
+    $ns3 = if ($NameServer3) { $NameServer3.Trim().ToLowerInvariant() } elseif ($Exact) { '' } else { $env:WHMCS_NAMESERVER_3 }
+    $ns4 = if ($NameServer4) { $NameServer4.Trim().ToLowerInvariant() } elseif ($Exact) { '' } else { $env:WHMCS_NAMESERVER_4 }
+    $ns5 = if ($NameServer5) { $NameServer5.Trim().ToLowerInvariant() } elseif ($Exact) { '' } else { $env:WHMCS_NAMESERVER_5 }
 
     if ([string]::IsNullOrWhiteSpace($ns1) -or [string]::IsNullOrWhiteSpace($ns2)) {
         throw 'NameServer1 and NameServer2 are required. Provide -NameServer1/-NameServer2 or set WHMCS_NAMESERVER_1/WHMCS_NAMESERVER_2.'
@@ -393,14 +400,15 @@ try {
     # which is the one thing you need to undo a wrong repoint.
     $wanted = @($ns1, $ns2, $ns3, $ns4, $ns5) | ForEach-Object { if ($_) { ([string]$_).Trim().TrimEnd('.').ToLowerInvariant() } else { '' } }
     $current = ConvertTo-NameServerList -Source $existing
+    $blank = if ($Exact) { '(empty)' } else { '(unchanged)' }
     Write-Host 'WHMCS record:'
     for ($i = 0; $i -lt 5; $i++) {
         $w = $wanted[$i]
         if ($w -or $current[$i]) {
-            Write-Host "- ns$($i + 1): $(if ($current[$i]) { $current[$i] } else { '(unset)' }) -> $(if ($w) { $w } else { '(unchanged)' })"
+            Write-Host "- ns$($i + 1): $(if ($current[$i]) { $current[$i] } else { '(unset)' }) -> $(if ($w) { $w } else { $blank })"
         }
     }
-    $dbChanges = Get-NameServerDiffCount -Wanted $wanted -Current $current
+    $dbChanges = Get-NameServerDiffCount -Wanted $wanted -Current $current -Exact:$Exact
 
     # The registrar is a separate system. WHMCS's record can already say the right
     # thing while the registrar (and so the registry) still holds the old set, which
@@ -413,10 +421,10 @@ try {
         for ($i = 0; $i -lt 5; $i++) {
             $w = $wanted[$i]
             if ($w -or $regCurrent[$i]) {
-                Write-Host "- ns$($i + 1): $(if ($regCurrent[$i]) { $regCurrent[$i] } else { '(unset)' }) -> $(if ($w) { $w } else { '(unchanged)' })"
+                Write-Host "- ns$($i + 1): $(if ($regCurrent[$i]) { $regCurrent[$i] } else { '(unset)' }) -> $(if ($w) { $w } else { $blank })"
             }
         }
-        $regChanges = Get-NameServerDiffCount -Wanted $wanted -Current $regCurrent
+        $regChanges = Get-NameServerDiffCount -Wanted $wanted -Current $regCurrent -Exact:$Exact
     }
 
     # No-op guard: a repoint that changes nothing should say so rather than
@@ -440,9 +448,9 @@ try {
         $bodyUpdate.domainid = $domainId
         $bodyUpdate.ns1 = $ns1
         $bodyUpdate.ns2 = $ns2
-        if ($ns3) { $bodyUpdate.ns3 = $ns3 }
-        if ($ns4) { $bodyUpdate.ns4 = $ns4 }
-        if ($ns5) { $bodyUpdate.ns5 = $ns5 }
+        if ($ns3 -or $Exact) { $bodyUpdate.ns3 = [string]$ns3 }
+        if ($ns4 -or $Exact) { $bodyUpdate.ns4 = [string]$ns4 }
+        if ($ns5 -or $Exact) { $bodyUpdate.ns5 = [string]$ns5 }
 
         [void](Invoke-WhmcsApi -ApiUrl $api -Body $bodyUpdate)
         Write-Host "Updated the WHMCS record for '$domainName' (domainId=$domainId)." -ForegroundColor Green
@@ -465,9 +473,9 @@ try {
         $bodyReg.domainid = $domainId
         $bodyReg.ns1 = $ns1
         $bodyReg.ns2 = $ns2
-        if ($ns3) { $bodyReg.ns3 = $ns3 }
-        if ($ns4) { $bodyReg.ns4 = $ns4 }
-        if ($ns5) { $bodyReg.ns5 = $ns5 }
+        if ($ns3 -or $Exact) { $bodyReg.ns3 = [string]$ns3 }
+        if ($ns4 -or $Exact) { $bodyReg.ns4 = [string]$ns4 }
+        if ($ns5 -or $Exact) { $bodyReg.ns5 = [string]$ns5 }
 
         [void](Invoke-WhmcsApi -ApiUrl $api -Body $bodyReg)
         Write-Host "Registrar accepted DomainUpdateNameservers for '$domainName' (domainId=$domainId)." -ForegroundColor Green
@@ -476,7 +484,7 @@ try {
     # Read back from the registrar. A write is only proven by re-reading the state
     # it should have changed.
     $after = Get-RegistrarNameServers -ApiUrl $api -AuthBody $auth -DomainId $domainId
-    $left = Get-NameServerDiffCount -Wanted $wanted -Current $after
+    $left = Get-NameServerDiffCount -Wanted $wanted -Current $after -Exact:$Exact
     if ($left -gt 0) {
         throw "Registrar readback does not match after DomainUpdateNameservers for '$domainName': registrar holds [$((@($after) | Where-Object { $_ }) -join ', ')], wanted [$((@($wanted) | Where-Object { $_ }) -join ', ')]."
     }

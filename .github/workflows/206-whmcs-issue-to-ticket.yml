@@ -1,5 +1,7 @@
 name: '206. WHMCS - Issue to Ticket (one-way) [WHMCS]'
-run-name: 'WHMCS Issue to Ticket'
+run-name: >-
+  LIVE: open a WHMCS support ticket from issue #${{ github.event.issue.number }}, if it has a WHMCS
+  label
 
 # When a charity issue is labeled whmcs:new-request or whmcs:break-fix, open a
 # WHMCS support ticket from the issue form fields and comment the ticket number

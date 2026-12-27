@@ -60,8 +60,8 @@ def _recent_runs(display_titles: list[str]) -> str:
     )
 
 
-MATCHING_DRY_RUN = _recent_runs(["Archive FFC-EX-example.org (dry_run=true)"])
-NO_MATCHING_DRY_RUN = _recent_runs(["Archive FFC-EX-other.org (dry_run=true)"])
+MATCHING_DRY_RUN = _recent_runs(["PREVIEW, changes nothing: archive the repository FFC-EX-example.org (dry_run=true)"])
+NO_MATCHING_DRY_RUN = _recent_runs(["PREVIEW, changes nothing: archive the repository FFC-EX-other.org (dry_run=true)"])
 
 
 def run_preflight(env_overrides: dict) -> tuple[subprocess.CompletedProcess, str, str]:
@@ -179,7 +179,7 @@ def test_similar_named_repo_dry_run_does_not_false_positive_match():
     # on the normalized repo token, not substring containment — a dry-run
     # for "FFC-EX-example.org.uk" must NOT satisfy a live archive of
     # "FFC-EX-example.org".
-    runs = _recent_runs(["Archive FFC-EX-example.org.uk (dry_run=true)"])
+    runs = _recent_runs(["PREVIEW, changes nothing: archive the repository FFC-EX-example.org.uk (dry_run=true)"])
     proc, _, _ = run_preflight(
         {
             "TEST_REPO_META": DORMANT_META,
@@ -205,7 +205,7 @@ def test_matching_dry_run_is_case_insensitive_and_owner_agnostic():
     # The dry-run dispatch may have used a different raw casing/owner prefix
     # than the live dispatch; matching is on the normalized name, not the
     # literal raw input string.
-    runs = _recent_runs(["Archive SomeOtherOrg/ffc-ex-EXAMPLE.org (dry_run=true)"])
+    runs = _recent_runs(["PREVIEW, changes nothing: archive the repository SomeOtherOrg/ffc-ex-EXAMPLE.org (dry_run=true)"])
     proc, _, _ = run_preflight(
         {
             "TEST_REPO_META": DORMANT_META,

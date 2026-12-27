@@ -1,6 +1,7 @@
 name: '751. Website - Security Overrides Sync (FFC-EX) [GH]'
-run-name:
-  'Security Overrides Sync (dry_run=${{ inputs.dry_run }}, repos=${{ inputs.target_repos }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: update packages with known security
+  holes (dry_run=${{ inputs.dry_run }}) in ${{ inputs.target_repos }}
 
 # Brings named FFC-EX sites up to the dependency security floor of the template
 # each one was made from, as one pull request per repo. Never merges.

@@ -1,6 +1,8 @@
 name: '756. Repo - Fleet Test and Build Rollout [Org]'
-run-name:
-  'Fleet Test and Build Rollout (dry_run=${{ inputs.dry_run }}, max_repos=${{ inputs.max_repos }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: add the Test and Build check to ${{
+  inputs.only_repos || 'every repository without it' }}, at most ${{ inputs.max_repos }}
+  (dry_run=${{ inputs.dry_run }})
 
 # Gets every FreeForCharity repo producing the "Test and Build" status check on
 # both pull_request and merge_group, so the org-wide ruleset 16767884 can

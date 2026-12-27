@@ -1,6 +1,9 @@
 name: '239. WHMCS - Order Batch (cancel / release fraud hold) [WHMCS]'
 # Fixed text on purpose: run-name is public and rendered before validation.
-run-name: 'WHMCS Order Batch ${{ inputs.action }} (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: ${{ inputs.action == 'release' &&
+  'release the fraud hold on' || inputs.action }} a list of WHMCS orders (dry_run=${{ inputs.dry_run
+  }})
 
 # Cancels, or releases from Fraud back to Pending, a LIST of WHMCS orders in ONE
 # run behind ONE whmcs-prod approval (Clarke, 2026-11-15: approve many at once

@@ -24,12 +24,18 @@ Input: a JSON array of objects:
 - message: optional. When present it is posted as a client-visible reply from
   the admin user; when absent only the status changes.
 - status: optional, one of Open, Answered, Customer-Reply, On Hold,
-  In Progress, Closed. At least one of message or status is required.
+  In Progress, Closed.
+- emailed: optional date (YYYY-MM-DD) on which the ticket was answered by a
+  direct email outside WHMCS. Adds a staff-only note with fixed wording, so
+  other staff and agents see that the charity has been answered. Only the date
+  comes from the input: never put the email itself here, this repo is public.
+At least one of message, status or emailed is required.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import importlib.util
 import json
 import os
@@ -47,6 +53,23 @@ MAX_ENTRIES = 40
 MAX_MESSAGE = _custom.MAX_MESSAGE
 STATUSES = ("Open", "Answered", "Customer-Reply", "On Hold", "In Progress", "Closed")
 TICKET_RE = re.compile(r"#[0-9A-Za-z-]{1,32}")
+DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+EMAILED_NOTE = "Answered by direct email on {date}, outside this ticket. The email is in the sender's Sent Items."
+
+
+def emailed_note(value: object, i: int) -> str:
+    """The fixed staff-only note for a ticket answered by direct email ('' when not given)."""
+    if value is None or value == "":
+        return ""
+    if not isinstance(value, str) or not DATE_RE.fullmatch(value):
+        raise PlanError(f"entry {i}: emailed must be a date like 2026-12-26")
+    try:
+        day = dt.date.fromisoformat(value)
+    except ValueError as exc:
+        raise PlanError(f"entry {i}: emailed must be a date like 2026-12-26") from exc
+    if day > dt.datetime.now(dt.timezone.utc).date():
+        raise PlanError(f"entry {i}: emailed is in the future")
+    return EMAILED_NOTE.format(date=value)
 
 
 def build_plan(raw: str) -> list[dict]:
@@ -62,7 +85,7 @@ def build_plan(raw: str) -> list[dict]:
     for i, entry in enumerate(data, 1):
         if not isinstance(entry, dict):
             raise PlanError(f"entry {i} is not an object")
-        extra = set(entry) - {"ticket", "message", "status"}
+        extra = set(entry) - {"ticket", "message", "status", "emailed"}
         if extra:
             raise PlanError(f"entry {i} has unknown keys: {sorted(extra)}")
         ticket = entry.get("ticket")
@@ -84,8 +107,9 @@ def build_plan(raw: str) -> list[dict]:
             status = ""
         if not isinstance(status, str) or (status and status not in STATUSES):
             raise PlanError(f"entry {i}: status must be one of {', '.join(STATUSES)}")
-        if not message and not status:
-            raise PlanError(f"entry {i}: give a message, a status, or both")
+        note = emailed_note(entry.get("emailed"), i)
+        if not message and not status and not note:
+            raise PlanError(f"entry {i}: give a message, a status, an emailed date, or a mix of them")
         if message:
             if len(message) > MAX_MESSAGE:
                 raise PlanError(f"entry {i}: message must be at most {MAX_MESSAGE} characters")
@@ -94,17 +118,18 @@ def build_plan(raw: str) -> list[dict]:
             if message[0] in _custom.DASHES:
                 raise PlanError(f"entry {i}: message must not start with '-' (pwsh would read it as a parameter)")
             _custom._check_text(f"entry {i} message", message)
-        plan.append({"n": i, "ticket": ticket, "message": message, "status": status})
+        plan.append({"n": i, "ticket": ticket, "message": message, "status": status, "note": note})
     return plan
 
 
 def summary(plan: list[dict]) -> str:
     """Every entry verbatim; each message in a fence longer than any backtick run in it."""
     replies = sum(1 for p in plan if p["message"])
+    notes = sum(1 for p in plan if p["note"])
     out = [
-        f"### {len(plan)} ticket(s): {replies} reply/replies, {len(plan) - replies} status-only",
+        f"### {len(plan)} ticket(s): {replies} reply/replies, {len(plan) - replies} without a reply, {notes} staff-only note(s)",
         "",
-        "Re-running this run after a send posts every reply in it again; check the table at the end first.",
+        "Re-running this run after a send posts every reply and note in it again; check the table at the end first.",
         "",
     ]
     for p in plan:
@@ -114,7 +139,9 @@ def summary(plan: list[dict]) -> str:
             fence = _custom._fence(p["message"])
             out += [f"{fence}text", p["message"], fence, ""]
         else:
-            out += ["_No reply, status change only._", ""]
+            out += ["_No reply to the client._", ""]
+        if p["note"]:
+            out += [f"Staff-only note: {p['note']}", ""]
     return "\n".join(out)
 
 

@@ -57,6 +57,9 @@ PRIVATE_NAME = re.compile(
     re.IGNORECASE,
 )
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+# GetClientsDetails returns a "link" field already rendered, <a href="URL" target="_blank">URL</a>,
+# and an empty one as <a href="" target="_blank"></a>, which would otherwise read as filled.
+ANCHOR = re.compile(r'^\s*<a\s+href="([^"]*)"[^>]*>.*</a>\s*$', re.IGNORECASE | re.DOTALL)
 PHONE = re.compile(r"(?<!\d)(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)")
 
 
@@ -66,6 +69,11 @@ class FieldsError(Exception):
 
 def is_public(name: str) -> bool:
     return bool(PUBLIC_NAME.search(name)) and not PRIVATE_NAME.search(name)
+
+
+def unwrap_link(value: str) -> str:
+    m = ANCHOR.match(value)
+    return m.group(1).strip() if m else value
 
 
 def mask(value: str) -> str:
@@ -95,7 +103,7 @@ def build_report(client_id: int, definitions: list[dict], values: dict[str, str]
         fid = str(d["id"])
         name = str(d.get("fieldname") or "").strip()
         raw = values.get(fid, "")
-        value = raw.strip()
+        value = unwrap_link(raw).strip()
         row: dict[str, Any] = {"id": int(fid), "name": name, "type": d.get("fieldtype", "")}
         if not value:
             row["state"] = "empty"

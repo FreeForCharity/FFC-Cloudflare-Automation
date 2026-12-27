@@ -1609,6 +1609,26 @@
       "categoryCode": "WHMCS"
     },
     {
+      "number": 249,
+      "title": "WHMCS - Client Custom Fields (by name, read-only)",
+      "apis": [
+        "WHMCS"
+      ],
+      "file": "249-whmcs-client-custom-fields.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "whmcs-prod-read"
+      ],
+      "description": "",
+      "safetyLevel": "Reads",
+      "approvalEnv": "whmcs-prod-read",
+      "guard": "read-only; one client per dispatch; joins GetClientsDetails values with the field names from the Admin API add-on (`customfield.list`, READ key); prints a value only for fields named as public charity data and never for email/phone/address/officer/contact fields; masks emails and phones inside printed values",
+      "category": "WHMCS",
+      "categoryCode": "WHMCS"
+    },
+    {
       "number": 301,
       "title": "M365 (FFC Tenant) - Check a domain's Microsoft 365 and DNS setup, read-only",
       "apis": [

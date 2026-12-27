@@ -55,7 +55,7 @@ export function mailService(hosts) {
  * What the run does to a domain in this state.
  *   site: { state: used | github | none | unsure, detail }
  *   mail: { state: used | none | refused | unsure, service, follows }
- *   ns:   ffc | cloudflare | other | unsure
+ *   ns:   ffc | cloudflare | other | none | unsure
  */
 export function judge(f) {
   const { workflow, site, mail, ns } = f;
@@ -74,15 +74,19 @@ export function judge(f) {
     // Records written into a zone people already read take effect at once. In any other zone they
     // wait for the nameservers.
     const atOnce = !f.recordsPreviewOnly && ['ffc', 'cloudflare', 'unsure'].includes(ns);
+    // Cloudflare's own nameserver names don't say whose account the zone is in.
+    const maybeOurs = atOnce && ns !== 'ffc';
     const byMove = f.movesNameservers && ns !== 'ffc';
     reaches = atOnce || byMove;
     // An empty new zone takes down a site that is already on GitHub too.
     const emptied = byMove && f.recordsPreviewOnly;
     siteStops = (reaches && site.state === 'used') || (emptied && site.state === 'github');
     mailStops = mail.state === 'used' && (byMove || (atOnce && mail.follows));
-    when = byMove
-      ? 'when the last job, "Move the nameservers", is approved (`whmcs-prod`). It can take a day for everyone to see it, and as long to undo'
-      : 'when the job "Set the standard DNS records" is approved (`cloudflare-prod-write`), because the domain already uses this zone';
+    when = !byMove
+      ? 'when the job "Set the standard DNS records" is approved (`cloudflare-prod-write`), because the domain already uses this zone'
+      : maybeOurs
+        ? 'when the job "Set the standard DNS records" is approved (`cloudflare-prod-write`) if the domain already uses a zone in FFC\'s Cloudflare, and otherwise when the last job, "Move the nameservers", is approved (`whmcs-prod`). A move can take a day for everyone to see, and as long to undo'
+        : 'when the last job, "Move the nameservers", is approved (`whmcs-prod`). It can take a day for everyone to see it, and as long to undo';
   }
 
   const stops = [siteStops && 'website', mailStops && 'email'].filter(Boolean);
@@ -176,7 +180,9 @@ export function render(f, v) {
     '',
   ];
   if (v.level !== 'clear') {
-    out.push(`- **When it happens:** ${v.when}. Decline that approval and nothing changes.`);
+    out.push(
+      `- **When it happens:** ${v.when}. Decline that approval and visitors and mail stay where they are.`,
+    );
     out.push(
       f.workflow === '701'
         ? '- **To build the new site and leave the live one alone:** start 701 again with `skip_dns` ticked. Workflow 120 switches the domain later.'
@@ -196,6 +202,8 @@ export function render(f, v) {
       "- The domain's nameservers are not Cloudflare's, so the records 701 writes are not read by anyone yet.",
     );
   if (f.ns === 'unsure') out.push('- The nameservers could not be read.');
+  if (f.ns === 'none')
+    out.push('- The domain has no nameservers, so it may not be registered yet.');
   out.push('', 'This is a warning only. It never stops the run.');
   return out.join('\n');
 }
@@ -300,7 +308,7 @@ async function readMail(domain) {
 }
 
 export function nameservers(names) {
-  if (!names.length) return 'unsure';
+  if (!names.length) return 'none';
   if (names.every((n) => /^ns[12]\.freeforcharity\.org$/i.test(n))) return 'ffc';
   return names.some((n) => /\.ns\.cloudflare\.com$|^ns[12]\.freeforcharity\.org$/i.test(n))
     ? 'cloudflare'
@@ -401,6 +409,9 @@ async function selfTest() {
   assert.match(said(on102), /No mail record is added/);
   assert.match(said({ ...on102, listed: 'Google' }), /Only the standard Google mail records/);
   assert.match(said(on102), /last job, "Move the nameservers"/);
+  assert.match(said({ ...on102, ns: 'cloudflare' }), /if the domain already uses a zone in FFC's/);
+  assert.match(said({ ...on102, ns: 'ffc' }), /because the domain already uses this zone/);
+  assert.match(said({ ...on102, ...none, ns: 'none' }), /may not be registered/);
   assert.match(said(on701), /first approval/);
   assert.match(said({ ...on701, dryRun: true }), /a live run would stop it/);
 
@@ -422,7 +433,7 @@ async function selfTest() {
   assert.equal(nameservers(['ns1.freeforcharity.org', 'ns2.freeforcharity.org']), 'ffc');
   assert.equal(nameservers(['ada.ns.cloudflare.com']), 'cloudflare');
   assert.equal(nameservers(['ns1.oldhost.com']), 'other');
-  assert.equal(nameservers([]), 'unsure');
+  assert.equal(nameservers([]), 'none');
   console.log(`self-test OK (${cases.length} cases)`);
 }
 

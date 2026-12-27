@@ -1,4 +1,4 @@
-name: Trial of the corrected site test, reads websites and changes nothing
+name: Trial of the 120 safety check, reads websites and changes nothing
 on:
   push:
     branches: [claude/live-check-trial]
@@ -6,29 +6,18 @@ permissions:
   contents: read
 jobs:
   look:
-    name: '${{ matrix.site }} (${{ matrix.mode }})'
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { site: 'ihadrousa.org', mode: apex, scope: none }
-          - { site: 'emc-professional.com', mode: apex, scope: none }
-          - { site: 'cvrs-us.org', mode: apex, scope: manual }
-          - { site: 'stylesbysheba.com', mode: apex, scope: '' }
-          - { site: 'freeforcharity.github.io/FFC-EX-phoenixartsandadvocacy.org', mode: default, scope: '' }
-          - { site: 'freeforcharity.github.io/FFC-EX-youngfatherscare.org', mode: default, scope: '' }
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - run: |
-          mkdir -p /tmp/pw trial/artifacts && cp trial/visual.js /tmp/pw/ && cd /tmp/pw && npm init -y >/dev/null
-          npm install --no-audit --no-fund playwright@1.62.1 >/dev/null
-          npx --no-install playwright install --with-deps chromium >/dev/null 2>&1
-          GITHUB_WORKSPACE="$GITHUB_WORKSPACE/trial" node visual.js
-        env:
-          URL: https://${{ matrix.site }}/
-          SMOKE_MODE: ${{ matrix.mode }}
-          SMOKE_DONATION_SCOPE: ${{ matrix.scope }}
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/cutover-guard.mjs --domains=phoenixartsandadvocacy.org,youngfatherscare.org,greenrecon.org,emc-professional.com --legacy-ip=ask --report-only
+          for r in FFC-EX-emc-professional.com FFC-EX-restoreohioswild.org; do
+            id=$(gh api "repos/FreeForCharity/$r/actions/workflows/post-deploy-smoke.yml/runs?branch=main&status=completed&per_page=1" --jq '.workflow_runs[0].id')
+            j=$(gh api "repos/FreeForCharity/$r/actions/runs/$id/jobs" --jq '.jobs[0].id')
+            echo "$r run $id job $j"; gh api "repos/FreeForCharity/$r/check-runs/$j/annotations?per_page=100" --jq 'map(.annotation_level + ": " + .message[0:80])'
+          done

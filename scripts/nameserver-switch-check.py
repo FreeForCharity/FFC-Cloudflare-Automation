@@ -198,9 +198,10 @@ def on_the_site(domain: str) -> tuple[set[str], bool]:
 
 def in_certificates(domain: str) -> set[str] | None:
     """Hosts below the domain in the public certificate logs, or None when no log could be read."""
-    for pause, url in ((0, "https://crt.sh/?output=json&q=%25." + domain),
-                       (0, "https://api.certspotter.com/v1/issuances?include_subdomains=true&expand=dns_names&domain=" + domain),
-                       (10, "https://crt.sh/?output=json&q=%25." + domain)):
+    crt = "https://crt.sh/?output=json&q=%25." + domain
+    spot = "https://api.certspotter.com/v1/issuances?include_subdomains=true&expand=dns_names&domain=" + domain
+    # Both are free services that turn a busy caller away for a while, so a batch needs patience.
+    for pause, url in ((0, crt), (0, spot), (15, crt), (30, crt), (60, crt), (0, spot)):
         time.sleep(pause)
         try:
             rows = json.loads(fetch(url, timeout=45, limit=60_000_000)[1])

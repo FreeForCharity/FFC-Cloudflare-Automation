@@ -204,7 +204,14 @@ function Get-WhmcsCustomFieldValue {
     # Current value of a client or product custom field by id, or $null when not present.
     param($Record, [Parameter(Mandatory = $true)][string]$FieldId)
     foreach ($f in @(Get-WhmcsNodeList -Node $Record.customfields -ChildName 'customfield')) {
-        if ([string]$f.id -eq $FieldId) { return [string]$f.value }
+        if ([string]$f.id -eq $FieldId) {
+            # A "link" custom field comes back rendered, <a href="URL" target="_blank">URL</a>,
+            # and an empty one as <a href="" target="_blank"></a>. Compare the URL, so an
+            # empty link reads as empty and a set one matches the value it was set to.
+            $v = [string]$f.value
+            if ($v -match '^\s*<a\s+href="([^"]*)"[^>]*>.*</a>\s*$') { return $Matches[1] }
+            return $v
+        }
     }
     return $null
 }

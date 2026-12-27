@@ -12,6 +12,10 @@
  * It reads public DNS and public repositories only. It changes nothing and needs no
  * secret; GITHUB_TOKEN only raises GitHub's rate limit.
  *
+ * It also reads what the site's own test said about its preview (Post-Deploy Smoke Test), and
+ * mentions what that test would fail on once the domain moves. That never refuses a switch
+ * (Clarke, 2026-12-26: show it as a warning).
+ *
  * What it can NOT see: the zone itself. A record behind Cloudflare's proxy shows
  * Cloudflare's address, and only common names are tried as subdomains. 126 lists
  * the zone. It also never says that a copy looks right: that is 121's Copy check
@@ -73,6 +77,39 @@ const isCloudflareV6 = (ip) =>
   /^(2400:cb00|2405:8100|2405:b500|2606:4700|2803:f800|2a06:98c[0-7]|2c0f:f248):/i.test(ip);
 const ourZone = (ns) => /\.ns\.cloudflare\.com$|^ns[12]\.freeforcharity\.org$/i.test(ns);
 
+// The words a current copy of the site's test puts before each finding on a preview.
+const BEFORE = 'Before the switch: ';
+
+/** What the site's own test says will happen to it after the switch. Never a refusal. */
+export function siteTestNotes(t) {
+  if (!t) return [];
+  if (t.yml === null) return ["GitHub did not answer about the site's own test"];
+  if (!t.yml)
+    return ['the repository has no Post-Deploy Smoke Test, so job 4 ends red with nothing tested'];
+  if (!t.yml.includes(BEFORE))
+    return [
+      `the site's own test is an older copy, so its preview can't say what it will fail on after the switch${
+        /querySelector\('footer/.test(t.yml)
+          ? '. It also reads only the first footer, which fails healthy sites'
+          : ''
+      }. Bring post-deploy-smoke.yml and scripts/classify-donation-response.cjs over from FFC-IN-FFC_Single_Page_Template first`,
+    ];
+  if (!t.run) return ["the site's own test has not run on the preview yet, so run it first"];
+  const said = (t.warnings || []).filter((m) => m.startsWith(BEFORE));
+  return [
+    ...(t.run.conclusion === 'success'
+      ? []
+      : [`the site's own test did not pass on its last run: ${t.run.html_url}`]),
+    ...(t.warnings === null
+      ? [`GitHub did not say what the site's own test warned about. Read it: ${t.run.html_url}`]
+      : []),
+    ...said.map(
+      (m) =>
+        `after the switch the site's own test would fail on this: ${m.slice(BEFORE.length).replace(/\s+/g, ' ').slice(0, 300)}`,
+    ),
+  ];
+}
+
 /** Everything known about one domain in, what to refuse and what to mention out. */
 export function judge(f) {
   const refuse = [];
@@ -108,6 +145,7 @@ export function judge(f) {
   }
 
   if (f.skipDns) return { refuse, note };
+  note.push(...siteTestNotes(f.siteTest));
 
   // --- DNS and mail.
   if (f.dnsError) {
@@ -239,6 +277,29 @@ async function heldByUs(domain) {
   }
 }
 
+/** The site's own test: the copy it has, its last finished run, and that run's warnings. */
+async function readSiteTest(repo, token) {
+  const api = `https://api.github.com/repos/${ORG}/${encodeURIComponent(repo)}`;
+  const yml = await readRepoFile(repo, '.github/workflows/post-deploy-smoke.yml', token);
+  if (!yml || !yml.includes(BEFORE)) return { yml };
+  const runs = await githubJson(
+    `${api}/actions/workflows/post-deploy-smoke.yml/runs?branch=main&status=completed&per_page=1`,
+    token,
+  );
+  const run = runs.json?.workflow_runs?.[0];
+  if (!run) return { yml, run: null };
+  const jobs = await githubJson(`${api}/actions/runs/${run.id}/jobs`, token);
+  const job = jobs.json?.jobs?.[0]?.id;
+  const said = job
+    ? await githubJson(`${api}/check-runs/${job}/annotations?per_page=100`, token)
+    : {};
+  return {
+    yml,
+    run,
+    warnings: Array.isArray(said.json) ? said.json.map((a) => String(a.message || '')) : null,
+  };
+}
+
 async function gather(domain, opts) {
   const f = { domain, ...opts, ns: [], a: [], aaaa: [], mx: [], following: [] };
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
@@ -254,6 +315,7 @@ async function gather(domain, opts) {
     f.deployYml = await readRepoFile(repo.json.name, '.github/workflows/deploy.yml', token);
     f.held = anyHeld([await heldOnPages(domain), await heldOnPages(`www.${domain}`)]);
     f.ours = f.held === true ? await heldByUs(domain) : false;
+    if (!opts.skipDns) f.siteTest = await readSiteTest(repo.json.name, token);
   }
   if (opts.skipDns) return f;
   try {
@@ -454,6 +516,41 @@ async function selfTest() {
     else assert.deepEqual(refuse, [], name);
     console.log(`PASS ${name}`);
   }
+  const run = { conclusion: 'success', html_url: 'https://github.com/r/1' };
+  const current = 'console.warn(`::warning::Before the switch: ${f}`)';
+  const tests = [
+    ['no test at all', { yml: '' }, /no Post-Deploy Smoke Test/],
+    ['test unread', { yml: null }, /did not answer/],
+    ['an older copy', { yml: "document.querySelectorAll('footer')" }, /an older copy[^.]*\. Bring/],
+    ['an older copy, first footer', { yml: "document.querySelector('footer, x')" }, /first footer/],
+    ['current, never run', { yml: current, run: null }, /has not run/],
+    [
+      'current, red',
+      { yml: current, run: { ...run, conclusion: 'failure' }, warnings: [] },
+      /pass on its last run: https/,
+    ],
+    ['current, warnings unread', { yml: current, run, warnings: null }, /did not say/],
+    [
+      'current, one finding among others',
+      { yml: current, run, warnings: ['Node 20 is old', 'Before the switch: No\nfooter'] },
+      /^after the switch .* fail on this: No footer$/,
+    ],
+    ['current and clean', { yml: current, run, warnings: ['Node 20 is old'] }, null],
+  ];
+  for (const [name, siteTest, want] of tests) {
+    const { refuse, note } = judge({ ...ok, siteTest });
+    assert.deepEqual(refuse, [], `${name}: a site test never refuses`);
+    const base = judge(ok).note;
+    const said = note.filter((n) => !base.includes(n)).join('\n');
+    if (want) assert.match(said, want, name);
+    else assert.equal(said, '', name);
+    assert.deepEqual(
+      judge({ ...ok, siteTest, skipDns: true }).note,
+      [],
+      `${name}: no DNS, no word`,
+    );
+    console.log(`PASS site test: ${name}`);
+  }
   const look = judge({ ...ok, following: ['mail.x.org'], a: ['104.21.3.4'] }).note.join('\n');
   assert.match(look, /mail\.x\.org follows/);
   assert.match(look, /behind the Cloudflare proxy/);
@@ -489,7 +586,7 @@ async function selfTest() {
   assert.deepEqual(look2.match(/`[a-z-]+`/g), ['`cloudflare-prod-write`']);
   assert.match(plan(['x.org'], { skipDns: true }), /DNS stays as it is/);
   assert.match(plan(['x.org'], { skipDns: true, skipCname: true }), /Both halves are switched off/);
-  console.log(`self-test OK (${cases.length + 2} cases)`);
+  console.log(`self-test OK (${cases.length + tests.length + 2} cases)`);
 }
 
 async function main() {

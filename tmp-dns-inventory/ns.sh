@@ -1,2 +1,1 @@
-for u in https://cloud.greenrecon.org/ http://cloud.greenrecon.org/ https://staging.greenrecon.org/; do echo "Q $u $(curl -s -o /tmp/b -D /tmp/h -m 20 -w '%{http_code} %{size_download} %{redirect_url}' "$u") $(grep -iE '^(server|cf-mitigated|x-powered-by|location)' /tmp/h | tr -d '\r' | tr '\n' ';') title=$(grep -oiE '<title>[^<]*' /tmp/b | head -1) $(grep -oE 'error code: ?[0-9]+|Error [0-9]{4}' /tmp/b | head -1)"; done
-for t in A CNAME; do echo "Q staging $t $(dig +noall +comments @athena.ns.cloudflare.com staging.greenrecon.org $t | grep -o 'status: [A-Z]*') "; done
+for s in athena.ns.cloudflare.com ns1.freeforcharity.org; do dig +short @$s _dmarc.greenrecon.org TXT | sed -E 's/[A-Za-z0-9._+-]+@/<addr>@/g' | sed "s/^/Q $s /"; done

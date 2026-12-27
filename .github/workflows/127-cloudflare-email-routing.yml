@@ -1,5 +1,8 @@
 name: '127. Cloudflare - Email Routing Setup (Admin) [CF]'
-run-name: 'Email Routing: ${{ inputs.domain }} (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: set up email forwarding for ${{
+  inputs.domain }}${{ inputs.replace_existing && ', replacing where it goes now' || '' }}
+  (dry_run=${{ inputs.dry_run }})
 
 # Sets up Cloudflare Email Routing for a charity domain so mail to the domain
 # forwards to an inbox the charity already has (usually Gmail), with no hosted

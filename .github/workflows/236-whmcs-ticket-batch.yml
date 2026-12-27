@@ -1,5 +1,7 @@
 name: '236. WHMCS - Open Charity Tickets (batch, one approval) [WHMCS]'
-run-name: 'WHMCS Ticket Batch ${{ inputs.template }} (dry_run=${{ inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: open a WHMCS ticket for each order
+  on a list, template ${{ inputs.template }} (dry_run=${{ inputs.dry_run }})
 
 # Opens one templated WHMCS ticket per listed order, in ONE run behind ONE
 # whmcs-prod approval (Clarke, 2026-11-15: "approve multiple tickets in one time

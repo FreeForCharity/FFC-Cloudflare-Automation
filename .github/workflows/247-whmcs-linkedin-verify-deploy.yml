@@ -1,5 +1,8 @@
 name: '247. cPanel - Deploy WHMCS Verify with LinkedIn add-on (FTPS/lftp) [cPanel]'
-run-name: 'cPanel Deploy WHMCS Verify with LinkedIn add-on (${{ inputs.mode }})'
+run-name: >-
+  ${{ inputs.mode == 'deploy' && 'LIVE: upload the LinkedIn check to the WHMCS server' ||
+  inputs.mode == 'config' && 'LIVE: upload the settings of the LinkedIn check to the WHMCS server'
+  || 'CHECK ONLY, changes nothing: compare the LinkedIn check with the WHMCS server' }}
 
 # Deploys FFC's "Verify with LinkedIn" WHMCS add-on (whmcs/addons/ffc_linkedin_verify/)
 # and its LinkedIn app config to the production cPanel host. Same transport as 227/242:

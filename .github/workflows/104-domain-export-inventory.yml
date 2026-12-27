@@ -1,5 +1,6 @@
 name: '104. Domain - Export Inventory (All Sources) [CF+M365+WHMCS+WPMUDEV]'
-run-name: 'Domain Inventory Export (All Sources)'
+run-name: >-
+  CHECK ONLY, changes nothing: list every domain in Cloudflare, Microsoft 365, WHMCS and WPMU DEV
 
 on:
   workflow_dispatch:

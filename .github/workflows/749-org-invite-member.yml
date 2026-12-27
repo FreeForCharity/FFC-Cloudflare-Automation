@@ -1,7 +1,7 @@
 name: '749. Org - Invite Member [Org]'
-run-name:
-  'Invite ${{ inputs.username }} to ${{ inputs.org }} as ${{ inputs.role }} (dry_run=${{
-  inputs.dry_run }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: invite ${{ inputs.username }} to
+  ${{ inputs.org }} on GitHub as ${{ inputs.role }} (dry_run=${{ inputs.dry_run }})
 
 # Invites one or more GitHub users to the FreeForCharity organization as a
 # member (or admin), or updates the role of an existing member.

@@ -2,9 +2,9 @@ name: '707. Website - Content Apply (FFC-EX PR) [GH]'
 # The target repo and both switches reach the approval screen: the `apply` job
 # waits at the github-prod gate, a waiting job has no logs, and the REST run
 # object carries no dispatch inputs (#1107).
-run-name:
-  '707: content -> ${{ inputs.target_repo }} (dry_run=${{ inputs.dry_run }}, auto_merge=${{
-  inputs.auto_merge }})'
+run-name: >-
+  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: put new content on the website in
+  ${{ inputs.target_repo }} (dry_run=${{ inputs.dry_run }}, auto_merge=${{ inputs.auto_merge }})
 
 # Delivers a charity's site content, written by a cloud worker agent, into its
 # FFC-EX-<domain> repo as a pull request (charity-lane epic #1618, step G3.3).

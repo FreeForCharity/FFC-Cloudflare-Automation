@@ -1,0 +1,89 @@
+name: '249. WHMCS - Client Custom Fields (by name, read-only) [WHMCS]'
+run-name: 'WHMCS Client Custom Fields: client ${{ inputs.client_id }}'
+# Read-only. Lists ONE client's Custom Client Fields by name and says which are
+# empty, so a cloud session can see "EIN (IRS tax ID) is empty" without opening
+# the WHMCS admin page in a browser. GetClientsDetails alone returns the values
+# under bare ids; the names come from tblcustomfields through the FFC Admin API
+# add-on (`customfield.list`, READ key), the same read 241's plan job uses.
+#
+# This repository is public, so the log is public. scripts/whmcs_client_custom_fields.py
+# prints a value only for fields whose name marks them as public charity data
+# (EIN, mission, website, socials ...) and not as personal (email, phone,
+# address, officer, contact ...); every other set field shows as "set, hidden".
+#
+# To fill an empty field afterwards: 230 with target=client, field=customfield:<id>.
+#
+# Ungated `whmcs-prod-read` lane with the READ-scoped credential
+# (READ_ALL_FFC_AZURE_* / ffc-admin-kv-reader). WHMCS actions: GetClientsDetails;
+# add-on actions: customfield.list.
+on:
+  workflow_dispatch:
+    inputs:
+      client_id:
+        description: 'WHMCS client id (digits)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: 249-whmcs-client-custom-fields-${{ inputs.client_id }}
+  cancel-in-progress: false
+
+jobs:
+  client_custom_fields:
+    runs-on: ubuntu-latest
+    environment: whmcs-prod-read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      # Fail on a malformed input BEFORE the credential is fetched.
+      - name: Validate inputs
+        shell: bash
+        env:
+          CLIENT_ID: ${{ inputs.client_id }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$CLIENT_ID" =~ ^[1-9][0-9]{0,9}$ ]]; then
+            echo "::error::client_id must be digits (got '$CLIENT_ID')."
+            exit 1
+          fi
+
+      # `scope: read` AND the READ_ALL_* identity must both be set: scope alone
+      # would still authenticate as ffc-admin-kv-writer.
+      - uses: ./.github/actions/whmcs-secrets-from-kv
+        with:
+          scope: read
+          azure-client-id: ${{ vars.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.READ_ALL_FFC_AZURE_TENANT_ID }}
+
+      - name: Load the add-on READ key from Key Vault
+        shell: bash
+        run: |
+          set -euo pipefail
+          key="$(az keyvault secret show --vault-name kv-ffc-admin-prod-cbm \
+            --name read-all-ffc-whmcs-adminapi-read-key --query value -o tsv)"
+          if [ -z "$key" ]; then
+            echo "::error::Key Vault secret read-all-ffc-whmcs-adminapi-read-key is empty or unreadable"
+            exit 1
+          fi
+          echo "::add-mask::$key"
+          delim="ghadelim_$(openssl rand -hex 16)"
+          { echo "FFC_ADMIN_API_KEY<<$delim"; echo "$key"; echo "$delim"; } >> "$GITHUB_ENV"
+
+      - name: List the client's custom fields (read-only)
+        shell: bash
+        env:
+          CLIENT_ID: ${{ inputs.client_id }}
+          WHMCS_API_URL: https://apim-ffc-gateway-prod.azure-api.net/whmcs/api.php
+          FFC_ADMIN_API_KEY_ID: read
+          GITHUB_RUN_URL:
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          python3 scripts/whmcs_client_custom_fields.py --client-id "$CLIENT_ID" \
+            --output artifacts/whmcs/client-custom-fields.json \
+            --markdown artifacts/whmcs/client-custom-fields.md
+          cat artifacts/whmcs/client-custom-fields.md >> "$GITHUB_STEP_SUMMARY"

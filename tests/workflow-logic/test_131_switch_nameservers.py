@@ -313,6 +313,21 @@ def test_confirm_takes_any_address_for_a_redirect():
     assert "no address" in _confirm(world(None, new=PAIR), recs, None, flags=accept)[0]
 
 
+def test_confirm_takes_an_alias_that_leads_nowhere():
+    # The old host answers through a proxy, FFC's zone gives the alias, and its target has no address.
+    recs = [*RECORDS, {"type": "CNAME", "name": "sip." + D, "content": "gone.example.net"}]
+    old = {**TODAY, ("sip." + D, "A"): {"104.21.5.6"}}
+    accept = ("--accept", D)
+    assert _confirm(world(old, records=recs), recs, old, flags=accept) == []
+    assert "no address" in _confirm(world(old), recs, old, flags=accept)[0]
+
+
+def test_a_new_encryption_key_is_not_a_change():
+    was = '1 . alpn="h3,h2" ipv4hint=192.0.2.1 ech=AEX+DQBB4wAg= ipv6hint=2001:db8::1'
+    assert sw.norm("HTTPS", was) == sw.norm("HTTPS", was.replace("AEX+DQBB4wAg=", "AEX+DQBBzzzz="))
+    assert sw.norm("HTTPS", was) != sw.norm("HTTPS", was.replace("192.0.2.1", "192.0.2.2"))
+
+
 def test_landed_waits_for_exactly_the_pair():
     with registry((NEW, NEW2)):
         assert sw.landed([NEW2, NEW], D, tries=1) == []

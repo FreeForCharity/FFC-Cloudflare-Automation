@@ -17,3 +17,7 @@ echo "Q ghchal $(dig +short @8.8.8.8 _github-pages-challenge-FreeForCharity.gree
 echo "Q org-caa $(dig +short @8.8.8.8 org CAA)"
 echo "Q hdr $(curl -sI -m 15 http://greenrecon.org/ | tr -d '\r' | grep -iE '^(HTTP|server|location|x-github|cf-ray)' | tr '\n' ' ') www $(curl -sI -m 15 http://www.greenrecon.org/ | tr -d '\r' | grep -iE '^(HTTP|server|location)' | tr '\n' ' ')"
 echo "Q acmepath $(curl -s -o /dev/null -m 15 -w '%{http_code} %{redirect_url}' http://greenrecon.org/.well-known/acme-challenge/test)"
+
+for n in athena nick dane zainab; do a=$(dig +short +time=4 +tries=1 @$n.ns.cloudflare.com greenrecon.org A 2>/dev/null | sort | tr '\n' ' '); st=$(dig +time=4 +tries=1 @$n.ns.cloudflare.com greenrecon.org A | grep -oE 'status: [A-Z]+'); case "$a" in *185.199.108.153*) w=pages;; "") w=no-answer;; *) w=other;; esac; echo "Q old $n $st -> $w"; done
+echo "Q nsttl parent $(dig +noall +authority @a0.org.afilias-nst.info greenrecon.org NS | awk '{print $2}' | sort -u | tr '\n' ' ') old-child $(for n in athena dane; do dig +noall +answer @$n.ns.cloudflare.com greenrecon.org NS | awk '{print $2}' | sort -u | tr '\n' ' '; done)"
+for r in 8.8.8.8 1.1.1.1 9.9.9.9 208.67.222.222; do echo "Q resolver $r NS $(dig +short @$r greenrecon.org NS | sort | tr '\n' ' ') A $(dig +short @$r greenrecon.org A | grep -c '^185.199.')"; done

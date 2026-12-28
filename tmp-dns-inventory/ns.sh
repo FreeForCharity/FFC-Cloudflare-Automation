@@ -8,3 +8,12 @@ echo "Q dkim $(dig +short @8.8.8.8 selector1._domainkey.greenrecon.org CNAME) $(
 echo "Q https $(curl -s -o /dev/null -m 20 -w '%{http_code}/%{ssl_verify_result}' https://greenrecon.org/) www $(curl -s -o /dev/null -m 20 -w '%{http_code}/%{ssl_verify_result} %{redirect_url}' https://www.greenrecon.org/) http $(curl -s -o /dev/null -m 20 -w '%{http_code} %{redirect_url}' http://greenrecon.org/)"
 for p in about contact privacy resources recon-muster get-involved; do echo "Q /$p/ $(curl -s -o /dev/null -m 15 -w '%{http_code}' https://greenrecon.org/$p/)"; done
 echo "Q ns $(dig +noall +authority @a0.org.afilias-nst.info greenrecon.org NS | awk '{print $5}' | sort | tr '\n' ' ') mx $(dig +short @8.8.8.8 greenrecon.org MX) spf $(dig +short @8.8.8.8 greenrecon.org TXT | grep -c spf1) dmarc $(dig +short @8.8.8.8 _dmarc.greenrecon.org TXT | grep -c DMARC1)"
+
+for h in greenrecon.org www.greenrecon.org; do
+ for t in A AAAA CNAME CAA DS DNSKEY; do echo "Q dig $h $t 8.8.8.8: $(dig +short @8.8.8.8 $h $t | tr '\n' ' ') | 1.1.1.1: $(dig +short @1.1.1.1 $h $t | tr '\n' ' ')"; done
+done
+for t in A AAAA CAA; do echo "Q auth $t $(dig +noall +answer +comments @ns1.freeforcharity.org greenrecon.org $t | grep -vE '^$' | tr '\n' ' ' | cut -c1-300)"; done
+echo "Q ghchal $(dig +short @8.8.8.8 _github-pages-challenge-FreeForCharity.greenrecon.org TXT | wc -l) acme $(dig +short @8.8.8.8 _acme-challenge.greenrecon.org TXT | wc -l) $(dig +short @8.8.8.8 _acme-challenge.greenrecon.org CNAME)"
+echo "Q org-caa $(dig +short @8.8.8.8 org CAA)"
+echo "Q hdr $(curl -sI -m 15 http://greenrecon.org/ | tr -d '\r' | grep -iE '^(HTTP|server|location|x-github|cf-ray)' | tr '\n' ' ') www $(curl -sI -m 15 http://www.greenrecon.org/ | tr -d '\r' | grep -iE '^(HTTP|server|location)' | tr '\n' ' ')"
+echo "Q acmepath $(curl -s -o /dev/null -m 15 -w '%{http_code} %{redirect_url}' http://greenrecon.org/.well-known/acme-challenge/test)"

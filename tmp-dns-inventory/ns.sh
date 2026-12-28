@@ -1,1 +1,3 @@
-rm -rf /tmp/m; git clone -q --depth 1 https://github.com/FreeForCharity/FFC-Cloudflare-Automation /tmp/m && cd /tmp/m && node scripts/cutover-guard.mjs --domains=greenrecon.org --legacy-ip=zone --purpose="first go-live" --plan --report-only 2>&1 | sed 's/^/Q /'
+for s in ns1 ns2; do for t in A AAAA CNAME TXT; do o=$(dig +noall +comments +answer @$s.freeforcharity.org cloud.greenrecon.org $t); echo "Q $s $t $(echo "$o" | grep -o 'status: [A-Z]*') own=$(echo "$o" | awk -v t=$t '$1=="cloud.greenrecon.org." && $4==t' | wc -l) k=$(echo "$o" | grep -c 'cfargotunnel\.com\.$')"; done; done
+echo "Q live old=$(dig +short @athena.ns.cloudflare.com cloud.greenrecon.org A | grep -c .) http=$(curl -s -o /dev/null -m 20 -w '%{http_code}' https://cloud.greenrecon.org/)"
+echo "Q registry $(dig +noall +authority @a0.org.afilias-nst.info greenrecon.org NS | awk '{print $5}' | sort | tr '\n' ' ')"

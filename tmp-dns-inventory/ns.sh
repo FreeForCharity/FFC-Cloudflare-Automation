@@ -3,3 +3,4 @@ end=$(( $(date +%s) + 5 )); while :; do
  echo "Q $(date -u +%H:%M:%S) cert $i"; [ "$i" = "1 1 " ] && break; [ $(date +%s) -gt $end ] && break; sleep 30; done
 echo "Q dkim $(dig +short @8.8.8.8 selector1._domainkey.greenrecon.org CNAME) $(dig +short @8.8.8.8 selector2._domainkey.greenrecon.org CNAME | grep -c .) brevo $(dig +short @8.8.8.8 brevo1._domainkey.greenrecon.org CNAME | grep -c .)$(dig +short @8.8.8.8 brevo2._domainkey.greenrecon.org CNAME | grep -c .) send $(dig +short @8.8.8.8 send.greenrecon.org ANY | grep -c .)"
 # 1798481906
+# 1798483131

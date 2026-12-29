@@ -44,6 +44,8 @@ gh api graphql -f query='{repository(owner:"FreeForCharity",name:"FFC-Cloudflare
 - **`autoMergeRequest: null` does not mean it failed.** That field is about auto-merge, not the
   queue (L226). `gh pr merge --auto` can also print nothing and still have worked, and its "merge
   strategy … set by the merge queue" line is not a refusal (L198).
+- **The queue's own branch, `gh-readonly-queue/main/pr-<n>-…`, proves an entry when it is there.**
+  It exists only while the queue works on that entry, so not finding it proves nothing (L230).
 - **The first attempt after a draft is promoted usually fails** with
   `Required status check "…" is expected`. The checks are registering again. Wait a minute and retry
   (L39).

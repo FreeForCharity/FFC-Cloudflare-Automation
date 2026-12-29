@@ -22,6 +22,12 @@ rows say "the Conductor", read them as history.
   incomplete read. Do not pipe it into `tail` and then read `$?` (L50).
 - **To check one card,** ask the issue or pull request for its `projectItems`. The project's own
   list lags by seconds and costs many GraphQL points (L569).
+
+  ```bash
+  gh api graphql -f query='{repository(owner:"FreeForCharity",name:"FFC-Cloudflare-Automation"){
+    issue(number:<n>){ projectItems(first:5){ nodes{ id project{ number } } } } } }'
+  ```
+
 - **After a batch, compare counts.** A loop that prints success per item cannot show the item it
   skipped: a last line with no newline is dropped, and `gh` inside `while read` eats the next line.
   Give `gh` `</dev/null`, separate columns with tabs because statuses contain spaces, and assert

@@ -5,3 +5,4 @@ chk; sleep 30; chk; sleep 15; chk
 # w4
 # w5
 # w6
+sleep 45; chk; sleep 45; chk

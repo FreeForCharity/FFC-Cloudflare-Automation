@@ -97,7 +97,7 @@ and #1347 did not: whichever came second had to keep both ledger rows **and** em
 
 ## Reading the #719 log for a heartbeat
 
-The log's run headers have changed format three times: `RUN 86 START`, `## Run 166 — END`,
+The log's run headers have had three formats: `RUN 86 START`, `## Run 166 — END`,
 `**Conductor run 174 — END**`. A pattern written for one of them returns an old run and no error
 (L215). Take the pattern from the code: `CONDUCTOR_RE` in `scripts/conductor-liveness-lib.js` (747)
 and `RUN_HEADER` in `scripts/process-health-metrics-lib.js` (739). They differ on purpose.

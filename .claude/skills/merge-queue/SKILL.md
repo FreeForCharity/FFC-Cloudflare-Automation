@@ -23,7 +23,8 @@ gh api repos/FreeForCharity/FFC-Cloudflare-Automation/rules/branches/main --jq '
 ```
 
 On 2026-12-29 they required `Validate Repository`, `Phantom Revert Guard` and `Test and Build`,
-resolved review threads, and CodeQL results. A red check outside that list does not block a merge.
+resolved review threads, and CodeQL results. A red check outside that list does not block a merge. A
+rule does not hold for an actor who may bypass it; workflow 726 lists those actors.
 
 - **"Code scanning is waiting for results from CodeQL"** is a separate gate from the required
   checks, so everything can be green. It wants an analysis for the current test-merge commit, and a
@@ -33,8 +34,19 @@ resolved review threads, and CodeQL results. A red check outside that list does 
 
 ## Enqueue, and confirm it
 
-The commands for a cloud and a local session are in `AGENTS.md`, "Enqueueing once the condition
-holds". From a session with GraphQL, `mergeQueueEntry` on the pull request is the proof:
+Only once the merge condition holds, and only from a live session (a scheduled run may enqueue a
+data-only pull request, category 3):
+
+```bash
+P=repos/FreeForCharity/FFC-Cloudflare-Automation/pulls/<n>
+gh api -X POST $P/ccr/ready_for_review                       # cloud: mark ready, any time after CI is green
+gh api -X PUT $P/ccr/auto_merge                              # cloud: enqueue, at that moment and not before
+gh pr merge <n> --auto                                       # local: enqueue a PR that already meets it
+```
+
+In a cloud session, confirm with `git ls-remote --heads origin 'gh-readonly-queue/main/pr-<n>-*'`.
+From a session with GraphQL, `mergeQueueEntry` on the pull request is the proof. Use this read, not
+the enqueue mutation, to check:
 
 ```bash
 gh api graphql -f query='{repository(owner:"FreeForCharity",name:"FFC-Cloudflare-Automation"){
@@ -46,6 +58,11 @@ gh api graphql -f query='{repository(owner:"FreeForCharity",name:"FFC-Cloudflare
   strategy … set by the merge queue" line is not a refusal (L198).
 - **The queue's own branch, `gh-readonly-queue/main/pr-<n>-…`, proves an entry when it is there.**
   It exists only while the queue works on that entry, so not finding it proves nothing (L230).
+- **When the read shows no entry, the `enqueuePullRequest` mutation names the real blocker**, where
+  `gh pr merge --auto` may print nothing or a false rate-limit error. "Already in the queue" means
+  queued, "Pull request is closed" means it **merged**, and "Could not resolve to a node" means that
+  your node id is wrong. Look up any other answer in the pull request's own state; the list is not
+  complete (L201).
 - **The first attempt after a draft is promoted usually fails** with
   `Required status check "…" is expected`. The checks are registering again. Wait a minute and retry
   (L39).
@@ -83,6 +100,37 @@ gh api -X PUT repos/FreeForCharity/FFC-Cloudflare-Automation/pulls/<n>/update-br
 Update only a branch that is out of the queue. The commit count grows while a draft waits, so one
 that was green for days can fail on age alone (L126, L138).
 
+## Before you push to someone's branch
+
+- **Check that its pull request is still open.** Pushing to the branch of a merged one silently
+  creates the deleted branch again. The sign is `[new branch]` in the push output. Delete that
+  branch and stop (L576).
+- **Fetch one ref at a time.** `git fetch origin main <branch>` stops completely if the branch does
+  not exist, and leaves `origin/main` old, so a clean branch looks many commits ahead (L577).
+
+## A conflict in the safety table
+
+Two pull requests that each add a row to `docs/workflow-safety-and-approvals.md` conflict across the
+whole table, because prettier pads every row again. That is normal. Take `main`'s table, put your
+row back after its numeric neighbour, run prettier on the file, then
+`python3 scripts/check-workflow-doc-consistency.py` and the catalog generator (L578).
+
+## Copilot's review
+
+The rule is condition 2 in `AGENTS.md`, "The merge condition". Its test is a script:
+`python3 scripts/copilot_review_condition2.py --pr <n>`.
+
+- **Judge a review by the check run, and by whether the marker is anywhere in the body.** A banner
+  above the marker once made 10 of 10 real reviews read as refusals (L573).
+- **After an error body, only a new request can bring a review**, and it does not always. A push or
+  a promotion does nothing. `requested_reviewers` is empty both before the bot is asked and after it
+  has delivered, so confirm with the `copilot-pull-request-reviewer` check run on the head, and
+  allow 10 minutes (L574).
+- **Do not update many branches at once.** One sweep of `update-branch` calls gave 17 pull requests
+  an error in place of a review. The cap is 3 at a time (L575).
+- **A failure within a minute, with no output, is the size limit**, not chance. Asking again gives
+  the same answer (L331).
+
 ## Can these pull requests land together?
 
 - **Only a real merge answers it.** Merge both into a throwaway worktree and run the suite there. A
@@ -92,7 +140,9 @@ that was green for days can fail on age alone (L126, L138).
   updates to the same ledger citation, usually both land. Say "either order, the second one redoes
   X", not "they cannot both land" (L555).
 - **The answer expires** as soon as `main` or either branch moves, and the branches move most often
-  (L351).
+  (L351). A pull request's own green checks expire in the same way: nothing runs them again when
+  `main` moves. If your change touches the ledger's `reserved-ids` block, compose it with the pull
+  request that the entry names, and not only with `main` (L191).
 - **Never resolve a ledger conflict by keeping both sides.** That ships duplicate rows (L43).
 
 ```bash

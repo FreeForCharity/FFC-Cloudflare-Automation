@@ -26,8 +26,8 @@ gh workflow run <file>.yml --ref main -f domain=example.org
 - **Every input is a string.** A number fails with `422 Invalid value for input`: send `"609"`. This
   applies to the GitHub MCP tool `actions_run_trigger` too.
 - **A new workflow file answers 404 until it is on `main`.** A changed one can run from its branch
-  with `ref=<branch>`; it then runs unreviewed code with the environment's credentials, so say so to
-  whoever approves the gate.
+  with `ref=<branch>`, which is the way to test a fix on a real site before it merges. It then runs
+  unreviewed code with the environment's credentials, so say so to whoever approves the gate (L127).
 - Write workflows default to `dry_run=true`. Do the dry run and read its plan first.
 
 ## Approval gates
@@ -43,20 +43,33 @@ Two rulings of his are behind this, and the later one decides:
   run, **and** every credential it loads is read scope. The full test is in
   `docs/workflow-safety-and-approvals.md`, "Conductor auto-approval policy".
 - **2026-10-19:** the Conductor is retired, and environment gates stay with Clarke (`AGENTS.md`,
-  "Who merges").
+  "Merging").
 
 Workflow 753 is separate: it approves only the runs it started itself, for the actions on its own
 list (`docs/charity-intake-autonomy.md`).
 
-When Clarke approves from the command line, the commands are in `AGENTS.md`, "Dispatch / watch /
-approve recipes". Two facts about them (L560):
+When Clarke approves from the command line, these are his commands, and two facts about them (L560):
+
+```bash
+gh api $R/actions/runs/<id>/pending_deployments --jq '.[] | {env: .environment.name, id: .environment.id}'
+gh api -X POST $R/actions/runs/<id>/pending_deployments \
+  -F 'environment_ids[]=<env_id>' -f state=approved -f comment="approved"
+```
 
 - Use `-F` for `environment_ids[]`. `-f` sends text, and the API rejects it.
 - Read the POST's output for an error, and then confirm from the run's own `status`. The output's
   shape does not confirm anything, and hiding it hides a refusal.
 
-Before anyone approves, check which commit and branch the run will use (L155), and whether its title
-shows `dry_run` (L177).
+**Before anyone approves, read the code that the run will execute.** A run uses the commit it was
+created from, not the `main` you just fetched, and a run that waited for days uses an old one
+(L155). Check too whether its title shows `dry_run` (L177).
+
+```bash
+gh api $R/actions/runs/<id> --jq '"\(.head_branch) \(.head_sha) \(.event)"'
+git fetch origin <sha> && git diff <sha> origin/main -- <path>     # empty: your copy is the same
+```
+
+A branch other than `main` is no reason to refuse. It is a reason to read its diff first (L127).
 
 ## Watch and read
 
@@ -66,7 +79,8 @@ gh api $R/actions/runs/<id>/jobs --jq '.jobs[]|{name,status,conclusion}'
 gh api $R/actions/jobs/<job_id>/logs > log.txt      # emitted errors read ##[error], not ::error::
 ```
 
-Poll in the background, never with a foreground sleep. The step summary has no API (L363).
+Poll in the background, never with a foreground sleep. The step summary has no API (L363). If the
+run is red or stuck, go to the `ci-triage` skill.
 
 ## Provision a website repo (701)
 

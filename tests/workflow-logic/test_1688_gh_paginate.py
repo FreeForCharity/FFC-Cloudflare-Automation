@@ -351,11 +351,11 @@ def test_the_cli_exits_1_and_writes_nothing_to_stdout_on_a_refusal():
     assert "#1688" in proc.stderr
 
 
-def test_the_helper_is_named_in_both_agent_docs():
-    """AGENTS.md and CLAUDE.md both mandate `--paginate` for reads that feed a
-    negative conclusion. A helper nobody is pointed at does not displace a
+def test_the_helper_is_named_where_agents_read_the_rule():
+    """AGENTS.md (which CLAUDE.md imports) and the skill for GitHub reads both hold the rule for
+    reads that feed a negative conclusion. A helper nobody is pointed at does not displace a
     mandated flag, so the coupling is asserted rather than hoped for."""
-    for name in ("AGENTS.md", "CLAUDE.md"):
+    for name in ("AGENTS.md", ".claude/skills/github-api-reads/SKILL.md"):
         text = (REPO_ROOT / name).read_text(encoding="utf-8")
         assert "scripts/gh_paginate.py" in text, (
             f"{name} does not name the helper, so its --paginate rule still "

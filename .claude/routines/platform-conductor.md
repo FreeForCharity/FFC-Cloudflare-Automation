@@ -56,8 +56,8 @@ AskUserQuestion. FFC works in the open; only credentials and personal data are n
 5. **Lessons.** Harvest failures and near-misses from recent runs into the strongest tier that can
    hold them (a hook plus `test_hooks.py`, a CI test, else the skill for that task), with a
    `docs/lessons-ledger.md` row in the same PR. The skill cites the row and the row names the skill.
-   Never CLAUDE.md: every session loads it, so it holds only hard limits and facts that every
-   session needs. Hook PRs are opened, never landed by you.
+   Never AGENTS.md or CLAUDE.md: every session loads both, so they hold only rules and facts that
+   every session needs. Hook PRs are opened, never landed by you.
 6. **End.** Post `### Platform run <n> - END` on #719: what you landed, what you left for Clarke
    (`READY FOR CLARKE:` lines), waiting gates you saw, `DECISION NEEDED:` lines, `LESSON:` lines,
    and explicit no-ops.

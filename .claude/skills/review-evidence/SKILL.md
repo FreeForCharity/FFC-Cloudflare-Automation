@@ -11,8 +11,8 @@ description: >-
 # Checking evidence before you act on it
 
 Most mistakes recorded in this repo came from a correct measurement and a wrong conclusion. Before
-you act, ask what else could have produced the same reading. The recipes for mutation testing,
-composing against `main` and signing off on a commit are in `AGENTS.md`, "Merging".
+you act, ask what else could have produced the same reading. To compose a pull request with `main`
+or with another one, see the `merge-queue` skill.
 
 ## What does this pull request change?
 
@@ -22,7 +22,11 @@ composing against `main` and signing off on a commit are in `AGENTS.md`, "Mergin
 - **Look at the whole diff before you judge one file.** A change and the citation that goes with it
   are often in two files (L557).
 - **"Not in `main`" is not the same as "never landed".** Search `main` for the mechanism the branch
-  adds, not for its text (L342, L56).
+  adds, not for its text (L342, L56). Do this for every pull request before you enqueue it: another
+  one may have landed the same thing since it branched.
+- **Fetch the head again before you draw a conclusion from a review thread.** Threads are live and
+  your copy is not. `isOutdated: true` means "the code moved, read it again", never that a finding
+  was ignored (L216).
 
 ## Is the change to blame for the red?
 
@@ -44,12 +48,38 @@ composing against `main` and signing off on a commit are in `AGENTS.md`, "Mergin
 - **A test that expects a failure must check the output as well as the exit code.** A harness that
   cannot start also exits non-zero (L540).
 
+## Signing off
+
+- **Quote the commit you checked,** and read the head again before you act on any sign-off, your own
+  included. A commit that lands in between voids the review, and every page still shows green
+  (L161).
+- **"Merged" is not "live".** Read the data file the site serves, not the page and not `mergedAt`
+  (L162): `curl -s https://ffcadmin.org/data/agentic-os-status.json | grep -o '"generated_at"[^,]*'`
+
 ## Mutation testing
+
+Reading a workflow shows that a guard is wired. Only the fault, put back, shows that it detects.
 
 - Mutate a copy in a temporary folder. If you have to edit in place, commit first, because
   `git checkout --` restores the last commit and deletes the work under test (L84, L182).
-- Before you believe a result, assert that the anchor text was there exactly once, that the file
-  still parses, and that the clean tree passes (L80, L139, L203, L209).
+- **Run the guard on the clean tree first**, and require it to pass. Restore between mutations from
+  a named source, because `git checkout <ref> -- <path>` also changes the index and a plain restore
+  then brings the mutation back (L209):
+
+  ```bash
+  git restore --source=HEAD --staged --worktree -- <paths>
+  python3 <the-guard>; echo "baseline=$?"      # must be 0 before you believe a 1
+  ```
+
+- **Assert that the mutation landed:** the anchor text was there exactly once (L80, L139), and the
+  file still parses. A guard that cannot start exits non-zero, just like one that caught you (L203).
+- **When the fault is about order, scope or nesting, assert that relation** on the changed text. A
+  move can land and leave no fault at all (L221).
+- **Match on the guard's own message,** and check that different mutations fail different tests.
+- **Compare only finished runs.** A control that is still running blames your change. Require the
+  last line of `run_all.py` in both files (L211).
+- **If the thing only reads, run it live as well.** Tests use their own data and clock; one live run
+  shows what the code does with real ones. Check first that it has no write path (L83).
 
 ## Before you write a finding down
 

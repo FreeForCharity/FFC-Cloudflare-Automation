@@ -9,3 +9,4 @@ chk; sleep 45; chk; sleep 40; chk
 # w14
 echo "Q edge $(echo | timeout 10 openssl s_client -connect www.cloudflare.com:443 -servername greenrecon.org 2>/dev/null | openssl x509 -noout -subject -issuer -startdate -ext subjectAltName 2>/dev/null | tr '\n' ' ')"
 echo "Q pages-443 $(curl -sk -o /dev/null -m 10 -w '%{http_code}' https://greenrecon.org/) $(curl -sk -m 10 https://greenrecon.org/ | grep -oi '<title>[^<]*' | head -1) www $(curl -sk -o /dev/null -m 10 -w '%{http_code} %{redirect_url}' https://www.greenrecon.org/)"
+# w16

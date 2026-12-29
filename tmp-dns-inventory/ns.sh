@@ -3,3 +3,4 @@ chk(){ local o=""; for h in greenrecon.org www.greenrecon.org; do for ip in 185.
 chk; sleep 30; chk; sleep 15; chk
 # w3
 # w4
+# w5

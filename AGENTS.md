@@ -1,8 +1,9 @@
 # AGENTS.md — FFC-Cloudflare-Automation
 
 Canonical onboarding for any AI agent (Claude, Copilot, Jules, …) or new admin working in this
-repository. Tool-specific notes live in `CLAUDE.md`; org-wide mission/security rules follow the FFC
-global policy (never expose secrets; Conventional Commits; PRs, never direct pushes to `main`).
+repository. Claude-specific notes live in `CLAUDE.md` and how-tos in `.claude/skills/`; org-wide
+mission/security rules follow the FFC global policy (never expose secrets; Conventional Commits;
+PRs, never direct pushes to `main`).
 
 ## What this repo is
 
@@ -284,10 +285,10 @@ the PR merges; see section 6 of that runbook.
         --jq '.check_runs[] | select(.name|test("copilot";"i")) | "\(.status)/\(.conclusion)"'
       ```
 
-      This is the read-after-write rule in CLAUDE.md ("a negative read straight after a successful
-      GitHub write means _unknown_, not _failed_") reached through a field that looks authoritative
-      and is not — the same shape as `autoMergeRequest` reading `null` for both "never enabled" and
-      "already queued".
+      This is the read-after-write rule in the `github-api-reads` skill ("a negative read straight
+      after a successful GitHub write means _unknown_, not _failed_") reached through a field that
+      looks authoritative and is not — the same shape as `autoMergeRequest` reading `null` for both
+      "never enabled" and "already queued".
 
       Do not read an error body as an outage. Copilot stays healthy throughout — during the 5h in
       which 17 hub PRs sat error-bodied it posted real reviews on others at 09:17, 10:16, 10:59,
@@ -558,22 +559,23 @@ the PR merges; see section 6 of that runbook.
     enqueue happens anyway. On #1128 (run 127) `gh pr merge 1128 --squash --auto` printed that one
     line and nothing else, and the very next `gh pr merge 1128 --auto` answered
     `Pull request … is already queued to merge` with no command between them. `CLAUDE.md`'s queue
-    section has always described the same string as an advisory on a **successful** `--auto`, so the
-    two documents contradicted each other on identical bytes. Read the message as neither verdict —
-    it says only which flag was discarded. Reading it as a refusal leaves a verified PR sitting
-    un-enqueued, or sends a second merge command at a PR already in the queue. Ledger **L198**.
+    section (now the `merge-queue` skill) always described the same string as an advisory on a
+    **successful** `--auto`, so the two documents contradicted each other on identical bytes. Read
+    the message as neither verdict — it says only which flag was discarded. Reading it as a refusal
+    leaves a verified PR sitting un-enqueued, or sends a second merge command at a PR already in the
+    queue. Ledger **L198**.
 
   `.auto_merge != null` confirms the enqueue took, but null does NOT prove a dequeue (it can read
   null while queued — see below).
 
   **Probe with a read before reaching for the mutation — and note that this file and `CLAUDE.md`
-  have disagreed about which probe is authoritative.** `CLAUDE.md`'s merge-queue sections (see _"a
-  `null` `autoMergeRequest` does not mean the enqueue failed — `mergeQueueEntry` is the proof"_)
-  have always named the **`mergeQueueEntry` read** as the proof, and record it being decisive on
-  #905 and on runs 176/177. This line named the mutation. Both work; only one of them is a write.
+  once disagreed about which probe is authoritative.** `CLAUDE.md`'s merge-queue sections (now the
+  `merge-queue` skill, "Enqueue, and confirm it") always named the **`mergeQueueEntry` read** as the
+  proof, and record it being decisive on #905 and on runs 176/177. This line named the mutation.
+  Both work; only one of them is a write.
 
-  Prefer the read. The per-PR form is in `CLAUDE.md`; the branch-level form additionally shows
-  **ordering**, which is what you want after enqueuing more than one PR:
+  Prefer the read. The per-PR form is in the `merge-queue` skill; the branch-level form additionally
+  shows **ordering**, which is what you want after enqueuing more than one PR:
 
   ```bash
   gh api graphql -f query='query{repository(owner:"FreeForCharity",name:"FFC-Cloudflare-Automation"){
@@ -585,12 +587,12 @@ the PR merges; see section 6 of that runbook.
   mutation and had the next call — a read-only `gh pr view --json headRefOid` — refused as
   `External System Writes`.
 
-  Run 215 is the measurement for the silent case `CLAUDE.md` describes: `gh pr merge 1554 --auto`
-  and `gh pr merge 1555 --auto` each printed **nothing at all**, not even the advisory above, and
-  both PRs then read `auto_merge: null`, `mergeable_state: clean`, `merged: false` — byte-identical
-  to a refusal. The branch-level query showed them queued at positions **1 and 2**,
-  `AWAITING_CHECKS`. Silence plus a null is a **successful** enqueue; do not send a second merge
-  command on that evidence.
+  Run 215 is the measurement for the silent case that skill describes: `gh pr merge 1554 --auto` and
+  `gh pr merge 1555 --auto` each printed **nothing at all**, not even the advisory above, and both
+  PRs then read `auto_merge: null`, `mergeable_state: clean`, `merged: false` — byte-identical to a
+  refusal. The branch-level query showed them queued at positions **1 and 2**, `AWAITING_CHECKS`.
+  Silence plus a null is a **successful** enqueue; do not send a second merge command on that
+  evidence.
 
   Keep the `enqueuePullRequest` mutation for the one case no read settles — an **empty** entry list,
   where "never enqueued" and "already merged and dequeued" look the same. Its "already in the queue"
@@ -836,11 +838,12 @@ the GitHub MCP server's **`list_pull_requests`** tool with `state: closed`, `sor
 **`direction: desc`** and the `merged_at` field — the `asc` default applies identically there, and
 it was measured through that client. The discriminator is the field, not the client.
 
-Named bare, as `CLAUDE.md` names every other MCP tool (`actions_run_trigger`, `pending_deployments`,
-`actions_list`, `get_job_logs`), because **the prefix is the runtime's, not the tool's**: the same
-tool is `mcp__github__list_pull_requests` to a Claude Code session and something else again to
-another agent, and this file is onboarding for _any_ of them. Match on the tool name and the
-parameters; if your runtime's spelling differs, that is a prefix, not a different tool.
+Named bare, as this repo's docs name every other MCP tool (`actions_run_trigger`,
+`pending_deployments`, `actions_list`, `get_job_logs`), because **the prefix is the runtime's, not
+the tool's**: the same tool is `mcp__github__list_pull_requests` to a Claude Code session and
+something else again to another agent, and this file is onboarding for _any_ of them. Match on the
+tool name and the parameters; if your runtime's spelling differs, that is a prefix, not a different
+tool.
 
 One residual imprecision, stated rather than left to be rediscovered: `updated_at` is not
 `merged_at`, so an old PR commented on today outranks an untouched newer merge. It is a sound
@@ -987,7 +990,7 @@ nothing is wrong with. A genuine conflict **names the path** with stage numbers:
 100644 83b8316…  2	docs/lessons-ledger.md
 ```
 
-That is CLAUDE.md's non-zero-exit rule applied to a doc rather than a test: a check asserting a
+That is the non-zero-exit rule (L540) applied to a doc rather than a test: a check asserting a
 failure code must also assert something about the output, or it cannot tell the system under test
 from its own harness. Caught by the test module for this section, on the command this section ships.
 
@@ -1219,11 +1222,11 @@ while hiding the one line that was actually emitted
 rehearsal log is the evidence the approval rests on.
 
 **A failing-test count is not a problem count, and both documented counting rules report the test
-(run 245, 2026-10-10).** `CLAUDE.md` already says never to score a suite by grepping `FAIL`, and to
-read the `::error::workflow-logic tests failed:` line instead, because a truncated roster reports no
-`FAIL` at all (L194). That remedy is right about _which modules_ failed and still under-reports _how
-much is wrong_, because one failing test can carry any number of independent defects in its
-assertion message. Both counters agree, and both are the wrong unit:
+(run 245, 2026-10-10).** The `run-checks` skill already says never to score a suite by grepping
+`FAIL`, and to read the `::error::workflow-logic tests failed:` line instead, because a truncated
+roster reports no `FAIL` at all (L194). That remedy is right about _which modules_ failed and still
+under-reports _how much is wrong_, because one failing test can carry any number of independent
+defects in its assertion message. Both counters agree, and both are the wrong unit:
 
 | signal on run 38068756569 (#1601) | said                     | actually |
 | --------------------------------- | ------------------------ | -------- |
@@ -1246,8 +1249,8 @@ red for the same cause.
   enumerated every `run_all.py:` citation in the ledger instead of acting on the headline, which is
   the only reason both were repaired in one push.
 
-Fifth member of the flattering-direction family `CLAUDE.md` tracks: the measurement is sound, the
-count is honest, and the inference — "one failure, one fix" — is the defect. It differs from its
+Fifth member of the flattering-direction family (L166, L342, L555, L556): the measurement is sound,
+the count is honest, and the inference — "one failure, one fix" — is the defect. It differs from its
 siblings in that following this repo's **own** documented remedy still lands on it, which is why it
 is written here rather than as a correction to L194.
 
@@ -1453,5 +1456,5 @@ What to do instead, before you attribute a `Security Audit` or `audit`-class red
 | `docs/whmcs-apim-routing.md` / `docs/whmcs-product-catalog.md` | WHMCS credential path + products                                                                    |
 | `docs/charity-onboarding-lifecycle.md`                         | end-to-end charity onboarding order                                                                 |
 | `docs/lessons-ledger.md`                                       | what previous sessions learned the expensive way — read before fleet, credential or monitoring work |
-| `CLAUDE.md`                                                    | Claude-specific environment notes (sandbox constraints, auth quirks)                                |
+| `CLAUDE.md`                                                    | Claude's hard limits, sandbox constraints, and which skill to use for which task                    |
 | `docs/runbooks/working-from-a-project-thread.md`               | how a Claude project thread asks Clarke for things, checks live state, and uses existing workflows  |

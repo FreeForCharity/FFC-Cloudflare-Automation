@@ -102,4 +102,4 @@ Control, desktop app, folder access); a cloud thread's own container is not affe
 - Charity onboarding: the `charity-onboarding` skill.
 - Sites list: the `sites-list-refresh` skill.
 - Anything with a GitHub write: AGENTS.md "Merging" for the cloud `pulls/{n}/ccr/...` REST routes,
-  and `CLAUDE.md` for other sandbox limits (no GraphQL).
+  `CLAUDE.md` for the limits of a cloud session, and its skill table for each kind of task.

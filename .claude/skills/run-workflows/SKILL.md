@@ -1,0 +1,91 @@
+---
+name: run-workflows
+description: >-
+  How to dispatch, watch and read a GitHub Actions workflow in this repo, what happens at an
+  approval gate, and what a cloud session can and cannot do. Use when asked to run, trigger, re-run
+  or check a workflow; when a dispatch answers 403, 404 or 422; when a run sits at "waiting"; when
+  provisioning a website repo with 701; or before moving a workflow to a read-only environment. For
+  the order of workflows in onboarding a charity, use the charity-onboarding skill.
+---
+
+# Running workflows
+
+Pick the workflow from `docs/workflow-catalog.json`, and check its safety level in
+`docs/workflow-safety-and-approvals.md` first.
+
+## Dispatch
+
+```bash
+R=repos/FreeForCharity/FFC-Cloudflare-Automation
+# from a cloud session, where gh workflow run is refused (L359)
+gh api -X POST $R/actions/workflows/<file>.yml/dispatches -f ref=main -f 'inputs[domain]=example.org'
+# from Clarke's PC
+gh workflow run <file>.yml --ref main -f domain=example.org
+```
+
+- **Every input is a string.** A number fails with `422 Invalid value for input`: send `"609"`. This
+  applies to the GitHub MCP tool `actions_run_trigger` too.
+- **A new workflow file answers 404 until it is on `main`.** A changed one can run from its branch
+  with `ref=<branch>`; it then runs unreviewed code with the environment's credentials, so say so to
+  whoever approves the gate.
+- Write workflows default to `dry_run=true`. Do the dry run and read its plan first.
+
+## Approval gates
+
+A run at `status: waiting` is waiting for a person, not failing. **The approval is Clarke's.** Never
+approve a write gate without his explicit yes for that run; a policy, an old yes or silence is not
+one. Cloud sessions cannot approve at all, and `.claude/settings.json` denies the call. Give him the
+run's link and one line on what it will change.
+
+When Clarke approves from the command line, the commands are in `AGENTS.md`, "Dispatch / watch /
+approve recipes". Two facts about them (L560):
+
+- Use `-F` for `environment_ids[]`. `-f` sends text, and the API rejects it.
+- Read the POST's output for an error, and then confirm from the run's own `status`. The output's
+  shape does not confirm anything, and hiding it hides a refusal.
+
+Before anyone approves, check which commit and branch the run will use (L155), and whether its title
+shows `dry_run` (L177).
+
+## Watch and read
+
+```bash
+gh api $R/actions/runs/<id> --jq '{status,conclusion,head_branch,head_sha}'
+gh api $R/actions/runs/<id>/jobs --jq '.jobs[]|{name,status,conclusion}'
+gh api $R/actions/jobs/<job_id>/logs > log.txt      # emitted errors read ##[error], not ::error::
+```
+
+Poll in the background, never with a foreground sleep. The step summary has no API (L363).
+
+## Provision a website repo (701)
+
+**Never run `701. Website - Provision` for a domain with a live website.** Where FFC holds the zone,
+its first step points the live domain at GitHub. Create that repo with 720 and follow the
+`ffc-cutover` skill.
+
+For a new domain, create an issue **with an assignee**; the assignment starts the run.
+
+- Title `[WEBSITE REQUEST] <domain>`, labels `website-request`, `admin-provision`, `github-pages`,
+  `cloudflare`. The body follows `.github/ISSUE_TEMPLATE/07-adminonly-provision-website.yml`.
+- `### Website Domain (no http://)` holds the domain. `### Technical POC GitHub Username` holds the
+  maintainer's login, or stays empty.
+- **Put any explanation above the first `###` heading.** The parser takes everything up to the next
+  heading or the end, so a note after the last section becomes part of the login, and the repo is
+  made without its maintainer (L564).
+
+If FFC holds the zone, the `dns` job waits for its gate first and the `repo` job starts only after
+it, so there is no repo until both are approved.
+
+## Moving a workflow to a read-only environment
+
+List what it writes first. A later step may only have worked because the old credential could write:
+726 failed at its last step, updating its own issue. Give a write to this repo's issues the job's
+own `GITHUB_TOKEN` through a step-level `env:`, which wins over `GITHUB_ENV`, and declare
+`issues: write` (L565, L12).
+
+## Another way to the same result
+
+Before you tell Clarke that a result is blocked, read how the blocked step does its work. When 502's
+delivery failed on a dead credential, its generator needed only a `GH_TOKEN`, so the page could be
+delivered by an ordinary pull request (L562). This never applies to a gate, a denied permission or a
+credential that is his: those are answers, not obstacles.

@@ -5,7 +5,7 @@ architecture reference and the setup/rotation runbook.
 
 Google joins WHMCS, Zeffy, M365, and Cloudflare as an OIDC -> Azure Key Vault integration. **Key
 Vault is the single source of truth** for the Google service-account credential; it is never copied
-into a GitHub secret (that drift broke the Cloudflare token for 4 months — see `CLAUDE.md`).
+into a GitHub secret (that drift broke the Cloudflare token for 4 months — ledger L14).
 
 ## Architecture
 

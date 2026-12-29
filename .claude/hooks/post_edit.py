@@ -48,7 +48,8 @@ QUALITY_HINTS = {
 # moves it, so a change to a cited file can break a row it never mentions.
 #
 # CLAUDE.md has an append-only marker for exactly this reason and a guard that
-# pins it. Every OTHER cited file has nothing: the author learns at CI, after a
+# pins it. (Until 2026-12-29: it is no longer cited by line, ledger L571.)
+# Every OTHER cited file has nothing: the author learns at CI, after a
 # push, from a module they had no reason to run. Run 250 shipped #1611 with the
 # 740 workflow (+44) and its test module (+113) green on their own tests
 # (117/117) and red on L222/L318, whose anchors those insertions had moved.

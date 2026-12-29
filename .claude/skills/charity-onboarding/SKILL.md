@@ -206,7 +206,8 @@ Full runbook: **Phase 3b** in `docs/charity-onboarding-lifecycle.md`. The traps,
   pause at `status: waiting`. The `*-read` envs, `zeffy-prod`, and `whmcs-prod-read` are ungated.
   `status: waiting` is the gate, not a failure.
 - **Direct WHMCS read from the sandbox:** `az` device-auth → fetch `read-all-ffc-whmcs-*` secrets
-  from KV → POST to the APIM gateway with the `Ocp-Apim-Subscription-Key` header (see `CLAUDE.md`).
+  from KV → POST to the APIM gateway with the `Ocp-Apim-Subscription-Key` header (see the
+  `whmcs-api` skill).
 - **Azure AD IAM writes are blocked by the harness** — hand credential fixes to a human with the
   exact `az` command from `docs/azure-oidc-federated-credentials.md`.
 - Never push to `main`; PRs merge via the merge queue. Resolve Copilot review threads before

@@ -50,7 +50,8 @@ had, and one of them had placed an order three weeks earlier.
    - `sites-list/sites_list.json` in `FFC-Cloudflare-Automation`. It only lists domains already in
      WHMCS, Cloudflare or a repo, so a brand-new applicant is never in it yet.
    - Hub issues, open **and** closed, titles **and** bodies. Enumerate them with paginated REST
-     (`issues?state=all&per_page=100`), not `gh search`, which lags (see `CLAUDE.md`).
+     (`issues?state=all&per_page=100`), not `gh search`, which lags (see the `github-api-reads`
+     skill).
    - A candidate with no match is an **uncaptured lead**.
 5. **Produce the masked summary** (this is the only thing that leaves the session):
    - total Google Voice text threads in the window,

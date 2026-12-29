@@ -24,7 +24,8 @@ curl -s https://www.githubstatus.com/api/v2/summary.json |
   grep -oE '"(name|status|description)": *"[^"]*"' | head -40
 ```
 
-A component can read `operational` while an incident is still open, so confirm with a real run that
+A cloud session's shell cannot reach that address; read it with the session's web tool instead. A
+component can read `operational` while an incident is still open, so confirm with a real run that
 took a runner and finished in the same window. Before you blame an identity (an app, a user, an
 unsigned commit) for an event that never fired, check whether that same identity worked here a few
 hours earlier.
@@ -88,9 +89,14 @@ commit (L156). A run that was cancelled before any step ran does not start again
 `pnpm audit` compares an unchanged lockfile with a database that moves. When unrelated repos turn
 red on the same day, suspect a new advisory, not a commit.
 
-1. Read the open alerts (`gh api repos/<o>/<r>/dependabot/alerts?state=open`) and the publication
-   date of the newest one (`gh api advisories/<GHSA-id> --jq '.published_at, .severity'`). If it
-   falls between the last green run and the first red one, that is the cause.
+1. Compare the newest advisory's publication date with the runs. If it falls between the last green
+   run and the first red one, that is the cause.
+
+   ```bash
+   gh api 'repos/<o>/<r>/dependabot/alerts?state=open&per_page=100' \
+     --jq '.[] | "\(.security_advisory.published_at) \(.security_advisory.severity) \(.security_advisory.ghsa_id)"' | sort
+   ```
+
 2. Date the streak by cause, not by colour. A repo can be fixed correctly and turn red again a week
    later for a new advisory, and the alert issue shows one unbroken streak.
 3. Say how it affects the live sites before you escalate. FFC sites are static exports on GitHub

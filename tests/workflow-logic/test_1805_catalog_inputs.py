@@ -36,6 +36,7 @@ WHY A NAME-EXISTENCE CHECK IS NOT HERE
 from __future__ import annotations
 
 import atexit
+import importlib.util
 import json
 import os
 import pathlib
@@ -321,6 +322,84 @@ on:
     assert _declared_inputs(yaml.safe_load("on:\n  push:\n    branches: [main]\n")) == []
     assert _declared_inputs({}) == [], "a document with no on: block has no inputs"
     assert _declared_inputs(None) == [], "an unparsed document must not invent inputs"
+
+
+def test_the_generators_own_reader_keeps_workflow_call_inputs():
+    """Direct test of `input_names`, on hand-written documents (#1959 review).
+
+    The test above is a positive control for `_declared_inputs`, this module's
+    deliberate reimplementation -- not for the generator. Nothing else here
+    calls `input_names`, `trigger_block` or `INPUT_BEARING_TRIGGERS`: the
+    generator is only ever run as a subprocess with `--check`, and on this tree
+    that cannot see the `workflow_call` branch at all. Every workflow which
+    declares `workflow_call` inputs (501, 729, 749) declares the same names
+    under `workflow_dispatch`, so the union is byte-identical with the branch
+    deleted -- `--check` stays clean, the committed catalog is unchanged, and
+    the oracle in `test_every_workflow_publishes_its_real_inputs` has nothing
+    to disagree about. Measured: deleting `"workflow_call"` from
+    `INPUT_BEARING_TRIGGERS` left this module at 7 PASS / 0 FAIL.
+
+    So the protection is real but LATENT -- it engages the moment a
+    `workflow_call`-only input exists. This test makes it engage now, by
+    supplying that input itself.
+
+    Importing the generator here does not reintroduce the self-comparison
+    `_declared_inputs` warns about. That warning is about deriving the
+    EXPECTATION from the code under test over the real tree, where a shared bug
+    cancels out on both sides. A hand-written expectation on a hand-written
+    document is an ordinary unit test, and it is the only thing in this module
+    that fails when the reader loses a trigger.
+    """
+    spec = importlib.util.spec_from_file_location(
+        "ffc_generate_workflow_catalog", REPO_ROOT / GENERATOR
+    )
+    gen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen)
+
+    # The case the real tree cannot produce: an input declared ONLY under
+    # `workflow_call`. 729 is reached that way from another workflow (#1084).
+    call_only = yaml.safe_load(
+        "on:\n"
+        "  workflow_dispatch:\n"
+        "    inputs:\n"
+        "      domain:\n        required: true\n"
+        "  workflow_call:\n"
+        "    inputs:\n"
+        "      upstream_only:\n        required: true\n"
+    )
+    assert gen.input_names(call_only) == ["domain", "upstream_only"], (
+        "the generator dropped a workflow_call-only input; a reusable "
+        "workflow's inputs are how another workflow reaches it (#1084). Got: "
+        f"{gen.input_names(call_only)}"
+    )
+
+    # And with no `workflow_dispatch` at all, so a reader that kept only the
+    # dispatch trigger answers [] rather than a short list.
+    assert gen.input_names(
+        yaml.safe_load("on:\n  workflow_call:\n    inputs:\n      repo:\n        required: true\n")
+    ) == ["repo"], "a workflow_call-only workflow must still publish its inputs"
+
+    # The YAML-1.1 key, through the generator rather than through the oracle:
+    # `on:` parses to the boolean True, and a reader checking only the string
+    # key sees no triggers and no inputs.
+    assert gen.input_names({True: {"workflow_dispatch": {"inputs": {"force": {}}}}}) == [
+        "force"
+    ], "`on:` is the boolean True in YAML 1.1 and the reader must accept it"
+
+    # Same non-mapping shapes the oracle is held to, so the two readers are
+    # pinned to the same answer on the legal no-inputs cases rather than only
+    # on the interesting one.
+    for text in (
+        "on:\n  workflow_dispatch:\n",
+        "on: workflow_dispatch",
+        "on: [workflow_dispatch, push]",
+        "on:\n  push:\n    branches: [main]\n",
+    ):
+        doc = yaml.safe_load(text)
+        assert gen.input_names(doc) == _declared_inputs(doc) == [], (
+            f"a trigger with no inputs must read as [] in both readers: {text!r}"
+        )
+    assert gen.input_names(None) == [], "an unparsed document must not invent inputs"
 
 
 # --- `--check` goes red on an input change, and names it --------------------

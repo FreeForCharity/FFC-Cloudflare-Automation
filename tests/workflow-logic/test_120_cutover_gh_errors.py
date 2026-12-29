@@ -451,6 +451,38 @@ def test_bind_runs_the_pages_health_check():
     assert f"FFC-EX-{DOMAIN}/pages/health" in log, log
 
 
+def test_health_check_says_what_github_found():
+    """A certificate stuck in "none" gave no reason in three greenrecon.org runs."""
+    health = (
+        '{"domain":{"host":"example.org","is_valid":true,"reason":null,'
+        '"is_served_by_pages":true,"is_https_eligible":false,"caa_error":null,'
+        '"https_error":"peer_failed_verification","dns_resolves":true},'
+        '"alt_domain":{"host":"www.example.org","is_valid":false,'
+        '"reason":"NotServedByPagesError","is_served_by_pages":false,'
+        '"is_https_eligible":true,"caa_error":null,"https_error":null}}'
+    )
+    out, _err, _log, _rc = run_step(
+        "Bind Pages custom domain",
+        {"TEST_PAGES_CERT_STATE": "approved", "TEST_PAGES_HEALTH_JSON": health},
+    )
+    assert "pages/health -> 200" in out, out
+    assert (
+        "GitHub says example.org: valid=true reason=none served_by_pages=true "
+        "https_eligible=false caa_error=none https_error=peer_failed_verification"
+    ) in out, out
+    assert "GitHub says www.example.org: valid=false reason=NotServedByPagesError" in out, out
+
+
+def test_unreadable_health_answer_is_a_warning_not_a_failure():
+    out, _err, _log, rc = run_step(
+        "Bind Pages custom domain",
+        {"TEST_PAGES_CERT_STATE": "approved", "TEST_PAGES_HEALTH_JSON": "not json"},
+    )
+    assert "Could not read what pages/health said" in out, out
+    assert "GitHub says" not in out, out
+    assert rc == 0, out
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

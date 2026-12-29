@@ -472,7 +472,18 @@ jobs:
                 code=""
               fi
               echo "pages/health -> ${code:-no answer}"
-              [ "$code" = "200" ] && return 0
+              if [ "$code" = "200" ]; then
+                # Say what GitHub found. Without this a certificate stuck in "none" gives
+                # no reason at all (greenrecon.org, 2026-12-28: three runs, no cause shown).
+                # Only the verdict fields: no addresses, and `gh api -i` puts the headers first.
+                printf '%s\n' "$out" | tr -d '\r' | sed '1,/^$/d' | jq -r '
+                  [.domain, .alt_domain][] | select(. != null)
+                  | "GitHub says \(.host): valid=\(.is_valid) reason=\(.reason // "none") "
+                    + "served_by_pages=\(.is_served_by_pages) https_eligible=\(.is_https_eligible) "
+                    + "caa_error=\(.caa_error // "none") https_error=\(.https_error // "none")"
+                ' || echo "::warning::Could not read what pages/health said for $1."
+                return 0
+              fi
               sleep 15
             done
             return 1

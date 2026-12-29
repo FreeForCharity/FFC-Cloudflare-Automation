@@ -230,6 +230,13 @@ print(json.dumps(rows))'
         # May be multi-line to simulate --paginate emitting one line per page.
         printf '%s\n' "${TEST_TEAMS_OUTPUT:-}"
         ;;
+      *repos/*/pages/health*)
+        # 120: `gh api -i` prints the status line, the headers, a blank line, then JSON.
+        # Unset answers nothing, as before, so the caller sees "no answer".
+        if [ -n "${TEST_PAGES_HEALTH_JSON:-}" ]; then
+          printf 'HTTP/2.0 200 OK\r\nContent-Type: application/json\r\n\r\n%s\n' "$TEST_PAGES_HEALTH_JSON"
+        fi
+        ;;
       *repos/*/pages*)
         # 120 bind + cert kick. The GET failure keeps the #854 shape deliberately:
         # the error JSON goes to STDOUT with a non-zero exit, which is what makes a

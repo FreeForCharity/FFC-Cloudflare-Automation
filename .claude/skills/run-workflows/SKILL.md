@@ -32,10 +32,21 @@ gh workflow run <file>.yml --ref main -f domain=example.org
 
 ## Approval gates
 
-A run at `status: waiting` is waiting for a person, not failing. **The approval is Clarke's.** Never
-approve a write gate without his explicit yes for that run; a policy, an old yes or silence is not
-one. Cloud sessions cannot approve at all, and `.claude/settings.json` denies the call. Give him the
-run's link and one line on what it will change.
+A run at `status: waiting` is waiting for a person, not failing. Never approve a write gate without
+Clarke's explicit yes for that run; silence or an old yes is not one. Cloud sessions cannot approve
+at all, and `.claude/settings.json` denies the call. Give him the run's link and one line on what it
+will change.
+
+Two rulings of his are behind this, and the later one decides:
+
+- **2026-07-23:** the Conductor could approve a waiting gate when the job only reads, or is a dry
+  run, **and** every credential it loads is read scope. The full test is in
+  `docs/workflow-safety-and-approvals.md`, "Conductor auto-approval policy".
+- **2026-10-19:** the Conductor is retired, and environment gates stay with Clarke (`AGENTS.md`,
+  "Who merges").
+
+Workflow 753 is separate: it approves only the runs it started itself, for the actions on its own
+list (`docs/charity-intake-autonomy.md`).
 
 When Clarke approves from the command line, the commands are in `AGENTS.md`, "Dispatch / watch /
 approve recipes". Two facts about them (L560):

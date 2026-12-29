@@ -101,5 +101,6 @@ Control, desktop app, folder access); a cloud thread's own container is not affe
   `wordpress-to-pages-migration`.
 - Charity onboarding: the `charity-onboarding` skill.
 - Sites list: the `sites-list-refresh` skill.
-- Anything with a GitHub write: AGENTS.md "Merging" for the cloud `pulls/{n}/ccr/...` REST routes,
-  `CLAUDE.md` for the limits of a cloud session, and its skill table for each kind of task.
+- Anything with a GitHub write: `AGENTS.md`, "Merging", for the rules, and the `merge-queue` and
+  `github-api-reads` skills for the cloud `pulls/{n}/ccr/...` REST routes.
+- Anything else: the skill table in `AGENTS.md`. `CLAUDE.md` has the limits of a cloud session.

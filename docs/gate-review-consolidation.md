@@ -153,7 +153,7 @@ failing, in production, against the real site — **before** the fix merged.
 That is a genuinely useful capability and it is not written down anywhere: a fix to this pipeline
 can be validated on a real site without first landing on `main`. It also means a reviewer approving
 a gated run should check which **ref** the run is on, because a branch dispatch runs unreviewed code
-with the environment's credentials. Both halves belong in `AGENTS.md`.
+with the environment's credentials. Both halves are in the `run-workflows` skill.
 
 ## Not recommended
 

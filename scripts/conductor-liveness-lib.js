@@ -781,8 +781,8 @@ function renderBody(a, iso) {
         "`gh pr ready` plus an enqueue is the Conductor's alone, so cloud workers cannot drain " +
         'the queue however many runs they spend on it.',
       '3. A worker run that finds 0 actionable PRs **and** this issue open should escalate the ' +
-        "supervisor's absence rather than re-verify an unchanged cohort (AGENTS.md § the landing " +
-        'sweep).',
+        "supervisor's absence rather than re-verify an unchanged cohort (the `landing-sweep` " +
+        'skill).',
       '',
     );
   }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for `AGENTS.md` § "The landing sweep, and when it is finished" (#1388).
+"""Tests for the `landing-sweep` skill's "The landing sweep, and when it is finished" (#1388).
 
 The section tells a worker that finds every open PR *complete* how to name the
 cause and how loudly to escalate. Before #1388 it could not distinguish "no
@@ -22,7 +22,7 @@ Why prose gets a test module at all, and why it is this shape:
 * **Both slice boundaries are asserted present, with their occurrence counts,
   before the slice is taken.** A renamed heading must fail loudly here rather
   than silently reduce every later assertion to a test against an empty string.
-* AC5's command is not merely matched -- it is **extracted from `AGENTS.md` and
+* AC5's command is not merely matched -- it is **extracted from the skill and
   run** against a fixture repository with one conflicting and one clean pair. A
   documented command that does not discriminate is worth less than no command,
   and retyping it here would test this file instead of the doc (the #1341
@@ -49,22 +49,23 @@ from wf_report import harden_report_streams, run_module_tests
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
-AGENTS = REPO_ROOT / "AGENTS.md"
+# The section moved here from AGENTS.md on 2026-12-29 (ledger L572, L580).
+SWEEP_DOC = REPO_ROOT / ".claude" / "skills" / "landing-sweep" / "SKILL.md"
 
 # The slice boundaries. Spelled as the shortest prefix that is unique in the
 # file, so prettier reflowing the heading's trailing issue references does not
 # break the slice.
 SECTION_HEADING = "### The landing sweep, and when it is finished"
-NEXT_HEADING = "## GitHub API rate budget"
+NEXT_HEADING = "## Reading the #719 log for a heartbeat"
 
 # A sentence that lives OUTSIDE the section, immediately after it. The control
 # test asserts the slice does not reach it -- which is what makes every other
 # assertion in this module a statement about the section rather than the file.
-NEIGHBOUR_SENTINEL = "shares **one REST core budget"
+NEIGHBOUR_SENTINEL = "They differ on purpose."
 
 
-def _agents_text() -> str:
-    return AGENTS.read_text(encoding="utf-8")
+def _doc_text() -> str:
+    return SWEEP_DOC.read_text(encoding="utf-8")
 
 
 def _section_flat() -> str:
@@ -74,7 +75,7 @@ def _section_flat() -> str:
 
     * **It survives a prettier reflow.** The assertions below match whole
       requirement clauses rather than bare phrases, and prettier wraps
-      `AGENTS.md` at 100 columns, so a literal that reads as one sentence in the
+      the file at 100 columns, so a literal that reads as one sentence in the
       source is split across lines in the file. Matching against the flattened
       view is what lets a test assert the sentence instead of a fragment.
     * **It is what makes those long literals affordable.** Three mutations
@@ -95,18 +96,18 @@ def _section() -> str:
     string would let every caller pass by having nothing to contradict them,
     which is the failure this module exists to avoid in the document it guards.
     """
-    text = _agents_text()
+    text = _doc_text()
 
     start_count = text.count(SECTION_HEADING)
     assert start_count == 1, (
-        f"expected exactly 1 occurrence of {SECTION_HEADING!r} in AGENTS.md, found "
+        f"expected exactly 1 occurrence of {SECTION_HEADING!r} in the skill, found "
         f"{start_count} -- the section was renamed or duplicated, so this module's "
         "slice no longer identifies it"
     )
     end_count = text.count(NEXT_HEADING)
     assert end_count == 1, (
         f"expected exactly 1 occurrence of the following heading {NEXT_HEADING!r} in "
-        f"AGENTS.md, found {end_count} -- the slice has no unambiguous end"
+        f"the skill, found {end_count} -- the slice has no unambiguous end"
     )
 
     start = text.index(SECTION_HEADING)
@@ -304,7 +305,7 @@ def test_ac1_is_executable_by_the_agent_class_that_reads_it():
     Matches the **tool name**, not one runtime's prefixed spelling. This assertion
     first pinned `mcp__github__list_pull_requests`, which is what a Claude Code
     session calls it -- correct for that runtime and wrong as a guard, because
-    `AGENTS.md` is onboarding for *any* agent and a prefix is the runtime's rather
+    the skill is written for *any* agent and a prefix is the runtime's rather
     than the tool's. A test pinning one prefix would have to be edited, not merely
     re-read, the first time the doc was made runtime-agnostic. Reported by Copilot
     on #1390.
@@ -443,7 +444,7 @@ def test_ac5_requires_the_resolution_end_state_not_just_the_conflict():
 
 
 def _extract_documented_merge_tree_command(section: str) -> str:
-    """Pull the AC5 command out of `AGENTS.md` rather than retyping it here.
+    """Pull the AC5 command out of the skill rather than retyping it here.
 
     Retyping would test this file. Extracting means a doc edit that breaks the
     command breaks this test -- which is the entire point of the module.
@@ -578,7 +579,7 @@ def test_a_doc_edit_cannot_smuggle_a_command_into_this_suite():
 
     The fix is the equality check in `_documented_merge_tree_argv`, so the
     refusal happens while the payload is still data. This test feeds a synthetic
-    section rather than the real `AGENTS.md` -- it has to assert what the guard
+    section rather than the real skill -- it has to assert what the guard
     does with a *bad* input, and the real file is a good one.
     """
     injected = (

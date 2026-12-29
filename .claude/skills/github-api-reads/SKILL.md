@@ -10,15 +10,15 @@ description: >-
 
 # Reading GitHub safely
 
-These traps share a shape: the answer is well formed, plausible and wrong. API budget rules are in
-`AGENTS.md` under "GitHub API rate budget".
+These traps share a shape: the answer is well formed, plausible and wrong. The short budget rules
+are in `AGENTS.md`, "GitHub API rate budget".
 
 ## Which client works where
 
 - **Cloud session:** `gh api` over REST works. GraphQL is refused with a 403 that names the
   substitutes, and so are the `gh` commands built on it, such as `gh pr view`, `gh pr create`,
   `gh pr ready`, `gh pr merge` and `gh workflow run` (L359). Use REST and the `pulls/{n}/ccr/…`
-  routes in `AGENTS.md`, "Merging".
+  routes in the table below.
 - **Probe `gh` with a real read:** `gh api repos/{owner}/{repo} --jq .full_name`. In a cloud session
   `gh auth status` calls a working token invalid, because the proxy supplies its own credential.
 - **When GraphQL is rate limited, REST still works.** `gh api rate_limit` does not show that limit,
@@ -58,7 +58,34 @@ These traps share a shape: the answer is well formed, plausible and wrong. API b
 4. **Never prove absence with `gh search`.** Its index lags, and it misses old items as well as new
    ones. List each repo over REST (L348).
 5. **For new comments,** ask `issues/{n}/comments?per_page=100&since=<time>`. That endpoint ignores
-   `sort` and `direction`.
+   `sort` and `direction` and lists the oldest first, so the last item of an unpaged read is old,
+   not new (L586).
+6. **Check that the newest match is recent.** A pattern written for one format of a long log returns
+   the last entry in that format, with no error (L215).
+7. **For lists that do sort, name the direction too.** `pulls?sort=updated` without `direction=desc`
+   returns the oldest page (L581).
+
+## What protects a branch, and which branches are abandoned
+
+- **Ask `rules/branches/main`, never `branches/main/protection`.** The second one answers 404
+  "Branch not protected" for a branch that rulesets protect (L184).
+- **Leave out the queue's own heads when you count orphan branches.** `gh-readonly-queue/…` never
+  has an open pull request. Name the branches that differ; do not only count them (L208).
+
+## Sharing the budget
+
+- Sessions, scheduled tasks and workflows can share one account's budget, and a burst in one place
+  breaks writes in another (L418). Read your own limit with
+  `gh api rate_limit --jq .resources.core.limit`; it is not the same in every kind of session.
+- **GraphQL paging needs a variable named exactly `$endCursor`.** Any other name fetches page 1
+  again and again until the budget is gone. The Bash hook blocks it (L37).
+
+  ```text
+  query($endCursor:String){ … items(first:100, after:$endCursor){ pageInfo{hasNextPage endCursor} … } }
+  ```
+
+- A loop that you started in the background may still be running. Watch whether the budget keeps
+  falling, not only the list of processes (L37).
 
 ## After a write
 
@@ -87,6 +114,6 @@ These traps share a shape: the answer is well formed, plausible and wrong. API b
   disagrees is the only sign (L316, L334).
 - **Find runs by workflow file, not by name.** A run shows its own title without the number, so 502
   does not appear when you grep for `502`. File names cannot be guessed from the number either: list
-  `.github/workflows/`. The recipe is in `AGENTS.md`, "Find a workflow's runs by FILE NAME".
+  `.github/workflows/`. The recipe is in the `ci-triage` skill (L344).
 - **Your own dispatch says nothing about the schedule.** 740 counts only runs whose event is
   `schedule`, so a manual run neither closes nor opens its alerts (L553).

@@ -1194,9 +1194,11 @@ def test_the_safety_row_carries_no_pipe_and_so_actually_parses():
 def test_agents_md_gives_the_worker_the_escalation_trigger():
     """#1339 scope B. Without this the worker files a 39th 'normal terminal
     state' and the monitor's finding reaches nobody who acts on it."""
+    skill = REPO_ROOT / ".claude" / "skills" / "landing-sweep" / "SKILL.md"
     agents = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
-    assert "747" in agents, "AGENTS.md must name the liveness monitor"
-    section = agents[agents.index("The landing sweep, and when it is finished") :]
+    assert "`landing-sweep`" in agents, "AGENTS.md must lead to the landing-sweep skill"
+    text = skill.read_text(encoding="utf-8")
+    section = text[text.index("The landing sweep, and when it is finished") :]
     section = section[: section.index("\n## ")] if "\n## " in section else section
     assert "747" in section, "the escalation trigger belongs in the landing-sweep section"
 

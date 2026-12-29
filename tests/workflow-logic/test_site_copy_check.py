@@ -106,8 +106,7 @@ def test_the_skill_keeps_what_was_missed():
 
 def test_the_other_entry_points_lead_to_the_skill():
     for rel in (
-        "AGENTS.md",
-        "CLAUDE.md",
+        "AGENTS.md",  # CLAUDE.md imports it
         "docs/ffc-repo-map.md",
         "docs/runbooks/host-shutdown-playbook.md",
         "docs/ffc-ex-static-clone-runbook.md",

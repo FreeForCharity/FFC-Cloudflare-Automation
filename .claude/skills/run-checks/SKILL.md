@@ -112,5 +112,5 @@ How to dispatch from a cloud session, and what happens at a gate, is in the `run
 ## 6. After the push
 
 Wait for CI on the pull request (`722`, and `728` if you touched `.claude/`), and read which step
-failed before you read your diff (L159). If your change edits the ledger, compose it with the other
-open ledger pull requests, as the ledger's own instructions say.
+failed before you read your diff. If your change edits the ledger, compose it with the other open
+ledger pull requests, as the ledger's own instructions say.

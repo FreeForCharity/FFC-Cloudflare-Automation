@@ -46,7 +46,7 @@ gh pr merge <n> --auto                                       # local: enqueue a 
 
 In a cloud session, confirm with `git ls-remote --heads origin 'gh-readonly-queue/main/pr-<n>-*'`.
 From a session with GraphQL, `mergeQueueEntry` on the pull request is the proof. Use this read, not
-the enqueue mutation, to check:
+the enqueue mutation, to check, because some sessions refuse the reads that follow a write:
 
 ```bash
 gh api graphql -f query='{repository(owner:"FreeForCharity",name:"FFC-Cloudflare-Automation"){

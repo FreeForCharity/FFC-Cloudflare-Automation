@@ -120,7 +120,8 @@ so is the Pages API (`403 path not permitted`). Use the PC's `gh` for `/pages` r
 - **Never leave a name pointing at GitHub that no repo holds.** Clearing a custom domain while
   `staging.` or `www` still has a CNAME to `freeforcharity.github.io` lets any GitHub user claim
   that name. Delete the DNS record first, then clear the domain. The lasting protection is a
-  verified domain in the organization's Pages settings, with its TXT record left in place.
+  verified domain, with its TXT record left in place: follow "Claiming a domain" in the
+  `ffc-cutover` skill.
 - Keep polling cheap: one `/pages` read per check, spaced 10+ minutes, and stop after a few checks
   with no change. Then escalate with the exact state and how long it has held, not "still waiting".
 - A warning in a workflow log ("www … left untouched", "HTTPS NOT enforced yet") is an open item.

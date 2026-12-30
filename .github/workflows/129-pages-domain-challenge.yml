@@ -1,8 +1,10 @@
-name: '129. DNS - GitHub Pages Domain Challenge (Bulk) (Admin) [CF]'
+name: '129. DNS - GitHub Pages Domain Challenge (Bulk) (Admin) [CF+GH]'
 # GitHub cuts a run title at 512 characters, so the mode comes before the list.
 run-name: >-
-  ${{ inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE' }}: add the DNS proof that FFC owns
-  these domains on GitHub Pages (dry_run=${{ inputs.dry_run }}) domains=${{ inputs.domains }}
+  ${{ inputs.domains == '' && 'CHECK ONLY, changes nothing: list the domains on GitHub Pages that
+  FFC has not claimed' || format('{0}: add the DNS proof that FFC owns these domains on GitHub Pages
+  (dry_run={1}) domains={2}', inputs.dry_run && 'PREVIEW, changes nothing' || 'LIVE',
+  inputs.dry_run, inputs.domains) }}
 
 # Adds the TXT records that prove to GitHub that the FreeForCharity organization owns a domain, for
 # many zones in one approved run. Wraps scripts/cloudflare-pages-challenge.py.
@@ -11,10 +13,15 @@ run-name: >-
 # puts the same name on its own Pages site. Verifying needs one TXT record per domain, and the only
 # writer was 105: one gated run per record, so 49 domains meant 49 approvals.
 #
-# Order: enter each domain on the organization's Pages settings page (GitHub shows its code), run
-# this with the domain/code list, then press Verify there. The records must stay in DNS afterwards.
-# Do not list a domain whose live site runs from another GitHub account: verifying takes that site
-# down.
+# Order:
+#   1. Run with `domains` empty. It lists every domain to claim. No approval, no secret.
+#   2. Enter each one on the organization's Pages settings page; GitHub shows its code. Neither of
+#      GitHub's APIs gives that code (checked 2026-12-30), so this step stays with a person.
+#   3. Run with the domain/code list and dry_run=false. One approval adds all the records.
+#   4. Press Verify there for each one.
+#   5. Run with `domains` empty and the names in `confirm`. Green means GitHub counts them as ours.
+# The records must stay in DNS afterwards. Never press Verify for a domain in the list's "Do not
+# claim" group: its live site may run from another GitHub account, and verifying takes it down.
 #
 # Safety: writes TXT records at _github-pages-challenge-<org>.<domain> and nothing else, add-only
 # (never edits or deletes a record), and refuses the whole run before any write when a line is bad
@@ -26,9 +33,15 @@ on:
     inputs:
       domains:
         description:
-          'One "<domain> <code>" per line, codes from the organization Pages settings. Multi-line:
-          dispatch it through the API.'
-        required: true
+          'Leave empty to list the domains still to claim. To add records: one "<domain> <code>" per
+          line, codes from the organization Pages settings (multi-line: dispatch through the API).'
+        required: false
+        default: ''
+        type: string
+      confirm:
+        description: 'Domains that must be claimed by now, separated by spaces. Red if one is not.'
+        required: false
+        default: ''
         type: string
       dry_run:
         description: 'Dry Run (print the plan, nothing is written)'
@@ -40,13 +53,34 @@ permissions:
   contents: read
   id-token: write
 
+# A check gets its own group: in a shared one it would cancel a live run that waits for its turn.
 concurrency:
-  group: 129-pages-domain-challenge
+  group: 129-pages-domain-challenge${{ inputs.domains == '' && '-check' || '' }}
   cancel-in-progress: false
 
 jobs:
+  status:
+    name: Status (read-only, no secrets) - list what is claimed and what is not
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Read every Pages site's claim state
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IN_CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          python3 scripts/pages-claim-status.py --confirm "$IN_CONFIRM" \
+            --summary "$GITHUB_STEP_SUMMARY"
+
   preview:
     name: Preview (read-only, ungated) - print the records the run would add
+    if: inputs.domains != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: cloudflare-prod-read

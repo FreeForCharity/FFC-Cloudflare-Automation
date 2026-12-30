@@ -4,7 +4,8 @@
 Used by workflow 129. GitHub proves an organization owns a domain by reading a TXT record at
 `_github-pages-challenge-<org>.<domain>`. Verified, no other GitHub account can publish a Pages
 site on that domain or on its immediate subdomains. The code for each domain is shown on the
-organization's Pages settings page; GitHub has no API for that part.
+organization's Pages settings page; GitHub has no API for that part. Which domains still need one is
+listed by pages-claim-status.py.
 
 Input, one domain per line:
 

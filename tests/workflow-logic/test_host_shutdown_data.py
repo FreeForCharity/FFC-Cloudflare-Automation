@@ -51,6 +51,15 @@ def test_file_parses_and_has_schema_1():
     assert isinstance(doc.get("epic"), int)
 
 
+def test_file_date_is_not_older_than_any_site_entry():
+    # ffcadmin.org shows the file date as "Tracker updated". An entry edited on
+    # its own made that date wrong and held the weekly sync PR (ffcadmin #2191).
+    doc = load()
+    dates = [s["updated_at"] for h in doc["hosts"] for s in h["sites"] if s.get("updated_at")]
+    newest = max(dates)
+    assert doc["updated_at"] >= newest, f"updated_at is {doc['updated_at']} but a site entry is dated {newest}"
+
+
 def test_stage_vocabulary_is_the_documented_order():
     ids = [s["id"] for s in load()["stages"]]
     assert ids == STAGE_ORDER, f"stages must be {STAGE_ORDER} in order, got {ids}"
@@ -143,6 +152,10 @@ def test_the_guards_discriminate():
     def email(d):
         d["hosts"][0]["summary"] = "forward to someone@example.org"
 
+    def newer_site(d):
+        d["hosts"][0]["sites"][0]["updated_at"] = "2999-01-01"
+
+    assert _fails_with(newer_site, test_file_date_is_not_older_than_any_site_entry)
     assert _fails_with(bad_stage, test_every_site_uses_a_declared_stage_and_plan)
     assert _fails_with(dup_domain, test_a_domain_is_tracked_under_one_host_only)
     assert _fails_with(price, test_public_file_carries_no_prices_or_email_addresses)

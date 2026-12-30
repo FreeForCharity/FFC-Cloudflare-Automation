@@ -7820,7 +7820,7 @@
     "In WPMUDEV": "No",
     "Server In Use": "FFC-WHM-01",
     "Old Server Abandoned?": "Yes",
-    "Notes": "Retired. Cloudflare zone removed from the FFC account 2026-12-06 (Clarke's choice); old FFC-WHM-01 server is gone. Registry still shows the domain registered to 2027-05-26 and the old Cloudflare nameservers still answered at 07:06Z",
+    "Notes": "Retired; no site is served. The old FFC-WHM-01 server is gone. FFC removed its Cloudflare zone on 2026-12-06 then added it again and switched the name servers to it by 2026-12-26 (#2144). Registry shows the domain registered to 2027-05-26",
     "Cloudflare IP": "(no A record)",
     "Is In Cloudflare": "Yes",
     "Repo URL": "",

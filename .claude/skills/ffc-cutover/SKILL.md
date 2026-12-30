@@ -82,9 +82,29 @@ gh workflow run 105-manage-record.yml -f domain=<domain> -f record_type=CNAME -f
   -f record_content=freeforcharity.github.io -f record_action=remove -f dry_run=false
 ```
 
-The lasting protection is a **verified domain**: organization Settings → Pages → Add a domain, put
-the TXT record it shows into DNS, press Verify, and leave the record there. Only an organization
-owner can do it. A record in a charity's own DNS account is theirs to change.
+**Claiming a domain** (GitHub calls it a verified domain) is the lasting protection. Workflow 129
+does all of it but the two steps on GitHub's own page, which only an organization owner can do.
+Neither of GitHub's APIs gives out the code for a claim (checked 2026-12-30).
+
+1. List what is not claimed yet. No approval, no secret:
+
+   ```bash
+   gh workflow run 129-pages-domain-challenge.yml
+   ```
+
+2. Clarke enters each name from the run's "to claim" list at
+   <https://github.com/organizations/FreeForCharity/settings/pages> and copies its code.
+3. Run 129 with `domains` (one `<domain> <code>` per line) and `dry_run=false`. One approval covers
+   the whole list.
+4. Clarke presses Verify there for each name. **Only names from that list.** One under "Do not
+   claim" may run from another GitHub account, and Verify takes that site down.
+5. Confirm it. Green means GitHub counts every name as ours:
+
+   ```bash
+   gh workflow run 129-pages-domain-challenge.yml -f confirm="<domain> <domain>"
+   ```
+
+Leave the TXT record in DNS. A record in a charity's own DNS account is theirs to change.
 
 Then run the script check (read-only, no gate, no approval). It finds the faults a script can find.
 It can't say that two pages look alike:

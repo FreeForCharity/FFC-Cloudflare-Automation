@@ -51,7 +51,7 @@ jobs:
     environment: whmcs-prod-read
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       # Fail on a malformed input BEFORE the credential is fetched.
       - name: Validate inputs

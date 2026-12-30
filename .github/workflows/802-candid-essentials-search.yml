@@ -34,7 +34,7 @@ jobs:
     environment: candid-prod-read
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       # Repository Variables, NOT environment secrets. `candid-prod-read` was
       # scaffolded expecting per-environment secret copies (docs step 3), which

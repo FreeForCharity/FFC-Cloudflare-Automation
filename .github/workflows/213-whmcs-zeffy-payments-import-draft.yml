@@ -83,7 +83,7 @@ jobs:
     environment: whmcs-prod-read
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       # #1422. All five output-path inputs are consumed TWICE: once by an export
       # or generator body below (through `env:`, as of #1080 lane 21) and once,

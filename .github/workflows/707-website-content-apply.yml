@@ -104,7 +104,7 @@ jobs:
       file_count: ${{ steps.check.outputs.file_count }}
       changed_count: ${{ steps.rehearse.outputs.changed_count }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       # Every input reaches pwsh through env:, never through `${{ }}` in the
       # body (#1080): content_json is attacker-shaped by definition.
@@ -376,7 +376,7 @@ jobs:
             echo "${d}"
           } >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
         with:
           path: automation
 

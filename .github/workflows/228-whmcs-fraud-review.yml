@@ -56,7 +56,7 @@ jobs:
     environment: whmcs-prod-read
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       # WHMCS credential from Key Vault at runtime via OIDC (single source of truth).
       - uses: ./.github/actions/whmcs-secrets-from-kv
@@ -97,7 +97,7 @@ jobs:
     environment: fraudlabspro-prod-read
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       # Repository Variables, NOT environment secrets. `fraudlabspro-prod-read`
       # carries no secrets, so the previous `secrets.READ_ALL_FFC_AZURE_*` form
@@ -173,7 +173,7 @@ jobs:
       issues: write
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Download Fraud review artifact
         uses: actions/download-artifact@v8

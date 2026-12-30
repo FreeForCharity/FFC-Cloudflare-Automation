@@ -70,7 +70,7 @@ jobs:
     timeout-minutes: 60
     environment: cloudflare-prod-read
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/cloudflare-tokens-from-kv
         with:
@@ -115,7 +115,7 @@ jobs:
     timeout-minutes: 30
     environment: cloudflare-prod-write
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - uses: actions/download-artifact@v8
         with:
@@ -147,7 +147,7 @@ jobs:
     timeout-minutes: 240
     environment: whmcs-prod
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - uses: actions/download-artifact@v8
         with:

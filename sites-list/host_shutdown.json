@@ -1,7 +1,7 @@
 {
   "$comment": "Host shutdown tracker (epic #1852). Hand-maintained by the per-host threads: change a site's stage or a host's status in a PR. Rendered on ffcadmin.org/sites-list/host-shutdown and in Clarke's private tracking page. Public file: no prices, passwords, mailbox content or personal email addresses. See sites-list/README.md.",
   "schema": 1,
-  "updated_at": "2026-12-26",
+  "updated_at": "2026-12-29",
   "epic": 1852,
   "stages": [
     {
@@ -94,14 +94,15 @@
       "issue": 1844,
       "status": "cancelled",
       "backup": "n/a",
-      "summary": "Fully retired. Clarke's Azure sign-in found no VM, IP, disk or backup and no charge for it in 12 months. WHMCS no longer uses its server record, five charity domains moved to GitHub Pages on 2026-12-06, and the expired bboc4vets.org zone was removed from Cloudflare the same day. Nothing points at 52.184.222.116 any more.",
+      "summary": "Fully retired. Clarke's Azure sign-in found no VM, IP, disk or backup and no charge for it in 12 months. WHMCS no longer uses its server record, five charity domains moved to GitHub Pages on 2026-12-06, and the expired bboc4vets.org serves nothing. Nothing points at 52.184.222.116 any more.",
       "next_step": "None. Nothing left to cancel: the Azure server and its cost were already gone.",
       "sites": [
         {
           "domain": "bboc4vets.org",
           "plan": "retire",
           "stage": "done",
-          "note": "Its Cloudflare zone (one dead A record) was removed from the FFC account on 2026-12-06, Clarke's choice. Registry still lists the domain until 2027-05-26."
+          "note": "No site is served. Its old Cloudflare zone (one dead A record) was removed on 2026-12-06, Clarke's choice. FFC then made a new zone and switched the name servers to it, checked 2026-12-26 (#2144). Registry lists the domain until 2027-05-26.",
+          "updated_at": "2026-12-29"
         },
         {
           "domain": "cochiserobotics.org",

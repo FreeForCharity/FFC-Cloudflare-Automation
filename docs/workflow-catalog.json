@@ -775,6 +775,7 @@
         "workflow_dispatch"
       ],
       "inputs": [
+        "confirm",
         "domains",
         "dry_run"
       ],

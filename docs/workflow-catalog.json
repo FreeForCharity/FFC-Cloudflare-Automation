@@ -595,7 +595,8 @@
       "number": 129,
       "title": "DNS - GitHub Pages Domain Challenge (Bulk) (Admin)",
       "apis": [
-        "CF"
+        "CF",
+        "GH"
       ],
       "file": "129-pages-domain-challenge.yml",
       "triggers": [
@@ -605,10 +606,10 @@
         "cloudflare-prod-read",
         "cloudflare-prod-write"
       ],
-      "description": "Adds the TXT records that prove to GitHub that the FreeForCharity organization owns a domain, for many zones in one approved run. Wraps scripts/cloudflare-pages-challenge.py.  A Pages domain that no organization has verified can be taken by any other GitHub account that puts the same name on its own Pages site. Verifying needs one TXT record per domain, and the only writer was 105: one gated run per record, so 49 domains meant 49 approvals.  Order: enter each domain on the organization's Pages settings page (GitHub shows its code), run this with the domain/code list, then press Verify there. The records must stay in DNS afterwards. Do not list a domain whose live site runs from another GitHub account: verifying takes that site down.  Safety: writes TXT records at _github-pages-challenge-<org>.<domain> and nothing else, add-only (never edits or deletes a record), and refuses the whole run before any write when a line is bad or a domain has no zone. The plan is printed by an ungated read-only job first, so the approver sees exactly what the gated job will add.",
+      "description": "Adds the TXT records that prove to GitHub that the FreeForCharity organization owns a domain, for many zones in one approved run. Wraps scripts/cloudflare-pages-challenge.py.  A Pages domain that no organization has verified can be taken by any other GitHub account that puts the same name on its own Pages site. Verifying needs one TXT record per domain, and the only writer was 105: one gated run per record, so 49 domains meant 49 approvals.  Order: 1. Run with `domains` empty. It lists every domain to claim. No approval, no secret. 2. Enter each one on the organization's Pages settings page; GitHub shows its code. Neither of GitHub's APIs gives that code (checked 2026-12-30), so this step stays with a person. 3. Run with the domain/code list and dry_run=false. One approval adds all the records. 4. Press Verify there for each one. 5. Run with `domains` empty and the names in `confirm`. Green means GitHub counts them as ours. The records must stay in DNS afterwards. Never press Verify for a domain in the list's \"Do not claim\" group: its live site may run from another GitHub account, and verifying takes it down.  Safety: writes TXT records at _github-pages-challenge-<org>.<domain> and nothing else, add-only (never edits or deletes a record), and refuses the whole run before any write when a line is bad or a domain has no zone. The plan is printed by an ungated read-only job first, so the approver sees exactly what the gated job will add.",
       "safetyLevel": "Writes (dry-run default)",
       "approvalEnv": "cloudflare-prod-read / \u2705 cloudflare-prod-write",
-      "guard": "`dry_run` (default true); preview job always runs read-only and prints every record; one approval covers up to 100 zones; writes only TXT records at `_github-pages-challenge-<org>.<domain>` holding a 30-hex code; add-only (never edits or deletes a record); refuses the whole run on a bad line, a repeated domain or a domain with no zone",
+      "guard": "empty `domains` only lists what is not claimed yet, with no secret and no approval, and `confirm` turns red for a domain that is still unclaimed; `dry_run` (default true); preview job always runs read-only and prints every record; one approval covers up to 100 zones; writes only TXT records at `_github-pages-challenge-<org>.<domain>` holding a 30-hex code; add-only (never edits or deletes a record); refuses the whole run on a bad line, a repeated domain or a domain with no zone",
       "category": "Cloudflare / DNS / Domain",
       "categoryCode": "CF"
     },

@@ -3020,6 +3020,27 @@
       "categoryCode": "GH"
     },
     {
+      "number": 761,
+      "title": "Org - Pre-deployment Volunteer Team",
+      "apis": [
+        "Org"
+      ],
+      "file": "761-predeployment-volunteer-team.yml",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "github-prod",
+        "github-prod-read"
+      ],
+      "description": "Dedicated scoped pre-deployment volunteer team. Audit and create can run independently; grants are disabled by the reviewed empty registry until all activation paths and repo/permission safeguards are proven.",
+      "safetyLevel": "Writes (dry-run default)",
+      "approvalEnv": "\u2705 github-prod (apply job only)",
+      "guard": "dry_run default true; main-only; read lane verifies active org owner, exact closed standalone team and complete repo list; gated apply creates fixed team with no access or grants one exact reviewed public FFC-EX repo only; fresh owner/protection/credential-isolation/non-live evidence, pinned repo ID/default head, no CNAME, default Pages preview; registry starts empty and grants disabled until all activation paths tested; re-reads team role and association; shares workflow 120 concurrency; no invitations, membership, DNS, Pages, base permissions, or other team changes",
+      "category": "GitHub (Website + Repo)",
+      "categoryCode": "GH"
+    },
+    {
       "number": 801,
       "title": "Candid - Charity Check (EIN)",
       "apis": [

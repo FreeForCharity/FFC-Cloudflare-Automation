@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError
@@ -25,6 +26,8 @@ GATES = (
     "nonmaintainer_permission_test", "effective_access_audited",
 )
 MAX_AGE = timedelta(hours=1)
+REQUIRED_PATHS = ('102', '103', '105', '106', '110', '111', '112', '119', '120', '128', '129', '130', '131', '701', '702', '706', '707', '708', '720', '721', '732', '746', 'template-deploy', 'legacy-branch-pages', 'manual-pages', 'manual-dns', 'other-repo-copies', '753', 'ffcadmin-provision', 'onboarding-conductor')
+REVIEWED_TREES = ('.github/workflows', 'scripts', '.claude/skills')
 
 
 class Blocked(Exception):
@@ -129,6 +132,39 @@ def parse_utc(value):
         raise Blocked("invalid evidence time") from None
 
 
+def validate_activation_register(register, observed_trees):
+    """A changed workflow, script or skill tree invalidates the reviewed audit."""
+    require(isinstance(register, dict) and register.get("version") == 1 and
+            register.get("audit_completed") is True, "activation path audit not complete")
+    paths = register.get("paths")
+    require(isinstance(paths, list) and all(isinstance(p, dict) for p in paths),
+            "activation register malformed")
+    ids = [p.get("id") for p in paths]
+    require(len(ids) == len(set(ids)) and set(REQUIRED_PATHS) <= set(ids),
+            "activation path missing or duplicate")
+    for p in paths:
+        # Only reviewed non-activation routes can be excepted from revocation.
+        state = "verified-nonactivation" if p.get("kind") in ("preview", "staging") else "verified-guarded"
+        require(p.get("status") == state and isinstance(p.get("verification"), str)
+                and bool(p["verification"].strip()), "activation route unverified")
+    reviewed = register.get("reviewed_trees")
+    require(isinstance(reviewed, dict) and isinstance(observed_trees, dict) and
+            set(reviewed) == set(REVIEWED_TREES) and reviewed == observed_trees and
+            all(isinstance(v, str) and re.fullmatch(r"[0-9a-f]{40}", v) for v in reviewed.values()),
+            "workflow/script/skill tree changed; repeat activation audit")
+
+
+def checked_out_trees():
+    def rev(ref):
+        try:
+            return subprocess.check_output(["git", "rev-parse", ref], text=True, timeout=10).strip()
+        except (OSError, subprocess.SubprocessError):
+            raise Blocked("cannot verify checked-out main tree") from None
+    require(os.environ.get("GITHUB_REF") == "refs/heads/main" and
+            rev("HEAD") == os.environ.get("GITHUB_SHA"), "grant must use actual reviewed main checkout")
+    return {p: rev("HEAD:" + p) for p in REVIEWED_TREES}
+
+
 def validate_repo(api, registry, repo, now):
     require(registry.get("grants_enabled") is True and registry.get("activation_paths_verified") is True,
             "grants disabled until all activation paths and permission controls are reviewed")
@@ -166,7 +202,7 @@ def validate_repo(api, registry, repo, now):
     return e
 
 
-def run(api, registry, action, repo, dry, now):
+def run(api, registry, action, repo, dry, now, path_register=None, observed_trees=None):
     require(type(dry) is bool and registry.get("version") == 1 and registry.get("team_slug") == TEAM,
             "registry or dry-run invalid")
     require(action in ("audit", "create", "grant"), "unknown action")
@@ -193,6 +229,9 @@ def run(api, registry, action, repo, dry, now):
         return {"action": "create", "team_id": t["id"], "repository_count": 0}
     require(t is not None and type(registry.get("team_id")) is int and t["id"] == registry["team_id"],
             "team not created and pinned by reviewed registry")
+    require(registry.get('grants_enabled') is True and registry.get('activation_paths_verified') is True,
+            'grants disabled until all activation paths and permission controls are reviewed')
+    validate_activation_register(path_register, observed_trees)
     e = validate_repo(api, registry, repo, now)
     attached = api.list(f"{ROOT}/{TEAM}/repos")
     attached_ids = {a.get("id") for a in attached}
@@ -238,8 +277,10 @@ def main():
         registry = json.loads(Path("config/predeployment-volunteer-sites.json").read_text())
         if args.apply and os.environ.get("GITHUB_REF") != "refs/heads/main":
             raise Blocked("live execution only on reviewed default branch")
+        path_register = json.loads(Path("config/predeployment-activation-paths.json").read_text())
+        observed_trees = checked_out_trees() if args.action == "grant" else None
         result = run(GitHub(os.environ.get("GH_TOKEN")), registry, args.action, args.repo,
-                     not args.apply, datetime.now(timezone.utc))
+                     not args.apply, datetime.now(timezone.utc), path_register, observed_trees)
         print(json.dumps(result, indent=2))
         return 0
     except (Blocked, ValueError, TypeError, AttributeError, OSError) as exc:

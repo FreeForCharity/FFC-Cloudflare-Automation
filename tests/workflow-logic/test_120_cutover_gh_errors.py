@@ -52,6 +52,7 @@ SMOKE_TSV = pathlib.Path(runner_temp()) / "smoke-dispatched.tsv"
 DOMAINS_ENV = "IN_DOMAINS"
 DOMAIN_CONSUMERS = (
     ("ready-check", "Write the plan and refuse an unsafe switch"),
+    ("cname-flip", "Revoke pre-deployment team repository access"),
     ("cname-flip", "Flip public/CNAME"),
     ("dns-flip", "Flip Cloudflare apex DNS"),
     (JOB, "Bind Pages custom domain"),

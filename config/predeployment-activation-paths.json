@@ -27,7 +27,7 @@
       "id": "105",
       "kind": "activation",
       "source": ".github/workflows/105-manage-record.yml",
-      "effect": "Generic DNS record mutation, manual or issue-label",
+      "effect": "Manual live arbitrary DNS record mutation; issue-label route forces dry run",
       "status": "unverified",
       "verification": null
     },
@@ -41,9 +41,9 @@
     },
     {
       "id": "110",
-      "kind": "unknown",
+      "kind": "potential",
       "source": ".github/workflows/110-cloudflare-zone-create.yml",
-      "effect": "Zone creation/jumpstart; review exact DNS writes",
+      "effect": "Imports existing records via jump_start, default enables custom FFC nameserver pair, can expose existing delegated zones",
       "status": "unverified",
       "verification": null
     },
@@ -219,7 +219,7 @@
       "id": "other-repo-copies",
       "kind": "unknown",
       "source": "private admin hub helper and workflow reference copies",
-      "effect": "Direct helper/config copies; triggers not verified",
+      "effect": "Direct helper in private admin hub and workflow-library reference copies; no active hub trigger found, manual invocation unresolved",
       "status": "unverified",
       "verification": null
     },

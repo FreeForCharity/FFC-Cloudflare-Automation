@@ -1,0 +1,251 @@
+{
+  "version": 1,
+  "audit_completed": false,
+  "reviewed_trees": {
+    ".github/workflows": null,
+    "scripts": null,
+    ".claude/skills": null
+  },
+  "paths": [
+    {
+      "id": "102",
+      "kind": "activation",
+      "source": ".github/workflows/102-domain-add-ffc-cloudflare-and-whmcs.yml",
+      "effect": "Standard apex/www DNS and optional registrar nameserver move",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "103",
+      "kind": "activation",
+      "source": ".github/workflows/103-enforce-domain-standard.yml",
+      "effect": "Standard apex/www DNS",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "105",
+      "kind": "activation",
+      "source": ".github/workflows/105-manage-record.yml",
+      "effect": "Generic DNS record mutation, manual or issue-label",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "106",
+      "kind": "activation",
+      "source": ".github/workflows/106-enforce-standard.yml",
+      "effect": "Pages-only apex A/AAAA and www CNAME",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "110",
+      "kind": "unknown",
+      "source": ".github/workflows/110-cloudflare-zone-create.yml",
+      "effect": "Zone creation/jumpstart; review exact DNS writes",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "111",
+      "kind": "potential",
+      "source": ".github/workflows/111-dns-create-redirect-rule.yml",
+      "effect": "Can publicly route preview without a Pages binding",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "112",
+      "kind": "activation",
+      "source": ".github/workflows/112-dns-bulk-replace-a-ip.yml",
+      "effect": "Generic bulk A-record replacement",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "119",
+      "kind": "staging",
+      "source": ".github/workflows/119-bulk-staging-cname-github-pages.yml",
+      "effect": "Staging-only CNAME; not apex, custom staging held",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "120",
+      "kind": "activation",
+      "source": ".github/workflows/120-bulk-cutover-to-github-pages.yml",
+      "effect": "CNAME commit, apex/www DNS, direct Pages PUT",
+      "status": "draft-gate",
+      "verification": null
+    },
+    {
+      "id": "128",
+      "kind": "activation",
+      "source": ".github/workflows/128-dns-import-records.yml",
+      "effect": "Can import live DNS on active zone",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "129",
+      "kind": "preview",
+      "source": ".github/workflows/129-pages-domain-challenge.yml",
+      "effect": "Ownership TXT only; not repository binding",
+      "status": "classified-not-binding",
+      "verification": null
+    },
+    {
+      "id": "130",
+      "kind": "preview",
+      "source": ".github/workflows/130-dns-prepare-zones.yml",
+      "effect": "Pending-zone preparation only",
+      "status": "classified-not-binding",
+      "verification": null
+    },
+    {
+      "id": "131",
+      "kind": "activation",
+      "source": ".github/workflows/131-switch-nameservers.yml",
+      "effect": "Activates previously prepared zone; can expose Pages DNS",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "701",
+      "kind": "activation",
+      "source": ".github/workflows/701-website-provision.yml + scripts/Create-GitHubRepo.ps1",
+      "effect": "Issue assigned, repository_dispatch or manual; new repo helper Pages binding and DNS",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "702",
+      "kind": "preview",
+      "source": ".github/workflows/702-ffc-ex-clone-deploy.yml",
+      "effect": "Draft clone PR preserves existing CNAME; no new binding",
+      "status": "classified-not-binding",
+      "verification": null
+    },
+    {
+      "id": "706",
+      "kind": "preview",
+      "source": ".github/workflows/706-website-wordpress-to-pages.yml",
+      "effect": "Current integration helper preserves existing CNAME; no new binding",
+      "status": "classified-not-binding",
+      "verification": null
+    },
+    {
+      "id": "707",
+      "kind": "preview",
+      "source": ".github/workflows/707-website-content-apply.yml",
+      "effect": "PR scope excludes CNAME/workflows",
+      "status": "classified-not-binding",
+      "verification": null
+    },
+    {
+      "id": "708",
+      "kind": "preview",
+      "source": ".github/workflows/708-website-refill-from-application.yml",
+      "effect": "PR scope excludes CNAME/workflows",
+      "status": "classified-not-binding",
+      "verification": null
+    },
+    {
+      "id": "720",
+      "kind": "activation",
+      "source": ".github/workflows/720-create-repo.yml + scripts/Create-GitHubRepo.ps1",
+      "effect": "New repo Pages create and optional direct cname PUT",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "721",
+      "kind": "preview",
+      "source": ".github/workflows/721-deploy-pages.yml",
+      "effect": "Build/deploy already-configured Pages target",
+      "status": "classified-not-binding",
+      "verification": null
+    },
+    {
+      "id": "732",
+      "kind": "preview",
+      "source": ".github/workflows/732-bulk-create-repos.yml",
+      "effect": "Explicit github-default only",
+      "status": "classified-not-binding",
+      "verification": null
+    },
+    {
+      "id": "746",
+      "kind": "preview",
+      "source": ".github/workflows/746-bulk-enable-pages.yml",
+      "effect": "Enables unbound workflow Pages and deploys",
+      "status": "classified-not-binding",
+      "verification": null
+    },
+    {
+      "id": "template-deploy",
+      "kind": "preview",
+      "source": "fleet deploy.yml / actions configure-pages + deploy-pages",
+      "effect": "Ordinary Actions builds publish current binding; CNAME controls base path only",
+      "status": "classified-not-binding",
+      "verification": null
+    },
+    {
+      "id": "legacy-branch-pages",
+      "kind": "unknown",
+      "source": "legacy Antigravity/PAG/SRRN branch-publishing helpers",
+      "effect": "Branch-source publishing can bind via repository-root CNAME",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "manual-pages",
+      "kind": "manual",
+      "source": "GitHub Pages Settings / REST and direct Create-GitHubRepo.ps1",
+      "effect": "Direct custom-domain binding or prebind before 120",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "manual-dns",
+      "kind": "manual",
+      "source": "Cloudflare/registrar/external DNS",
+      "effect": "Manual apex/www or nameserver activation outside workflow locks",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "other-repo-copies",
+      "kind": "unknown",
+      "source": "private admin hub helper and workflow reference copies",
+      "effect": "Direct helper/config copies; triggers not verified",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "753",
+      "kind": "potential",
+      "source": ".github/workflows/753-charity-lane-gate-broker.yml + config/charity-lane-gate-policy.json + scripts/charity_lane_gate.py",
+      "effect": "Dispatches/approves 701, 103 and 120; leaf workflows must enforce revocation regardless of approval path",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "ffcadmin-provision",
+      "kind": "potential",
+      "source": "FFC-IN-ffcadmin.org/.github/workflows/trigger-provisioning.yml",
+      "effect": "verified-assignment intake label dispatches central 701",
+      "status": "unverified",
+      "verification": null
+    },
+    {
+      "id": "onboarding-conductor",
+      "kind": "potential",
+      "source": ".claude/routines/onboarding-conductor.md",
+      "effect": "Gate 4 runs 103 then 120 skip_dns; manual Pages fallback",
+      "status": "unverified",
+      "verification": null
+    }
+  ]
+}

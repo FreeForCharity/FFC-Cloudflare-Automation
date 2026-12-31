@@ -122,13 +122,14 @@ jobs:
           node scripts/cutover-guard.mjs "${args[@]}"
 
   # ---------------------------------------------------------------------------
-  # JOB 1: Flip public/CNAME in each FFC-EX repo (uses github-prod env's CBM_TOKEN).
-  # Skipped entirely if skip_cname=true.
+  # JOB 1: Verify/remove the pre-deployment team association before any live switch,
+  # including DNS-only repairs. Then flip public/CNAME unless skip_cname=true.
+  # Reuse the existing github-prod reviewer gate and writer credential.
   # ---------------------------------------------------------------------------
   cname-flip:
-    name: 2. Put the domain name in the site's repository
+    name: 2. Remove pre-deployment team access and set the domain name
     needs: [ready-check]
-    if: ${{ inputs.skip_cname != true }}
+    if: ${{ inputs.skip_cname != true || (inputs.dry_run != true && inputs.skip_dns != true) }}
     runs-on: windows-latest
     timeout-minutes: 30
     environment: github-prod
@@ -207,7 +208,18 @@ jobs:
             echo "$token"
             echo "${d}"
           } >> "$GITHUB_ENV"
+      - name: Revoke pre-deployment team repository access (live runs only)
+        if: ${{ inputs.dry_run != true }}
+        shell: bash
+        env:
+          IN_DOMAINS: ${{ inputs.domains }}
+          IN_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -u -eo pipefail
+          : "$IN_DOMAINS" "$IN_DRY_RUN"
+          python scripts/predeployment-cutover-gate.py --apply
       - name: Flip public/CNAME (skip DNS in this job)
+        if: ${{ inputs.skip_cname != true }}
         shell: pwsh
         # `domains` is free text, and an interpolated expression is substituted into
         # the script TEXT before pwsh parses it -- so the value is source code, not
@@ -243,7 +255,8 @@ jobs:
     needs: [ready-check, cname-flip]
     if:
       ${{ always() && needs.ready-check.result == 'success' && inputs.skip_dns != true &&
-      (needs.cname-flip.result == 'success' || needs.cname-flip.result == 'skipped') }}
+      (needs.cname-flip.result == 'success' || (inputs.dry_run == true &&
+      needs.cname-flip.result == 'skipped')) }}
     runs-on: windows-latest
     timeout-minutes: 30
     environment: cloudflare-prod-write

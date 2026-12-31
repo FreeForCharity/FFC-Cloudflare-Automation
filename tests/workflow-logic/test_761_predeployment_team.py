@@ -25,6 +25,23 @@ def registry(enabled=True):
              "checked_at": "2026-12-31T15:30:00Z", **{k: True for k in m.GATES}}]}
 
 
+def activation_fixture():
+    path = P.parents[1] / "config/predeployment-activation-paths.json"
+    import json
+    register = json.loads(path.read_text())
+    register["audit_completed"] = True
+    register["reviewed_trees"] = {key:"b"*40 for key in m.REVIEWED_TREES}
+    for row in register["paths"]:
+        row["status"] = "verified-nonactivation" if row["kind"] in ("preview","staging") else "verified-guarded"
+        row["verification"] = "synthetic fixture only"
+    return register, dict(register["reviewed_trees"])
+
+
+def run(api, registry, action, repo, dry, now):
+    register, trees = activation_fixture()
+    return m.run(api, registry, action, repo, dry, now, register, trees)
+
+
 class Fake:
     def __init__(self, team=True):
         self.team = dict(TEAM) if team else None
@@ -86,21 +103,21 @@ class Fake:
 class Tests(unittest.TestCase):
     def test_create_dry_and_live_idempotent(self):
         a=Fake(False)
-        self.assertTrue(m.run(a,registry(),"create","",True,NOW)["dry_run"])
+        self.assertTrue(run(a,registry(),"create","",True,NOW)["dry_run"])
         self.assertFalse(a.writes)
-        self.assertEqual(m.run(a,registry(),"create","",False,NOW)["repository_count"],0)
-        self.assertTrue(m.run(a,registry(),"create","",False,NOW)["already_exists"])
+        self.assertEqual(run(a,registry(),"create","",False,NOW)["repository_count"],0)
+        self.assertTrue(run(a,registry(),"create","",False,NOW)["already_exists"])
         self.assertEqual(len(a.writes),1)
         self.assertNotIn("repo_names",a.writes[0][2])
         self.assertNotIn("maintainers",a.writes[0][2])
 
     def test_grant_dry_and_live_exact_idempotent(self):
         a=Fake()
-        self.assertTrue(m.run(a,registry(),"grant",R,True,NOW)["dry_run"])
+        self.assertTrue(run(a,registry(),"grant",R,True,NOW)["dry_run"])
         self.assertEqual(a.writes,[])
-        self.assertEqual(m.run(a,registry(),"grant",R,False,NOW)["verified_role"],"write")
+        self.assertEqual(run(a,registry(),"grant",R,False,NOW)["verified_role"],"write")
         self.assertEqual(a.writes,[("PUT",TR,{"permission":"push"})])
-        self.assertTrue(m.run(a,registry(),"grant",R,False,NOW)["already_write"])
+        self.assertTrue(run(a,registry(),"grant",R,False,NOW)["already_write"])
         self.assertEqual(len(a.writes),1)
 
     def test_disabled_unknown_and_stale(self):
@@ -111,21 +128,21 @@ class Tests(unittest.TestCase):
                        lambda x:x["repositories"][0].update(checked_at="2026-12-30T00:00:00Z")):
             a=Fake(); p=registry(); mutate(p)
             with self.assertRaises(m.Blocked):
-                m.run(a,p,"grant",R,False,NOW)
+                run(a,p,"grant",R,False,NOW)
             self.assertFalse(a.writes)
 
     def test_no_nonowner_or_parent_or_children(self):
         a=Fake();a.overrides[f"/user/memberships/orgs/{ORG}"]=(200,{"role":"member","state":"active"})
-        with self.assertRaises(m.Blocked): m.run(a,registry(),"grant",R,False,NOW)
+        with self.assertRaises(m.Blocked): run(a,registry(),"grant",R,False,NOW)
         a=Fake();a.team["parent"]={"id":8}
-        with self.assertRaises(m.Blocked): m.run(a,registry(),"grant",R,False,NOW)
+        with self.assertRaises(m.Blocked): run(a,registry(),"grant",R,False,NOW)
         a=Fake();a.children=[{"id":8}]
-        with self.assertRaises(m.Blocked): m.run(a,registry(),"grant",R,False,NOW)
+        with self.assertRaises(m.Blocked): run(a,registry(),"grant",R,False,NOW)
         self.assertFalse(a.writes)
 
     def test_conflicting_team_discovery(self):
         a=Fake(False);a.overrides[f"{ROOT}/{m.TEAM}"]=(200,TEAM)
-        with self.assertRaises(m.Blocked): m.run(a,registry(),"create","",False,NOW)
+        with self.assertRaises(m.Blocked): run(a,registry(),"create","",False,NOW)
         self.assertFalse(a.writes)
 
     def test_live_or_truncated_or_changed_head(self):
@@ -134,27 +151,27 @@ class Tests(unittest.TestCase):
                           (RP+f"/git/trees/{H}?recursive=1",{"truncated":False,"tree":[{"path":"public/CNAME"}]}),
                           (RP+"/branches/main",{"commit":{"sha":"b"*40},"protected":True})]:
             a=Fake();a.overrides[path]=(200,data)
-            with self.assertRaises(m.Blocked): m.run(a,registry(),"grant",R,False,NOW)
+            with self.assertRaises(m.Blocked): run(a,registry(),"grant",R,False,NOW)
             self.assertFalse(a.writes)
 
     def test_api_denied_not_absent(self):
         a=Fake();a.overrides[TR]=m.Blocked("HTTP 403")
-        with self.assertRaises(m.Blocked): m.run(a,registry(),"grant",R,False,NOW)
+        with self.assertRaises(m.Blocked): run(a,registry(),"grant",R,False,NOW)
         self.assertFalse(a.writes)
 
     def test_unexpected_association(self):
         a=Fake();a.attached=[{"id":777}]
-        with self.assertRaises(m.Blocked): m.run(a,registry(),"grant",R,False,NOW)
+        with self.assertRaises(m.Blocked): run(a,registry(),"grant",R,False,NOW)
         self.assertFalse(a.writes)
 
     def test_failed_postcheck_not_success(self):
         a=Fake();a.break_verify=True
-        with self.assertRaises(m.Blocked): m.run(a,registry(),"grant",R,False,NOW)
+        with self.assertRaises(m.Blocked): run(a,registry(),"grant",R,False,NOW)
         self.assertEqual([w[0] for w in a.writes],["PUT","DELETE"])
         self.assertEqual(a.attached,[])
 
     def test_audit_no_writes(self):
-        a=Fake();self.assertEqual(m.run(a,registry(),"audit","",False,NOW)["repository_count"],0)
+        a=Fake();self.assertEqual(run(a,registry(),"audit","",False,NOW)["repository_count"],0)
         self.assertFalse(a.writes)
 
 
@@ -204,6 +221,20 @@ def test_workflow_gate_and_shared_lock():
     assert jobs["apply"]["needs"] == "preflight"
     assert "--apply" not in jobs["preflight"]["steps"][-1]["run"]
     assert "--apply" in jobs["apply"]["steps"][-1]["run"]
+
+
+def test_activation_register_blocks_missing_stale_or_unreviewed_paths():
+    for mutate in (lambda r,t:r.update(audit_completed=False),
+                   lambda r,t:r["paths"].pop(),
+                   lambda r,t:r["paths"][0].update(status="unverified"),
+                   lambda r,t:t.update({"scripts":"c"*40})):
+        a=Fake();r,t=activation_fixture();mutate(r,t)
+        try:
+            m.run(a,registry(),"grant",R,False,NOW,r,t)
+        except m.Blocked:
+            assert not a.writes
+        else:
+            raise AssertionError("unsafe activation register allowed grant")
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]

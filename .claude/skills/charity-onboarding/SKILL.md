@@ -11,6 +11,9 @@ description: >-
 
 # Charity onboarding (full chain)
 
+> **Pre-deployment volunteer access interlock:** Before a production Pages custom-domain bind, CNAME switch, apex/www DNS or nameserver activation, confirm the dedicated pre-deployment volunteer team's repository association has been revoked and absence verified. This includes manual Settings/API and other workflows, not just 120. If verification fails, stop; do not activate. See the [activation-path register and lifecycle](../../../docs/predeployment-volunteer-access.md). Preview-only deployment is not cutover. The volunteer grant rollout remains disabled until every applicable route is reviewed, guarded and tested; this instruction does not authorize access or DNS changes.
+
+
 This skill is the map. It tells you **which workflow to run, in what order, and what will bite
 you**. For the narrative and per-phase "done when" checks, read
 [`docs/charity-onboarding-lifecycle.md`](../../../docs/charity-onboarding-lifecycle.md) — this skill

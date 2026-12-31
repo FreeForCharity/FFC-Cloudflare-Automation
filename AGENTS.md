@@ -639,6 +639,22 @@ the PR merges; see section 6 of that runbook.
   after its numeric neighbor, then `npx --yes prettier@3.8.1 --write` the file and re-run
   `python3 scripts/check-workflow-doc-consistency.py` + the catalog generator to confirm no drift.
 
+## Pre-deployment volunteer repository access and Pages activation
+
+For the proposed dedicated volunteer team (`ffc-predeployment-volunteers`), use
+[the access lifecycle and activation-path register](docs/predeployment-volunteer-access.md)
+and its reviewed registry. A GitHub Pages preview is not production activation.
+Before any operation that binds a production custom domain in Pages, writes a
+production CNAME, or routes apex/www DNS to Pages, verify the exact cohort team
+has no access to that repository. Cover every entry path (workflow dispatch,
+reusable/event-triggered workflows, scripts, deployment hooks and manual operator
+routes); do not infer safety from workflow 120 alone. A failed or unavailable
+revocation check blocks activation. Before adding/changing any activating
+workflow, update the register with its trigger, write point, gate and test.
+The separate group-grant workflow must stay disabled until all relevant paths
+are reviewed, protected and tested. No authority to grant access or change
+other teams follows from this instruction.
+
 ## Adding or changing a workflow
 
 1. Pick the next free number in the right category; file name `NNN-<slug>.yml`; display name

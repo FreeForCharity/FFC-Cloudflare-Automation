@@ -353,10 +353,12 @@ export function plan(domains, opts) {
   const many = domains.length > 1;
   // The numbers are the ones in the job names of workflow 120.
   const steps = [];
-  if (!skipCname)
+  if (!skipCname || (!dryRun && !skipDns))
     steps.push([
       2,
-      `Put the domain name in ${many ? "each site's" : "the site's"} repository, if it isn't there yet`,
+      dryRun
+        ? `Preview putting the domain name in ${many ? "each site's" : "the site's"} repository`
+        : `Remove and verify absence of the pre-deployment volunteer team's repository access${skipCname ? ' (CNAME already prepared)' : ', then set the domain name if needed'}`,
       'github-prod',
       'The run stops and nothing has changed',
     ]);
@@ -365,7 +367,7 @@ export function plan(domains, opts) {
       3,
       `Switch the DNS in Cloudflare: the old website address goes, GitHub's addresses come in, for ${many ? 'each domain' : 'the domain'} and its www`,
       'cloudflare-prod-write',
-      'The run stops before DNS changes, and the website stays where it is today',
+      'The run stops before DNS changes; any earlier team access removal stays removed',
     ]);
   if (!skipDns && !dryRun)
     steps.push([
@@ -387,7 +389,7 @@ export function plan(domains, opts) {
       !steps.length
         ? 'nothing. Both halves are switched off, so it only runs the safety check'
         : skipDns
-          ? 'only the domain name in the repository is set. DNS stays as it is'
+          ? 'team access is removed on a live run and the domain name in the repository is set. DNS stays as it is'
           : `the domain is pointed at the site's copy on GitHub Pages. Running it again on a site that is already there repairs its DNS, connection and HTTPS`
     }`,
     '',
@@ -402,7 +404,7 @@ export function plan(domains, opts) {
         ]
       : []),
     ...(dryRun && steps.length
-      ? ['In a preview the approvals only let it look. It lists what a live run would change.', '']
+      ? ['In a preview the approvals only let it look. No team access is removed.', '']
       : []),
   ].join('\n');
 }
@@ -607,6 +609,13 @@ async function selfTest() {
   assert.match(look2, /all 2 on the fleet list, because no domain was named: x\.org, y\.org/);
   assert.deepEqual(look2.match(/`[a-z-]+`/g), ['`cloudflare-prod-write`']);
   assert.match(plan(['x.org'], { skipDns: true }), /DNS stays as it is/);
+  const dnsOnly = plan(['x.org'], { skipCname: true });
+  assert.match(dnsOnly, /Remove and verify absence of the pre-deployment volunteer team/);
+  assert.deepEqual(dnsOnly.match(/`[a-z-]+`/g), [
+    '`github-prod`',
+    '`cloudflare-prod-write`',
+    '`github-prod`',
+  ]);
   assert.match(plan(['x.org'], { skipDns: true, skipCname: true }), /Both halves are switched off/);
   console.log(`self-test OK (${cases.length + tests.length + 2} cases)`);
 }

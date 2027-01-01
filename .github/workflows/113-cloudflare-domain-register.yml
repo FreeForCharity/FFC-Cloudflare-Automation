@@ -88,7 +88,7 @@ permissions:
 
 # Serialize runs: a second dispatch queues behind the first instead of racing it.
 concurrency:
-  group: 113-cloudflare-domain-register
+  group: trial-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -209,110 +209,9 @@ jobs:
       !cancelled() && needs.resolve.result == 'success' && needs.resolve.outputs.skip != 'true' &&
       (needs.readiness.result == 'success' || needs.resolve.outputs.mode == 'search' ||
       needs.resolve.outputs.mode == 'check')
-    runs-on: windows-latest
-    # Single write-scoped job for all modes. The Registrar availability/search
-    # calls are documented to require Registrar *write* permission, so every mode
-    # needs the write-scoped token. The actual purchase stays gated behind
-    # mode=execute-register + a typed confirm_domain match below.
-    environment: cloudflare-prod-write
-    permissions:
-      contents: read
-      id-token: write
-
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
-
-      - name: Validate inputs and confirmation
-        shell: pwsh
-        env:
-          MODE: ${{ needs.resolve.outputs.mode }}
-          DOMAIN: ${{ needs.resolve.outputs.domain }}
-          QUERY: ${{ needs.resolve.outputs.search_query }}
-          CONFIRM_DOMAIN: ${{ inputs.confirm_domain }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $mode = [string]$env:MODE
-          $domain = ([string]$env:DOMAIN).Trim().ToLowerInvariant().Trim('.')
-          $query = ([string]$env:QUERY).Trim()
-
-          if ($mode -eq 'search') {
-            if ([string]::IsNullOrWhiteSpace($query) -and [string]::IsNullOrWhiteSpace($domain)) {
-              throw "mode=search requires 'search_query' (or 'domain' as the query)."
-            }
-          }
-          else {
-            if ([string]::IsNullOrWhiteSpace($domain)) { throw "mode=$mode requires 'domain'." }
-          }
-
-          if ($mode -eq 'execute-register') {
-            $confirm = ([string]$env:CONFIRM_DOMAIN).Trim().ToLowerInvariant().Trim('.')
-            if ($confirm -ne $domain) {
-              throw "execute-register requires 'confirm_domain' to exactly match 'domain'. This is a paid action."
-            }
-            Write-Host "Confirmation OK for live registration of '$domain'." -ForegroundColor Yellow
-          }
-
-      # CF token from Key Vault via OIDC (write scope; needs Registrar permission for execute).
-      - uses: ./.github/actions/cloudflare-tokens-from-kv
-        with:
-          scope: write
-          azure-client-id: ${{ secrets.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
-          azure-tenant-id: ${{ secrets.WR_ALL_FFC_AZURE_TENANT_ID }}
-
-      - name: Run Registrar operation
-        shell: pwsh
-        env:
-          MODE: ${{ needs.resolve.outputs.mode }}
-          DOMAIN: ${{ needs.resolve.outputs.domain }}
-          ACCOUNT: ${{ needs.resolve.outputs.account }}
-          QUERY: ${{ needs.resolve.outputs.search_query }}
-          MAX_COST: ${{ inputs.max_registration_cost }}
-          AUTO_RENEW: ${{ inputs.auto_renew }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $mode = [string]$env:MODE
-          $domain = [string]$env:DOMAIN
-          $account = [string]$env:ACCOUNT
-          $query = [string]$env:QUERY
-          $maxCost = [string]$env:MAX_COST
-          if ([string]::IsNullOrWhiteSpace($maxCost)) { $maxCost = '20' }
-
-          $ErrorActionPreference = 'Continue'
-          if ($mode -eq 'search') {
-            $qArg = if ([string]::IsNullOrWhiteSpace($query)) { $domain } else { $query }
-            $out = & pwsh -NoProfile -File .\scripts\cloudflare-domain-search.ps1 -Query $qArg -Account $account
-          }
-          else {
-            $scriptArgs = @('-Domain', $domain, '-Account', $account, '-MaxRegistrationCost', $maxCost)
-            if ($env:AUTO_RENEW -eq 'true') { $scriptArgs += '-AutoRenew' }
-            switch ($mode) {
-              'check' { }
-              'dry-run-register' { $scriptArgs += '-Register' }
-              'execute-register' { $scriptArgs += @('-Register', '-Execute') }
-              default { throw "Unknown mode '$mode'." }
-            }
-            $out = & pwsh -NoProfile -File .\scripts\cloudflare-domain-register.ps1 @scriptArgs
-          }
-          $exit = $LASTEXITCODE
-          $ErrorActionPreference = 'Stop'
-          if ($exit -ne 0) { throw "Registrar script failed (exit $exit)." }
-
-          $summary = ($out | Out-String)
-          Write-Host $summary
-
-          New-Item -ItemType Directory -Force -Path artifacts/registrar | Out-Null
-          $summary.TrimEnd() | Out-File -FilePath artifacts/registrar/result.json -Encoding utf8
-
-          $fence = [string][char]0x60 * 3
-          $lines = @("### Cloudflare Registrar ($mode)", '', ($fence + 'json'), $summary.TrimEnd(), $fence)
-          $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-
-      - name: Upload result
-        uses: actions/upload-artifact@v7
-        with:
-          name: registrar-result
-          path: artifacts/registrar/result.json
-          if-no-files-found: error
+      - run: echo 'reached the job that would ask for approval'
 
   post_back:
     needs: [resolve, run]

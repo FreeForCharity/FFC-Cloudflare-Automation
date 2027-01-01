@@ -156,6 +156,29 @@ def draw_star(d, cx, cy, s, fill):
     d.polygon(pts, fill=fill)
 
 
+def leaf(cx, cy, s):
+    """A pointed oval leaning to the upper right."""
+    pts = []
+    for side in (1, -1):
+        for i in range(41):
+            t = i / 40 if side == 1 else 1 - i / 40
+            along, across = (t * 2 - 1) * s * 1.08, side * math.sin(math.pi * t) * s * 0.56
+            pts.append((cx + (along + across) * 0.7071, cy - (along - across) * 0.7071))
+    return pts
+
+
+def flame(cx, cy, s):
+    """A flame: round at the base, drawn up to a tip that leans a little."""
+    pts = []
+    for side in (1, -1):
+        for i in range(41):
+            t = i / 40 if side == 1 else 1 - i / 40  # 0 at the base, 1 at the tip
+            width = math.sin(math.pi * t ** 0.62) * s * (0.68 if side == 1 else 0.62)
+            sway = math.sin(math.pi * 2 * t) * s * 0.16
+            pts.append((cx + side * width + sway, cy + s * (0.95 - 1.95 * t)))
+    return pts
+
+
 def draw_motif(d, motif, cx, cy, s, fill, bg):
     w = max(2, int(s * 0.12))
     if motif == 'food':  # bowl with steam
@@ -188,13 +211,13 @@ def draw_motif(d, motif, cx, cy, s, fill, bg):
             d.ellipse([x - r, hy - r, x + r, hy + r], fill=fill)
             bw = s * 0.55 * k
             d.pieslice([x - bw, hy + r * 1.3, x + bw, hy + r * 1.3 + bw * 2.2], 180, 360, fill=fill)
-    elif motif == 'faith':  # dove-free: a simple flame/light
-        d.ellipse([cx - s * 0.55, cy - s * 0.1, cx + s * 0.55, cy + s * 0.9], fill=fill)
-        d.polygon([(cx, cy - s), (cx - s * 0.55, cy + s * 0.35), (cx + s * 0.55, cy + s * 0.35)], fill=fill)
-    elif motif == 'environment':  # leaf
-        d.chord([cx - s, cy - s, cx + s * 0.6, cy + s * 0.6], 315, 135, fill=fill)
-        d.chord([cx - s * 0.6, cy - s * 0.6, cx + s, cy + s], 135, 315, fill=fill)
-        d.line([(cx - s * 0.7, cy + s * 0.7), (cx + s * 0.55, cy - s * 0.55)], fill=bg, width=w)
+    elif motif == 'faith':  # a flame
+        d.polygon(flame(cx, cy, s), fill=fill)
+        d.polygon(flame(cx, cy + s * 0.42, s * 0.5), fill=bg)
+    elif motif == 'environment':  # a leaf on its stem
+        d.polygon(leaf(cx, cy, s), fill=fill)
+        d.line([(cx - s * 0.95, cy + s * 0.95), (cx + s * 0.38, cy - s * 0.38)], fill=bg, width=w)
+        d.line([(cx - s * 0.95, cy + s * 0.95), (cx - s * 0.62, cy + s * 0.62)], fill=fill, width=w)
     elif motif == 'arts':  # music note
         d.ellipse([cx - s * 0.75, cy + s * 0.25, cx - s * 0.05, cy + s * 0.85], fill=fill)
         d.rectangle([cx - s * 0.17, cy - s * 0.9, cx - s * 0.05, cy + s * 0.55], fill=fill)

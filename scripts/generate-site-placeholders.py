@@ -39,7 +39,8 @@ def mark(w, h, transparent=True):
     d = ImageDraw.Draw(im)
     u = min(w, h) * S
     d.ellipse([w * S / 2 - u * 0.48, h * S / 2 - u * 0.48, w * S / 2 + u * 0.48, h * S / 2 + u * 0.48], fill=INK + (255,))
-    art.draw_heart(d, w * S / 2, h * S / 2 + u * 0.02, u * 0.27, (255, 255, 255, 255))
+    # 400 steps: regenerating must not change the marks already on sites
+    art.draw_heart(d, w * S / 2, h * S / 2 + u * 0.02, u * 0.27, (255, 255, 255, 255), steps=400)
     im = im.resize((w, h), Image.LANCZOS)
     if not transparent:
         bg = Image.new('RGBA', (w, h), (255, 255, 255, 255))

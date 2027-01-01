@@ -137,10 +137,10 @@ def font(size):
 
 
 # ------------------------------------------------------------------ motifs
-def draw_heart(d, cx, cy, s, fill):
+def draw_heart(d, cx, cy, s, fill, steps=240):
     pts = []
-    for i in range(240):
-        t = 2 * math.pi * i / 240
+    for i in range(steps):
+        t = 2 * math.pi * i / steps
         x = 16 * math.sin(t) ** 3
         y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
         pts.append((cx + x * s / 16, cy - y * s / 16))

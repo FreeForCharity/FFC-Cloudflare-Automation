@@ -1,0 +1,493 @@
+<!doctype html>
+<html>
+ <head>
+  <meta http-equiv="content" content="no-cache">
+  <meta http-equiv="expires" content="0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="path" property="path" content="donate">
+  <meta name="og:site_name" property="og:site_name" content="Nolef Turns Inc.">
+  <meta name="keywords" property="keywords" content="donate, support, nolef turns, virginia, criminal justice,">
+  <meta name="og:imageurl" property="og:imageurl" content="/api/content/asset/022ef3e8-b724-48fd-8c9a-27c0892727de/thumbnail?&amp;authToken=jtJcuG5i9PdtPiyw-oyin8lURg7sQM0jhunYUY2uWnBA48EDeCiIIqdgTizWCzIH33A272-_Gc94TxbGkEZXzWbbKuLgWgVrmv1fGRi2eoYoFZNFeOStmWXb1-pjN4DoFlssEvQrKa-rz3KC-rzVdfnSI--uJB5U13-LYo6A9bMwDEfsTP9C7T2UNsk4s9iG5oCOa8P0pCDsB9Y_HsRLkxEoacW3QlvGh8MujA1geOS2dMRW2PwDHHe4Xpu2mTqw26irNerEhHUGXCtfIcySxZGZMRQ4AJVVr3Ek3lKs7FIUMn0Xv85bvk41gkCYtkNl3cmPmQPTfco4AgiI8zWHZg">
+  <meta name="og:title" property="og:title" content="Donate to Nolef Turns">
+  <meta name="og:description" property="og:description" content="Donate to Nolef Turns">
+  <meta name="og:url" property="og:url" content="https://nolefturns.salsalabs.org/donate/index.html">
+  <meta name="og:image" property="og:image" content="https://nolefturns.salsalabs.org/40663816-7593-4e7c-ae74-58412a02759e/022ef3e8-b724-48fd-8c9a-27c0892727de.png">
+  <meta name="og:image:secure_url" property="og:image:secure_url" content="https://nolefturns.salsalabs.org/40663816-7593-4e7c-ae74-58412a02759e/022ef3e8-b724-48fd-8c9a-27c0892727de.png">
+  <meta name="twitter:card" property="twitter:card" content="summary">
+  <meta name="twitter:site_name" property="twitter:site_name" content="Nolef Turns Inc.">
+  <meta name="twitter:imageurl" property="twitter:imageurl" content="/api/content/asset/022ef3e8-b724-48fd-8c9a-27c0892727de/thumbnail?&amp;authToken=jtJcuG5i9PdtPiyw-oyin8lURg7sQM0jhunYUY2uWnBA48EDeCiIIqdgTizWCzIH33A272-_Gc94TxbGkEZXzWbbKuLgWgVrmv1fGRi2eoYoFZNFeOStmWXb1-pjN4DoFlssEvQrKa-rz3KC-rzVdfnSI--uJB5U13-LYo6A9bMwDEfsTP9C7T2UNsk4s9iG5oCOa8P0pCDsB9Y_HsRLkxEoacW3QlvGh8MujA1geOS2dMRW2PwDHHe4Xpu2mTqw26irNerEhHUGXCtfIcySxZGZMRQ4AJVVr3Ek3lKs7FIUMn0Xv85bvk41gkCYtkNl3cmPmQPTfco4AgiI8zWHZg">
+  <meta name="twitter:title" property="twitter:title" content="Donate to Nolef Turns">
+  <meta name="twitter:description" property="twitter:description" content="Donate to Nolef Turns">
+  <meta name="twitter:url" property="twitter:url" content="https://nolefturns.salsalabs.org/donate/index.html">
+  <meta name="twitter:image" property="twitter:image" content="https://nolefturns.salsalabs.org/40663816-7593-4e7c-ae74-58412a02759e/022ef3e8-b724-48fd-8c9a-27c0892727de.png">
+  <title></title>
+  <link rel="stylesheet" href="/public/styles/sli-forms-styles_v02.css">
+  <link rel="stylesheet" href="//code.jquery.com/ui/1.11.2/themes/smoothness/jquery-ui.css">
+  <link rel="shortcut icon" href="/api/organization/7e5c267a-a98c-44d0-83c9-c4456a122e77/favicon/data">
+  <script type="text/javascript" src="/PTb871093c-a58f-4dbd-a894-5f6c4f1a1785" async nonce="SGw1VS1/i4zHKpgR/Zwxkf8R6pxo1+N9vaJOoc1WYXY="></script>
+  <script type="text/javascript" src="/PTf20ab2a3-c63a-4d2b-9f52-ef8dabc4dda4" async nonce="SGw1VS1/i4zHKpgR/Zwxkf8R6pxo1+N9vaJOoc1WYXY="></script>
+  <style id="pageStyles" type="text/css"> body { margin: 0; padding: 0; background-color : rgba(0, 0, 0, 0);background-attachment : scroll;background-size : cover;background-position : center;background-repeat : no-repeat;} </style>
+ </head>
+ <body bg-img-id="">
+  <div ignite-content-container="ignite-content-container" id="sli">
+   <formtemplate class="id_d7643d9f-fa29-423f-aaae-74bd9f96755d" ignite-show-content="true">
+    <script src="https://client.px-cloud.net/PXkUsavGOg/main.min.js" async="true" id="human-security-nonprod" data-pci-human-security="true" data-insertion-point="JsonDocument-early-prepend" ignite-marker="true" nonce="SGw1VS1/i4zHKpgR/Zwxkf8R6pxo1+N9vaJOoc1WYXY="></script>
+    <!-- PCI DSS v4.0.1: HUMAN Security fraud detection script - INSERTION POINT #1: JsonDocument early prepend -->
+    <style type="text/css"></style>
+    <style type="text/css">#id_ac8aa273-0428-4c6c-bdff-c3d8d30a7400 { background-color:rgba(0, 0, 0, 0);margin:0 0;border-color:#000000;border-width:0px;border-style:none;border-radius:0px;background-repeat:no-repeat;background-position:center;background-attachment:scroll;background-size:cover; } #id_4ae6bdc8-cad0-46f5-89f4-b32612e6d957_logo { margin-left: auto;margin-right: auto;width: 42%; } #id_05eff2c7-7848-468e-a9bb-61e87dcfb26a { background-color:rgb(255, 255, 255);margin:0 0;border-color:#000000;border-width:0px;border-style:none;border-radius:0px;background-repeat:no-repeat;background-position:center;background-attachment:scroll;background-size:cover; } #id_f570bcdb-8394-460f-a95b-e4cb4d45a19d_img { border:0px solid; } #id_f570bcdb-8394-460f-a95b-e4cb4d45a19d { background-color: rgba(0,0,0,0); padding: 0em 0em 0em 0em; border-color: #000000; border-width: 0px; border-style: none; border-radius: 8px; background-repeat: no-repeat; background-position: center; background-attachment: scroll; background-size: cover; max-width: 100%; height: auto; margin-left: auto; margin-right: auto; float: none; clear: both; overflow-x: hidden; } #id_f570bcdb-8394-460f-a95b-e4cb4d45a19d_img { margin-left: auto;margin-right: auto;float: none;display: block;width: 55%; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14 { border-color: #000000; border-width: 0px; border-style: none; border-radius: 20px; background-repeat: no-repeat; background-position: center; background-attachment: scroll; background-size: cover; max-width: 100%; float: none; clear: both; overflow-x: hidden; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_oneTime { display: block; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_25_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_50_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_100_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_500_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_1000_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_2500_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_5000_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_custom_label { font-size:16px; } # { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringMonthly { display: block; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_10_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_25_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_50_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_75_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_100_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_custom_label { font-size:16px; } # { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringQuarterly { display: block; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_25_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_50_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_100_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_500_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_1000_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_5000_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_custom_label { font-size:16px; } # { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringYearly { display: block; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_100_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_250_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_500_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_1000_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_5000_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_10000_label { font-size:16px; } #id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_custom_label { font-size:16px; } # { font-size:16px; } #id_63887d42-9157-42dc-99b5-8f378aee14e0 { margin: 0 0; border-color: #000000; border-width: 0px; border-style: none; border-radius: 20px; background-repeat: no-repeat; background-position: center; background-attachment: scroll; background-size: cover; } #id_54c58976-fc17-4c55-8dda-43a87896f07b_MTWUvLDotu_selectRecurringInterval_input { border-color: #000000; border-width: 0px; border-style: none; border-radius: 20px; background-repeat: no-repeat; background-position: center; background-attachment: scroll; background-size: cover; max-width: 100%; float: none; clear: both; overflow-x: hidden; } #id_8bd1ebf3-613e-4c7b-aacd-b23108f137d9 { border-color: #000000; border-width: 0px; border-style: none; border-radius: 20px; background-repeat: no-repeat; background-position: center; background-attachment: scroll; background-size: cover; max-width: 100%; float: none; clear: both; overflow-x: hidden; } #id_8bd1ebf3-613e-4c7b-aacd-b23108f137d9_paymentType { display: none; } #id_8bd1ebf3-613e-4c7b-aacd-b23108f137d9_echeck_wepay { display: none; } #id_8bd1ebf3-613e-4c7b-aacd-b23108f137d9_bankSelect { height: 38px; } #id_8bd1ebf3-613e-4c7b-aacd-b23108f137d9_echeck { display: none; } #id_5d503e4b-bacc-4278-ae0a-baad5d560485 { text-align:center; } #id_c7ce96e5-fa3c-4f53-bf4b-68bdd30d4eb4 { background-color:rgba(255, 255, 255, 0);margin:1em 0;border-color:#000000;border-width:0px;border-style:none;border-radius:8px;background-repeat:no-repeat;background-position:center;background-attachment:scroll;background-size:cover; } #id_47d2e6c8-12bf-427d-a905-630b900369cc { background-color: rgb(41, 70, 157); margin: 0 0; border-color: #000000; border-width: 0px; border-style: none; border-radius: 20px; background-repeat: no-repeat; background-position: center; background-attachment: scroll; background-size: cover; } #id_5f428cf0-d4af-47d8-8550-35d878ae4a18 { background-color:rgba(0, 0, 0, 0);margin:0 0;border-color:#000000;border-width:0px;border-style:none;border-radius:0px;background-repeat:no-repeat;background-position:center;background-attachment:scroll;background-size:cover; } #id_66fd2705-1a4d-4d02-a23a-353c6587b1e3_logo { margin-left: auto;margin-right: auto;width: 43%; } #id_0c39d2e6-707e-46d5-be62-159572d1dd33 { background-color:rgba(0, 0, 0, 0);margin:0 0;border-color:#000000;border-width:0px;border-style:none;border-radius:0px;background-repeat:no-repeat;background-position:center;background-attachment:scroll;background-size:cover; } #id_e032c254-1e46-4b08-8fa1-1773dc98241f_img { border:0px solid; } #id_e032c254-1e46-4b08-8fa1-1773dc98241f { background-color:rgba(0,0,0,0);padding:0em;border-color:#000000;border-width:0px;border-style:none;border-radius:8px;background-repeat:no-repeat;background-position:center;background-attachment:scroll;background-size:cover;max-width:100%;height:auto;margin-left:0;margin-right:auto;float:none;clear:both;overflow-y:auto;overflow-x:hidden; } #id_e032c254-1e46-4b08-8fa1-1773dc98241f_img { margin-left: auto; margin-right: auto; float: none; display: block;width: 60%; } #id_adb4ddd0-6ae6-48a6-a603-dd1aa1169d9a { background-color:rgba(0,0,0,0);padding:0em;border-color:#000000;border-width:0px;border-style:none;border-radius:0px;background-repeat:no-repeat;background-position:center;background-attachment:scroll;background-size:cover;max-width:100%;height:auto;margin-left:auto;margin-right:auto;float:none;clear:both;overflow-y:auto;overflow-x:hidden; } #id_6da4e058-c448-4402-9a73-b5239f6aea53 { background-color: rgb(46, 178, 165); margin: 0 0; border-color: #000000; border-width: 0px; border-style: none; border-radius: 20px; background-repeat: no-repeat; background-position: center; background-attachment: scroll; background-size: cover; } </style>
+    <!-- ACTIVITY NAME:  -->
+    <style data-ignite-default-button-style="sli-push" data-ignite-default-button-size="sli-small" type="text/css">.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-content-pane,.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-confirmation-pane,.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-checkout-pane,.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-tickets-pane,.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-action-pane,.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-no-targets-pane,.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-comments-closed-pane {max-width: 75% !important; margin: 0px auto !important; background-color: #ffffff !important; padding: 0em !important; }.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-element {font-family: Times New Roman, Georgia, serif; font-size: 14px; color: #222222; }.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-button,.id_d7643d9f-fa29-423f-aaae-74bd9f96755d input.sli-button,.id_d7643d9f-fa29-423f-aaae-74bd9f96755d button.sli-button,.id_d7643d9f-fa29-423f-aaae-74bd9f96755d a.sli-button,.id_d7643d9f-fa29-423f-aaae-74bd9f96755d ul.sli-style-button .sli-amount-label {background: rgb(41, 70, 157); color: rgb(255, 255, 255); border-color: rgb(255, 255, 255); border-radius: 20px; border-width: 5px; border-style: solid; }.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-button:hover,.id_d7643d9f-fa29-423f-aaae-74bd9f96755d input.sli-button:hover,.id_d7643d9f-fa29-423f-aaae-74bd9f96755d button.sli-button:hover,.id_d7643d9f-fa29-423f-aaae-74bd9f96755d a.sli-button:hover,.id_d7643d9f-fa29-423f-aaae-74bd9f96755d ul.sli-style-button .sli-amount-label:hover {background-color: rgb(41, 70, 157); color: rgb(255, 255, 255); }.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-element a:not(.sli-button) {color: rgb(46, 178, 165); }.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-label {color: inherit !important; font-size: inherit !important; }.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-divider {background: none; border-bottom: 1px solid rgb(46, 178, 165); height: 1px; width: 100%; margin: 0px 0px 0px 0px; }.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-outer {max-width: 75%; }.id_d7643d9f-fa29-423f-aaae-74bd9f96755d #sli &gt; table {color: #222222; font-family: Times New Roman, Georgia, serif; }.id_d7643d9f-fa29-423f-aaae-74bd9f96755d #sli &gt; table &gt; tr {background-color: #ffffff; }.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-three-column .sli-column {max-width: 25%; }.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-two-column .sli-column {max-width: 37%; }.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-webkit {max-width: 75%; }.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-callout {background-color: rgb(208, 231, 208); border-color: rgb(255, 255, 255); border-radius: 20px; border-width: 1px; border-style: solid ;padding: 2em; }.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-callout {color: rgb(41, 70, 157); }.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-input {border-color: rgb(46, 178, 165) !important; border-radius: 20px !important; border-width: 1px !important; border-style: solid !important; padding: .5em !important; background-color: #ffffff !important; color: #222222 !important; }.id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-input::-webkit-input-placeholder { color: #CCCCCC; } .id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-input:-ms-input-placeholder { color: #CCCCCC; } .id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-input::-moz-placeholder { color: #CCCCCC; opacity: 1; } .id_d7643d9f-fa29-423f-aaae-74bd9f96755d .sli-input:-moz-placeholder { color: #CCCCCC; opacity: 1; }</style>
+    <div hidden="true" layout-style-id="sli-forms-styles_v02"></div>
+    <div class="sli-loading-message" id="id_null">
+     <div class="sli-loading-spinner"></div>
+     <div>
+      <p>Loading....</p>
+     </div>
+    </div>
+    <div class="sli-content-pane sli-widget" content-pane="0" id="id_f070fc96-000a-478c-b2f9-e35998dab8b6_contentView" data-token-id="d7643d9f-fa29-423f-aaae-74bd9f96755d" data-ignite-view="contentView" data-internal-id="f070fc96-000a-478c-b2f9-e35998dab8b6" style="display:none">
+     <div class="sli-row" id="id_ac8aa273-0428-4c6c-bdff-c3d8d30a7400">
+      <div class="sli-large-12 sli-medium-12 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_da9bf429-b58a-4bdd-b9f6-bd7a492c8365">
+       <div class="sli-element sli-logo" id="id_4ae6bdc8-cad0-46f5-89f4-b32612e6d957">
+        <img entity-id="logo" id="id_4ae6bdc8-cad0-46f5-89f4-b32612e6d957_logo" alt="Salsa" src="https://nolefturns.salsalabs.org/public/images/image-placeholder.png" ignite-image-src="https://default.salsalabs.org/api/organization/7e5c267a-a98c-44d0-83c9-c4456a122e77/logo">
+       </div>
+      </div>
+     </div>
+     <div class="sli-row" id="id_05eff2c7-7848-468e-a9bb-61e87dcfb26a">
+      <div class="sli-large-12 sli-medium-12 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_60b57a0b-b48d-419c-bd02-7bdb758926cd">
+       <div class="sli-row" id="id_8981895d-e1c4-4a74-8a89-de556983717f">
+        <div class="sli-large-12 sli-medium-12 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_a0ec23f9-9037-4ebe-a7eb-8ed6ed1ab812">
+         <div class="sli-element sli-image" id="id_f570bcdb-8394-460f-a95b-e4cb4d45a19d">
+          <img entity-id="fcdabe54-6048-465c-b768-2c57eb3dab98" id="id_f570bcdb-8394-460f-a95b-e4cb4d45a19d_img" alt="" align="center" src="https://nolefturns.salsalabs.org/public/images/image-placeholder.png" ignite-image-src="https://nolefturns.salsalabs.org/40663816-7593-4e7c-ae74-58412a02759e/fcdabe54-6048-465c-b768-2c57eb3dab98.jpg">
+         </div>
+         <div class="sli-element sli-text" id="id_c49474a7-b4f1-4452-a55f-ec4843ea9bbb">
+          <div id="id_c49474a7-b4f1-4452-a55f-ec4843ea9bbb_inner">
+           <p><span style="font-size:26px"><strong>Make a gift. Make an impact.</strong></span></p>
+           <p>Your donation will support the programs and services that&nbsp;<u><strong><a href="https://www.nolefturns.org/" rel="ugc nofollow" target="_blank" track="true">Nolef Turns Inc.</a></strong></u>&nbsp;provides for those with current and previous justice involvement. &nbsp;The goal is to increase corporate employment, self-employment and entrepreneurship by providing training, basic needs support, and business startup assistance in order to reduce incarceration and maintain low recidivism rates.</p>
+           <p>As we work to tackle the injustice system and fight for forgiveness and better opportunities for all, our participant needs grow as well. Please consider making a tax deductible donation today. We appreciate your support and encourage you to participate as a volunteer and/or mentor if you cannot support with monetary contributions.&nbsp;</p>
+          </div>
+         </div>
+        </div>
+       </div>
+       <div class="sli-row" id="id_51f260ca-11d5-449a-bd64-4f8b255dfaf4">
+        <div class="sli-large-12 sli-medium-12 sli-small-12 sli-columns sli-end" data-ignite-container-type="formContainer" id="id_77c92754-b884-4820-a742-f6ede66b641c_container">
+         <div class="sli-element sli-form-wrapper" id="id_77c92754-b884-4820-a742-f6ede66b641c" ignite-bind-only="ignite-bind-only" ignite-activity-id="5247cfca-312c-4874-82d2-108d8ffb4182" ignite-activity-type="Fundraise">
+          <form class="sli-form fv-form fv-form-salsa" data-fv-framework="salsa" novalidate data-ignite-form-id="5247cfca-312c-4874-82d2-108d8ffb4182" id="id_77c92754-b884-4820-a742-f6ede66b641c_form">
+           <div class="sli-row" id="id_60299849-1951-4493-877f-d8ab062cf1f7">
+            <div class="sli-large-12 sli-medium-12 sli-small-12 sli-columns sli-end " data-ignite-container-type="elementStep" id="id_78ead5c6-36c2-4221-bd30-4058f739fb28" data-ignite-step-id="1">
+             <div class="sli-element sli-text" id="id_ac5e94e1-d29d-4841-83f5-46e332f0fccb">
+              <div id="id_ac5e94e1-d29d-4841-83f5-46e332f0fccb_inner">
+               <p><strong><span style="font-size:26px"><span style="color:rgb(68, 68, 68)">Select Your Amount</span></span></strong></p>
+              </div>
+             </div>
+             <div class="sli-row" id="id_1305ea86-1ae1-489b-aed9-7e4abba98e57">
+              <div class="sli-large-12 sli-medium-12 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_43e9e047-1f1d-4273-bc42-b15113fc231f">
+               <div class="sli-donation-amountblock sli-element" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14" data-ignite-enable-onetime="true" data-ignite-enable-recurring-amounts="true" data-ignite-field-id="DonationAmount">
+                <div class="sli-donationAmounts">
+                 <div class="sli-oneTimeDonation" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_oneTime" data-ignite-onetime-amount="data-ignite-onetime-amount">
+                  <ul class="sli-oneTimeDonationAmounts sli-style-button" style="justify-content: center;">
+                   <li><input class="sli-oneTimeAmountRadio" name="donationAmtToggle" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_25" type="radio" data-ignite-amount="25.00" data-fv-onetimeamount="true" data-sli-widget="xxxWidgetxxx" data-fv-row=".sli-oneTimeDonation" data-fv-err-container=".sli-oneTimeDonationError" data-fv-onetimeamount-message="Please select a donation amount, or enter your own amount"><label class="sli-oneTimeAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_25_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_25">$25</label></li>
+                   <li><input class="sli-oneTimeAmountRadio" name="donationAmtToggle" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_50" type="radio" data-ignite-amount="50.00"><label class="sli-oneTimeAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_50_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_50">$50</label></li>
+                   <li><input class="sli-oneTimeAmountRadio" name="donationAmtToggle" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_100" type="radio" data-ignite-amount="100.00"><label class="sli-oneTimeAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_100_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_100">$100</label></li>
+                   <li><input class="sli-oneTimeAmountRadio" name="donationAmtToggle" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_500" type="radio" data-ignite-amount="500.00"><label class="sli-oneTimeAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_500_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_500">$500</label></li>
+                   <li><input class="sli-oneTimeAmountRadio" name="donationAmtToggle" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_1000" type="radio" data-ignite-amount="1000.00"><label class="sli-oneTimeAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_1000_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_1000">$1,000</label></li>
+                   <li><input class="sli-oneTimeAmountRadio" name="donationAmtToggle" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_2500" type="radio" data-ignite-amount="2500.00"><label class="sli-oneTimeAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_2500_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_2500">$2,500</label></li>
+                   <li><input class="sli-oneTimeAmountRadio" name="donationAmtToggle" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_5000" type="radio" data-ignite-amount="5000.00"><label class="sli-oneTimeAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_5000_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_amt_5000">$5,000</label></li>
+                   <li style=" display: block;"><input class="sli-oneTimeAmountRadio sli-oneTimeCustomAmount" name="donationAmtToggleOther" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_custom_radio" type="radio" data-ignite-custom-onetime="data-ignite-custom-onetime" aria-label="custom one-time donation amount">
+                    <div class="sli-input-group">
+                     <label class="sli-oneTimeAmountLabel sli-amount-label sli-customAmount sli-input-group-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_custom_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_custom">$</label> <input class="sli-oneTimeAmountInput sli-customAmount sli-input sli-input-group-field" size="5" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_onetime_custom" type="text" placeholder="Other" name="customOneTime" autocomplete="off" data-ignite-custom-onetime-input="donationAmtToggle" data-fv-row=".sli-oneTimeDonation" data-fv-err-container=".sli-oneTimeDonationError" data-fv-numeric="true" data-fv-numeric-message="Please enter a dollar amount" data-fv-notempty="true" data-fv-notempty-message="An amount is required" data-fv-greaterthan="true" data-fv-greaterthan-inclusive="false" data-fv-greaterthan-value="0.0" data-fv-greaterthan-message="Please enter a positive amount">
+                    </div></li>
+                  </ul>
+                  <div class="sli-oneTimeDonationError"></div>
+                 </div>
+                 <div class="sli-recurringDonationMonthly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringMonthly" data-ignite-recurring-amount="donationAmtToggleMonthly" style="display:none;">
+                  <p data-ignite-recurrence-frequency="Monthly" class=" sli-recurringFrequency" style="margin: 0;">Donation will repeat monthly.</p>
+                  <ul class="sli-recurringDonationAmounts sli-style-button" style="justify-content: center;">
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleMonthly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_10" type="radio" data-ignite-amount="10.00" data-fv-recurringamount="true" data-sli-widget="xxxWidgetxxx" data-fv-row=".sli-recurringDonationMonthly" data-fv-err-container=".sli-recurringDonationMonthlyError" data-fv-recurringamount-message="Please select a donation amount, or enter your own amount"><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_10_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_10">$10</label></li>
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleMonthly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_25" type="radio" data-ignite-amount="25.00"><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_25_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_25">$25</label></li>
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleMonthly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_50" type="radio" data-ignite-amount="50.00" checked><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_50_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_50">$50</label></li>
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleMonthly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_75" type="radio" data-ignite-amount="75.00"><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_75_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_75">$75</label></li>
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleMonthly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_100" type="radio" data-ignite-amount="100.00"><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_100_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Monthly_100">$100</label></li>
+                   <li style=" display: block;"><input class="sli-recurringAmountRadio sli-recurringCustomAmount" name="donationAmtToggleMnthlyOther" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_custom_radio" type="radio" aria-label="recurring donation custom amount">
+                    <div class="sli-input-group">
+                     <label class="sli-recurringAmountLabel sli-amount-label sli-customAmount sli-input-group-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_custom_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_custom">$</label> <input class="sli-recurringAmountInput sli-customAmount sli-input sli-input-group-field" size="5" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_custom" type="text" placeholder="Other" name="customMnthlyRecurringAmount" data-fv-row=".sli-recurringDonationMonthly" data-fv-err-container=".sli-recurringDonationMonthlyError" data-fv-numeric="true" data-fv-numeric-message="Please enter a dollar amount" data-fv-notempty="true" data-fv-notempty-message="An amount is required" data-fv-greaterthan="true" data-fv-greaterthan-inclusive="false" data-fv-greaterthan-value="0.0" data-fv-greaterthan-message="Please enter a positive amount">
+                    </div></li>
+                  </ul>
+                  <div class="sli-recurringDonationMonthlyError"></div>
+                 </div>
+                 <div class="sli-recurringDonationQuarterly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringQuarterly" data-ignite-recurring-amount="donationAmtToggleQuarterly" style="display:none;">
+                  <p data-ignite-recurrence-frequency="Quarterly" class=" sli-recurringFrequency" style="margin: 0;">Donation will repeat quarterly.</p>
+                  <ul class="sli-recurringDonationAmounts sli-style-button" style="justify-content: center;">
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleQuarterly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_25" type="radio" data-ignite-amount="25.00" data-fv-recurringamount="true" data-sli-widget="xxxWidgetxxx" data-fv-row=".sli-recurringDonationQuarterly" data-fv-err-container=".sli-recurringDonationQuarterlyError" data-fv-recurringamount-message="Please select a donation amount, or enter your own amount"><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_25_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_25">$25</label></li>
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleQuarterly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_50" type="radio" data-ignite-amount="50.00"><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_50_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_50">$50</label></li>
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleQuarterly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_100" type="radio" data-ignite-amount="100.00"><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_100_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_100">$100</label></li>
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleQuarterly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_500" type="radio" data-ignite-amount="500.00"><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_500_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_500">$500</label></li>
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleQuarterly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_1000" type="radio" data-ignite-amount="1000.00" checked><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_1000_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_1000">$1,000</label></li>
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleQuarterly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_5000" type="radio" data-ignite-amount="5000.00"><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_5000_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Quarterly_5000">$5,000</label></li>
+                   <li style=" display: block;"><input class="sli-recurringAmountRadio sli-recurringCustomAmount" name="donationAmtToggleQuarterlyOther" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_custom_radio" type="radio" aria-label="recurring donation custom amount">
+                    <div class="sli-input-group">
+                     <label class="sli-recurringAmountLabel sli-amount-label sli-customAmount sli-input-group-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_custom_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_custom">$</label> <input class="sli-recurringAmountInput sli-customAmount sli-input sli-input-group-field" size="5" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_custom" type="text" placeholder="Other" name="customQuarterlyRecurringAmount" data-fv-row=".sli-recurringDonationQuarterly" data-fv-err-container=".sli-recurringDonationQuarterlyError" data-fv-numeric="true" data-fv-numeric-message="Please enter a dollar amount" data-fv-notempty="true" data-fv-notempty-message="An amount is required" data-fv-greaterthan="true" data-fv-greaterthan-inclusive="false" data-fv-greaterthan-value="0.0" data-fv-greaterthan-message="Please enter a positive amount">
+                    </div></li>
+                  </ul>
+                  <div class="sli-recurringDonationQuarterlyError"></div>
+                 </div>
+                 <div class="sli-recurringDonationYearly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringYearly" data-ignite-recurring-amount="donationAmtToggleYearly" style="display:none;">
+                  <p data-ignite-recurrence-frequency="Yearly" class=" sli-recurringFrequency" style="margin: 0;">Donation will repeat yearly.</p>
+                  <ul class="sli-recurringDonationAmounts sli-style-button" style="justify-content: center;">
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleYearly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_100" type="radio" data-ignite-amount="100.00" data-fv-recurringamount="true" data-sli-widget="xxxWidgetxxx" data-fv-row=".sli-recurringDonationYearly" data-fv-err-container=".sli-recurringDonationYearlyError" data-fv-recurringamount-message="Please select a donation amount, or enter your own amount"><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_100_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_100">$100</label></li>
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleYearly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_250" type="radio" data-ignite-amount="250.00"><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_250_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_250">$250</label></li>
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleYearly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_500" type="radio" data-ignite-amount="500.00"><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_500_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_500">$500</label></li>
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleYearly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_1000" type="radio" data-ignite-amount="1000.00"><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_1000_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_1000">$1,000</label></li>
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleYearly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_5000" type="radio" data-ignite-amount="5000.00"><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_5000_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_5000">$5,000</label></li>
+                   <li><input class="sli-recurringAmountRadio" name="donationAmtToggleYearly" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_10000" type="radio" data-ignite-amount="10000.00"><label class="sli-recurringAmountLabel sli-amount-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_10000_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_Yearly_10000">$10,000</label></li>
+                   <li style=" display: block;"><input class="sli-recurringAmountRadio sli-recurringCustomAmount" name="donationAmtToggleAnnualOther" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_custom_radio" type="radio" aria-label="recurring donation custom amount">
+                    <div class="sli-input-group">
+                     <label class="sli-recurringAmountLabel sli-amount-label sli-customAmount sli-input-group-label sli-small sli-push" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_custom_label" for="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_custom">$</label> <input class="sli-recurringAmountInput sli-customAmount sli-input sli-input-group-field" size="5" id="id_abf202c7-0da6-42d3-b926-b1b1efb52c14_hVVokNhMun_recurringAmt_custom" type="text" placeholder="Other" name="customAnnualRecurringAmount" data-fv-row=".sli-recurringDonationYearly" data-fv-err-container=".sli-recurringDonationYearlyError" data-fv-numeric="true" data-fv-numeric-message="Please enter a dollar amount" data-fv-notempty="true" data-fv-notempty-message="An amount is required" data-fv-greaterthan="true" data-fv-greaterthan-inclusive="false" data-fv-greaterthan-value="0.0" data-fv-greaterthan-message="Please enter a positive amount">
+                    </div></li>
+                  </ul>
+                  <div class="sli-recurringDonationYearlyError"></div>
+                 </div>
+                </div>
+               </div>
+              </div>
+             </div>
+             <div class="sli-row" id="id_63887d42-9157-42dc-99b5-8f378aee14e0">
+              <div class="sli-large-12 sli-medium-12 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_dc2c475a-0ad9-4cf9-be1d-d111d1301e48">
+               <div class="sli-selectRecurring sli-element " id="id_0aa48122-2bdd-49ed-b213-121ccd500c12_OYEDGVyDlD" data-ignite-field-id="MakeRecurring">
+                <label class="sli-label" for="id_0aa48122-2bdd-49ed-b213-121ccd500c12_OYEDGVyDlD_makeRecurring_input"><input class="sli-input" id="id_0aa48122-2bdd-49ed-b213-121ccd500c12_OYEDGVyDlD_makeRecurring_input" type="checkbox" name="makeRecurring" value="true" style="margin-right: 5px;" salsa-reference-name="makerecurringcb">Increase your impact by making this a monthly donation!</label>
+               </div>
+               <div class="sli-recurring-interval sli-element " id="id_54c58976-fc17-4c55-8dda-43a87896f07b_MTWUvLDotu_selectRecurringInterval_input" data-ignite-field-id="SelectRecurringInterval" style="display: none;">
+                <label class="sli-label">Recurring Frequency</label>
+                <div class="sli-select-radio">
+                 <label class="sli-label" for="id_54c58976-fc17-4c55-8dda-43a87896f07b_MTWUvLDotu_recurringInterval_Monthly"><input id="id_54c58976-fc17-4c55-8dda-43a87896f07b_MTWUvLDotu_recurringInterval_Monthly" type="radio" name="field-recurring-interval" salsa-reference-name="selectrecurringintervalb" value="Monthly" checked>&nbsp;Once a month</label> <label class="sli-label" for="id_54c58976-fc17-4c55-8dda-43a87896f07b_MTWUvLDotu_recurringInterval_Quarterly"><input id="id_54c58976-fc17-4c55-8dda-43a87896f07b_MTWUvLDotu_recurringInterval_Quarterly" type="radio" name="field-recurring-interval" salsa-reference-name="selectrecurringintervalb" value="Quarterly">&nbsp;Once every 3 months</label> <label class="sli-label" for="id_54c58976-fc17-4c55-8dda-43a87896f07b_MTWUvLDotu_recurringInterval_Yearly"><input id="id_54c58976-fc17-4c55-8dda-43a87896f07b_MTWUvLDotu_recurringInterval_Yearly" type="radio" name="field-recurring-interval" salsa-reference-name="selectrecurringintervalb" value="Yearly">&nbsp;Once a year</label>
+                </div>
+               </div>
+               <div class="sli-donorPaysFees sli-element " id="id_2a4820af-535d-4a94-be58-69804c36313a_RfseagMEAe" data-ignite-field-id="DonorPaysFees">
+                <label class="sli-label" for="id_2a4820af-535d-4a94-be58-69804c36313a_RfseagMEAe_donorPaysFees_input"><input class="sli-input" id="id_2a4820af-535d-4a94-be58-69804c36313a_RfseagMEAe_donorPaysFees_input" type="checkbox" name="donorPaysFees" value="true" checked style="margin-right: 5px;" salsa-reference-name="donorpaysfeescb">Increase my donation amount to cover fees</label>
+               </div>
+              </div>
+             </div>
+             <div class="sli-row" id="id_abddf8fd-cdee-4b2f-b044-451975c90899">
+              <div class="sli-large-12 sli-medium-12 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_63e64ffb-6add-4ca7-8326-7233c7823123"></div>
+             </div>
+             <div class="sli-row" id="id_55695208-61bc-4d34-977c-4ab478533175">
+              <div class="sli-large-12 sli-medium-12 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_535d1b01-9c8f-40e2-9490-755240aa5086">
+               <div class="sli-element sli-text" id="id_9396881f-0f28-4894-89d8-ffa94b5c7f9e">
+                <div id="id_9396881f-0f28-4894-89d8-ffa94b5c7f9e_inner">
+                 <h3><span style="color:#444444">Your Info</span></h3>
+                </div>
+               </div>
+              </div>
+             </div>
+             <div class="sli-row" id="id_a68166a5-060a-4c8d-b54a-6f778a378128">
+              <div class="sli-large-6 sli-medium-6 sli-small-12 sli-columns " data-ignite-container-type="DEFAULT" id="id_deeba79a-15dd-45f4-b081-46be03355051">
+               <div class="sli-field-person-firstname sli-form-field sli-element" data-ignite-field-id="5d5a2165-f19e-4371-851b-183a6b92402b" id="id_b88a27be-747d-41b0-aa53-017d044f1678">
+                <label class="sli-required-true sli-label" for="id_b88a27be-747d-41b0-aa53-017d044f1678_input" id="id_b88a27be-747d-41b0-aa53-017d044f1678_label">First Name*</label> <input class="sli-input sli-input-person-firstname" type="text" data-ignite-field-id="5d5a2165-f19e-4371-851b-183a6b92402b" name="field-person-firstname" maxlength="36" required data-fv-notempty="true" data-fv-notempty-message="This field requires a value" data-fv-stringlength="true" data-fv-stringlengthmessage="Please limit your input to at most 36 characters." id="id_b88a27be-747d-41b0-aa53-017d044f1678_input" salsa-reference-name="person-firstname">
+               </div>
+              </div>
+              <div class="sli-large-6 sli-medium-6 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_d6a7c2bd-5e3d-4ef9-9c7b-4483318686c7">
+               <div class="sli-field-person-lastname sli-form-field sli-element" data-ignite-field-id="8d21a878-287a-491f-a362-b8ee2aa71819" id="id_60db0ad8-3138-4648-8725-df6f63f7bbc6">
+                <label class="sli-required-true sli-label" for="id_60db0ad8-3138-4648-8725-df6f63f7bbc6_input" id="id_60db0ad8-3138-4648-8725-df6f63f7bbc6_label">Last Name*</label> <input class="sli-input sli-input-person-lastname" type="text" data-ignite-field-id="8d21a878-287a-491f-a362-b8ee2aa71819" name="field-person-lastname" maxlength="100" required data-fv-notempty="true" data-fv-notempty-message="This field requires a value" data-fv-stringlength="true" data-fv-stringlengthmessage="Please limit your input to at most 100 characters." id="id_60db0ad8-3138-4648-8725-df6f63f7bbc6_input" salsa-reference-name="person-lastname">
+               </div>
+              </div>
+             </div>
+             <div class="sli-row" id="id_202e93c1-de41-4944-873a-4ccfa03165ac">
+              <div class="sli-large-12 sli-medium-12 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_f166603c-977f-4fac-9bf5-94fcca31e6b0">
+               <div class="sli-field-address-line1 sli-form-field sli-element" data-ignite-field-id="f775c79a-df41-43fb-96de-ee2360254689" id="id_b6d17152-a1a0-445b-9e84-c4224c4790de">
+                <label class="sli-required-true sli-label" for="id_b6d17152-a1a0-445b-9e84-c4224c4790de_input" id="id_b6d17152-a1a0-445b-9e84-c4224c4790de_label">Address, line 1*</label> <input class="sli-input sli-input-address-line1" type="text" data-ignite-field-id="f775c79a-df41-43fb-96de-ee2360254689" name="field-address-line1" maxlength="128" required data-fv-notempty="true" data-fv-notempty-message="This field requires a value" data-fv-stringlength="true" data-fv-stringlengthmessage="Please limit your input to at most 128 characters." id="id_b6d17152-a1a0-445b-9e84-c4224c4790de_input" salsa-reference-name="address-line1">
+               </div>
+              </div>
+             </div>
+             <div class="sli-row" id="id_7b1213f9-e484-4765-88d2-b70673c43260">
+              <div class="sli-large-4 sli-medium-4 sli-small-12 sli-columns " data-ignite-container-type="DEFAULT" id="id_fe0875f4-dc09-495e-9992-272f3a71271a">
+               <div class="sli-field-address-city sli-form-field sli-element" data-ignite-field-id="a102d60f-f8ab-47eb-8ee0-864cfa1fc5b2" id="id_142eb0f1-f393-4faa-b11b-9339bb9ae21b">
+                <label class="sli-required-true sli-label" for="id_142eb0f1-f393-4faa-b11b-9339bb9ae21b_input" id="id_142eb0f1-f393-4faa-b11b-9339bb9ae21b_label">City*</label> <input class="sli-input sli-input-address-city" type="text" data-ignite-field-id="a102d60f-f8ab-47eb-8ee0-864cfa1fc5b2" name="field-address-city" maxlength="64" required data-fv-notempty="true" data-fv-notempty-message="This field requires a value" data-fv-stringlength="true" data-fv-stringlengthmessage="Please limit your input to at most 64 characters." id="id_142eb0f1-f393-4faa-b11b-9339bb9ae21b_input" salsa-reference-name="address-city">
+               </div>
+              </div>
+              <div class="sli-large-4 sli-medium-4 sli-small-12 sli-columns " data-ignite-container-type="DEFAULT" id="id_6ce2b73d-9fa3-4ca4-ad38-8c84e2e5cd6d">
+               <div class="sli-field-address-state sli-form-field sli-element" data-ignite-field-id="3f8b9098-ff2d-4384-bb95-425f113028c0" id="id_007d1d60-2c5c-4b68-8b38-b686c82525c1">
+                <label class="sli-required-true sli-label" for="id_007d1d60-2c5c-4b68-8b38-b686c82525c1_input" id="id_007d1d60-2c5c-4b68-8b38-b686c82525c1_label">State*</label> <select class="sli-select-address-state sli-input" name="field-address-state" data-ignite-field-id="3f8b9098-ff2d-4384-bb95-425f113028c0" required data-fv-notempty="true" data-fv-notempty-message="This field requires a value" id="id_007d1d60-2c5c-4b68-8b38-b686c82525c1_input" salsa-reference-name="address-state"><option value="" selected> Choose one...</option><option value="AL">Alabama</option><option value="AK">Alaska</option><option value="AS">American Samoa</option><option value="AZ">Arizona</option><option value="AR">Arkansas</option><option value="AA">Armed Forces America</option><option value="AE">Armed Forces Europe</option><option value="AP">Armed Forces Pacific</option><option value="CA">California</option><option value="CO">Colorado</option><option value="CT">Connecticut</option><option value="DE">Delaware</option><option value="DC">District of Columbia</option><option value="FL">Florida</option><option value="GA">Georgia</option><option value="GU">Guam</option><option value="HI">Hawaii</option><option value="ID">Idaho</option><option value="IL">Illinois</option><option value="IN">Indiana</option><option value="IA">Iowa</option><option value="KS">Kansas</option><option value="KY">Kentucky</option><option value="LA">Louisiana</option><option value="ME">Maine</option><option value="MD">Maryland</option><option value="MA">Massachusetts</option><option value="MI">Michigan</option><option value="MN">Minnesota</option><option value="MS">Mississippi</option><option value="MO">Missouri</option><option value="MT">Montana</option><option value="NE">Nebraska</option><option value="NV">Nevada</option><option value="NH">New Hampshire</option><option value="NJ">New Jersey</option><option value="NM">New Mexico</option><option value="NY">New York</option><option value="NC">North Carolina</option><option value="ND">North Dakota</option><option value="MP">Northern Mariana Islands</option><option value="OH">Ohio</option><option value="OK">Oklahoma</option><option value="OR">Oregon</option><option value="PA">Pennsylvania</option><option value="PR">Puerto Rico</option><option value="RI">Rhode Island</option><option value="SC">South Carolina</option><option value="SD">South Dakota</option><option value="TN">Tennessee</option><option value="TX">Texas</option><option value="UM">United States Minor Outlying Islands</option><option value="UT">Utah</option><option value="VT">Vermont</option><option value="VI">Virgin Islands</option><option value="VA">Virginia</option><option value="WA">Washington</option><option value="WV">West Virginia</option><option value="WI">Wisconsin</option><option value="WY">Wyoming</option></select>
+               </div>
+              </div>
+              <div class="sli-large-4 sli-medium-4 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_34b4e184-0811-4c49-b2a3-69fb6f1642e7">
+               <div class="sli-field-address-zip sli-form-field sli-element" data-ignite-field-id="44e5ad15-1fdd-4ba8-bf38-f5cbaad023c2" id="id_889d5c93-558f-4ac1-b314-67cfc2b88d30">
+                <label class="sli-required-true sli-label" for="id_889d5c93-558f-4ac1-b314-67cfc2b88d30_input" id="id_889d5c93-558f-4ac1-b314-67cfc2b88d30_label">Zip Code*</label> <input class="sli-input sli-input-address-zip" type="text" data-ignite-field-id="44e5ad15-1fdd-4ba8-bf38-f5cbaad023c2" name="field-address-zip" maxlength="20" required data-fv-notempty="true" data-fv-notempty-message="This field requires a value" data-fv-stringlength="true" data-fv-stringlengthmessage="Please limit your input to at most 20 characters." data-fv-zipcode="true" data-fv-zipcode-priority="1" data-fv-zipcode-country="US" data-fv-zipcode-message="This value is not valid as a %s postal code" data-fv-regexp="true" data-fv-regexp-priority="2" data-fv-regexp-regexp="^(\d{5}|\d{5}-\d{4})?$" data-fv-regexp-message="Zip Code must be formatted as: &quot;55555&quot; or &quot;55555-5555&quot;" id="id_889d5c93-558f-4ac1-b314-67cfc2b88d30_input" salsa-reference-name="address-zip">
+               </div>
+              </div>
+             </div>
+             <div class="sli-row" id="id_1a7d8f0a-4e86-45ed-9b09-97980169127f">
+              <div class="sli-large-6 sli-medium-6 sli-small-12 sli-columns " data-ignite-container-type="DEFAULT" id="id_3cf7846b-6900-4f97-a3c3-179558f77ccf">
+               <div class="sli-field-person-home_phone sli-form-field sli-element" data-ignite-field-id="6e201e0b-8208-453f-b393-a5f0d9059726" id="id_eb5d8777-29ee-4289-bff3-0b1f8f14b1a3">
+                <label class="sli-required-false sli-label" for="id_eb5d8777-29ee-4289-bff3-0b1f8f14b1a3_input" id="id_eb5d8777-29ee-4289-bff3-0b1f8f14b1a3_label">Cell Phone</label> <input class="sli-input sli-input-person-home_phone" type="text" data-ignite-field-id="6e201e0b-8208-453f-b393-a5f0d9059726" name="field-person-home_phone" placeholder="555-555-5555" maxlength="128" data-fv-stringlength="true" data-fv-stringlengthmessage="Please limit your input to at most 128 characters." id="id_eb5d8777-29ee-4289-bff3-0b1f8f14b1a3_input" salsa-reference-name="person-home_phone">
+               </div>
+              </div>
+              <div class="sli-large-6 sli-medium-6 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_6d973a76-e276-4e43-8b78-52a1a0bd6365">
+               <div class="sli-field-contact-email sli-form-field sli-element" data-ignite-field-id="2851b463-606f-40c8-bb3d-d31f399e6896" id="id_ba932ac1-3f97-49fb-aea7-3430d529bd89">
+                <label class="sli-required-true sli-label" for="id_ba932ac1-3f97-49fb-aea7-3430d529bd89_input" id="id_ba932ac1-3f97-49fb-aea7-3430d529bd89_label">Email Address*</label> <input class="sli-input sli-input-contact-email" type="email" data-ignite-field-id="2851b463-606f-40c8-bb3d-d31f399e6896" name="field-contact-email" maxlength="128" required data-fv-notempty="true" data-fv-notempty-message="This field requires a value" data-fv-stringlength="true" data-fv-stringlengthmessage="Please limit your input to at most 128 characters." data-fv-regexp="true" data-fv-regexp-regexp="^[^@\s]+@([^@\s]+\.)+[^@\s]+$" data-fv-regexp-message="Please enter a valid email address" id="id_ba932ac1-3f97-49fb-aea7-3430d529bd89_input" salsa-reference-name="contact-email">
+               </div>
+              </div>
+             </div>
+             <div class="sli-row" id="id_9563137e-0c52-4f17-ada3-fae7e71a428a">
+              <div class="sli-large-12 sli-medium-12 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_34ff03c0-34fc-41ea-a82d-a388bc686118">
+               <div class="sli-element sli-text" id="id_09c32dee-256c-4d51-bf19-d566742c072e">
+                <div id="id_09c32dee-256c-4d51-bf19-d566742c072e_inner">
+                 <p><strong><span style="font-size:26px"><span style="color:rgb(68, 68, 68)">Payment Details</span></span></strong></p>
+                </div>
+               </div>
+               <div class="sli-donation-paymentblock sli-element" id="id_8bd1ebf3-613e-4c7b-aacd-b23108f137d9">
+                <div class="sli-paymentType" id="id_8bd1ebf3-613e-4c7b-aacd-b23108f137d9_paymentType">
+                 <div class="sli-ccType sli-label" for="payment_type">Payment Type:</div>
+                 <div style="display:inline-block;">
+                  <input name="payment_type" type="radio" value="CREDIT_CARD" checked id="fSjFumpoAv"> <label class="sli-label" for="fSjFumpoAv">Credit Card</label>
+                 </div>
+                 <div style="display:inline-block;">
+                  <input name="payment_type" sli-payment-type="ACH" style="display:none;" type="radio" value="ACH" id="HVbsgDPviq"> <label class="sli-label" style="display:none;" sli-payment-type="ACH" for="HVbsgDPviq">eCheck</label>
+                 </div>
+                 <div style="display:inline-block;">
+                  <input name="payment_type" sli-payment-type="PAYPAL" style="display:none;" type="radio" value="PAYPAL" id="CVyjAOaIxw"> <label class="sli-label" style="display:none;" sli-payment-type="PAYPAL" for="CVyjAOaIxw">PayPal</label>
+                 </div>
+                </div>
+                <div id="id_8bd1ebf3-613e-4c7b-aacd-b23108f137d9_echeck_wepay" data-ignite-echeck-wepay="ignite-echeck-wepay">
+                 <label class="sli-ccLabel sli-label" for="wtjtvrGEcc">Bank Account*</label>
+                 <div class="sli-row">
+                  <div class="sli-columns sli-medium-4 sli-large-4 sli-end sli-form-field"></div>
+                  <input class="sli-ccInput sli-input" type="text" id="wtjtvrGEcc" data-fv-field="wepay_bank" data-fv-notempty-message="Bank Account is required" readonly required name="wepay_bank">
+                  <div class="sli-columns sli-large-8 sli-medium-8">
+                   <input class="sli-button" id="id_8bd1ebf3-613e-4c7b-aacd-b23108f137d9_bankSelect" type="button" value="Select a Bank Account" name="bank-popup"> <small class="sli-field-error sli-wepay-error" style="display: none;"></small>
+                  </div>
+                 </div>
+                </div>
+                <div id="id_8bd1ebf3-613e-4c7b-aacd-b23108f137d9_echeck" data-ignite-echeck="ignite-echeck">
+                 <div class="sli-row">
+                  <div class="sli-columns sli-medium-8 sli-large-8 sli-small-12 sli-end sli-form-field">
+                   <label class="sli-ccLabel sli-label" for="IpYaIZNEqE">Name on Account*</label> <input class="sli-ccInput sli-input" type="text" name="holder_name" id="IpYaIZNEqE" required data-fv-notempty="true" data-fv-notemtpy-message="Please enter the holder name" pattern="^.+\s+.*$" data-fv-regexp-message="Holder name must have at least 2 parts">
+                  </div>
+                 </div>
+                 <div class="sli-row">
+                  <div class="sli-columns sli-large-8 sli-medium-8 sli-form-field">
+                   <label class="sli-ccLabel sli-label" for="BfwVjGgLpl">Bank Routing Number*</label> <input class="sli-ccInput sli-input" type="text" name="bank_routing" id="BfwVjGgLpl" required maxlength="9" dava-fv-field="bank_routing" data-fv-notempty="true" data-fv-notemtpy-message="Bank Routing Number is required" data-fv-stringlength="true" data-fv-stringlength-min="9" data-fv-stringlength-max="9" data-fv-stringlength-message="Bank Routing Number must be 9 characters long" data-fv-digits="true" data-fv-digits-message="Please enter only digits">
+                  </div>
+                 </div>
+                 <div class="sli-row">
+                  <div class="sli-columns sli-large-8 sli-medium-8 sli-form-field">
+                   <label class="sli-ccLabel sli-label" for="bNXriNVBNR">Bank Account Number*</label> <input class="sli-bankAccount sli-ccInput sli-input" type="text" name="bank_account" id="bNXriNVBNR" required maxlength="17" dava-fv-field="bank_account" data-fv-notempty="true" data-fv-notemtpy-message="Bank Account Number is required" data-fv-stringlength="true" data-fv-stringlength-min="4" data-fv-stringlength-max="17" data-fv-stringlength-message="Bank Account Number must be from 4 to 17 characters long" data-fv-digits="true" data-fv-digits-message="Please enter only digits">
+                  </div>
+                 </div>
+                </div>
+                <div id="id_8bd1ebf3-613e-4c7b-aacd-b23108f137d9_cc" data-ignite-cc="ignite-cc">
+                 <ul class="sli-cards">
+                  <li class="sli-visa" style="display:none;"></li>
+                  <li class="sli-mastercard" style="display:none;"></li>
+                  <li class="sli-discover" style="display:none;"></li>
+                  <li class="sli-amex" style="display:none;"></li>
+                 </ul>
+                 <div class="sli-row">
+                  <div class="sli-columns sli-large-8 sli-medium-8 sli-form-field">
+                   <label class="sli-ccLabel sli-label" for="RscvnExNnM">Card Number*</label>
+                   <div class="sli-ccInput sli-input" data-vgs-card-field="card_number" data-fv-field="card_number" id="RscvnExNnM" style=""></div>
+                  </div>
+                  <div class="sli-columns sli-large-4 sli-medium-4 sli-end sli-form-field">
+                   <label class="sli-ccExpCcvLabel sli-label" for="HmZpwMAetO">Security Code*</label>
+                   <div class="sli-ccExpCcvInput sli-input" data-vgs-card-field="cvv" data-fv-field="cvv" id="HmZpwMAetO" style=""></div>
+                  </div>
+                 </div>
+                 <div class="sli-row">
+                  <div class="sli-columns sli-large-6 sli-medium-6 sli-form-field">
+                   <label class="sli-ccExpMonthLabel sli-label" for="bdLRmNWzyU">Expiration Month*</label> <select class="sli-ccInput sli-input" name="expiry_month" id="bdLRmNWzyU" required data-fv-notempty-message="Month is required" style="display: block;"><option value="" selected>MM</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select>
+                  </div>
+                  <div class="sli-columns sli-large-6 sli-medium-6 sli-end sli-form-field">
+                   <label class="sli-ccExpMonthLabel sli-label" for="GqwpPKnHGm">Expiration Year*</label> <select class="sli-ccInput sli-input" name="expiry_year" id="GqwpPKnHGm" required data-fv-notempty-message="Year is required" style="display: block;"><option value="" selected>YYYY</option><option value="2026">26</option><option value="2027">27</option><option value="2028">28</option><option value="2029">29</option><option value="2030">30</option><option value="2031">31</option><option value="2032">32</option><option value="2033">33</option><option value="2034">34</option><option value="2035">35</option><option value="2036">36</option><option value="2037">37</option></select>
+                  </div>
+                 </div>
+                 <div class="sli-row">
+                  <div class="sli-columns sli-large-12 sli-small-12 sli-end sli-form-field">
+                   <label class="sli-ccNameLabel sli-label" for="bptpgEPCYY">Name on Card*</label> <input class="sli-ccNameInput sli-input" name="name_on_card" id="bptpgEPCYY" type="text" autocomplete="off" required data-fv-callback="true" data-fv-callback-callback="validateCCName">
+                  </div>
+                 </div>
+                </div>
+               </div>
+               <div class="sli-contact-types sli-element " id="id_0c0931ea-72fe-4f37-9d39-0b12f60d3ccb" data-ignite-field-id="ContactOptIn">
+                <label class="sli-label"><input class="sli-input sli-contact-type Email" type="checkbox" id="id_0c0931ea-72fe-4f37-9d39-0b12f60d3ccb_contact_types_input" checked name="contactOptIn" value="accepted" style="margin-right: 5px;" data-ignite-contact-value="Email" salsa-reference-name="contactoptincb">&nbsp;I'd like to receive updates from this organization</label>
+                <div class="sli-contact-type"></div>
+               </div>
+              </div>
+             </div>
+             <div class="sli-row" id="id_2d491217-bc09-443a-85a0-f5a840dded13">
+              <div class="sli-large-12 sli-medium-12 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_77af9dde-73f3-4e8a-85de-c5fc7d71fcfe">
+               <div class="sli-element sli-button-element" id="id_5d503e4b-bacc-4278-ae0a-baad5d560485">
+                <a class="sli-button sli-push sli-expand" track="true" data-ignite-submit-button="data-ignite-submit-button" style="background-color:rgb(46,178,165);" tabindex="0" role="button">DONATE</a>
+                <div class="sli-processing" style="display:none;"></div>
+               </div>
+              </div>
+             </div>
+             <div class="sli-row" id="id_f35c90d8-70cc-4af6-b12e-156dd6921ac0">
+              <div class="sli-large-6 sli-medium-6 sli-small-12 sli-columns " data-ignite-container-type="DEFAULT" id="id_5516dc9e-d801-4e69-bef6-185fde2864d0"></div>
+              <div class="sli-large-6 sli-medium-6 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_5aa32deb-9b39-4227-9ef3-3a98a3800f50"></div>
+             </div>
+            </div>
+           </div>
+          </form>
+          <div id="id_5247cfca312c487482d2108d8ffb4182">
+           <script type="text/javascript" src="/api/widget/fundraising/5247cfca-312c-4874-82d2-108d8ffb4182?tId=id_5247cfca312c487482d2108d8ffb4182&amp;eId=40663816-7593-4e7c-ae74-58412a02759e&amp;eType=Page&amp;lsi=sli-forms-styles_v02&amp;bo=true" nonce="SGw1VS1/i4zHKpgR/Zwxkf8R6pxo1+N9vaJOoc1WYXY="></script>
+          </div>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+     <div class="sli-row" id="id_c7ce96e5-fa3c-4f53-bf4b-68bdd30d4eb4">
+      <div class="sli-large-12 sli-medium-12 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_2a1a780f-7eae-440e-b162-4ed26982dfa9">
+       <div class="sli-row" id="id_47d2e6c8-12bf-427d-a905-630b900369cc">
+        <div class="sli-large-6 sli-medium-6 sli-small-12 sli-columns " data-ignite-container-type="DEFAULT" id="id_baa27b24-13b9-461f-b9b8-dee44844ea8a">
+         <div class="sli-element sli-text" id="id_e7c4a0cf-e0b4-4e2d-8a99-a09031553cf1">
+          <div id="id_e7c4a0cf-e0b4-4e2d-8a99-a09031553cf1_inner">
+           <p><strong><span style="font-size:18px"><span style="color:rgb(255, 255, 255)"><span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_NAME" ignite-mergefield-option="none" ignite-text="Name">Name</span></span></span></strong>
+            <br>
+            <span style="font-size:16px"><span style="color:rgb(255, 255, 255)"><span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_ADDRESS_LINE1" ignite-mergefield-option="none" ignite-text="Address Line 1">Address Line 1</span>, <span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_ADDRESS_LINE2" ignite-mergefield-option="none" ignite-text="Address Line 2">Address Line 2</span>
+              <br> 
+              <span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_CITY" ignite-mergefield-option="none" ignite-text="City">City</span>, <span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_STATE" ignite-mergefield-option="none" ignite-text="State">State</span> <span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_ZIPCODE" ignite-mergefield-option="none" ignite-text="Zip Code">Zip Code</span></span></span>
+            <br>
+            <span style="font-size:16px"><span style="color:rgb(255, 255, 255)"><span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_CONTACT_PHONE" ignite-mergefield-option="none" ignite-text="Cell Phone">Cell Phone</span>
+              <br> 
+              <span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_CONTACT_EMAIL" ignite-mergefield-option="none" ignite-text="Contact Email">Contact Email</span></span></span></p>
+          </div>
+         </div>
+         <div class="sli-social-icons-element sli-element sli-orientation-HORIZONTAL sli-iconColors-WHITE sli-iconSize-SMALL sli-alignment-LEFT" id="id_af8a15f0-87ec-4edb-87be-c7f0abe10ed0">
+          <div class="sli-social-icons-text">
+           <h1><span style="color:#ffffff">Follow Us</span></h1>
+          </div>
+          <div class="sli-social-icons-list sli-hide">
+           <div class="sli-social-icons-item" id="id_FACEBOOK">
+            <a href="https://www.facebook.com/NLTInc" social-sharing-link="https://www.facebook.com/NLTInc" target="_blank" usedefaultnetworks="useDefaultNetworks" social-network-id="FACEBOOK" social-follow="social-follow"><span class="sli-icon sli-icon-facebook2" title="follow on Facebook"><span class="sli-visually-hidden">Facebook</span></span></a>
+           </div>
+           <div class="sli-social-icons-item" id="id_TWITTER">
+            <a href="https://twitter.com/intent/follow?screen_name=nolefturnsinc" social-sharing-link="https://twitter.com/intent/follow?screen_name=nolefturnsinc" target="_blank" usedefaultnetworks="useDefaultNetworks" social-network-id="TWITTER" social-follow="social-follow"><span class="sli-icon sli-icon-twitter2" title="follow on Twitter"><span class="sli-visually-hidden">Twitter</span></span></a>
+           </div>
+           <div class="sli-social-icons-item" id="id_INSTAGRAM">
+            <a href="https://www.instagram.com/nolefturnsinc/" social-sharing-link="https://www.instagram.com/nolefturnsinc/" target="_blank" usedefaultnetworks="useDefaultNetworks" social-network-id="INSTAGRAM" social-follow="social-follow"><span class="sli-icon sli-icon-instagram" title="follow on Instagram"><span class="sli-visually-hidden">Instagram</span></span></a>
+           </div>
+           <div class="sli-social-icons-item" id="id_PINTEREST">
+            <a href="https://www.pinterest.com/nolefturnsinc/" social-sharing-link="https://www.pinterest.com/nolefturnsinc/" target="_blank" usedefaultnetworks="useDefaultNetworks" social-network-id="PINTEREST" social-follow="social-follow"><span class="sli-icon sli-icon-pinterest2" title="follow on Pinterest"><span class="sli-visually-hidden">Pinterest</span></span></a>
+           </div>
+           <div class="sli-social-icons-item" id="id_YOUTUBE">
+            <a href="https://www.youtube.com/c/NolefturnsincOrg?sub_confirmation=1" social-sharing-link="https://www.youtube.com/c/NolefturnsincOrg?sub_confirmation=1" target="_blank" usedefaultnetworks="useDefaultNetworks" social-network-id="YOUTUBE" social-follow="social-follow"><span class="sli-icon sli-icon-youtube3" title="follow on YouTube"><span class="sli-visually-hidden">YouTube</span></span></a>
+           </div>
+           <div class="sli-social-icons-item" id="id_LINKEDIN">
+            <a href="https://www.linkedin.com/company/nolefturnsinc" social-sharing-link="https://www.linkedin.com/company/nolefturnsinc" target="_blank" usedefaultnetworks="useDefaultNetworks" social-network-id="LINKEDIN" social-follow="social-follow"><span class="sli-icon sli-icon-linkedin" title="follow on LinkedIn"><span class="sli-visually-hidden">LinkedIn</span></span></a>
+           </div>
+           <div class="sli-social-icons-item" id="id_TUMBLR">
+            <a href="https://nolefturnsinc.tumblr.com/" social-sharing-link="https://nolefturnsinc.tumblr.com/" target="_blank" usedefaultnetworks="useDefaultNetworks" social-network-id="TUMBLR" social-follow="social-follow"><span class="sli-icon sli-icon-tumblr2" title="follow on Tumblr"><span class="sli-visually-hidden">Tumblr</span></span></a>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="sli-large-6 sli-medium-6 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_ecb5618d-6582-4570-bb2f-651f36b29c13">
+         <div class="sli-element sli-text" id="id_5b8fff10-dbb4-4764-8a45-9545c3ffe8ab">
+          <div id="id_5b8fff10-dbb4-4764-8a45-9545c3ffe8ab_inner">
+           <p><span style="color:#ffffff;">Nolef Turns Inc. is a 501(c)(3) charitable organization, EIN 47-5341386. All donations are deemed tax-deductible absent any limitations on deductibility applicable to a particular taxpayer. No goods or services were provided in exchange for your contribution.</span></p>
+          </div>
+         </div>
+        </div>
+       </div>
+       <div class="sli-element sli-text" id="id_b0c4a839-b263-4c7a-81c6-2d628652fdd6">
+        <div id="id_b0c4a839-b263-4c7a-81c6-2d628652fdd6_inner">
+         <p style="text-align: center;"><span style="color:#999999;">Copyright 2025&nbsp;<span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_NAME" ignite-mergefield-option="none" ignite-text="Name">Name</span> | All Rights Reserved | Privacy Policy</span></p>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+    <div class="sli-tickets-pane sli-widget" id="id_9716b65f-836d-46c3-baae-4efbf65a673c_ticketView" style="display:none" data-internal-id="9716b65f-836d-46c3-baae-4efbf65a673c" data-token-id="d7643d9f-fa29-423f-aaae-74bd9f96755d" data-ignite-view="ticketView"></div>
+    <div class="sli-checkout-pane sli-widget" id="id_7b02ce4b-88b7-4b50-8386-f93f4ef5e671_checkoutView" style="display:none" data-internal-id="7b02ce4b-88b7-4b50-8386-f93f4ef5e671" data-token-id="d7643d9f-fa29-423f-aaae-74bd9f96755d" data-ignite-view="checkoutView"></div>
+    <div class="sli-action-pane sli-widget" id="id_a161b956-cc26-407b-a0cc-344142e9e8b9_actionView" style="display:none" data-internal-id="a161b956-cc26-407b-a0cc-344142e9e8b9" data-token-id="d7643d9f-fa29-423f-aaae-74bd9f96755d" data-ignite-view="actionView"></div>
+    <div class="sli-no-targets-pane sli-widget" id="id_ad4deb28-020d-44b3-8c08-f20f767e6241_noTargetsView" style="display:none" data-internal-id="ad4deb28-020d-44b3-8c08-f20f767e6241" data-token-id="d7643d9f-fa29-423f-aaae-74bd9f96755d" data-ignite-view="noTargetsView"></div>
+    <div class="sli-confirmation-pane sli-widget" id="id_10aa69ab-3ddb-45f8-94f1-0cd1f6632f90_confirmationView" style="display:none" data-internal-id="10aa69ab-3ddb-45f8-94f1-0cd1f6632f90" data-token-id="d7643d9f-fa29-423f-aaae-74bd9f96755d" data-ignite-view="confirmationView">
+     <div class="sli-row" id="id_5f428cf0-d4af-47d8-8550-35d878ae4a18">
+      <div class="sli-large-12 sli-medium-12 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_a9686163-ae07-4063-9c26-6016ef84e57d">
+       <div class="sli-element sli-logo" id="id_66fd2705-1a4d-4d02-a23a-353c6587b1e3">
+        <img entity-id="logo" id="id_66fd2705-1a4d-4d02-a23a-353c6587b1e3_logo" alt="Salsa" src="https://nolefturns.salsalabs.org/public/images/image-placeholder.png" ignite-image-src="https://default.salsalabs.org/api/organization/7e5c267a-a98c-44d0-83c9-c4456a122e77/logo">
+       </div>
+      </div>
+     </div>
+     <div class="sli-row" id="id_0c39d2e6-707e-46d5-be62-159572d1dd33">
+      <div class="sli-large-12 sli-medium-12 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_d9137ed1-8f5d-4802-8ee0-9b20eea406c0">
+       <div class="sli-element sli-image" id="id_e032c254-1e46-4b08-8fa1-1773dc98241f">
+        <img entity-id="b2e3bf83-cd99-4546-91b8-d70d8d6d209e" id="id_e032c254-1e46-4b08-8fa1-1773dc98241f_img" alt="" align="center" src="https://nolefturns.salsalabs.org/public/images/image-placeholder.png" ignite-image-src="https://nolefturns.salsalabs.org/40663816-7593-4e7c-ae74-58412a02759e/b2e3bf83-cd99-4546-91b8-d70d8d6d209e.gif">
+       </div>
+       <div class="sli-element sli-text" id="id_adb4ddd0-6ae6-48a6-a603-dd1aa1169d9a">
+        <div id="id_adb4ddd0-6ae6-48a6-a603-dd1aa1169d9a_inner">
+         <p><strong><span style="font-size:26px"><span style="color:rgb(68, 68, 68)">Thank you for your donation!</span></span></strong></p>
+         <p>We'll be emailing you a gift receipt right away. Please keep your donation receipt as proof of your support and for your tax records. Please don't hesitate to reach out if you need a duplicate receipt. Thank you for helping us to continue to make a difference in Virginia!</p>
+         <p>Click below to let your friends and family know you care about our work.
+          <br>
+          <strong>Spread the word, click below to share:</strong></p>
+        </div>
+       </div>
+       <div class="sli-social-icons-element sli-element sli-orientation-HORIZONTAL sli-iconColors-AUTO sli-iconSize-MEDIUM sli-alignment-CENTER" id="id_23da97ce-cae3-4411-8d4e-2be74b82b15b">
+        <div class="sli-social-icons-text">
+         <h1>Follow Us</h1>
+        </div>
+        <div class="sli-social-icons-list sli-hide">
+         <div class="sli-social-icons-item" id="id_FACEBOOK">
+          <a href="https://www.facebook.com/NLTInc" social-sharing-link="https://www.facebook.com/NLTInc" target="_blank" usedefaultnetworks="useDefaultNetworks" social-network-id="FACEBOOK" social-follow="social-follow"><span class="sli-icon sli-icon-facebook2" title="follow on Facebook"><span class="sli-visually-hidden">Facebook</span></span></a>
+         </div>
+         <div class="sli-social-icons-item" id="id_TWITTER">
+          <a href="https://twitter.com/intent/follow?screen_name=nolefturnsinc" social-sharing-link="https://twitter.com/intent/follow?screen_name=nolefturnsinc" target="_blank" usedefaultnetworks="useDefaultNetworks" social-network-id="TWITTER" social-follow="social-follow"><span class="sli-icon sli-icon-twitter2" title="follow on Twitter"><span class="sli-visually-hidden">Twitter</span></span></a>
+         </div>
+         <div class="sli-social-icons-item" id="id_INSTAGRAM">
+          <a href="https://www.instagram.com/nolefturnsinc/" social-sharing-link="https://www.instagram.com/nolefturnsinc/" target="_blank" usedefaultnetworks="useDefaultNetworks" social-network-id="INSTAGRAM" social-follow="social-follow"><span class="sli-icon sli-icon-instagram" title="follow on Instagram"><span class="sli-visually-hidden">Instagram</span></span></a>
+         </div>
+         <div class="sli-social-icons-item" id="id_PINTEREST">
+          <a href="https://www.pinterest.com/nolefturnsinc/" social-sharing-link="https://www.pinterest.com/nolefturnsinc/" target="_blank" usedefaultnetworks="useDefaultNetworks" social-network-id="PINTEREST" social-follow="social-follow"><span class="sli-icon sli-icon-pinterest2" title="follow on Pinterest"><span class="sli-visually-hidden">Pinterest</span></span></a>
+         </div>
+         <div class="sli-social-icons-item" id="id_YOUTUBE">
+          <a href="https://www.youtube.com/c/NolefturnsincOrg?sub_confirmation=1" social-sharing-link="https://www.youtube.com/c/NolefturnsincOrg?sub_confirmation=1" target="_blank" usedefaultnetworks="useDefaultNetworks" social-network-id="YOUTUBE" social-follow="social-follow"><span class="sli-icon sli-icon-youtube3" title="follow on YouTube"><span class="sli-visually-hidden">YouTube</span></span></a>
+         </div>
+         <div class="sli-social-icons-item" id="id_LINKEDIN">
+          <a href="https://www.linkedin.com/company/nolefturnsinc" social-sharing-link="https://www.linkedin.com/company/nolefturnsinc" target="_blank" usedefaultnetworks="useDefaultNetworks" social-network-id="LINKEDIN" social-follow="social-follow"><span class="sli-icon sli-icon-linkedin" title="follow on LinkedIn"><span class="sli-visually-hidden">LinkedIn</span></span></a>
+         </div>
+         <div class="sli-social-icons-item" id="id_TUMBLR">
+          <a href="https://nolefturnsinc.tumblr.com/" social-sharing-link="https://nolefturnsinc.tumblr.com/" target="_blank" usedefaultnetworks="useDefaultNetworks" social-network-id="TUMBLR" social-follow="social-follow"><span class="sli-icon sli-icon-tumblr2" title="follow on Tumblr"><span class="sli-visually-hidden">Tumblr</span></span></a>
+         </div>
+        </div>
+       </div>
+       <div class="sli-element sli-spacer" id="id_9b8a8baf-c7a5-4995-aea8-b7e6b93692cf">&nbsp;</div>
+      </div>
+     </div>
+     <div class="sli-row" id="id_9aa2cbdd-88ef-421f-8d7d-2f84585a9a7d">
+      <div class="sli-large-12 sli-medium-12 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_3f7674c7-f117-45be-a1a0-aee2d64bd578">
+       <div class="sli-row" id="id_6da4e058-c448-4402-9a73-b5239f6aea53">
+        <div class="sli-large-6 sli-medium-6 sli-small-12 sli-columns " data-ignite-container-type="DEFAULT" id="id_359a21fb-ad2f-4993-9464-9ae8251d3050">
+         <div class="sli-element sli-text" id="id_c6571ae7-e60f-4287-98f6-f8c3832070f6">
+          <div id="id_c6571ae7-e60f-4287-98f6-f8c3832070f6_inner">
+           <p><strong><span style="font-size:18px"><span style="color:rgb(255, 255, 255)"><span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_NAME" ignite-mergefield-option="none" ignite-text="Name">Name</span></span></span></strong>
+            <br>
+            <span style="font-size:16px"><span style="color:rgb(255, 255, 255)"><span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_ADDRESS_LINE1" ignite-mergefield-option="none" ignite-text="Address Line 1">Address Line 1</span>, <span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_ADDRESS_LINE2" ignite-mergefield-option="none" ignite-text="Address Line 2">Address Line 2</span>
+              <br> 
+              <span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_CITY" ignite-mergefield-option="none" ignite-text="City">City</span>, <span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_STATE" ignite-mergefield-option="none" ignite-text="State">State</span> <span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_ZIPCODE" ignite-mergefield-option="none" ignite-text="Zip Code">Zip Code</span></span></span>
+            <br>
+            <span style="font-size:16px"><span style="color:rgb(255, 255, 255)"><span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_CONTACT_PHONE" ignite-mergefield-option="none" ignite-text="Cell Phone">Cell Phone</span>
+              <br> 
+              <span class="veng_mergefield" ignite-mergefield-default="" ignite-mergefield-id="ORG_CONTACT_EMAIL" ignite-mergefield-option="none" ignite-text="Contact Email">Contact Email</span></span></span></p>
+          </div>
+         </div>
+         <div class="sli-social-icons-element sli-element sli-orientation-HORIZONTAL sli-iconColors-WHITE sli-iconSize-SMALL sli-alignment-LEFT" id="id_5f82407f-b728-417d-b8c6-4bab601660cb">
+          <div class="sli-social-icons-text"></div>
+          <div class="sli-social-icons-list sli-hide"></div>
+         </div>
+        </div>
+        <div class="sli-large-6 sli-medium-6 sli-small-12 sli-columns sli-end " data-ignite-container-type="DEFAULT" id="id_ca9b53a7-13cf-4ddd-91b7-58f851078c89">
+         <div class="sli-element sli-text" id="id_233f5e1f-f386-4070-8db8-85e535c719b3">
+          <div id="id_233f5e1f-f386-4070-8db8-85e535c719b3_inner">
+           <p><span style="color:#ffffff;">Nolef Turns Inc. is a 501(c)(3) charitable organization, EIN 47-5341386. All donations are deemed tax-deductible absent any limitations on deductibility applicable to a particular taxpayer. No goods or services were provided in exchange for your contribution.</span></p>
+          </div>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </formtemplate>
+  </div>
+ </body>
+</html>

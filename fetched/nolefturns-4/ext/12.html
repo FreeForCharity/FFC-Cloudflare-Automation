@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Nolef Turns &middot; Community Partner Application</title>
+  <link rel="stylesheet" href="/assets/form_engine/v1/application-227c81099f609b0dc504caec168d41d287b6e018c4f3ad67b5bd8719f21990f8.css" media="all" />
+  <link href='https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700' rel='stylesheet' type='text/css'>
+  <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.2.0/css/font-awesome.min.css" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="/assets/form_engine/application-543794e77bf6874c3892a41c9383403fddd528c4d392bf302c31ed0d214340f0.js"></script>
+  <meta name="csrf-param" content="authenticity_token" />
+<meta name="csrf-token" content="Kg-gVK4H0Nh21HSR8i9JZd9KuxHA-pFNMq1IQl1zqTmbTrawu2fjuI8qOwB1EZ_onn0T-3Hqo8PIyBsedsvh6w" />
+  <style>
+    .thank-you-content {
+      padding-top: 20px;
+      padding-left: 10px;
+    }
+
+    img.lgl-header-logo { 
+      margin-top: 20px;
+      margin-bottom: 10px;
+      margin-left: 10px;
+      margin-right: 10px;
+    }
+
+  </style>
+  <style type="text/css">
+    body { 
+      background:  #ffffff; 
+      font-size: 15px;
+    }
+
+    #page { 
+      padding-top: 10px;
+      padding-bottom: 10px;
+    }
+
+    #lgl-form {
+      padding-bottom: 10px;
+    }
+
+    .rounded { 
+      -webkit-border-radius: 5px;
+      -moz-border-radius: 5px;
+      border-radius: 5px;
+    }
+
+    .rounded .lglform-header {
+      -webkit-border-radius: 5px;
+      -moz-border-radius: 5px;
+      border-radius: 5px;
+    }
+
+    .lgl-form-header {
+      margin-left: -15px;
+      margin-right: -15px;
+      padding-left: 10px;
+    }
+
+      .lgld-form-header-text {
+        color: #29469d;
+      }
+      .lgld-form-header-text {
+        font-size: 20px;
+      }
+      .lgld-form-header-contents {
+        text-align: center;
+      }
+      .lgld-submit {
+        background: #29469d;
+      }
+      .lgld-submit {
+        color: #ffffff;
+      }
+      .lgld-submit:hover {
+        color: #000000;
+      }
+      legend span { color: #444444; }
+      label {
+        color: #444444;
+      }
+      .lgld-input-sublabel {
+        color: #444444;
+      }
+      .lgld-checkbox-label {
+        color: #000000;
+      }
+      #lgl-form {
+        background: #ffffff;
+      }
+      .lgld-form-title {
+        color: #29469d;
+      }
+      .lgld-form-desc {
+        color: #000000;
+      }
+      .lgl-form-header {
+        background: #ffffff;
+      }
+      .lgld-field-input-note {
+        color: #444444;
+      }
+      #page {
+        background: #ffffff;
+      }
+      .lgld-radio-label {
+        color: #29469d;
+      }
+      .lgld-checkbox-label {
+        color: #29469d;
+      }
+      .lgld-section-heading-desc {
+        color: #999;
+      }
+      .lgld-section-heading-name {
+        color: #29469d;
+      }
+      .lgld-rich-text-name {
+        color: #000000;
+      }
+      .lgld-rich-text-desc {
+        color: #000000;
+      }
+  </style>
+     <script src='https://www.google.com/recaptcha/api.js'></script>
+</head>
+<body>
+  <main>
+  <div id="page" class="times-new-roman">
+    <div class="container" style="width: 100%; margin-left: 0">
+      <div class="row">
+        <div class="col-md-10  col-sm-10  col-xs-10  rounded  lgld-shadow" id="lgl-form">
+          <div class="lgl-form-header">
+            <div class="row">
+              <div class="col-md-12 lgld-form-header-contents">
+                  <img alt="logo image" src="https://s3-us-west-2.amazonaws.com/lglformsimg/AAW2ILNTOxQ/nlt_main_logo.jpg-IMG_5136.jpg" height="250" class="lgl-header-logo" />
+              </div>
+            </div>
+          </div>
+          <script>
+  var rec_map = {
+    'onetime': '0',
+    'monthly':  '1m',
+    'quarterly': '3m',
+    'annually': '12m',
+    'weekly': '1w',
+    'biweekly': '2w',
+    'bimonthly': '2m'
+  };
+  var formViewModel = {};
+
+  formViewModel.available_quantities_calls = [];
+  formViewModel.get_available_quantities = function() {
+    var i, s, len = formViewModel.available_quantities_calls.length;
+    for (i=0; i<len; ++i) {
+      if (i in formViewModel.available_quantities_calls) {
+        formViewModel.available_quantities_calls[i]();
+      }
+    }  
+  };
+  formViewModel.add_available_quantities_call = function(call) {
+    formViewModel.available_quantities_calls.push(call)
+  }
+
+  get_available_quantity = function(field_id, callback) {
+    $.ajax({
+        type: "GET",
+        url: "/form_engine/get_available_item_batches",
+        data: "field_id=" + field_id + "&form_id=4W05D43DYtqX5VjUYt95xg",
+        dataType: 'json',
+        success : function(result){
+            callback(result.available,result.units)
+        }
+    });
+  }
+
+</script>
+<style>
+div.form-error {
+  margin-top: 5px;
+}
+@media only screen and (max-width: 500px) {
+#rc-imageselect, .g-recaptcha {
+transform:scale(0.77);
+transform-origin:0 0;
+}
+}
+
+</style> 
+
+<script type="text/javascript">
+  formViewModel.show_form = ko.observable(true)
+</script>
+  <div class="lgld-form" data-bind="visible: !show_form()">
+    <div class="lgld-field-input-note">
+  One moment please...
+    </div>
+  </div>
+  <div class="lgl-form" data-bind="visible: show_form">
+  <!-- false -->
+  <div id="lgl-form-submission-wrapper">
+  <form autocomplete="on" accept-charset="UTF-8" action="/form_engine/4W05D43DYtqX5VjUYt95xg" class="new_submission" id="new_submission" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="not_secure" value="" />
+    <input name="authenticity_token" value="ighf-jRk_Y5w4_mvinIl8EYGp4_8GjdpKHsCimnLJAw7SUkeIQTO7okdtj4NTPN9BzEPZU0KBefSHlHWQnNs3g" type="hidden" />
+    <div class="lgld-main">
+      <div class="lgld-field-display">
+        <h1 class="lgld-form-title">Community Partner Application</h1>
+      </div>
+      <input type="hidden" name="submission[origin]" value="" />
+        <div class="lgld-field lgl-input-section-heading full-width" id="field_29" data-bind="visible: field_29_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_29_visible" >
+  <div class="lgld-section-heading-name" ><h2 class="none">Please become a community partner prior to referring participants.</h2></div>
+  <div class="lgld-section-heading-desc" ></div>
+</div>
+  <script type="text/javascript">
+  formViewModel.field_29_visible = true;
+  formViewModel.field_29_value = ko.observable('');
+  </script>
+        </div>
+        <div class="lgld-field lgl-input-rich-text full-width" id="field_30" data-bind="visible: field_30_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_30_visible" >
+  <div class="lgld-rich-text-name" >Please read and acknowledge. *</div> 
+  <div class="lgld-rich-text-desc" ><p>Community partners are welcomed and appreciated. Please note that becoming a community partner does not give voting rights or executive control to the organization. It is required to become a community partner prior to referring participants. This will only need to be completed once.</p></div>
+</div>
+<script type="text/javascript">
+formViewModel.field_30_visible = true;
+formViewModel.field_30_value = ko.observable('');
+</script>
+        </div>
+        <div class="lgld-field lgl-input-checkbox full-width" id="field_31" data-bind="visible: field_31_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_31_visible" >
+  <fieldset class="none">
+  <legend class="none"><span >I accept the Terms and Conditions.</span>
+  <!-- is_required: 0 display: true -->
+    <span title="required" id="" class="lgld-required"> *</span>
+  </legend>
+  <div class="lgld-field-input-note" ></div>
+</fieldset>
+</div>
+
+<script type="text/javascript">
+formViewModel.field_31_visible = true;
+formViewModel.field_31_value = ko.observableArray([]);
+reset_field_31 = function(){
+  formViewModel.field_31_value([]);
+};
+</script>
+        </div>
+        <div class="lgld-field lgl-input-section-heading full-width" id="field_3" data-bind="visible: field_3_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_3_visible" >
+  <div class="lgld-section-heading-name" ><h2 class="none">Contact Information</h2></div>
+  <div class="lgld-section-heading-desc" ></div>
+</div>
+  <script type="text/javascript">
+  formViewModel.field_3_visible = true;
+  formViewModel.field_3_value = ko.observable('');
+  </script>
+        </div>
+        <div class="lgld-field lgl-input-name full-width" id="field_4" data-bind="visible: field_4_visible">
+          <div class="lgld-field-display"  data-bind="visible: field_4_visible" >
+    <fieldset class="none">
+    <legend class="none"><span >Name</span>
+    
+    <!-- is_required: 0 display: true -->
+    <span title="required" id="" class="lgld-required"> *</span>
+    </legend>
+    <div class="lgld-field-name-elements">
+      <!-- field_5 -->
+      <!-- field_6 -->
+        <div class="lgld-field-names-input lgld-name-first-name" >
+          <input  aria-required="true"    autocomplete = "off"  type="text" class="lgld-input-text" data-bind="value: field_6_value" name="submission[args][field_6]" id="submission[args][field_6]"
+          data-validation="required" data-validation-error-msg="First Name required for Name" />
+          <div class="lgld-input-sublabel"><label for="submission[args][field_6]" class="none lgld-input-sublabel">First Name</label></div>
+        </div>
+      <!-- field_7 -->
+        <div class="lgld-field-names-input lgld-name-last-name" >
+          <input  aria-required="true"    autocomplete = "off"  type="text" class="lgld-input-text" data-bind="value: field_7_value" name="submission[args][field_7]" id="submission[args][field_7]"
+          data-validation="required" data-validation-error-msg="Last Name required for Name" />
+          <div class="lgld-input-sublabel"><label for="submission[args][field_7]" class="none lgld-input-sublabel">Last Name</label></div>
+        </div>
+      <!-- field_8 -->
+      <div style="clear: both;"><!-- --></div>
+    </div>
+  </fieldset>
+  </div>
+  <script type="text/javascript">
+  formViewModel.field_4_visible = true;
+    formViewModel.field_5_value = ko.observable("");
+    formViewModel.field_6_value = ko.observable("");
+    formViewModel.field_7_value = ko.observable("");
+    formViewModel.field_8_value = ko.observable("");
+  formViewModel.field_4_value = ko.computed(function(){
+    var name = []
+      if (formViewModel.field_5_value() != "") {
+        name.push(formViewModel.field_5_value()); 
+      }
+      if (formViewModel.field_6_value() != "") {
+        name.push(formViewModel.field_6_value()); 
+      }
+      if (formViewModel.field_7_value() != "") {
+        name.push(formViewModel.field_7_value()); 
+      }
+      if (formViewModel.field_8_value() != "") {
+        name.push(formViewModel.field_8_value()); 
+      }
+    return name.join(" ");   
+  });
+  reset_field_4 = function(){
+    formViewModel.field_5_value("");
+    formViewModel.field_6_value("");
+    formViewModel.field_7_value("");
+    formViewModel.field_8_value("");
+  };
+  </script>
+        </div>
+        <div class="lgld-field lgl-input-org-name full-width" id="field_32" data-bind="visible: field_32_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_32_visible" >
+  <label for="submission[args][field_32]"><span >Organization/Employer</span>
+  
+  <!-- is_required:  display: true -->
+</label>
+  <br />
+  <input  type="text" class="lgld-input-text" data-bind="value: field_32_value" name="submission[args][field_32]" id="submission[args][field_32]"  data-validation-error-msg="Organization/Employer is required"/>
+  <div class="lgld-field-input-note" ></div>
+</div>
+<script type="text/javascript">
+formViewModel.field_32_visible = true;
+formViewModel.field_32_value = ko.observable("");
+reset_field_32 = function(){
+  formViewModel.field_32_value("");
+};
+</script>
+        </div>
+        <div class="lgld-field lgl-input-email left-side" id="field_9" data-bind="visible: field_9_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_9_visible" >
+  <label for="submission[args][field_9]"><span >Email</span>
+  
+  <!-- is_required: 0 display: true -->
+    <span title="required" id="" class="lgld-required"> *</span>
+  </label>
+  <br />
+  <input  aria-required="true"  maxlength="100"  autocomplete="off"  type="text" class="lgld-input-text" data-bind="value: field_9_value" placeholder="email@example.com" name="submission[args][field_9]" id="submission[args][field_9]" data-validation="email"  />
+  <div class="lgld-field-input-note" ></div>
+</div>
+<div class="lgld-field-display"  data-bind="visible: " >
+  <label for="field_9_verification">Verify Email</label>
+  
+  <!-- is_required: 0 display: true -->
+    <span title="required" id="" class="lgld-required"> *</span>
+  <br />
+  <input  aria-required="true"  maxlength="100" autocomplete="off" type="text" class="lgld-input-text" data-bind="attr: { email: field_9_value, value: field_9_verification }"placeholder="email@example.com" name="field_9_verification" id="field_9_verification"  data-validation="email_verification"  />
+</div>
+
+<script type="text/javascript">
+formViewModel.field_9_visible = true;
+formViewModel.field_9_value = ko.observable("");
+formViewModel.field_9_verification = ko.observable("");
+reset_field_9 = function(){
+  formViewModel.field_9_value("");
+  formViewModel.field_9_verification("");
+};
+</script>
+        </div>
+        <div class="lgld-field lgl-input-phone right-side" id="field_33" data-bind="visible: field_33_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_33_visible" >
+  <label for="submission[args][field_33]"><span >Phone</span>
+  
+  <!-- is_required: 0 display: true -->
+    <span title="required" id="" class="lgld-required"> *</span>
+  </label>
+  <br />
+  <input  aria-required="true"   autocomplete="off"  type="text" class="lgld-input-text" data-bind="value: field_33_value" placeholder="212-555-1212" name="submission[args][field_33]" id="submission[args][field_33]" data-validation="custom" data-validation-regexp="^(?=.{7,})((\+)?[1-9]{1,2})?([-\s\.])?((\(\d{1,4}\))|\d{1,4})(([-\s\.])?[0-9]{1,12}){1,3}(\s*(ext|x)\s*\.?:?\s*([0-9]+))?$"  data-validation-error-msg="Please provide a valid phone number at least 7 characters long"/>
+  <div class="lgld-field-input-note" ></div>
+</div>
+<script type="text/javascript">
+formViewModel.field_33_visible = true;
+formViewModel.field_33_value = ko.observable("");
+reset_field_33 = function(){
+  formViewModel.field_33_value("");
+};
+</script>
+        </div>
+        <div class="lgld-field lgl-input-address full-width" id="field_10" data-bind="visible: field_10_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_10_visible" >
+  <fieldset class="none">
+  <legend class="none"><span >Address</span>
+  
+  <!-- is_required:  display: true -->
+  </legend>
+  <div class="lgld-field-name-elements">
+    <div class="lgld-address-row">
+      <div class="lgld-address-addr-1">
+      <input   autocomplete="off"  type="text" data-bind="value: field_11_value" name="submission[args][field_11]" id="submission[args][field_11]"  data-validation-error-msg="Address Line 1 required"/>
+      <div class="lgld-input-sublabel"><label for="submission[args][field_11]" class="none lgld-input-sublabel">Address Line 1</label></div>
+      </div>
+    </div>
+    <div class="lgld-address-row">
+      <div class="lgld-address-addr-2">
+      <input  autocomplete="off"  type="text" data-bind="value: field_12_value" name="submission[args][field_12]" id="submission[args][field_12]" />
+      <div class="lgld-input-sublabel"><label for="submission[args][field_12]" class="none lgld-input-sublabel">Address Line 2</label></div>
+      </div>
+    </div>
+    <div class="lgld-address-row">
+      <div class="lgld-field-names-input lgld-address-city">
+        <input   autocomplete="off"  type="text" class="lgld-input-text" data-bind="value: field_13_value" name="submission[args][field_13]" id="submission[args][field_13]"  data-validation-error-msg="City required"/>
+        <div class="lgld-input-sublabel"><label for="submission[args][field_13]" class="none lgld-input-sublabel">City</label></div>
+      </div>
+      <div class="lgld-field-names-input lgld-address-state">
+        <input   autocomplete="off"  type="text" class="lgld-input-text" data-bind="value: field_14_value" name="submission[args][field_14]" id="submission[args][field_14]"  data-validation-error-msg="State/Province required"/>
+        <div class="lgld-input-sublabel"><label for="submission[args][field_14]" class="none lgld-input-sublabel">State/Province</label></div>
+      </div>
+      <div class="lgld-field-names-input lgld-address-postal">
+        <input   autocomplete="off"  type="text" class="lgld-input-text" data-bind="value: field_15_value"
+        name="submission[args][field_15]" id="submission[args][field_15]" data-validation="alphanumeric" data-validation-allowing=" -"  data-validation-optional="true" data-validation-error-msg="Zip/Postal Code required"/>
+        <div class="lgld-input-sublabel"><label for="submission[args][field_15]" class="none lgld-input-sublabel">ZIP/Postal Code</label></div>
+      </div>
+      <div class="clear: both;"><!-- --></div>
+    </div>
+    <div class="lgld-address-row">
+      <div class="lgld-address-country">
+        <input  autocomplete="off"  type="text" data-bind="value: field_16_value" name="submission[args][field_16]" id="submission[args][field_16]" />
+        <div class="lgld-input-sublabel"><label for="submission[args][field_16]" class="none lgld-input-sublabel">Country</label></div>
+      </div>
+    </div>
+  </div>
+</fieldset>
+</div>
+  <script type="text/javascript">
+  formViewModel.field_10_visible = true;
+  formViewModel.field_11_value = ko.observable("");
+  formViewModel.field_12_value = ko.observable("");
+  formViewModel.field_13_value = ko.observable("");
+  formViewModel.field_14_value = ko.observable("");
+  formViewModel.field_15_value = ko.observable("");
+  formViewModel.field_16_value = ko.observable("");
+  formViewModel.field_10_value = ko.computed(function(){
+    var fields = [
+      formViewModel.field_11_value,
+      formViewModel.field_12_value,
+      formViewModel.field_13_value,
+      formViewModel.field_14_value,
+      formViewModel.field_15_value,
+      formViewModel.field_16_value
+    ]
+    var address = []
+    $(fields).each(function(i,f) {
+      var val = f()
+      if (val != "") {
+        address.push(val)
+      }
+    });
+    return address.join(" ");
+  });
+  reset_field_10 = function(){
+    formViewModel.field_11_value("");
+    formViewModel.field_12_value("");
+    formViewModel.field_13_value("");
+    formViewModel.field_14_value("");
+    formViewModel.field_15_value("");
+    formViewModel.field_16_value("");
+  };
+  </script>
+        </div>
+        <div class="lgld-field lgl-input-paragraph full-width" id="field_34" data-bind="visible: field_34_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_34_visible" >
+  <label for="submission[args][field_34]"><span >Please indicate the reason(s) you're interested in becoming a community partner with Nolef Turns Inc.</span>
+  
+  <!-- is_required:  display: true -->
+  </label>
+  <br />
+  <textarea  type="text" class="lgld-input-paragraph" data-bind="value: field_34_value" name="submission[args][field_34]" id="submission[args][field_34]"  data-validation-error-msg="Please indicate the reason(s) you're interested in becoming a community partner with Nolef Turns Inc. is required"></textarea>
+  <div class="lgld-field-input-note" ></div>
+</div>
+<script type="text/javascript">
+formViewModel.field_34_visible = true;
+formViewModel.field_34_value = ko.observable("");
+reset_field_34 = function(){
+  formViewModel.field_34_value("");
+};
+</script>
+        </div>
+        <div class="lgld-field lgl-input-paragraph full-width" id="field_35" data-bind="visible: field_35_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_35_visible" >
+  <label for="submission[args][field_35]"><span >Please indicate any experience and/or special skills that you will bring to Nolef Turns Inc.</span>
+  
+  <!-- is_required:  display: true -->
+  </label>
+  <br />
+  <textarea  type="text" class="lgld-input-paragraph" data-bind="value: field_35_value" name="submission[args][field_35]" id="submission[args][field_35]"  data-validation-error-msg="Please indicate any experience and/or special skills that you will bring to Nolef Turns Inc. is required"></textarea>
+  <div class="lgld-field-input-note" ></div>
+</div>
+<script type="text/javascript">
+formViewModel.field_35_visible = true;
+formViewModel.field_35_value = ko.observable("");
+reset_field_35 = function(){
+  formViewModel.field_35_value("");
+};
+</script>
+        </div>
+        <div class="lgld-field lgl-input-checkbox full-width" id="field_36" data-bind="visible: field_36_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_36_visible" >
+  <fieldset class="none">
+  <legend class="none"><span ></span>
+  <!-- is_required:  display: true -->
+  </legend>
+  <div class="lgld-field-input-note" ></div>
+    <div>
+      <label class="lgld-checkbox-label">
+        <input type="checkbox" class="lgld-checkbox" value="If you represent a corporation or small business, please indicate if you employ those with previous justice involvement." 
+          data-bind="checked: field_36_value"
+          name="submission[args][field_36][]" 
+          data-validation-error-msg="Please choose at least 1 item from " />
+        <span>If you represent a corporation or small business, please indicate if you employ those with previous justice involvement.</span>
+      </label>
+    </div>
+    <div>
+      <label class="lgld-checkbox-label">
+        <input type="checkbox" class="lgld-checkbox" value="If you represent a corporation or small business, please indicate if you offer housing to those with previous justice involvement." 
+          data-bind="checked: field_36_value"
+          name="submission[args][field_36][]" 
+          data-validation-error-msg="Please choose at least 1 item from " />
+        <span>If you represent a corporation or small business, please indicate if you offer housing to those with previous justice involvement.</span>
+      </label>
+    </div>
+</fieldset>
+</div>
+
+<script type="text/javascript">
+formViewModel.field_36_visible = true;
+formViewModel.field_36_value = ko.observableArray([]);
+reset_field_36 = function(){
+  formViewModel.field_36_value([]);
+};
+</script>
+        </div>
+        <div class="lgld-field lgl-input-paragraph full-width" id="field_37" data-bind="visible: field_37_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_37_visible" >
+  <label for="submission[args][field_37]"><span >If so, please indicate any stipulations on hiring/housing terms (ie. offenses not accepted, time specification since last conviction, etc)</span>
+  
+  <!-- is_required:  display: true -->
+  </label>
+  <br />
+  <textarea  type="text" class="lgld-input-paragraph" data-bind="value: field_37_value" name="submission[args][field_37]" id="submission[args][field_37]"  data-validation-error-msg="If so, please indicate any stipulations on hiring/housing terms (ie. offenses not accepted, time specification since last conviction, etc) is required"></textarea>
+  <div class="lgld-field-input-note" ></div>
+</div>
+<script type="text/javascript">
+formViewModel.field_37_visible = true;
+formViewModel.field_37_value = ko.observable("");
+reset_field_37 = function(){
+  formViewModel.field_37_value("");
+};
+</script>
+        </div>
+        <div class="lgld-field lgl-input-paragraph full-width" id="field_39" data-bind="visible: field_39_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_39_visible" >
+  <label for="submission[args][field_39]"><span >Please list any persons or organizations that you are or have been previously affiliated with that may be conflicts of interest that may interfere with the charitable/nonprofit purposes of Nolef Turns Inc.</span>
+  
+  <!-- is_required: 0 display: true -->
+    <span title="required" id="" class="lgld-required"> *</span>
+  </label>
+  <br />
+  <textarea  aria-required="true"  type="text" class="lgld-input-paragraph" data-bind="value: field_39_value" name="submission[args][field_39]" id="submission[args][field_39]" data-validation="required" data-validation-error-msg="Please list any persons or organizations that you are or have been previously affiliated with that may be conflicts of interest that may interfere with the charitable/nonprofit purposes of Nolef Turns Inc. is required"></textarea>
+  <div class="lgld-field-input-note" ></div>
+</div>
+<script type="text/javascript">
+formViewModel.field_39_visible = true;
+formViewModel.field_39_value = ko.observable("");
+reset_field_39 = function(){
+  formViewModel.field_39_value("");
+};
+</script>
+        </div>
+        <div class="lgld-field lgl-input-text full-width" id="field_38" data-bind="visible: field_38_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_38_visible" >
+  <label for="submission[args][field_38]"><span >If you are not the contact person, please list the contact person and contact information.</span>
+  
+  <!-- is_required:  display: true -->
+  </label>
+  <br />
+  <input  type="text" class="lgld-input-text" data-bind="value: field_38_value" name="submission[args][field_38]" id="submission[args][field_38]"  data-validation-error-msg="If you are not the contact person, please list the contact person and contact information. is required"/>
+  <div class="lgld-field-input-note" ></div>
+</div>
+  <script type="text/javascript">
+  formViewModel.field_38_visible = true;
+  formViewModel.field_38_value = ko.observable("");
+  reset_field_38 = function(){
+    formViewModel.field_38_value("");
+  };
+  </script>
+        </div>
+        <div class="lgld-field lgl-input-paragraph full-width" id="field_40" data-bind="visible: field_40_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_40_visible" >
+  <label for="submission[args][field_40]"><span >Do you have a website, event or other information that you would like listed in our resource and/or calendar section? Corporate partners/members are allowed to post non-commercial links to their websites/events.</span>
+  
+  <!-- is_required:  display: true -->
+  </label>
+  <br />
+  <textarea  type="text" class="lgld-input-paragraph" data-bind="value: field_40_value" name="submission[args][field_40]" id="submission[args][field_40]"  data-validation-error-msg="Do you have a website, event or other information that you would like listed in our resource and/or calendar section? Corporate partners/members are allowed to post non-commercial links to their websites/events. is required"></textarea>
+  <div class="lgld-field-input-note" >If the listed content violates our terms of use and/or does not coincide with Nolef Turns Inc. mission, we will remove the link without notice. Please do not request to post website/links for commercial gain without prior consent.</div>
+</div>
+<script type="text/javascript">
+formViewModel.field_40_visible = true;
+formViewModel.field_40_value = ko.observable("");
+reset_field_40 = function(){
+  formViewModel.field_40_value("");
+};
+</script>
+        </div>
+        <div class="lgld-field lgl-input-file-upload full-width" id="field_41" data-bind="visible: field_41_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_41_enable" >
+  <label for="submission[args][field_41]"><span >Logo Upload</span>
+  
+  <!-- is_required:  display: true -->
+  </label>
+  <br />
+  <input  type="file" class="lgld-input-text"  data-bind="value: field_41_value, enable: field_41_enable" name="submission[args][field_41]" id="submission[args][field_41]" data-validation="size " data-validation-max-size="10M" />
+  <div class="lgld-field-input-note" >Please submit your organization's high resolution logo.</div>
+</div>
+<script type="text/javascript">
+formViewModel.field_41_visible = true
+formViewModel.field_41_enable = ko.observable(true);
+formViewModel.field_41_value = ko.observable("");
+reset_field_41 = function(){
+  formViewModel.field_41_enable(true);
+};
+document.getElementById("submission[args][field_41]").style.color = window.getComputedStyle(document.querySelector('.lgld-field-input-note')).color;
+</script>
+        </div>
+        <div class="lgld-field lgl-input-amounts full-width" id="field_26" data-bind="visible: field_26_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_26_visible" >
+      <input id="field_26_desc" type="hidden" name="submission[args][field_26][description]" data-bind="value: field_26_description" value="" />
+    <div>
+    </div>
+  <div class="lgld-list-amounts" >
+    <table style="width: 100%;">
+      <tr>
+        <td style="padding-right: 20px;">
+          <fieldset class="none">
+          <legend class="none"><span >Be apart of change. Join us. (optional)</span>
+          
+          <!-- is_required:  display: true -->
+        </legend>
+        </td>
+      </tr>
+          <tr>
+            <td style="width: 80%; vertical-align: top;">
+                <label class="lgld-radio-label">
+                  <input type="radio" class="lgld-radio" name="submission[args][field_26][suggested]" value="10" id="icll0lt6_amt"
+                   data-validation-error-msg="Please select an amount" 
+                                        onclick="set_field_26_val_description('field_26',&quot;Annual Individual Membership Under 18 (non-transferrable)&quot;); set_field_26_val_deductible('field_26',);
+                    formViewModel.field_26_selected_recurring_schedule(rec_map['annually']); formViewModel.field_26_other(''); formViewModel.field_26_suggested('10')" />
+                  &nbsp;
+                  <span>$10</span>
+                  <span>
+                    <span> - </span>
+                    <span class="lgld-amount-description">Annual Individual Membership Under 18 (non-transferrable)</span>
+                  </span>
+                </label>
+            </div>
+          </td>
+        </tr>
+          <tr>
+            <td style="width: 80%; vertical-align: top;">
+                <label class="lgld-radio-label">
+                  <input type="radio" class="lgld-radio" name="submission[args][field_26][suggested]" value="25" id="6j8vsw0l_amt"
+                   data-validation-error-msg="Please select an amount" 
+                                        onclick="set_field_26_val_description('field_26',&quot;Annual Individual Membership Adult (non-transferrable)&quot;); set_field_26_val_deductible('field_26',);
+                    formViewModel.field_26_selected_recurring_schedule(rec_map['annually']); formViewModel.field_26_other(''); formViewModel.field_26_suggested('25')" />
+                  &nbsp;
+                  <span>$25</span>
+                  <span>
+                    <span> - </span>
+                    <span class="lgld-amount-description">Annual Individual Membership Adult (non-transferrable)</span>
+                  </span>
+                </label>
+            </div>
+          </td>
+        </tr>
+          <tr>
+            <td style="width: 80%; vertical-align: top;">
+                <label class="lgld-radio-label">
+                  <input type="radio" class="lgld-radio" name="submission[args][field_26][suggested]" value="50" id="btxccxkh_amt"
+                   data-validation-error-msg="Please select an amount" 
+                                        onclick="set_field_26_val_description('field_26',&quot;Annual Individual Membership with 1 Gifted Membership&quot;); set_field_26_val_deductible('field_26',);
+                    formViewModel.field_26_selected_recurring_schedule(rec_map['annually']); formViewModel.field_26_other(''); formViewModel.field_26_suggested('50')" />
+                  &nbsp;
+                  <span>$50</span>
+                  <span>
+                    <span> - </span>
+                    <span class="lgld-amount-description">Annual Individual Membership with 1 Gifted Membership</span>
+                  </span>
+                </label>
+            </div>
+          </td>
+        </tr>
+          <tr>
+            <td style="width: 80%; vertical-align: top;">
+                <label class="lgld-radio-label">
+                  <input type="radio" class="lgld-radio" name="submission[args][field_26][suggested]" value="100" id="yigfosph_amt"
+                   data-validation-error-msg="Please select an amount" 
+                                        onclick="set_field_26_val_description('field_26',&quot;Annual Nonprofit Partner Membership&quot;); set_field_26_val_deductible('field_26',);
+                    formViewModel.field_26_selected_recurring_schedule(rec_map['annually']); formViewModel.field_26_other(''); formViewModel.field_26_suggested('100')" />
+                  &nbsp;
+                  <span>$100</span>
+                  <span>
+                    <span> - </span>
+                    <span class="lgld-amount-description">Annual Nonprofit Partner Membership</span>
+                  </span>
+                </label>
+            </div>
+          </td>
+        </tr>
+          <tr>
+            <td style="width: 80%; vertical-align: top;">
+                <label class="lgld-radio-label">
+                  <input type="radio" class="lgld-radio" name="submission[args][field_26][suggested]" value="250" id="fhlidpkd_amt"
+                   data-validation-error-msg="Please select an amount" 
+                                        onclick="set_field_26_val_description('field_26',&quot;Annual Small Business Membership (less than $250K in revenue)&quot;); set_field_26_val_deductible('field_26',);
+                    formViewModel.field_26_selected_recurring_schedule(rec_map['annually']); formViewModel.field_26_other(''); formViewModel.field_26_suggested('250')" />
+                  &nbsp;
+                  <span>$250</span>
+                  <span>
+                    <span> - </span>
+                    <span class="lgld-amount-description">Annual Small Business Membership (less than $250K in revenue)</span>
+                  </span>
+                </label>
+            </div>
+          </td>
+        </tr>
+          <tr>
+            <td style="width: 80%; vertical-align: top;">
+                <label class="lgld-radio-label">
+                  <input type="radio" class="lgld-radio" name="submission[args][field_26][suggested]" value="500" id="goaklq33_amt"
+                   data-validation-error-msg="Please select an amount" 
+                                        onclick="set_field_26_val_description('field_26',&quot;Annual Organization Membership ($250K - less than $1M in revenue)&quot;); set_field_26_val_deductible('field_26',);
+                    formViewModel.field_26_selected_recurring_schedule(rec_map['annually']); formViewModel.field_26_other(''); formViewModel.field_26_suggested('500')" />
+                  &nbsp;
+                  <span>$500</span>
+                  <span>
+                    <span> - </span>
+                    <span class="lgld-amount-description">Annual Organization Membership ($250K - less than $1M in revenue)</span>
+                  </span>
+                </label>
+            </div>
+          </td>
+        </tr>
+          <tr>
+            <td style="width: 80%; vertical-align: top;">
+                <label class="lgld-radio-label">
+                  <input type="radio" class="lgld-radio" name="submission[args][field_26][suggested]" value="2500" id="1rkqdtt6_amt"
+                   data-validation-error-msg="Please select an amount" 
+                                        onclick="set_field_26_val_description('field_26',&quot;Annual Organization Membership (over $1M in revenue)&quot;); set_field_26_val_deductible('field_26',);
+                    formViewModel.field_26_selected_recurring_schedule(rec_map['annually']); formViewModel.field_26_other(''); formViewModel.field_26_suggested('2500')" />
+                  &nbsp;
+                  <span>$2,500</span>
+                  <span>
+                    <span> - </span>
+                    <span class="lgld-amount-description">Annual Organization Membership (over $1M in revenue)</span>
+                  </span>
+                </label>
+            </div>
+          </td>
+        </tr>
+      </fieldset>
+    </table>
+  </div>
+  <div >
+    <!--   -->
+    <!--   -->
+    <input aria-label="custom amount" type="radio" class="lgld-radio" value="" name="submission[args][field_26][suggested]" id="field_26_other" onclick="formViewModel.field_26_suggested('');set_field_26_val_description('field_26','')";
+    data-bind="checked: field_26_suggested" />
+      <span class="lgld-checkbox-label">$</span> <input aria-label="custom amount" type="text" class="lgld-input-text"  data-bind="value: field_26_other" 
+      onfocus="$('#field_26_other').prop('checked', true);formViewModel.field_26_suggested('');set_field_26_val_description('field_26','')"
+      name="submission[args][field_26][other]"  data-validation-error-msg="Amount is required and must be a valid number" data-validation-check-id="field_26_other"/>
+  </div>
+          <div class="lgld-recurring-label">
+        <label for="submission[args][field_26][recurring_schedule]">Donation Schedule</label>
+        <div class="lgld-recurring-menu">
+            <select name="submission[args][field_26][recurring_schedule]" id="submission[args][field_26][recurring_schedule]" data-bind="value: field_26_selected_recurring_schedule">
+              <option value="0">One Time</option>
+              <option value="1m">Monthly</option>
+              <option value="3m">Quarterly</option>
+              <option value="12m">Yearly</option>
+            </select>
+        </div>
+      </div>
+</div>
+
+  <script>
+    var form_amt_map = [];
+    formViewModel.field_26_other = ko.observable("");
+    formViewModel.field_26_suggested = ko.observable("");
+    formViewModel.field_26_show_amount = ko.observable("both");
+    formViewModel.field_26_description = ko.observable("");
+    if ("" != "") {
+      formViewModel.field_26_description_array = ko.observableArray([""]);
+    }
+    else {
+      formViewModel.field_26_description_array = ko.observableArray();
+    }
+    formViewModel.field_26_deductible = ko.observable("");
+    formViewModel.field_26_value = ko.computed(function(){
+      var value = formViewModel.field_26_suggested();
+      if (value == "") {
+        value = formViewModel.field_26_other();
+      }
+      return value
+    });
+
+
+    formViewModel.field_26_qty_amt = ko.observable(0);
+    formViewModel.field_26_visible = ko.observable(true);
+    formViewModel.field_26_enable = ko.observable(true);
+    reset_field_26 = function(){
+      formViewModel.field_26_other("");
+      formViewModel.field_26_suggested("");
+      formViewModel.field_26_show_amount("both");
+    };
+  function zero_field_26(fid) {
+      $("input[name='submission[args][field_26][suggested]']").prop('checked',false);
+      $("input[id='field_26_other']").prop('checked',false);
+      formViewModel.field_26_other('');
+  };
+  function reset_to_default_field_26(fid) {
+      var default_matched = false;
+      var selects = $("[name='submission[args][field_26][suggested]']");
+      $.each( selects, function( i, select ) {
+        if (selects[i].value == '') {
+          $('#'+selects[i].id).click();
+          default_matched = true;
+        }
+      });
+        if (!default_matched) {
+          $("input[id='field_26_other']").prop('checked',true);
+          formViewModel.field_26_other('');
+        }
+  };
+    function set_field_26_val_description(fid,val) { 
+      formViewModel.field_26_description(val);
+    };
+    function set_field_26_val_deductible(fid,val) {
+      formViewModel.field_26_deductible(val);
+    };
+
+    formViewModel.field_26_allow_enddate = ko.observable(false)
+    formViewModel.field_26_selected_recurring_schedule = ko.observable("12m");
+    formViewModel.field_26_recurring_end_date = ko.observable("")
+    formViewModel.field_26_is_it_recurring = ko.computed(function() {
+      if(formViewModel.field_26_selected_recurring_schedule() == null || formViewModel.field_26_selected_recurring_schedule().match(/0/)) {
+        return false;
+      } else {
+        return true;
+      }
+    });
+        formViewModel.field_19_value = ko.computed(function() {
+          if (formViewModel.field_26_selected_recurring_schedule() == '0') {
+            return "One Time";
+          } else if (formViewModel.field_26_selected_recurring_schedule() == '1m') {
+            return "Monthly";
+          } else if (formViewModel.field_26_selected_recurring_schedule() == '3m') {
+            return "Quarterly";
+          } else if (formViewModel.field_26_selected_recurring_schedule() == '12m') {
+            return "Yearly";
+          } else if (formViewModel.field_26_selected_recurring_schedule() == '1w') {
+            return "Weekly";
+          } else if (formViewModel.field_26_selected_recurring_schedule() == '2w') {
+            return "Bi-Weekly";
+          } else if (formViewModel.field_26_selected_recurring_schedule() == '2m') {
+            return "Bi-Monthly";
+          }
+        });
+
+        formViewModel.field_27_value = formViewModel.field_26_description;
+        formViewModel.field_28_value = ko.observable(0);
+
+    function set_field_26_quantity() {
+      qsum = 0;
+      amsum = 0;
+      $('*[tag="field_26_q"]').each(function() {
+        _qty = Number($(this).val());
+        _amt = parseFloat($('#' + $(this).attr('id') + '_amt').val());
+        amsum += _qty * _amt;
+        qsum += _qty;
+      });
+      formViewModel.field_26_qty_amt(amsum);
+      formViewModel.field_28_value(qsum);
+    }
+    function add_field_26_qty_description(fid,val) {
+      formViewModel.field_26_description_array.push(val);
+      set_field_26_qty_description(fid);
+     }
+    function remove_field_26_qty_description(fid,val) {
+      formViewModel.field_26_description_array.remove(val);
+      set_field_26_qty_description(fid);
+     }
+    function set_field_26_qty_description(fid) {
+      qty_description = "";
+      if (formViewModel.field_26_description_array().length == 1) {
+        qty_description = formViewModel.field_26_description_array()[0];
+      }
+      else {
+        formViewModel.field_26_description_array().forEach(function (item, index) {
+          qty_description = qty_description + item + ';';
+        });
+      }
+      formViewModel.field_26_description(qty_description);
+     }
+  </script>
+
+        </div>
+        <div class="lgld-field lgl-input-rich-text full-width" id="field_43" data-bind="visible: field_43_visible">
+        <div class="lgld-field-display"  data-bind="visible: field_43_visible" >
+  <div class="lgld-rich-text-name" ></div> 
+  <div class="lgld-rich-text-desc" ><p style="text-align: center;">Please send completed application to:</p>
+<p style="text-align: center;">Nolef Turns Inc.&nbsp;</p>
+<p style="text-align: center;">Attn: Community Partner Application</p>
+<p style="text-align: center;">3002 Hungary Spring Rd.</p>
+<p style="text-align: center;">Ste. 102</p>
+<p style="text-align: center;">Henrico, VA 23228-2425</p>
+<p style="text-align: center;">online at <a href="https://www.nolefturns.org" target="_blank" rel="noopener">www.nolefturns.org</a></p>
+<p style="text-align: center;">or email to: <a href="mailto:admin@nolefturns.org" target="_blank" rel="noopener">admin@nolefturns.org</a></p>
+<p style="text-align: center;"><a href="https://www.nolefturns.org/partners/" target="_blank" rel="noopener"><strong>Please consider becoming a community partner or making a tax-deductible donation to support our mission.</strong></a></p>
+<p style="text-align: center;">&nbsp;</p></div>
+</div>
+<script type="text/javascript">
+formViewModel.field_43_visible = true;
+formViewModel.field_43_value = ko.observable('');
+</script>
+        </div>
+    </div>
+    <label for="g-recaptcha-response" style="display:none;">Captcha</label>
+      <div style="padding-bottom: 5px; padding-top: 5px; clear: both; width: 90%">
+        <div class="g-recaptcha" data-size="normal" data-sitekey="6Lde-woTAAAAAETrtMGt7P5wVUM682BTjycrmkxD"></div>
+      </div>
+    <div class="full-width form-action">
+    <input type="hidden" name="submission[cover_costs]" value="0" />
+    <div style="margin-bottom: 10px; text-align: left;" data-bind="visible: cover_costs_visible">
+      <label class="normal">
+        <input type="checkbox" name="submission[cover_costs]" class="lgld-checkbox" value="1"  />
+        <span>Add 3% to my total amount to help cover the payment processing fees</span>
+      </label>
+    </div>
+    <input type="hidden" name="total_amt" data-bind="value: total_amount" data-validation="total_min_amount total_max_amount"/>
+    <input id="form-submit" type="submit" aria-label="Submit Form" class="btn lgld-submit" value="Securely submit payment information" name="submit" />
+    </div>
+    <div data-bind="visible: submissions_available" style="margin-top: 10px; text-align: left;">
+      <span data-bind="text: submission_cap_text_rendered"></span>
+      <div class="clear: both;"><!-- --></div>
+    </div>
+  </form>
+  </div>
+  </div>
+
+
+
+
+
+        </div>
+      </div>
+    </div>
+  </div>
+  
+<script type="text/javascript">
+$('.datepicker').datepicker({ autoclose: true, changeMonth: true, changeYear: true, yearRange: "1910:2037", dateFormat: 'mm/dd/yy' });
+
+$.formUtils.loadModules('validators-24b842f8b78ba39f10f6f1d42a9996a497a354e270328c1efb1ec446b3305091', '/assets/form_engine/')
+
+formViewModel.minimum_amount = 25;
+formViewModel.total_amount = ko.computed(function(){
+  var total_amt = 0.0;
+  total_amt += parseFloat((formViewModel.field_26_value() || '0').replace(',',''));
+  total_amt += parseFloat(formViewModel.field_26_qty_amt());
+  return total_amt || 0;
+}); 
+$.formUtils.addValidator({
+    name : 'total_min_amount',
+    validatorFunction : function(total_amount) {
+        return total_amount >= 25;
+    },
+    errorMessage : 'The minimum amount is $25.00.',
+});
+$.formUtils.addValidator({
+    name : 'total_max_amount',
+    validatorFunction : function(total_amount) {
+        return total_amount <= 250000;
+    },
+    errorMessage : 'Total amount is too large.',
+});
+formViewModel.submission_cap_text = ko.observable('Hurry, only [[ available ]] remaining.')
+formViewModel.submissions_available = ko.observable(null)
+formViewModel.submission_cap_text_rendered = ko.computed( function(){
+  var available = formViewModel.submissions_available();
+  return formViewModel.submission_cap_text().replace("[[ available ]]", available == null ? '' : available);
+});
+
+$.validate({
+  modules : 'location, file',
+  errorMessagePosition : 'top', // Instead of 'element' which is default
+  validateOnBlur : false,
+  ignoreInvisible : true,
+  language: {
+    errorTitle: "We're sorry, but the form could not be submitted for the following reason(s):",
+  },
+  onValidate : function() {
+    message : 'You have not completed all required fields'
+  }
+});
+
+$('#new_submission').preventDoubleSubmission();
+  formViewModel.cover_costs_visible = ko.computed(function(){
+      return true
+  });
+    formViewModel.field_37_visible = ko.computed(function(){
+      var field_37_results =[]
+      var f_value = formViewModel.field_36_value();
+      var rule_field_37_result = evaluateRule(f_value, "not-blank",  "If you represent a corporation or small business, please indicate if you employ those with previous justice involvement.");
+      field_37_results.push(rule_field_37_result);
+        field_37_result = !field_37_results.includes(false);
+      if (!field_37_result) {
+        reset_field_37();
+      }
+        formViewModel.field_37_has_rule = ko.observable(false);
+      return field_37_result
+    });
+
+ko.applyBindings(formViewModel);
+
+
+formViewModel.get_available_quantities();
+
+
+</script>
+</main>
+</body>
+</html>

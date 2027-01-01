@@ -1,0 +1,41 @@
+status	bytes	sha256	dest	url
+200	62464	c7e7b1c9d82311bfd425f068025a1e225cb1b1024b54c245ea24803408c1270e	html/home.html	https://nolefturns.org/
+200	44627	446aa16966de9d964a65d425e2921b79007f6a9f655566c509c10ba981b1ee1b	html/apply.html	https://nolefturns.org/apply
+200	42403	200ab466ee31392354d04ce9a389cea517fe07e45bd3dde1d8b65b53eb3f8f14	html/programs.html	https://nolefturns.org/programs
+200	53390	fec2bfeca2650d874788a9b6dbe6bd953923d73729bd9d02a5f9730971ad8021	html/resources.html	https://nolefturns.org/resources
+200	108037	34fad1c399251809de34b7268ef16461486f815b3115f9abc1931393d4794c45	html/blog.html	https://nolefturns.org/blog
+200	54691	2c2bcf44d120733a2ea91dd82c92c1c15049c27161006bf50ebd541194da211a	html/p/about-us.html	https://nolefturns.org/p/about-us
+200	65659	f64f142577bc3dc2c9636cc142e2844fca4a61abcd0de152adc808cfe3fc2486	html/p/meet-our-founder.html	https://nolefturns.org/p/meet-our-founder
+200	43107	a1e287cfdb922892e2c1c30e288c523c5ed3f8f32b9ebceb10fa6d16717be330	html/p/partners.html	https://nolefturns.org/p/partners
+200	44541	b9489ed8d28cfcc0a6ec652a3e569a4c6e0eff58409b0a6aec16ec159dda61a4	html/faq.html	https://nolefturns.org/faq
+200	55783	015308e25a4244b1cd1e3e28ff397def3247c5ff95af8a1ab6bde55b3f63436e	html/team.html	https://nolefturns.org/team
+200	43067	786196cbe00195caf6d45219c1b0b7a1960ee4d2221506d578a120a24cc5b863	html/p/employment.html	https://nolefturns.org/p/employment
+200	148158	582f39be219c70f2cc2c35c4e6da4f78e86be2ff316b3021f2bbf124caa1eafa	html/media.html	https://nolefturns.org/media
+200	89030	e97c068ccb164079f4f41d583f523066f93ff4128742526f6ffc4a3513c079b1	html/support.html	https://nolefturns.org/support
+200	47022	61f0cd0b19efa968828310ddff37051788da81ffd93de9e8c6eb2eaa2b2cb6fc	html/volunteer.html	https://nolefturns.org/volunteer
+200	101034	87990bc3316bedbf09332d979a321457eacbc8119a0b819eeb023e4fec328a61	html/events.html	https://nolefturns.org/events
+200	56825	fbe4542766dae87ab604f74b62f092635b1d122cb5f9ce3b45fa1b2e6e1b7818	html/g/legislative-priorities.html	https://nolefturns.org/g/legislative-priorities
+200	237173	f2055624295134fa47bc85ba6dc6b1faf1ee93ee8c91f90986c2f0208599cf5f	html/p/va-expungement.html	https://nolefturns.org/p/va-expungement
+200	178849	643cb5f2b4f60ec562f97953e29fabefe69e7f3f3f705974ed597273fc918a44	html/p/privacy-policy.html	https://nolefturns.org/p/privacy-policy
+200	51120	db5d1f7d29a5828bc32ec34e4886afb357a9ee1ef225467ba90f0680d123a2f5	html/p/donor-privacy-policy.html	https://nolefturns.org/p/donor-privacy-policy
+200	178867	85ae7e886649ac287a74575307a028d15e3a6cb21ad5b0ce20ade31a64769854	html/p/terms-of-use.html	https://nolefturns.org/p/terms-of-use
+200	54107	919d09de53f666f8c9897fe0f10efb395dd63b0db5cc92e9f2f9514413be2e7c	html/p/legal-notices.html	https://nolefturns.org/p/legal-notices
+200	60861	7e33156e332c37f610bbc6d32664dba222d1f37a5eaee2a5021274623522c966	html/p/dmca.html	https://nolefturns.org/p/dmca
+404	0		html/404-check-page.html	https://nolefturns.org/404-check-page
+200	108089	95a639ea74b30b8031db8fad1917912f03d204e568c8e085b24044b948317a9e	html/blog-page-1.html	https://nolefturns.org/blog?page=1
+200	106666	f0934fb787fbe13fd1d2142208ef8f6ca40dea3ccb61a152c6b346541a093f72	html/blog-page-2.html	https://nolefturns.org/blog?page=2
+200	104479	65e74ec28585371df715c2b97f426efd1f38e2ee924f6bab8ceb85f99f6cfc89	html/blog-page-3.html	https://nolefturns.org/blog?page=3
+200	101739	0110fad6d87f430dce1d98b7353b2f3f1d6b007c3c9273d0c713c40ba585b020	html/blog-page-4.html	https://nolefturns.org/blog?page=4
+200	104183	7434cbac5e05c664919f708da1cf62bbf3e48fa322178f1407ec333746beeae6	html/blog-page-5.html	https://nolefturns.org/blog?page=5
+200	105463	491351eea1f7f57fe9683a73ed2bb7fed4e32ac4c85a1652b158bac183889427	html/blog-page-6.html	https://nolefturns.org/blog?page=6
+200	105139	2025afd0e1aab8d2347e970e2d44c682eea34f2777e5dc8d0cdabff1afbd71c0	html/blog-page-7.html	https://nolefturns.org/blog?page=7
+200	101608	169ccae4b36fc918d72aaac5c12e8259039b3286138660fb427ea3d60dcba3a5	html/blog-page-8.html	https://nolefturns.org/blog?page=8
+200	2676	3073d1e371afb3271c7666148766fedc5145f7d8440f7114062db79b7bd58add	root/robots.txt	https://nolefturns.org/robots.txt
+404	0		root/sitemap.xml	https://nolefturns.org/sitemap.xml
+200	15086	960068c2b9c97d26f3f8ad057c8b8611b34850197051ec4bf4466accabecda48	root/favicon.ico	https://nolefturns.org/favicon.ico
+200	22822	1fa8bbc61dccdff4d222cf2001d8480c31ea8015d1a51c5a56c858de753f4039	root/nav-logo.png	https://nolefturns.org/nav-logo.png
+404	0		root/manifest.json	https://nolefturns.org/manifest.json
+200	441	532d49efc9af8cfd3363ae68f3f3187cff0171818ea2a7bd7b6b6d5b57932c9a	root/site.webmanifest	https://nolefturns.org/site.webmanifest
+404	0		root/icon.png	https://nolefturns.org/icon.png
+200	7847	424bb53774f2c3b702731be90ef58878aca285fea3d9201d41ff8a2ea85d3365	root/apple-icon.png	https://nolefturns.org/apple-icon.png
+404	0		root/opengraph-image.png	https://nolefturns.org/opengraph-image.png

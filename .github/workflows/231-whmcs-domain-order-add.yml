@@ -117,10 +117,6 @@ jobs:
       site_repo: ${{ inputs.site_repo }}
 
   add_order:
-    name:
-      "${{ inputs.mode == 'execute' && 'Place the order' || 'Preview the order' }} (${{
-      inputs.order_type == 'transfer' && 'transfer' || needs.readiness.outputs.headline || 'COULD
-      NOT CHECK the site' }})"
     needs: [readiness]
     if: >-
       !cancelled() && (inputs.order_type == 'transfer' || needs.readiness.result == 'success')

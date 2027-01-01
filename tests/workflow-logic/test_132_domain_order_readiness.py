@@ -117,23 +117,24 @@ def _maintainer(*collaborators: dict, named: str = "", roster: list | None = Non
 
 
 def _run(*args: str, **fakes) -> tuple[int, str, str]:
-    """(exit code, the run's page, the job outputs) of the whole script, with GitHub replaced."""
+    """(exit code, the run's page, what it prints) of the whole script, with GitHub replaced."""
     kept = {name: getattr(R, name) for name in fakes}
     with tempfile.TemporaryDirectory() as td:
-        page, out = pathlib.Path(td) / "page", pathlib.Path(td) / "out"
-        old = {k: os.environ.get(k) for k in ("GITHUB_STEP_SUMMARY", "GITHUB_OUTPUT")}
-        os.environ.update(GITHUB_STEP_SUMMARY=str(page), GITHUB_OUTPUT=str(out))
+        page, said = pathlib.Path(td) / "page", io.StringIO()
+        old = os.environ.get("GITHUB_STEP_SUMMARY")
+        os.environ["GITHUB_STEP_SUMMARY"] = str(page)
         try:
             for name, fake in fakes.items():
                 setattr(R, name, fake)
-            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            with redirect_stdout(said), redirect_stderr(io.StringIO()):
                 code = R.main(list(args))
         finally:
             for name, real in kept.items():
                 setattr(R, name, real)
-            for k, v in old.items():
-                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
-        return code, page.read_text(encoding="utf-8"), out.read_text(encoding="utf-8")
+            os.environ.pop("GITHUB_STEP_SUMMARY")
+            if old is not None:
+                os.environ["GITHUB_STEP_SUMMARY"] = old
+        return code, page.read_text(encoding="utf-8"), said.getvalue()
 
 
 # ------------------------------------------------------------------ the site
@@ -209,8 +210,14 @@ def test_a_real_logo_that_came_with_a_fill_in_commit_can_be_listed():
 def test_a_site_with_its_own_design_is_not_checked_and_says_so():
     states = _states(config=None)
     assert set(states.values()) == {"unchecked"}
-    verdict = R.judge([R.Row("logo", "unchecked", "why")], SETTINGS)
-    assert not verdict["blocks"] and verdict["headline"] == "LOOK AT THE SITE, 1 not checked"
+    with tempfile.TemporaryDirectory() as td:
+        people = pathlib.Path(td) / "people.json"
+        people.write_text(json.dumps({"collaborators": [_person("solomon-vpmin")]}), encoding="utf-8")
+        site = _site(td, None)
+        # In site_maintainers.csv for this repository, so only the look at the site is left to do.
+        args = ("--domain=vpmin.org", f"--site-dir={site}", f"--people={people}")
+        code, page, out = _run(*args)
+    assert code == 0 and "Look at the site first" in page and "::warning title=Look at the site::" in out
 
 
 def test_a_settings_file_that_cannot_be_read_stops_the_order():
@@ -302,16 +309,16 @@ def _clone(config: str = READY):
 
 def test_a_ready_site_lets_the_order_go_on():
     code, page, out = _run("--domain=https://X.org/", gh=_gh, clone=_clone())
-    assert (code, out) == (0, "headline=site is ready\n"), page
+    assert code == 0 and "**Yes." in page and "::" not in out, page
     warned = READY.replace("'https://app.candid.org/profile/1'", "''")
     code, page, out = _run("--domain=x.org", gh=_gh, clone=_clone(warned))
-    assert (code, out) == (0, "headline=site is ready, 1 warning\n") and "Candid profile" in page
+    assert code == 0 and "| ⚠️ Warning | Candid profile |" in page and "::warning title=Candid profile::" in out
 
 
 def test_a_missing_item_stops_the_order_and_the_page_says_how_to_fix_it():
     no_ein = _clone(READY.replace("'12-3456789'", "''"))
     code, page, out = _run("--domain=x.org", gh=_gh, clone=no_ein)
-    assert code == 1 and out == "headline=NOT READY: 1 thing missing\n"
+    assert code == 1 and "::error title=Missing: EIN::no EIN" in out
     assert "nothing was bought" in page and "| ❌ Missing | **EIN** | no EIN | Set it in" in page
     code, page, _ = _run("--domain=x.org", "--report-only=true", gh=_gh, clone=no_ein)
     assert code == 0 and "would be refused" in page
@@ -337,7 +344,7 @@ def test_a_check_that_cannot_finish_never_lets_an_order_through():
 
     for fakes in ({"gh": down}, {"gh": no_list, "clone": _clone()}, {"gh": _gh, "clone": bad_clone}):
         code, page, out = _run("--domain=x.org", **fakes)
-        assert code == 1 and "COULD NOT CHECK" in page and "COULD NOT CHECK" in out, fakes
+        assert code == 1 and "COULD NOT CHECK" in page and "::error" in out, fakes
     for args in (["--domain=not a domain"], ["--domain=x.org", "--repo=FFC-IN-ffcadmin.org"], ["--domain=x.org", "--repo=a;b"]):
         assert _run(*args, gh=_gh, clone=_clone())[0] == 1, args
 

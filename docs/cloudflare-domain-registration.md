@@ -67,7 +67,7 @@ lists each thing with how to fix it. `113 mode=check` shows the same list and go
   in the application (`ffc-content.json`), in `sites-list/site_maintainers.csv` or on the volunteer
   roster. An invitation that is still waiting doesn't count.
 - **A site that isn't built from the template** can't be read by a script, apart from its
-  maintainer. The order goes on, and the job that waits for approval says LOOK AT THE SITE.
+  maintainer. The order goes on, and the run's page says to look at the site before approving.
 - **Not covered:** an order placed by hand in the Cloudflare dashboard or in WHMCS.
 
 ## Prerequisites (before live registration works)

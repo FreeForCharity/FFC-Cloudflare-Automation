@@ -1,5 +1,5 @@
 {
-  "$comment": "What a charity's site needs before FFC buys its domain. Read by scripts/domain-order-readiness.py (workflow 132, which 113 and 231 call before their approval). 'block' stops the order, 'warn' lets it go on and says so on the run's page and in the name of the job that waits for approval. Change a word here to change the rule. 'site' and 'maintainer' must stay 'block' (Clarke, 2027-01-01: never buy a domain name for a site that does not have a charity-specific maintainer added with at least write permissions).",
+  "$comment": "What a charity's site needs before FFC buys its domain. Read by scripts/domain-order-readiness.py (workflow 132, which 113 and 231 call before their approval). 'block' stops the order, 'warn' lets it go on and says so on the run's page. Change a word here to change the rule. 'site' and 'maintainer' must stay 'block' (Clarke, 2027-01-01: never buy a domain name for a site that does not have a charity-specific maintainer added with at least write permissions).",
   "items": {
     "site": "block",
     "maintainer": "block",

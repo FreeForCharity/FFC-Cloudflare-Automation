@@ -202,10 +202,7 @@ jobs:
       report_only: ${{ needs.resolve.outputs.mode == 'check' }}
 
   run:
-    name:
-      "${{ needs.resolve.outputs.mode == 'execute-register' && 'BUY the domain' || 'Ask Cloudflare,
-      buys nothing' }} (${{ needs.resolve.outputs.mode == 'search' && 'name search' ||
-      needs.readiness.outputs.headline || 'COULD NOT CHECK the site' }})"
+    name: Ask Cloudflare about the domain, or buy it
     needs: [resolve, readiness]
     # Only a search or a check may go on without a good answer from `readiness`.
     if: >-

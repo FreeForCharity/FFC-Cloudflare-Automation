@@ -449,25 +449,17 @@ def maintainer_row(
 # ------------------------------------------------------------------ result
 
 
-def judge(rows: list[Row], settings: dict[str, Any]) -> dict[str, Any]:
+def judge(rows: list[Row], settings: dict[str, Any]) -> dict[str, list[Row]]:
     levels = {**settings["items"], **dict.fromkeys(ALWAYS_BLOCK, "block")}
-    blocks = [r for r in rows if r.state == "missing" and levels[r.item] == "block"]
-    warns = [r for r in rows if r.state == "missing" and levels[r.item] != "block"]
-    unchecked = [r for r in rows if r.state == "unchecked"]
-
-    def count(n: int, what: str) -> str:
-        return f"{n} {what}{'' if n == 1 else 's'}"
-
-    if blocks:
-        headline = f"NOT READY: {count(len(blocks), 'thing')} missing"
-    else:
-        notes = [f"LOOK AT THE SITE, {len(unchecked)} not checked"] if unchecked else ["site is ready"]
-        notes += [count(len(warns), "warning")] if warns else []
-        headline = ", ".join(notes)
-    return {"blocks": blocks, "warns": warns, "unchecked": unchecked, "headline": headline}
+    missing = [r for r in rows if r.state == "missing"]
+    return {
+        "blocks": [r for r in missing if levels[r.item] == "block"],
+        "warns": [r for r in missing if levels[r.item] != "block"],
+        "unchecked": [r for r in rows if r.state == "unchecked"],
+    }
 
 
-def render(domain: str, repo: str, rows: list[Row], verdict: dict[str, Any], report_only: bool) -> str:
+def render(domain: str, repo: str, rows: list[Row], verdict: dict[str, list[Row]], report_only: bool) -> str:
     blocks, warns, unchecked = verdict["blocks"], verdict["warns"], verdict["unchecked"]
     out = [f"## Is the site ready for {domain}?", ""]
     if blocks:
@@ -496,12 +488,11 @@ def render(domain: str, repo: str, rows: list[Row], verdict: dict[str, Any], rep
     return "\n".join(out)
 
 
-def publish(page: str, headline: str, notes: list[str]) -> None:
+def publish(page: str, notes: list[str]) -> None:
     print(page)
-    for name, body in (("GITHUB_STEP_SUMMARY", f"{page}\n"), ("GITHUB_OUTPUT", f"headline={headline}\n")):
-        if os.environ.get(name):
-            with open(os.environ[name], "a", encoding="utf-8") as fh:
-                fh.write(body)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+            fh.write(f"{page}\n")
     for note in notes:
         print(note)
 
@@ -601,7 +592,6 @@ def main(argv: list[str]) -> int:
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
         publish(
             f"## Is the site ready?\n\n**COULD NOT CHECK: {why}.** An order is stopped until the check has run. Run it again.",
-            "COULD NOT CHECK the site",
             [f"::{'warning' if report_only else 'error'} title=Site not checked::{why}"],
         )
         return 0 if report_only else 1
@@ -610,7 +600,10 @@ def main(argv: list[str]) -> int:
     plain = re.compile(r"\[([^\]]*)\]\([^)]*\)")
     notes = [f"::{level} title=Missing: {LABELS[r.item]}::{r.found}. {plain.sub(r'\1', r.fix)}." for r in verdict["blocks"]]
     notes += [f"::warning title={LABELS[r.item]}::{r.found}" for r in verdict["warns"]]
-    publish(render(domain, repo, rows, verdict, report_only), verdict["headline"], notes)
+    if verdict["unchecked"]:
+        names = ", ".join(LABELS[r.item] for r in verdict["unchecked"])
+        notes.append(f"::warning title=Look at the site::A script could not check: {names}")
+    publish(render(domain, repo, rows, verdict, report_only), notes)
     return 1 if verdict["blocks"] and not report_only else 0
 
 

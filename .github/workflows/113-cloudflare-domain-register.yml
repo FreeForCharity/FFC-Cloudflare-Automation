@@ -20,6 +20,10 @@ run-name: >-
 #                           A label NEVER purchases; buying requires an explicit
 #                           workflow_dispatch with mode=execute-register + confirm_domain.
 #
+# Before anything waits for approval, workflow 132 checks that the charity's site is ready for its own
+# domain. A register run, live or dry, stops there when something it needs is missing, and the run's
+# page says what. mode=check shows the same list and goes on.
+#
 # Money safety: only mode=execute-register (dispatch) spends money, and it requires
 # confirm_domain to exactly match domain. See docs/cloudflare-domain-registration.md.
 
@@ -68,6 +72,11 @@ on:
         description: 'Type the domain again to confirm a live purchase (execute-register only)'
         required: false
         type: string
+      site_repo:
+        description: "The charity's site repository, if it isn't FFC-EX-<domain>"
+        required: false
+        type: string
+        default: ''
       issue_number:
         description: 'Optional: issue number IN THIS REPO to comment results back to'
         required: false
@@ -178,9 +187,31 @@ jobs:
               core.setOutput('post_comments', issueNumber ? 'true' : 'false');
             }
 
-  run:
+  # Is the charity's site ready? No approval, and it comes first, so nobody is asked to approve an
+  # order that is refused. What is checked: config/domain-order-readiness.json.
+  readiness:
     needs: [resolve]
-    if: needs.resolve.outputs.skip != 'true'
+    if: needs.resolve.outputs.skip != 'true' && needs.resolve.outputs.mode != 'search'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/132-domain-order-readiness.yml
+    with:
+      domain: ${{ needs.resolve.outputs.domain }}
+      site_repo: ${{ inputs.site_repo || '' }}
+      report_only: ${{ needs.resolve.outputs.mode == 'check' }}
+
+  run:
+    name:
+      "${{ needs.resolve.outputs.mode == 'execute-register' && 'BUY the domain' || 'Ask Cloudflare,
+      buys nothing' }} (${{ needs.resolve.outputs.mode == 'search' && 'name search' ||
+      needs.readiness.outputs.headline || 'COULD NOT CHECK the site' }})"
+    needs: [resolve, readiness]
+    # Only a search or a check may go on without a good answer from `readiness`.
+    if: >-
+      !cancelled() && needs.resolve.result == 'success' && needs.resolve.outputs.skip != 'true' &&
+      (needs.readiness.result == 'success' || needs.resolve.outputs.mode == 'search' ||
+      needs.resolve.outputs.mode == 'check')
     runs-on: windows-latest
     # Single write-scoped job for all modes. The Registrar availability/search
     # calls are documented to require Registrar *write* permission, so every mode
@@ -288,9 +319,12 @@ jobs:
 
   post_back:
     needs: [resolve, run]
-    if: needs.resolve.outputs.post_comments == 'true' && needs.resolve.outputs.issue_number != ''
+    # Spelled out, because a search skips `readiness`, and GitHub then skips every later job that
+    # doesn't say this itself.
+    if: >-
+      !cancelled() && needs.run.result == 'success' && needs.resolve.outputs.post_comments == 'true'
+      && needs.resolve.outputs.issue_number != ''
     runs-on: ubuntu-latest
-
     steps:
       - name: Download result
         uses: actions/download-artifact@v8

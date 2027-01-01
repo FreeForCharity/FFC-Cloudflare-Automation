@@ -73,7 +73,10 @@ file names — the two differ. Map display→file via
 ## Phase 1 — Domain under FFC Cloudflare ⏸
 
 - **FFC buys it:** **`113. Domain - Registrar Search / Check / Register`**. Live registration needs
-  `mode=execute-register` **and** a typed `confirm_domain` exact match.
+  `mode=execute-register` **and** a typed `confirm_domain` exact match. Buy **last**: the run stops
+  before its approval when the site isn't ready (no maintainer from the charity with write access,
+  no logo, empty sections and so on). Run **`132`** first to see what is missing; it needs no
+  approval.
 - **Existing domain with no website and no mail in use:**
   **`102. Domain - Add to FFC Cloudflare + WHMCS Nameservers`**. It copies nothing from the old DNS:
   it writes GitHub's addresses and then moves the nameservers.

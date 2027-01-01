@@ -38,6 +38,37 @@ Registration spends real money, so the script is gated:
   = no cap).
 - The workflow additionally requires `confirm_domain` to exactly match `domain` for
   `mode=execute-register`.
+- The charity's site has to be ready first, see the next section.
+
+## The site has to be ready first
+
+Clarke, 2027-01-01: "we never buy a domain name for a site that does not have a charity-specific
+maintainer added with at least write permissions", and the same for other missing items. So **132**
+runs before the approval in `113` (`dry-run-register` and `execute-register`) and in `231`
+(`order_type=register`). When something is missing the run stops there, buys nothing, and its page
+lists each thing with how to fix it. `113 mode=check` shows the same list and goes on.
+
+| Stops the order                                    | Only warns     |
+| -------------------------------------------------- | -------------- |
+| No site, or only the empty template                | Real photos    |
+| No maintainer from the charity with write access   | Public phone   |
+| No logo of their own                               | City and state |
+| A section that says "Awaiting information"         | Volunteer link |
+| No public email, EIN, board names or donation link | Candid profile |
+| No Facebook page link, or no LinkedIn page link    |                |
+
+- **To change a row,** change its word in `config/domain-order-readiness.json`. The site and the
+  maintainer always stop an order.
+- **To see where a site stands** without ordering, run 132 from the Actions tab. It needs no
+  approval.
+- **A domain with no site yet is refused.** Build the site first (701 with `skip_dns`), which needs
+  no domain.
+- **The maintainer** must have write access to the site's repository and be named for that charity
+  in the application (`ffc-content.json`), in `sites-list/site_maintainers.csv` or on the volunteer
+  roster. An invitation that is still waiting doesn't count.
+- **A site that isn't built from the template** can't be read by a script, apart from its
+  maintainer. The order goes on, and the job that waits for approval says LOOK AT THE SITE.
+- **Not covered:** an order placed by hand in the Cloudflare dashboard or in WHMCS.
 
 ## Prerequisites (before live registration works)
 

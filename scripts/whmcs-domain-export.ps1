@@ -437,6 +437,19 @@ try {
     $rows | Sort-Object domain | Export-Csv -Path $OutputFile -NoTypeInformation -Encoding utf8
 
     Write-Host ("Exported {0} domain(s) with {1} column(s) to {2}" -f ($rows | Measure-Object).Count, $columns.Count, $OutputFile)
+
+    # Every active registration should have a site repository.
+    try {
+        . (Join-Path $PSScriptRoot 'domain-repo-coverage-common.ps1')
+        $repoDomains = Get-FfcSiteRepoDomain
+        foreach ($g in ($rows | Where-Object { $_.status -eq 'Active' } | Group-Object { if ($_.registrar) { "$($_.registrar)".ToLowerInvariant() } else { 'unset' } })) {
+            Write-DomainRepoCoverage -Source "whmcs-$($g.Name)" -Coverage (Get-DomainRepoCoverage -Domains @($g.Group.domain) -RepoDomains $repoDomains)
+        }
+    }
+    catch {
+        # The report is extra; the export above is already written.
+        Write-Warning "Repository coverage check skipped: $($_.Exception.Message)"
+    }
     exit 0
 }
 catch {

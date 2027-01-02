@@ -461,6 +461,11 @@ async function main() {
         newItem['Migration Score'] = String(migrationScore(scoreCtx));
         newItem['Maintenance Score'] = String(maintenanceScore(scoreCtx));
         newItem['Dev Score'] = String(devScore(scoreCtx));
+        // EIN columns are written by sites-list-ein-status.mjs after this script
+        // (from 237's report); carry last week's values so a run without that
+        // report keeps them instead of blanking every row.
+        newItem['EIN Status'] = manualEntry['EIN Status'] || '';
+        newItem['EIN Checked'] = manualEntry['EIN Checked'] || '';
 
         mergedData.push(newItem);
       }),

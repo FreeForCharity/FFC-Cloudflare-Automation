@@ -13,9 +13,6 @@ description: >-
 
 # One site: from copy to live domain
 
-> **Pre-deployment volunteer access interlock:** Before a production Pages custom-domain bind, CNAME switch, apex/www DNS or nameserver activation, confirm the dedicated pre-deployment volunteer team's repository association has been revoked and absence verified. This includes manual Settings/API and other workflows, not just 120. If verification fails, stop; do not activate. See the [activation-path register and lifecycle](../../../docs/predeployment-volunteer-access.md). Preview-only deployment is not cutover. The volunteer grant rollout remains disabled until every applicable route is reviewed, guarded and tested; this instruction does not authorize access or DNS changes.
-
-
 This is the one home for per-site cutover lessons. Other files point here:
 
 - Emptying and cancelling a whole host: [`host-shutdown`](../host-shutdown/SKILL.md).

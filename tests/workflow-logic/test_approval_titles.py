@@ -300,6 +300,12 @@ def test_runs_started_without_the_form_have_whole_titles():
     for path, doc in _workflows():
         if not _waits_for_approval(doc) or not _non_dispatch_triggers(doc):
             continue
+        # 761's daily run only reads: its one gated job refuses every event but a dispatch, so
+        # nobody is ever asked to approve a run that the schedule started.
+        if path.name.startswith("761-"):
+            gate = doc["jobs"]["apply"]["if"]
+            assert "github.event_name == 'workflow_dispatch'" in gate, gate
+            continue
         shown = render(doc["run-name"], {}, **github)
         assert OPENING.match(shown) and "=)" not in shown, f"{path.name}: {shown!r}"
         assert re.search(r"12|x\.org", shown), f"{path.name}: {shown!r}"

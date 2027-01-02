@@ -696,7 +696,7 @@ No additional setup is required for these workflows to run. However, to get the 
 | 758 | Website - Fleet SEO Audit [Org] | `758-website-fleet-seo-audit.yml` | schedule, workflow_dispatch | Reads | — |
 | 759 | Repo - CodeQL Scan Switch [GH] | `759-repo-codeql-scan-switch.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
 | 760 | Repo - Stuck Pull Request Watch [Org] | `760-stuck-pull-request-watch.yml` | pull_request, schedule, workflow_dispatch | Reads | — |
-| 761 | Org - Pre-deployment Volunteer Team [Org] | `761-predeployment-volunteer-team.yml` | workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
+| 761 | Repo - Pre-Published Sites Group [Org] | `761-pre-published-sites-group.yml` | schedule, workflow_dispatch | Writes (dry-run default) | ✅ github-prod (apply job only) |
 ### 8xx — Candid (GuideStar)
 
 | # | Workflow | File | Triggers | Safety | Approval env |

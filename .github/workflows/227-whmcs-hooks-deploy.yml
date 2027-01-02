@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: whmcs-prod
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+      - uses: actions/checkout@v7.0.1
 
       - name: Lint hooks (php -l)
         shell: bash
@@ -76,7 +76,7 @@ jobs:
           }
 
       - name: Azure login (OIDC)
-        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3
         with:
           client-id: ${{ vars.WR_ALL_FFC_AZURE_KV_CLIENT_ID }}
           tenant-id: ${{ vars.WR_ALL_FFC_AZURE_TENANT_ID }}

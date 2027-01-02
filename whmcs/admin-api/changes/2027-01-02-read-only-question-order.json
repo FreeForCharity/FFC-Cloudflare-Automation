@@ -1,0 +1,498 @@
+{
+  "description": "READ ONLY, never to be applied: previews used to read the current order of the application questions before adding the TechSoup question to pid 33.",
+  "changes": [
+    {
+      "action": "customfield.set",
+      "id": 9,
+      "set": {
+        "fieldname": "(read)",
+        "description": "(read)",
+        "fieldoptions": "(read)",
+        "regexpr": "/x/",
+        "required": false,
+        "showorder": false,
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 104,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 163,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 106,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 337,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 338,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 339,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 340,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 341,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 342,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 343,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 344,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 345,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 346,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 347,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 348,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 349,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 350,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 351,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 355,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 356,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 357,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 358,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 359,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 360,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 361,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 362,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 363,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 364,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 365,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 366,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 367,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 368,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 369,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 370,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 371,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 372,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 373,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 374,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 375,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 376,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 377,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 378,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 379,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 380,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 381,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 382,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 386,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 387,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 388,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 389,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 390,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 391,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 392,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 393,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 394,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 395,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 396,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 397,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 398,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    },
+    {
+      "action": "customfield.set",
+      "id": 399,
+      "set": {
+        "fieldname": "(read)",
+        "sortorder": 99999
+      }
+    }
+  ]
+}

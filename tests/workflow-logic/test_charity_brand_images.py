@@ -173,6 +173,64 @@ def test_the_hero_is_round_to_fit_its_round_frame():
         assert hero.getpixel((hero.size[0] // 2, hero.size[1] // 2))[3] == 255
 
 
+def test_the_neutral_hero_is_round_too():
+    """Live on caresus.org, 2027-01-01: the neutral hero was a solid square tile
+    inside the site's round white frame. Both kinds of placeholder must fit it."""
+    if not HAVE_PIL:
+        print("    (Pillow not installed; drawing skipped)")
+        return
+    from PIL import Image
+
+    hero = Image.open(PLACEHOLDERS / "Images" / "figma-hero-img.webp").convert("RGBA")
+    w, h = hero.size
+    assert w == h, f"the hero frame is a circle, so its picture must be square-sized: {w}x{h}"
+    for xy in ((2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)):
+        assert hero.getpixel(xy)[3] == 0, f"the neutral hero has a solid corner at {xy}"
+    for xy in ((w // 2, 6), (w // 2, h - 7), (6, h // 2), (w - 7, h // 2)):
+        assert hero.getpixel(xy)[3] > 200, f"the neutral hero does not fill its circle at {xy}"
+
+
+def test_every_picture_keeps_the_shape_of_its_slot():
+    """A placeholder of another shape is cropped, letterboxed or stretched."""
+    if not HAVE_PIL:
+        print("    (Pillow not installed; drawing skipped)")
+        return
+    from PIL import Image
+
+    g = load_gen()
+    sizes = {
+        "Images/logo.webp": (686, 234),
+        "Images/figma-hero-img.webp": (890, 890),
+        "Images/Volunteer-with-Us.webp": (1083, 607),
+        "Images/support-free-for-charity.webp": (578, 386),
+        "Images/og-image.png": (1200, 630),
+    }
+    for rel, size in sizes.items():
+        assert Image.open(PLACEHOLDERS / rel).size == size, f"neutral {rel}"
+        drawn = g.TARGETS[rel]((42, 102, 130), "Riverbend Food Pantry", "RFP", "food")
+        assert drawn.size == size, f"branded {rel}: {drawn.size}"
+
+
+def test_short_name_is_used_for_the_wordmark_only():
+    if not HAVE_PIL:
+        print("    (Pillow not installed; drawing skipped)")
+        return
+    with tempfile.TemporaryDirectory() as td:
+        hashes = []
+        for extra in ([], ["--short-name", "RCFP"]):
+            pub = public_with_placeholders(pathlib.Path(td) / str(len(extra)))
+            r = subprocess.run(
+                [sys.executable, "-X", "utf8", str(GEN), "--public", str(pub), "--name", "Riverbend Community Food Pantry", *extra],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            assert r.returncode == 0, r.stderr
+            hashes.append((sha(pub / "Images" / "logo.webp"), sha(pub / "Images" / "figma-hero-img.webp")))
+        assert hashes[0][0] != hashes[1][0], "the short name did not change the wordmark"
+        assert hashes[0][1] == hashes[1][1], "the short name changed a picture with no text on it"
+
+
 def test_refill_and_708_use_it():
     text = UPDATE.read_text(encoding="utf-8")
     assert "generate-charity-brand-images.py" in text and "[string]$MarkPath" in text

@@ -63,6 +63,13 @@ follow-up steps, done in the same sitting:
 - **ffcadmin work order:** assign the volunteer and set `status:active-build` (`status:live` if the
   site already serves its domain).
 
+## Where a new volunteer starts
+
+New volunteers start in the `pre-published-sites` team: they can edit every charity site that is not
+live yet, and nothing that is live, and an approver approves each change. See
+[the pre-published sites group](pre-published-sites.md). The `next-gen-website-team` membership
+below is the later step, once somebody has been verified.
+
 ## Verifying a volunteer: `next-gen-website-team` membership
 
 ffcadmin treats membership of the org team `next-gen-website-team` as FFC's record that a volunteer

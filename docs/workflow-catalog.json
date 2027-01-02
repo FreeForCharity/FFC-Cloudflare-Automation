@@ -3020,6 +3020,28 @@
       "categoryCode": "GH"
     },
     {
+      "number": 761,
+      "title": "Repo - Pre-Published Sites Group",
+      "apis": [
+        "Org"
+      ],
+      "file": "761-pre-published-sites-group.yml",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "environments": [
+        "github-prod",
+        "github-prod-read"
+      ],
+      "description": "Keeps one GitHub team, `pre-published-sites`, equal to every FFC charity site that is still on a GitHub Pages address and not live yet. New volunteers start in that team (Clarke, 2027-01-02) and it gives Write on those sites. The workflow finds the sites itself; the few that must stay out are in config/pre-published-sites.json with the reason. Rules, order of setup and undo: docs/pre-published-sites.md.  Before a site goes in, the run checks that no saved Actions key is within reach there, and gives the site a branch rule: a change needs the approval of the `site-approvers` team.  Two jobs, one script (scripts/pre-published-sites.py): preflight  no approval, READ PAT. Lists the sites and what would change. The daily run stops here and goes red when something is wrong, so 740 opens an issue. It never waits at an approval itself: a cron parked at a gate is reaped by janitor 734. apply      github-prod (approval), WRITE PAT. Takes sites out first, then checks keys, writes the rule, lets the approvers in and then the volunteers, and reads it all back.  It never adds or invites a person (754 does that), and never touches DNS, Pages, other teams or anybody's own access. Workflow 120 takes a site out of the team as it goes live; this catches every other route.",
+      "safetyLevel": "Writes (dry-run default)",
+      "approvalEnv": "\u2705 github-prod (apply job only)",
+      "guard": "keeps the team `pre-published-sites` equal to every FFC-EX site not live yet, with Write; a site with a saved Actions key within reach is kept out and the key named; each site first gets a branch rule that asks the `site-approvers` team, Maintain and Admin exempt; `only` limits a run to one site and `take out` undoes it; dry_run default true; ungated `preflight` on `github-prod-read` shows the plan; the daily run only checks and never parks at a gate; unreadable sites are left as they were; everything is read back; never adds a person or touches DNS, Pages or other teams",
+      "category": "GitHub (Website + Repo)",
+      "categoryCode": "GH"
+    },
+    {
       "number": 801,
       "title": "Candid - Charity Check (EIN)",
       "apis": [

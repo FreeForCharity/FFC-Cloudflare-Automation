@@ -198,6 +198,50 @@ def test_a_missing_bypass_actors_key_is_unknown_not_clean():
     assert verdict == UNVERIFIED, f"expected UNVERIFIED, got {verdict}"
 
 
+def test_a_null_bypass_actors_value_is_unknown_not_clean():
+    """`bypass_actors: null` must not read as "no bypass actors".
+
+    The key is PRESENT and the value is `null`, which is a shape GitHub can
+    return and which the absent-key check does not catch. The obvious spelling,
+    `ruleset.get("bypass_actors") or []`, turns it into an empty list -> no
+    bypass actors -> the rule enforces -> **REACHABLE**: a false green in the one
+    direction this module forbids, and the module's own docstring says so.
+
+    Measured on this PR before the fix: `ruleset_exempts(..., "admin")` returned
+    `EXCLUDED` and `assess` returned `REACHABLE`. Reported by review 2026-12-22.
+    """
+    nulled = {
+        "name": "Protect Main",
+        "enforcement": "active",
+        "rules": [{"type": "copilot_code_review"}],
+        "bypass_actors": None,
+    }
+    assert ruleset_exempts(nulled, "admin") == UNKNOWN, (
+        "a null bypass_actors is a payload we did not understand, not an absence"
+    )
+    verdict, _ = assess([nulled], "admin")
+    assert verdict == UNVERIFIED, (
+        f"null bypass_actors must be UNVERIFIED, got {verdict} -- REACHABLE here "
+        "is a false green"
+    )
+
+
+def test_a_non_list_bypass_actors_value_is_unknown():
+    """Any non-list shape is 'could not tell', never 'safe'.
+
+    Asserted over types no clause enumerates so the guard cannot be narrowed
+    back into a check for `None` alone.
+    """
+    for shape in ("OrganizationAdmin", 5, {"actor_type": "OrganizationAdmin"}):
+        odd = {
+            "name": "Protect Main",
+            "enforcement": "active",
+            "rules": [{"type": "copilot_code_review"}],
+            "bypass_actors": shape,
+        }
+        assert ruleset_exempts(odd, "admin") == UNKNOWN, repr(shape)
+
+
 def test_an_empty_bypass_actors_list_enforces_the_rule():
     """The distinction the test above rests on: absent key != empty list."""
     clean = _ruleset("Protect Main", ["copilot_code_review"], [])
@@ -504,6 +548,87 @@ def test_an_unexpected_exception_type_is_exit_2_not_a_verdict():
     assert "SomethingNobodyEnumerated" in err, (
         f"the backstop must name the exception type it caught: {err!r}"
     )
+
+
+def _paged_get(pages):
+    """A reader that serves `pages` in order to the ruleset listing."""
+    seen = []
+
+    def fake_get(path, token):
+        seen.append(path)
+        if "/rulesets?" in path:
+            idx = len(seen) - 1
+            return pages[idx] if idx < len(pages) else []
+        raise AssertionError(f"unexpected read: {path}")
+
+    return fake_get, seen
+
+
+def test_the_ruleset_listing_walks_until_a_short_page():
+    """A full page means "maybe more"; only a short page proves the end.
+
+    Same contract as `scripts/gh_paginate.py`. A single `?per_page=100` read
+    feeds the negative conclusions this module draws, so a silently truncated
+    listing is the false-absence shape AGENTS.md mandates pagination for.
+    """
+    full = [{"id": i} for i in range(100)]
+    fake_get, seen = _paged_get([full, [{"id": 999}]])
+    out = _mod._list_rulesets("o", "r", "t", fake_get)
+    assert len(out) == 101, f"expected both pages, got {len(out)}"
+    assert len(seen) == 2, f"expected 2 listing reads, got {len(seen)}: {seen}"
+    assert "page=2" in seen[1], seen[1]
+
+
+def test_a_single_short_page_is_one_request():
+    """The common case must not pay for a second call."""
+    fake_get, seen = _paged_get([[{"id": 1}, {"id": 2}]])
+    assert len(_mod._list_rulesets("o", "r", "t", fake_get)) == 2
+    assert len(seen) == 1, f"expected 1 read, got {len(seen)}"
+
+
+def test_a_listing_that_never_ends_is_refused_not_truncated():
+    """No short page, no return value -- the prefix is discarded.
+
+    Handing back what was read would be the defect: a prefix that looks like a
+    whole set is precisely what makes a truncated read dangerous.
+    """
+    always_full = [[{"id": i} for i in range(100)]] * 12
+    fake_get, _ = _paged_get(always_full)
+    try:
+        _mod._list_rulesets("o", "r", "t", fake_get)
+    except _mod.RulesetListingTruncated as exc:
+        assert "discarded" in str(exc), str(exc)
+    else:
+        raise AssertionError(
+            "a listing that never returned a short page must raise, not return "
+            "a prefix"
+        )
+
+
+def test_a_truncated_listing_reports_unverified_not_a_verdict():
+    """The refusal has to reach the verdict as UNVERIFIED, not as a crash.
+
+    `evaluate_pr` catches it beside `HTTPError`, because a listing that could
+    not be shown complete is a read that did not complete -- not a smaller set
+    of rulesets.
+    """
+    calls = []
+
+    def fake_get(path, token):
+        calls.append(path)
+        if path.endswith("/pulls/2084"):
+            return {"user": {"login": "clarkemoyer"}}
+        if "/collaborators/" in path:
+            return {"permission": "admin"}
+        if "/rulesets?" in path:
+            return [{"id": i} for i in range(100)]  # never short
+        raise AssertionError(f"unexpected read: {path}")
+
+    result = _mod.evaluate_pr(2084, "t", owner="o", repo="r", get=fake_get)
+    assert result["verdict"] == UNVERIFIED, (
+        f"a truncated ruleset listing must be UNVERIFIED, got {result['verdict']}"
+    )
+    assert any("could not be read" in f for f in result["findings"]), result["findings"]
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]

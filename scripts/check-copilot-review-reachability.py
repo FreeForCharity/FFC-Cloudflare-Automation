@@ -18,6 +18,19 @@ documented re-request remedy answers `201 Created` and does nothing. Read as
 "not armed yet", that is an outage with a remedy that mysteriously fails. Read
 as "not armed, ever", it is a one-line configuration fact.
 
+⚠️ **"ever" is about the present configuration, not about all of history, and the
+distinction changes the remedy.** The exemption can be proven to exist from here
+and cannot be dated: both rulesets report `updated_at = 2026-12-06`, and
+`rulesets/{id}/history` is `403` for a sandbox token. Against that, **#1825 --
+authored by the same `clarkemoyer` login that is exempt today -- carries a real
+Copilot review at 2026-11-30T08:33:32Z**, so the exemption is not something that
+has always been true. A standing configuration fact invites "amend the
+condition"; a change dated after the last successful review invites "find out
+what changed on 12-06 and whether it was meant". Both remedies are
+@clarkemoyer's and they are not the same remedy. The verdict below is unaffected
+-- `UNREACHABLE` is a claim about now, which is what a run needs. Narrowed by
+review on this PR 2026-12-22.
+
 Why a bypass actor is the thing to look at
 ------------------------------------------
 AGENTS.md already states the mechanism, in the clause that defines condition 2:
@@ -161,12 +174,22 @@ def bypass_coverage(actor_type, actor_id, bypass_mode, author_permission):
 
 def ruleset_exempts(ruleset, author_permission):
     """Does ``ruleset`` exempt this author from its Copilot review rule?"""
-    if "bypass_actors" not in ruleset:
-        # The key is absent rather than empty: the payload was truncated or the
-        # shape changed. 726 treats this the same way -- excluded, not clean.
+    actors = ruleset.get("bypass_actors")
+    if not isinstance(actors, list):
+        # Absent, `null`, or a shape nobody anticipated -- all UNKNOWN.
+        #
+        # `null` is the dangerous one and it is what the obvious spelling gets
+        # wrong. `ruleset.get("bypass_actors") or []` turns `null` into an empty
+        # list, an empty list means "no bypass actors", no bypass actors means
+        # the rule enforces, and the verdict comes out REACHABLE -- a false green
+        # in the one direction this module exists to forbid. An absent key was
+        # already UNKNOWN; a `null` value reached the opposite answer, and the
+        # two are the same statement from the API's point of view. Checking the
+        # TYPE rather than the key covers absent, `null` and non-list in one
+        # test. Reported by review on this PR 2026-12-22.
         return UNKNOWN
     saw_unknown = False
-    for actor in ruleset.get("bypass_actors") or []:
+    for actor in actors:
         if not isinstance(actor, dict):
             saw_unknown = True
             continue
@@ -246,6 +269,57 @@ def _get(path, token):
         return json.loads(fh.read().decode("utf-8"))
 
 
+#: Page size for the ruleset listing. The walk below terminates only on a page
+#: SHORTER than this, which is the only evidence the server offers that nothing
+#: follows it -- the same contract as `scripts/gh_paginate.py`.
+_RULESETS_PER_PAGE = 100
+
+#: Refuse rather than walk forever if the server keeps returning full pages.
+_RULESETS_MAX_PAGES = 10
+
+
+class RulesetListingTruncated(RuntimeError):
+    """The ruleset listing could not be shown to be complete."""
+
+
+def _list_rulesets(owner, repo, token, get):
+    """Every ruleset on the repo, or raise rather than return a prefix.
+
+    A single `?per_page=100` read feeds a NEGATIVE conclusion here -- "no active
+    ruleset carries `copilot_code_review`", and "no bypass exempts this author"
+    -- so a silently truncated listing is exactly the false-absence shape
+    `AGENTS.md` mandates `--paginate` for. The failure direction is worth being
+    precise about: a missed ruleset can only ADD a candidate, so truncation
+    yields a false UNREACHABLE (cautious) rather than a false REACHABLE. That is
+    the safer error and still a wrong answer, and on a repo that grows rulesets
+    it stops being theoretical.
+
+    Termination requires a short final page. No short page, no return value --
+    the partial list is discarded rather than handed back, because a prefix that
+    looks like a whole is the defect, not the remedy. Reported as a nit by two
+    separate reviews on this PR (2026-12-22, 2026-12-23).
+    """
+    out, page = [], 1
+    while page <= _RULESETS_MAX_PAGES:
+        batch = get(
+            f"/repos/{owner}/{repo}/rulesets"
+            f"?per_page={_RULESETS_PER_PAGE}&page={page}",
+            token,
+        )
+        if not isinstance(batch, list):
+            raise RulesetListingTruncated(
+                f"ruleset listing page {page} was not a list"
+            )
+        out.extend(batch)
+        if len(batch) < _RULESETS_PER_PAGE:
+            return out
+        page += 1
+    raise RulesetListingTruncated(
+        f"ruleset listing never returned a short page in {_RULESETS_MAX_PAGES} "
+        f"pages; {len(out)} rulesets read and discarded"
+    )
+
+
 def evaluate_pr(number, token, owner=OWNER, repo=REPO, get=_get):
     """Read the PR's author, their permission and the repo's rulesets."""
     pr = get(f"/repos/{owner}/{repo}/pulls/{number}", token)
@@ -262,7 +336,7 @@ def evaluate_pr(number, token, owner=OWNER, repo=REPO, get=_get):
 
     rulesets = None
     try:
-        listing = get(f"/repos/{owner}/{repo}/rulesets?per_page=100", token)
+        listing = _list_rulesets(owner, repo, token, get)
         details = []
         for entry in listing:
             rid = entry.get("id")
@@ -270,7 +344,10 @@ def evaluate_pr(number, token, owner=OWNER, repo=REPO, get=_get):
                 continue
             details.append(get(f"/repos/{owner}/{repo}/rulesets/{rid}", token))
         rulesets = details
-    except urllib.error.HTTPError:
+    except (urllib.error.HTTPError, RulesetListingTruncated):
+        # `None` here means "could not read the rulesets", which `assess` turns
+        # into UNVERIFIED. A truncated listing belongs in exactly that bucket:
+        # it is a read that did not complete, not a shorter set of rulesets.
         rulesets = None
 
     verdict, findings = assess(rulesets, permission)

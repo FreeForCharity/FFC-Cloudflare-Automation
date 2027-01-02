@@ -944,6 +944,30 @@ RULES = [
          'git push origin "+refs/heads/main"', BLOCK),
         ("refspec-level force as an ANSI-C quoted refspec",
          "git push origin $'+main'", BLOCK),
+        # A quote can sit in TWO places, and the rows above only cover one of
+        # them. The shell strips `+'main'` to the same `+main` argument it
+        # strips `'+main'` to, but the first draft of this pattern required a
+        # ref character immediately after the `+`, and a quote is not one. All
+        # six were ALLOWED on head `e1d67767` against the four controls above;
+        # reported as a residual on this PR's 12-28 review, tracked as #2072.
+        ("refspec-level force +'main'", "git push origin +'main'", BLOCK),
+        ('refspec-level force +"main"', 'git push origin +"main"', BLOCK),
+        ("refspec-level force +'master'", "git push origin +'master'", BLOCK),
+        ("refspec-level force +'refs/heads/main'",
+         "git push origin +'refs/heads/main'", BLOCK),
+        ("refspec-level force +'HEAD:main'", "git push origin +'HEAD:main'", BLOCK),
+        ("refspec-level force +$'main'", "git push origin +$'main'", BLOCK),
+        # The seventh spelling of that family stays ALLOWED on purpose, and this
+        # row is the one that keeps the reason honest. `+ma'in'` arms the FORCE
+        # half correctly and fails the branch-TOKEN half, because the shell joins
+        # `ma` and `in` so `main` never appears in the text a regex reads. That
+        # is #1315's family (a backslash mid-ref behaves identically), which this
+        # PR leaves out of scope because it needs the rule to read the shell's
+        # word list rather than the raw segment. Pinned so the gap is a recorded
+        # decision rather than an oversight, and so that closing #1315 has a row
+        # to flip.
+        ("a quote MID-ref defeats the token half, not the flag half",
+         "git push origin +ma'in'", ALLOW),
         # ...and the ALLOW half, which is what stops a too-broad `+` match. A
         # bare `+` is ordinary in `grep -E 'a+'`, in `--format=%h+`, in `$((1 +
         # 2))` and inside a commit message, and a `+` on a FEATURE refspec is a

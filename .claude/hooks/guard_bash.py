@@ -1044,6 +1044,43 @@ FORCE_SHORT_RE = re.compile(r"(?<!\S)-[A-Za-z]*f[A-Za-z]*\b")
 # alternative that accepts a quote as well. ANSI-C `$'+main'` is covered by the
 # same leading quote.
 #
+# ⚠️ That reasoning is right and was applied to ONE of the two positions a quote
+# can take, which is why this pattern shipped with a hole in its own axis. The
+# rows above all quote BEFORE the `+`; a quote BETWEEN the `+` and the ref name
+# is stripped by the shell identically, so git receives `+main` either way --
+# and the first draft required `[A-Za-z0-9_]` immediately after the `+`, which
+# a quote is not. Seven spellings were ALLOWED, measured through the hook on
+# 2027-01-02 against four controls that blocked:
+#
+#   git push origin +'main'          git push origin +"main"
+#   git push origin +'master'        git push origin +$'main'
+#   git push origin +'refs/heads/main'
+#   git push origin +'HEAD:main'
+#
+# `[$'"]*` after the `\+` admits that leading run, and all six now block.
+# Reported as a residual on this PR's own 12-28 review and tracked as #2072;
+# fixed here rather than separately because the axis is the one this change
+# introduces, and a pattern that covers one quote position and not the other is
+# worse than no claim about quotes at all.
+#
+# ⚠️ A SEVENTH spelling -- `git push origin +ma'in'`, a quote MID-ref, which no
+# report named -- is still ALLOWED, and it is NOT this pattern's to fix. The
+# first draft of this very comment claimed the trailing alternative already
+# covered it; measured, that is wrong, and which half fails is the whole point:
+#
+#   command                       FORCE_REFSPEC_RE   PROTECTED_BRANCH_RE
+#   git push origin +'main'       yes                yes      -> blocks
+#   git push origin +ma'in'       yes                NO       -> allowed
+#
+# The force half matches it correctly. What fails is the branch TOKEN: the shell
+# joins `ma` and `in` into one argument, so `main` never appears in the text a
+# regex reads. That is #1315's family exactly (a backslash mid-ref does the same
+# thing), and #1315 is deliberately out of this PR's scope because it needs the
+# rule to compare against the shell's WORD list rather than the raw segment.
+# Widening this pattern cannot reach it, and widening the token pattern to admit
+# quotes inside a ref would match `main` inside ordinary quoted prose. Recorded
+# here so the next reader does not mistake a token-half gap for a flag-half one.
+#
 # Over-blocking that is accepted on purpose, in two shapes. A forced update of
 # a FEATURE branch written alongside an ordinary push of a protected one --
 # `git push origin +feature-x main` -- arms this rule, because the `+` and the
@@ -1055,7 +1092,9 @@ FORCE_SHORT_RE = re.compile(r"(?<!\S)-[A-Za-z]*f[A-Za-z]*\b")
 # blocks a push and costs a retry, a false negative rewrites `main`. Both
 # shapes also require pushing a protected branch by name, which this repo
 # forbids by policy anyway.
-FORCE_REFSPEC_RE = re.compile(r"""(?<![^\s'"])\+(?=[A-Za-z0-9_][\w./-]*(?::|\s|['"]|$))""")
+FORCE_REFSPEC_RE = re.compile(
+    r"""(?<![^\s'"])\+(?=[$'"]*[A-Za-z0-9_][\w./-]*(?::|\s|['"]|$))"""
+)
 # The branch token is matched after an OPTIONAL `refs/heads/` prefix (#1332).
 # Without it, `git push --force origin refs/heads/main` -- an ordinary, valid
 # force-push of `main` -- was ALLOWED, because the negative lookbehind class

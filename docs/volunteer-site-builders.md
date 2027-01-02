@@ -65,9 +65,10 @@ follow-up steps, done in the same sitting:
 
 ## Where a new volunteer starts
 
-New volunteers start in the `pre-published-sites` team: Write on every charity site that is not live
-yet, and on nothing that is live. See [the pre-published sites group](pre-published-sites.md). The
-`next-gen-website-team` membership below is the later step, once somebody has been verified.
+New volunteers start in the `pre-published-sites` team: they can edit every charity site that is not
+live yet, and nothing that is live, and an approver approves each change. See
+[the pre-published sites group](pre-published-sites.md). The `next-gen-website-team` membership
+below is the later step, once somebody has been verified.
 
 ## Verifying a volunteer: `next-gen-website-team` membership
 

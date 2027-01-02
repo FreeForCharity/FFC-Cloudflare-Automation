@@ -1,8 +1,10 @@
 {
-  "$comment": "Workflow 761 keeps the GitHub team below equal to every FFC-EX site that is still on a GitHub Pages address and not live yet. Nobody adds sites here: the workflow finds them. stay_out lists the few sites it must leave out, each with the reason. This file is public, so no names of people and nothing from an application.",
+  "$comment": "Workflow 761 keeps the GitHub team below equal to every FFC-EX site that is still on a GitHub Pages address and not live yet. Nobody adds sites here: the workflow finds them. stay_out lists the few sites it must leave out, each with the reason. The approvers team is the one whose approval a volunteer's change needs; its members are set with workflow 754. This file is public, so no names of people and nothing from an application.",
   "team_slug": "pre-published-sites",
   "team_name": "Pre-Published Sites",
   "team_description": "Where new FFC volunteers start: every charity site still on a GitHub Pages address and not live yet. A site leaves this team when it goes live.",
+  "approvers_team_slug": "site-approvers",
+  "rule_name": "Pre-published sites: an approver approves",
   "stay_out": {
     "FFC-EX-canary": "FFC's own test site, not a charity.",
     "FFC-EX-focus-on-free.com": "Spare copy. The live site is served from another repository.",

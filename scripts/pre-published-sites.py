@@ -11,18 +11,31 @@ reached at freeforcharity.github.io. The moment workflow 120, or anybody by any 
 connects the real domain, the site stops qualifying. `stay_out` in config/pre-published-sites.json
 lists the few that qualify and must still be left out.
 
-  python3 scripts/pre-published-sites.py            # report only, changes nothing
-  python3 scripts/pre-published-sites.py --check    # same, and exit 1 when the team is out of date
-  python3 scripts/pre-published-sites.py --apply    # make the team, add and remove sites
+Two things come before a volunteer reaches a site ("Get the group ready and safe", 2027-01-02):
 
-It changes which repositories this one team reaches, and nothing else. Who is in the team is
+- No saved key. Anybody with Write can read every Actions key their site's workflows can, without
+  a review: the repository's own, the organization's that are shared with it, and an environment's
+  that waits for no reviewer. A site with one is left out and the key is reported by name. Only
+  names are ever read; GitHub does not hand out values.
+- An approver. Each site gets a branch rule: a pull request needs the approval of the
+  `site-approvers` team, which gets Write there because GitHub counts no other approval. Site
+  managers (Maintain) and FFC's admins are exempt, so they merge as before.
+
+  python3 scripts/pre-published-sites.py                  # report only, changes nothing
+  python3 scripts/pre-published-sites.py --check          # same, exit 1 when something is wrong
+  python3 scripts/pre-published-sites.py --apply          # make it so
+  ... --only example.org                                  # the same for one site, the trial
+  ... --apply --take-out [--only example.org]             # the undo: no site, or not this one
+
+It changes which repositories these two teams reach, and that one rule. Who is in a team is
 workflow 754's job. Anybody's own access, other teams, DNS and Pages are never touched.
 
 GH_TOKEN needs organization members read for a report; --apply needs the writer PAT that 754 and
-729 use. PAGES_TOKEN (default GH_TOKEN) reads the Pages settings of public repositories, which the
-job's own token can do (workflow 129 does the same).
+729 use, and it must be able to list keys: a site whose keys cannot be listed is not added.
+PAGES_TOKEN (default GH_TOKEN) reads the Pages settings of public repositories, which the job's own
+token can do (workflow 129 does the same).
 
-Exit 0 when the report is complete (and, with --apply, the team matches it), 1 otherwise.
+Exit 0 when nothing is wrong (and, with --apply, GitHub shows the result), 1 otherwise.
 """
 
 from __future__ import annotations
@@ -35,6 +48,7 @@ import re
 import sys
 import time
 from urllib.error import HTTPError
+from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ORG = "FreeForCharity"
@@ -111,8 +125,9 @@ class GitHub:
 
 def load_config(path=CONFIG):
     config = json.loads(path.read_text(encoding="utf-8"))
-    if not re.fullmatch(r"[a-z0-9-]+", config["team_slug"]):
-        raise Blocked("team_slug in the config is not a team slug")
+    for key in ("team_slug", "approvers_team_slug"):
+        if not re.fullmatch(r"[a-z0-9-]+", config[key]):
+            raise Blocked(f"{key} in the config is not a team slug")
     for repo, reason in config["stay_out"].items():
         if not REPO.fullmatch(repo) or not str(reason).strip():
             raise Blocked(f"stay_out needs an exact FFC-EX name and a reason: {repo}")
@@ -148,112 +163,307 @@ def classify(api, config):
     return sorted(waiting, key=key), sorted(left_out), sorted(unreadable)
 
 
-def read_team(api, config):
-    """The names of the team's repositories, or None when there is no such team yet."""
-    slug = config["team_slug"]
+def saved_keys(api, repo):
+    """Names of the Actions keys somebody with Write on this repository can reach.
+
+    Dependabot's and Codespaces' own key lists are separate and are not read here.
+    """
+    base = f"/repos/{ORG}/{repo}"
+    found = []
+    for path, where in (
+        (f"{base}/actions/secrets", "this site"),
+        (f"{base}/actions/organization-secrets", "the whole organization"),
+    ):
+        _, data = api.call("GET", f"{path}?per_page=100")
+        found += [(key["name"], where) for key in data["secrets"]]
+    _, data = api.call("GET", f"{base}/environments?per_page=100")
+    for env in data["environments"]:
+        # A key behind a reviewer is not handed to a job until that person says yes.
+        if any(rule.get("type") == "required_reviewers" for rule in env["protection_rules"]):
+            continue
+        _, keys = api.call("GET", f"{base}/environments/{quote(env['name'], safe='')}/secrets?per_page=100")
+        found += [(key["name"], f"environment {env['name']}") for key in keys["secrets"]]
+    return found
+
+
+def approver_rule(config, team_id):
+    """The branch rule each site carries while volunteers can reach it."""
+    return {
+        "name": config["rule_name"],
+        "target": "branch",
+        "enforcement": "active",
+        "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+        # GitHub's own numbers for the roles Admin (5) and Maintain (2). Write is 4 and must never
+        # be here. "exempt" means the rule is not run for them at all.
+        "bypass_actors": [
+            {"actor_id": role, "actor_type": "RepositoryRole", "bypass_mode": "exempt"}
+            for role in (5, 2)
+        ],
+        "rules": [
+            {
+                "type": "pull_request",
+                "parameters": {
+                    "allowed_merge_methods": ["merge"],
+                    # A change pushed after the approval needs a new one.
+                    "dismiss_stale_reviews_on_push": True,
+                    "require_code_owner_review": False,
+                    "require_last_push_approval": False,
+                    "required_approving_review_count": 1,
+                    "required_review_thread_resolution": True,
+                    "required_reviewers": [
+                        {
+                            # .gitignore syntax: every file, dotfiles and folders included.
+                            "file_patterns": ["*"],
+                            "minimum_approvals": 1,
+                            "reviewer": {"id": team_id, "type": "Team"},
+                        }
+                    ],
+                },
+            }
+        ],
+    }
+
+
+def rule_holds(found, config, team_id):
+    """Whether a rule GitHub shows us does what approver_rule asks."""
+    want = approver_rule(config, team_id)
+    if any(found.get(key) != want[key] for key in ("target", "enforcement", "conditions")):
+        return False
+    # GitHub shows who is exempt only to somebody who may edit the rule.
+    if "bypass_actors" in found:
+        pairs = [
+            {(a["actor_type"], a["actor_id"], a["bypass_mode"]) for a in rule["bypass_actors"]}
+            for rule in (found, want)
+        ]
+        if pairs[0] != pairs[1]:
+            return False
+    rules = {rule["type"]: rule.get("parameters") or {} for rule in found.get("rules") or []}
+    got, asked = rules.get("pull_request"), want["rules"][0]["parameters"]
+    return bool(got) and all(got.get(key) == value for key, value in asked.items())
+
+
+def read_rule(api, config, repo):
+    """The site's approver rule in full, or None."""
+    base = f"/repos/{ORG}/{repo}/rulesets"
+    for rule in api.list(f"{base}?includes_parents=false"):
+        if rule.get("name") == config["rule_name"]:
+            return api.call("GET", f"{base}/{rule['id']}")[1]
+    return None
+
+
+def read_team(api, slug):
+    """{"id", "repos"} of a team, or None when there is no such team yet."""
     # A 404 on one team can also mean "may not look", so the whole list decides.
-    if slug not in {team.get("slug") for team in api.list(f"/orgs/{ORG}/teams")}:
-        return None
-    return {repo["name"] for repo in api.list(f"/orgs/{ORG}/teams/{slug}/repos")}
+    for team in api.list(f"/orgs/{ORG}/teams"):
+        if team.get("slug") == slug:
+            repos = {repo["name"] for repo in api.list(f"/orgs/{ORG}/teams/{slug}/repos")}
+            return {"id": team["id"], "repos": repos}
+    return None
 
 
-def plan(waiting, unreadable, team):
-    """(add, remove). A site we could not read is neither added nor removed."""
+def look(api, config, only=None, take_out=False, strict=False):
+    """Read everything and decide. Changes nothing.
+
+    strict is the live run: there, a key list that cannot be read keeps the site out.
+    """
+    waiting, left_out, unreadable = classify(api, config)
+    if not waiting:
+        raise Blocked("found no site at all that is not live yet, which cannot be right")
+    volunteers = read_team(api, config["team_slug"])
+    approvers = read_team(api, config["approvers_team_slug"])
+    inside = volunteers["repos"] if volunteers else set()
+    reached = inside | (approvers["repos"] if approvers else set())
     unknown = {name for name, _ in unreadable}
-    team = team or set()
-    add = [name for name in waiting if name not in team]
-    remove = sorted(team - set(waiting) - unknown, key=str.casefold)
-    return add, remove
+    if only:
+        match = {n.casefold(): n for n in [*waiting, *reached, *unknown]}.get(f"ffc-ex-{only}".casefold())
+        if not match:
+            raise Blocked(f"{only} is not a site that is waiting to go live, or it is on the stay-out list")
+    scope = {match} if only else None
+
+    def chosen(names):
+        return {name for name in names if scope is None or name in scope}
+
+    keys, no_list = {}, {}
+    for name in [] if take_out else sorted(chosen(waiting)):
+        try:
+            found = saved_keys(api, name)
+        except (Blocked, KeyError, TypeError) as exc:
+            no_list[name] = str(exc) if isinstance(exc, Blocked) else "GitHub sent no key list"
+            continue
+        if found:
+            keys[name] = found
+    ready = set() if take_out else chosen(waiting) - set(keys)
+    if strict:
+        ready -= set(no_list)
+        unknown |= set(no_list)
+    bare = set()
+    if approvers:
+        for name in sorted(ready):
+            rule = read_rule(api, config, name)
+            if rule is None or not rule_holds(rule, config, approvers["id"]):
+                bare.add(name)
+    return {
+        "waiting": waiting,
+        "left_out": left_out,
+        "unreadable": unreadable,
+        "volunteers": volunteers,
+        "approvers": approvers,
+        "keys": keys,
+        "no_list": no_list,
+        "ready": ready,
+        "bare": bare,
+        "add": ready - inside,
+        "remove": chosen(inside) - ready - unknown,
+        # A site that left the volunteers' team when it went live still has these two.
+        "tidy": chosen(reached - inside) - ready - unknown,
+    }
 
 
-def apply(api, config, waiting, remove, team):
-    slug = config["team_slug"]
-    if team is None:
+def by_name(names):
+    return sorted(names, key=str.casefold)
+
+
+def write_rule(api, config, repo, team_id):
+    base = f"/repos/{ORG}/{repo}/rulesets"
+    rule = read_rule(api, config, repo)
+    if rule is not None and rule_holds(rule, config, team_id):
+        return
+    wanted = approver_rule(config, team_id)
+    if rule is None:
+        api.call("POST", base, wanted, expected=(201,))
+    else:
+        api.call("PUT", f"{base}/{rule['id']}", wanted)
+    rule = read_rule(api, config, repo)
+    if rule is None or not rule_holds(rule, config, team_id):
+        raise Blocked(f"{repo}: GitHub does not show the approver rule as it was asked for")
+
+
+def apply(api, config, seen):
+    def team_repo(slug, name):
+        return f"/orgs/{ORG}/teams/{slug}/repos/{ORG}/{name}"
+
+    volunteers, approvers = config["team_slug"], config["approvers_team_slug"]
+    # Out first, and volunteers before the rule, so nobody is ever in without it.
+    for name in by_name(seen["remove"] | seen["tidy"]):
+        if name in seen["remove"]:
+            api.call("DELETE", team_repo(volunteers, name), expected=(204,))
+        if seen["approvers"] and name in seen["approvers"]["repos"]:
+            api.call("DELETE", team_repo(approvers, name), expected=(204,))
+        rule = read_rule(api, config, name)
+        if rule is not None:
+            api.call("DELETE", f"/repos/{ORG}/{name}/rulesets/{rule['id']}", expected=(204,))
+    if not seen["ready"]:
+        return
+    if seen["approvers"] is None:
+        raise Blocked(f"there is no {approvers} team yet, so nobody could approve. Make it with workflow 754")
+    people = api.list(f"/orgs/{ORG}/teams/{approvers}/members")
+    if len(people) < 2:
+        raise Blocked(f"{approvers} needs two people, because nobody approves their own work")
+    if seen["volunteers"] is None:
         api.call(
             "POST",
             f"/orgs/{ORG}/teams",
-            {
-                "name": config["team_name"],
-                "description": config["team_description"],
-                "privacy": "closed",
-            },
+            {"name": config["team_name"], "description": config["team_description"], "privacy": "closed"},
             expected=(201,),
         )
-    # Live sites go out first, so a run that stops halfway has done the part that matters most.
-    for name in remove:
-        api.call("DELETE", f"/orgs/{ORG}/teams/{slug}/repos/{ORG}/{name}", expected=(204,))
     # Every site, not only the new ones: it is the same call, and it puts a role that somebody
     # changed by hand back to Write.
-    for name in waiting:
-        api.call(
-            "PUT",
-            f"/orgs/{ORG}/teams/{slug}/repos/{ORG}/{name}",
-            {"permission": "push"},
-            expected=(204,),
-        )
+    for name in by_name(seen["ready"]):
+        write_rule(api, config, name, seen["approvers"]["id"])
+        for slug in (approvers, volunteers):
+            api.call("PUT", team_repo(slug, name), {"permission": "push"}, expected=(204,))
 
 
-def report(config, waiting, left_out, unreadable, team, add, remove, applied):
+def report(config, seen, mode):
     def site(name):
         return f"[{name[7:]}](https://github.com/{ORG}/{name}) ([preview](https://freeforcharity.github.io/{name}/))"
 
-    done = "Added" if applied else "To add"
-    gone = "Taken out" if applied else "To take out"
+    applied = mode == "apply"
+    done, gone = ("Added", "Taken out") if applied else ("To add", "To take out")
+    organization = sorted({k for found in seen["keys"].values() for k, where in found if where == "the whole organization"})
     out = [
-        f"# {config['team_name']}: {len(waiting)} sites not live yet",
+        f"# {config['team_name']}: {len(seen['waiting'])} sites not live yet",
         "",
-        f"- **{done}:** {len(add)}",
-        f"- **{gone} (live now, or on the stay-out list):** {len(remove)}",
-        f"- **Left out on purpose:** {len(left_out)}",
+        f"- **{done}:** {len(seen['add'])}",
+        f"- **{gone} (live, left out, or has a saved key):** {len(seen['remove'])}",
+        f"- **Kept out because of a saved key:** {len(seen['keys'])}",
+        f"- **Approver rule {'written' if applied else 'to write'}:** {len(seen['bare'])}",
+        f"- **Left out on purpose:** {len(seen['left_out'])}",
     ]
-    if team is None:
-        out.append(f"- The team {'was made by this run' if applied else 'does not exist yet'}.")
-    if unreadable:
-        out.append(f"- **Could not be read, so left as they were:** {len(unreadable)}")
+    if seen["tidy"]:
+        out.append(f"- **Live now, approver rule {'removed' if applied else 'still to remove'}:** {len(seen['tidy'])}")
+    if seen["approvers"] is None:
+        out.append(f"- There is no `{config['approvers_team_slug']}` team yet. Make it first, with workflow 754.")
+    if seen["volunteers"] is None:
+        out.append(f"- There was no `{config['team_slug']}` team {'before this run' if applied else 'yet'}.")
+    if seen["no_list"]:
+        out.append(
+            f"- **Keys not checked on {len(seen['no_list'])} sites**, because this credential may not list them. "
+            + ("They were left as they were." if applied else "The live run checks with its own, and adds no site it cannot check.")
+        )
+    if organization:
+        out += [
+            "",
+            "## Keys shared with these sites by the whole organization",
+            "",
+            *[f"- `{name}`" for name in organization],
+            "",
+            "An organization owner limits each one: organization **Settings**, **Secrets and variables**, "
+            "**Actions**, the key, **Repository access**, **Selected repositories**, then only the "
+            "repositories whose workflows use it. Then run this again.",
+        ]
     for title, rows in (
-        (gone, [f"- {name}" for name in remove]),
-        (done, [f"- {site(name)}" for name in add]),
-        ("Could not be read", [f"- {name}: {why}" for name, why in unreadable]),
-        ("Left out on purpose", [f"- {name}: {why}" for name, why in left_out]),
-        ("Every site not live yet", [f"- {site(name)}" for name in waiting]),
+        ("Kept out because of a saved key", [
+            f"- {name}: " + ", ".join(f"`{key}` ({where})" for key, where in found)
+            for name, found in sorted(seen["keys"].items())
+        ]),
+        (gone, [f"- {name}" for name in by_name(seen["remove"])]),
+        (done, [f"- {site(name)}" for name in by_name(seen["add"])]),
+        ("Could not be read, so left as they were", [f"- {name}: {why}" for name, why in seen["unreadable"]]),
+        ("Left out on purpose", [f"- {name}: {why}" for name, why in seen["left_out"]]),
+        ("Every site not live yet", [f"- {site(name)}" for name in seen["waiting"]]),
     ):
         if rows:
             out += ["", f"## {title}", "", *rows]
     return "\n".join(out) + "\n"
 
 
-def run(api, config, mode):
-    waiting, left_out, unreadable = classify(api, config)
-    if not waiting:
-        raise Blocked("found no site at all that is not live yet, which cannot be right")
-    team = read_team(api, config)
-    add, remove = plan(waiting, unreadable, team)
+def run(api, config, mode, only=None, take_out=False):
+    seen = look(api, config, only, take_out, strict=mode == "apply")
+    problems = [f"could not read {name}: {why}" for name, why in seen["unreadable"]]
     if mode == "apply":
-        apply(api, config, waiting, remove, team)
-        left = plan(waiting, unreadable, read_team(api, config))
-        if left != ([], []):
-            raise Blocked(f"the team still differs from the list after the run: {left}")
-    text = report(config, waiting, left_out, unreadable, team, add, remove, mode == "apply")
-    problems = [f"could not read {name}: {why}" for name, why in unreadable]
-    # The daily check has nothing to keep true until the team exists.
-    if mode == "check" and team is not None and (add or remove):
-        problems.append(
-            f"the team is out of date: {len(remove)} to take out, {len(add)} to add. "
-            "Run workflow 761 with dry_run=false."
-        )
-    return text, problems
+        apply(api, config, seen)
+        after = look(api, config, only, take_out, strict=True)
+        if after["add"] or after["remove"] or after["tidy"] or after["bare"]:
+            raise Blocked("GitHub does not show the result this run asked for. Run it again, or undo it")
+        problems += [f"{name} was left as it was, because its keys could not be listed: {why}" for name, why in seen["no_list"].items()]
+    # The daily check has nothing to keep true until a site is in the team.
+    if mode == "check" and seen["volunteers"] and seen["volunteers"]["repos"]:
+        unruled = seen["bare"] & seen["volunteers"]["repos"]
+        if seen["approvers"] is None:
+            problems.append(f"the {config['approvers_team_slug']} team is gone, so nobody can approve")
+        if unruled:
+            problems.append(f"no working approver rule on: {', '.join(by_name(unruled))}")
+        if seen["add"] or seen["remove"]:
+            problems.append(
+                f"the team is out of date: {len(seen['remove'])} to take out, {len(seen['add'])} to add. "
+                "Run workflow 761 with dry_run=false."
+            )
+    return report(config, seen, mode), problems
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--check", action="store_true", help="exit 1 when the team is out of date")
-    group.add_argument("--apply", action="store_true", help="make the team match")
+    group.add_argument("--check", action="store_true", help="exit 1 when something is wrong")
+    group.add_argument("--apply", action="store_true", help="make it so")
+    parser.add_argument("--take-out", action="store_true", help="undo: take sites out, add none")
+    parser.add_argument("--only", default="", help="one site, as its domain")
     args = parser.parse_args(argv)
     mode = "apply" if args.apply else "check" if args.check else "report"
     try:
         api = GitHub(os.environ.get("GH_TOKEN"), os.environ.get("PAGES_TOKEN"))
-        text, problems = run(api, load_config(), mode)
+        text, problems = run(api, load_config(), mode, args.only.strip() or None, args.take_out)
     except Blocked as exc:
         print(f"::error::{exc}")
         return 1

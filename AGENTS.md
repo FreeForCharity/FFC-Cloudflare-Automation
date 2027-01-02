@@ -664,9 +664,11 @@ the PR merges; see section 6 of that runbook.
 ## Sites that are not live yet: the `pre-published-sites` team
 
 New volunteers start in the GitHub team `pre-published-sites`, which has Write on every FFC-EX site
-still on a GitHub Pages address. **A live site must never be in it.** 120 takes a site out as it
-goes live, and 761 checks every day for a site that went live another way. If you connect a domain
-by any route other than 120, run 761 with `dry_run=false` afterwards. Rules:
+still on a GitHub Pages address, where a change needs the approval of the `site-approvers` team. **A
+live site must never be in it, and neither may a site with a saved Actions key a volunteer could
+reach:** put keys in Key Vault, never on an FFC-EX repository. 120 takes a site out as it goes live,
+and 761 checks every day for a site that went live another way. If you connect a domain by any route
+other than 120, run 761 with `dry_run=false` afterwards. Rules:
 [docs/pre-published-sites.md](docs/pre-published-sites.md).
 
 ## Work claiming (avoid stepping on other agents)

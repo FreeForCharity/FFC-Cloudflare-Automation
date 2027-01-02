@@ -127,10 +127,10 @@ create/archive/collaborator credential) for work classified `Reads`.
 > | `google-prod-read`, `cloudflare-prod-*`          | `secrets.READ_ALL_FFC_AZURE_*` | **environment secrets** — added to _each_ environment       |
 >
 > **Prefer the `vars.*` form for new read lanes.** These identifiers are non-secret GUIDs — the repo
-> already publishes them as Variables, `CLAUDE.md` documents them as such, and the `secrets.*` form
-> buys nothing but a provisioning step that can be forgotten. It was forgotten here:
-> `github-prod-read` shipped in #837 referencing `secrets.*` against an environment with no secrets,
-> and 726 failed three times on 2026-07-29 before the references were switched to `vars.*`.
+> already publishes them as Variables, the `whmcs-api` skill says so, and the `secrets.*` form buys
+> nothing but a provisioning step that can be forgotten. It was forgotten here: `github-prod-read`
+> shipped in #837 referencing `secrets.*` against an environment with no secrets, and 726 failed
+> three times on 2026-07-29 before the references were switched to `vars.*`.
 >
 > **This is now a CI check, not just advice.** `scripts/check-env-secret-references.py` (#912) fails
 > any `secrets.<OIDC identifier>` reference outside the exact set of environments recorded as
@@ -213,8 +213,8 @@ shipped (2026-07-27, -28, -29) for exactly this reason, while `fetch_fraud_order
 it in the same file, on `vars.*` — succeeded. All three jobs now read the repo Variables, so **no
 environment secret has to be created for either lane.**
 
-**What still needs a human.** Azure AD IAM writes are blocked by the agent harness classifier
-(`CLAUDE.md`), so these two commands are for an Azure admin:
+**What still needs a human.** Azure AD IAM writes are blocked by the agent harness classifier (the
+`whmcs-api` skill), so these two commands are for an Azure admin:
 
 ```bash
 # FraudLabs Pro read lane (228 fraud_review)

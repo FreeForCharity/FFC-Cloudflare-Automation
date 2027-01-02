@@ -173,4 +173,4 @@ equally here — be **100% sure** before touching a live charity.
 All WHMCS workflows use the `whmcs-prod` environment, which requires a deployment approval, so each
 ticket-opening run waits for a reviewer. For higher-volume / hands-off ticket creation, FFC can
 relax the protection on a dedicated environment for these low-risk ticket jobs (or approve runs as
-they arrive). See `CLAUDE.md` for how to approve via `gh`.
+they arrive). Clarke approves the gate; see the `run-workflows` skill.

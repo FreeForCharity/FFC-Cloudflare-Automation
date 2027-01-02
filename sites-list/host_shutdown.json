@@ -1,7 +1,7 @@
 {
   "$comment": "Host shutdown tracker (epic #1852). Hand-maintained by the per-host threads: change a site's stage or a host's status in a PR. Rendered on ffcadmin.org/sites-list/host-shutdown and in Clarke's private tracking page. Public file: no prices, passwords, mailbox content or personal email addresses. See sites-list/README.md.",
   "schema": 1,
-  "updated_at": "2026-12-29",
+  "updated_at": "2027-01-02",
   "epic": 1852,
   "stages": [
     {
@@ -187,123 +187,123 @@
       "id": "hostpapa",
       "name": "HostPapa shared (reseller cPanel)",
       "issue": 1845,
-      "status": "in_progress",
+      "status": "ready_to_cancel",
       "backup": "done",
       "backup_note": "Full cPanel backups of all 22 accounts are in OneDrive 1-Backups\\HostPapa, each byte-compared against the download.",
-      "summary": "No tracked site is served from HostPapa any more (checked 2026-12-25). All 22 accounts were read from their backups the same day, which settles the account list. foxtrotenterprises.com and hardpointconsulting.com are transferred away; a copy of each old site is live at its GitHub Pages address. shelteraid.us will not be rebuilt. youngfatherscare.org has its GitHub site ready and waits for its domain switch. americanlegionpost64.org runs on the Post's own InterServer account, not an FFC one, so closing HostPapa does not touch it.",
-      "next_step": "Switch youngfatherscare.org to its GitHub site and sign off the nine Dec cutover copies side by side. Close HostPapa only with Clarke's yes.",
+      "summary": "Clarke asked HostPapa to cancel the hosting on 2026-12-30 and approved the closing on 2027-01-02, with the December backups as the final ones. The closing is not confirmed yet. No tracked site is served from HostPapa (checked 2026-12-25), and no site or mail of the 195 domains read on 2026-12-30 depends on it. All 22 accounts were read from their backups. foxtrotenterprises.com and hardpointconsulting.com are transferred away; a copy of each old site is live at its GitHub Pages address. shelteraid.us will not be rebuilt. youngfatherscare.org points at FFC's InterServer and americanlegionpost64.org runs on the Post's own InterServer account, so closing HostPapa touches neither.",
+      "next_step": "Mark the host cancelled once HostPapa confirms it is closed, then remove the three leftover DNS records that still name it (trendylittlegeek.com, thetrendylittlegeek.com and mail.bucktownbullsbaseball.org) with Clarke's yes. The side-by-side sign-off of the Dec cutover copies and the youngfatherscare.org domain switch stay open and do not hold the closing.",
       "sites": [
         {
           "domain": "falloutshelterecovillage.org",
           "plan": "pages",
           "stage": "done",
           "repo": "FFC-EX-falloutshelterecovillage.org",
-          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa goes when the host closes (approved 2027-01-02).",
           "links": [
             {
               "label": "Draft PR 85",
               "url": "https://github.com/FreeForCharity/FFC-EX-falloutshelterecovillage.org/pull/85"
             }
           ],
-          "updated_at": "2026-12-25"
+          "updated_at": "2027-01-02"
         },
         {
           "domain": "makeacalendarinvite.org",
           "plan": "pages",
           "stage": "done",
           "repo": "FFC-EX-makeacalendarinvite.org",
-          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa goes when the host closes (approved 2027-01-02).",
           "links": [
             {
               "label": "Draft PR 37",
               "url": "https://github.com/FreeForCharity/FFC-EX-makeacalendarinvite.org/pull/37"
             }
           ],
-          "updated_at": "2026-12-25"
+          "updated_at": "2027-01-02"
         },
         {
           "domain": "armstrongacesbaseball.org",
           "plan": "pages",
           "stage": "done",
           "repo": "FFC-EX-armstrongacesbaseball.org",
-          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Email catch-all forward waiting on the club's Gmail verification. Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Email catch-all forward waiting on the club's Gmail verification. Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa goes when the host closes (approved 2027-01-02).",
           "links": [
             {
               "label": "Draft PR 97",
               "url": "https://github.com/FreeForCharity/FFC-EX-armstrongacesbaseball.org/pull/97"
             }
           ],
-          "updated_at": "2026-12-25"
+          "updated_at": "2027-01-02"
         },
         {
           "domain": "browncanyonranch.org",
           "plan": "pages",
           "stage": "done",
           "repo": "FFC-EX-browncanyonranch.org",
-          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa goes when the host closes (approved 2027-01-02).",
           "links": [
             {
               "label": "Draft PR 90",
               "url": "https://github.com/FreeForCharity/FFC-EX-browncanyonranch.org/pull/90"
             }
           ],
-          "updated_at": "2026-12-25"
+          "updated_at": "2027-01-02"
         },
         {
           "domain": "coronadonationalforestheritagesociety.org",
           "plan": "pages",
           "stage": "done",
           "repo": "FFC-EX-coronadonationalforestheritagesociety.org",
-          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa goes when the host closes (approved 2027-01-02).",
           "links": [
             {
               "label": "Draft PR 100",
               "url": "https://github.com/FreeForCharity/FFC-EX-coronadonationalforestheritagesociety.org/pull/100"
             }
           ],
-          "updated_at": "2026-12-25"
+          "updated_at": "2027-01-02"
         },
         {
           "domain": "bucktownbullsbaseball.org",
           "plan": "pages",
           "stage": "done",
           "repo": "FFC-EX-bucktownbullsbaseball.org",
-          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa goes when the host closes (approved 2027-01-02).",
           "links": [
             {
               "label": "PR 92 (merged)",
               "url": "https://github.com/FreeForCharity/FFC-EX-bucktownbullsbaseball.org/pull/92"
             }
           ],
-          "updated_at": "2026-12-25"
+          "updated_at": "2027-01-02"
         },
         {
           "domain": "instituteofforgiveness.org",
           "plan": "pages",
           "stage": "done",
           "repo": "FFC-EX-instituteofforgiveness.org",
-          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa goes when the host closes (approved 2027-01-02).",
           "links": [
             {
               "label": "Draft PR 103",
               "url": "https://github.com/FreeForCharity/FFC-EX-instituteofforgiveness.org/pull/103"
             }
           ],
-          "updated_at": "2026-12-25"
+          "updated_at": "2027-01-02"
         },
         {
           "domain": "nj4israel.org",
           "plan": "pages",
           "stage": "done",
           "repo": "FFC-EX-nj4israel.org",
-          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). DNS is in the charity's own Cloudflare account. Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). DNS is in the charity's own Cloudflare account. Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa goes when the host closes (approved 2027-01-02).",
           "links": [
             {
               "label": "Draft PR 100",
               "url": "https://github.com/FreeForCharity/FFC-EX-nj4israel.org/pull/100"
             }
           ],
-          "updated_at": "2026-12-25"
+          "updated_at": "2027-01-02"
         },
         {
           "domain": "aprilunlimited.com",
@@ -323,7 +323,7 @@
           "domain": "focus-on-free.com",
           "plan": "pages",
           "stage": "done",
-          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). It is served by a repository other than FFC-EX-focus-on-free.com; its footer names clarkemoyer/focus-on-free.com. Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa stays until its removal is approved.",
+          "note": "Live on GitHub Pages: apex and www point at Pages and the page loads over https (checked 2026-12-25). It is served by a repository other than FFC-EX-focus-on-free.com; its footer names clarkemoyer/focus-on-free.com. Side-by-side sign-off with Clarke is still open. The WordPress copy on HostPapa goes when the host closes (approved 2027-01-02).",
           "links": [
             {
               "label": "Draft PR 9",
@@ -331,7 +331,7 @@
             }
           ],
           "repo": "FFC-EX-focus-on-free.com",
-          "updated_at": "2026-12-25"
+          "updated_at": "2027-01-02"
         },
         {
           "domain": "savewatersaveplanet.org",
@@ -357,8 +357,8 @@
           "plan": "pages",
           "stage": "done",
           "repo": "FFC-EX-aprilhansen.com",
-          "note": "On GitHub Pages; apex and www both load over https (www fixed 2026-12-23 with a DNS-only CNAME). WordPress copy on HostPapa kept until removal is approved.",
-          "updated_at": "2026-12-25"
+          "note": "On GitHub Pages; apex and www both load over https (www fixed 2026-12-23 with a DNS-only CNAME). The WordPress copy on HostPapa goes when the host closes (approved 2027-01-02).",
+          "updated_at": "2027-01-02"
         },
         {
           "domain": "alltypetowing.com",
@@ -408,8 +408,8 @@
           "domain": "shelteraid.us",
           "plan": "retire",
           "stage": "done",
-          "note": "Clarke decided on 2026-12-25 not to build a site for it: the organization has closed, and the IRS lists its 501(c)(3) status as automatically revoked on 2026-05-15 with no reinstatement date. Its HostPapa backup held an unfinished draft page, saved on branch capture/shelteraid.us in FFC-IN-freeforcharity.org; nothing is published. The domain no longer points at the HostPapa server (#359). Its server account stays until Clarke approves the closing list.",
-          "updated_at": "2026-12-25"
+          "note": "Clarke decided on 2026-12-25 not to build a site for it: the organization has closed, and the IRS lists its 501(c)(3) status as automatically revoked on 2026-05-15 with no reinstatement date. Its HostPapa backup held an unfinished draft page, saved on branch capture/shelteraid.us in FFC-IN-freeforcharity.org; nothing is published. The domain no longer points at the HostPapa server (#359). Its server account goes when the host closes (approved 2027-01-02).",
+          "updated_at": "2027-01-02"
         },
         {
           "domain": "kieranrunnelsdev.org",

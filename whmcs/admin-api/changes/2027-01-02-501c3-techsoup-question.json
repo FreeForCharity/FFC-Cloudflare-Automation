@@ -1,0 +1,19 @@
+{
+  "description": "501(c)(3) application (pid 33): add the required question 'Have you been approved by TechSoup.org?' (Clarke 2027-01-02: \"Yes, add it\"). Same question and answers as field 9 on the pre-501(c)(3) form (pid 16) and the same place, sort order 1000, after the officers' consent box (904) and before the AI questions. No is listed first because the first option is preselected. The help link goes to the TechSoup guide, because /501c3/ has no TechSoup section yet.",
+  "changes": [
+    {
+      "action": "customfield.add",
+      "params": {
+        "type": "product",
+        "relid": 33,
+        "fieldtype": "dropdown",
+        "fieldname": "techsoup|Have you been approved by TechSoup.org?",
+        "description": "Required. TechSoup is how your charity gets QuickBooks, our accounting software. Choose No if you are not approved yet. TechSoup does not accept 501(c)(19) veterans organizations, so choose No if you are one. Help: https://ffcadmin.org/guides/techsoup/",
+        "fieldoptions": "No, Yes",
+        "required": true,
+        "showorder": true,
+        "sortorder": 1000
+      }
+    }
+  ]
+}

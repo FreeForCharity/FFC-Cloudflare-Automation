@@ -14,10 +14,15 @@ information about the charity that we have").
 What it draws (same paths and sizes as the template files it replaces):
   - logo: a round monogram in the brand colour plus the name as a wordmark;
   - icons/favicon: the monogram;
-  - hero, volunteer, support images: a brand-colour gradient with a soft
-    pattern and a motif picked from the mission (food, veterans, education,
-    health, animals, youth, faith, environment, arts, sports; else a heart);
-  - og-image: the same scene with the charity's name on it.
+  - hero, volunteer, support images: flat illustrations of a group of people
+    in the brand colour, under a badge with a motif picked from the mission
+    (food, veterans, education, health, animals, youth, faith, environment,
+    arts, sports; else a heart). The figures are plain shapes, never a likeness
+    of anyone. The hero is ROUND, because the site shows it in a round frame;
+  - og-image: a brand-colour gradient with the motif and the charity's name.
+
+--short-name: the name the charity goes by ("CARES"). When given, the logo's
+wordmark uses it, because a long full name is unreadable at header size.
 
 --mark: a PNG of the site's own header mark (scripts/capture-header-mark.mjs);
 when given, the tab and app icons are made from it instead of the monogram.
@@ -132,10 +137,10 @@ def font(size):
 
 
 # ------------------------------------------------------------------ motifs
-def draw_heart(d, cx, cy, s, fill):
+def draw_heart(d, cx, cy, s, fill, steps=240):
     pts = []
-    for i in range(240):
-        t = 2 * math.pi * i / 240
+    for i in range(steps):
+        t = 2 * math.pi * i / steps
         x = 16 * math.sin(t) ** 3
         y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
         pts.append((cx + x * s / 16, cy - y * s / 16))
@@ -149,6 +154,29 @@ def draw_star(d, cx, cy, s, fill):
         a = -math.pi / 2 + i * math.pi / 5
         pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
     d.polygon(pts, fill=fill)
+
+
+def leaf(cx, cy, s):
+    """A pointed oval leaning to the upper right."""
+    pts = []
+    for side in (1, -1):
+        for i in range(41):
+            t = i / 40 if side == 1 else 1 - i / 40
+            along, across = (t * 2 - 1) * s * 1.08, side * math.sin(math.pi * t) * s * 0.56
+            pts.append((cx + (along + across) * 0.7071, cy - (along - across) * 0.7071))
+    return pts
+
+
+def flame(cx, cy, s):
+    """A flame: round at the base, drawn up to a tip that leans a little."""
+    pts = []
+    for side in (1, -1):
+        for i in range(41):
+            t = i / 40 if side == 1 else 1 - i / 40  # 0 at the base, 1 at the tip
+            width = math.sin(math.pi * t ** 0.62) * s * (0.68 if side == 1 else 0.62)
+            sway = math.sin(math.pi * 2 * t) * s * 0.16
+            pts.append((cx + side * width + sway, cy + s * (0.95 - 1.95 * t)))
+    return pts
 
 
 def draw_motif(d, motif, cx, cy, s, fill, bg):
@@ -183,13 +211,13 @@ def draw_motif(d, motif, cx, cy, s, fill, bg):
             d.ellipse([x - r, hy - r, x + r, hy + r], fill=fill)
             bw = s * 0.55 * k
             d.pieslice([x - bw, hy + r * 1.3, x + bw, hy + r * 1.3 + bw * 2.2], 180, 360, fill=fill)
-    elif motif == 'faith':  # dove-free: a simple flame/light
-        d.ellipse([cx - s * 0.55, cy - s * 0.1, cx + s * 0.55, cy + s * 0.9], fill=fill)
-        d.polygon([(cx, cy - s), (cx - s * 0.55, cy + s * 0.35), (cx + s * 0.55, cy + s * 0.35)], fill=fill)
-    elif motif == 'environment':  # leaf
-        d.chord([cx - s, cy - s, cx + s * 0.6, cy + s * 0.6], 315, 135, fill=fill)
-        d.chord([cx - s * 0.6, cy - s * 0.6, cx + s, cy + s], 135, 315, fill=fill)
-        d.line([(cx - s * 0.7, cy + s * 0.7), (cx + s * 0.55, cy - s * 0.55)], fill=bg, width=w)
+    elif motif == 'faith':  # a flame
+        d.polygon(flame(cx, cy, s), fill=fill)
+        d.polygon(flame(cx, cy + s * 0.42, s * 0.5), fill=bg)
+    elif motif == 'environment':  # a leaf on its stem
+        d.polygon(leaf(cx, cy, s), fill=fill)
+        d.line([(cx - s * 0.95, cy + s * 0.95), (cx + s * 0.38, cy - s * 0.38)], fill=bg, width=w)
+        d.line([(cx - s * 0.95, cy + s * 0.95), (cx - s * 0.62, cy + s * 0.62)], fill=fill, width=w)
     elif motif == 'arts':  # music note
         d.ellipse([cx - s * 0.75, cy + s * 0.25, cx - s * 0.05, cy + s * 0.85], fill=fill)
         d.rectangle([cx - s * 0.17, cy - s * 0.9, cx - s * 0.05, cy + s * 0.55], fill=fill)
@@ -390,11 +418,113 @@ def scene(w, h, colour, motif, title=None):
     return im.resize((w, h), Image.LANCZOS)
 
 
+# ------------------------------------------------------- people illustrations
+WARM, COOL = (238, 146, 72), (64, 145, 150)
+
+
+def accent_for(colour):
+    """A warm second colour, or a cool one when the brand is itself red or orange."""
+    h, _, s = colorsys.rgb_to_hls(*(v / 255 for v in colour))
+    return COOL if s > 0.2 and (h < 0.14 or h > 0.95) else WARM
+
+
+def backdrop(W, H, top, bot):
+    col = Image.new('RGB', (1, H))
+    for y in range(H):
+        t = y / max(1, H - 1)
+        col.putpixel((0, y), tuple(int(a + (b - a) * t) for a, b in zip(top, bot)))
+    return col.resize((W, H))
+
+
+def hill(d, W, H, y0, amp, phase, waves, fill):
+    xs = [W * i / 200 for i in range(201)]
+    pts = [(x, y0 + amp * math.sin(phase + 2 * math.pi * waves * x / W)) for x in xs]
+    d.polygon(pts + [(W, H), (0, H)], fill=fill)
+
+
+def person(d, x, base, s, body, head, outline):
+    """Head and shoulders standing on `base`, outlined against the neighbours."""
+    r, bw, top, o = s * 0.27, s * 0.46, base - s * 0.95, s * 0.035
+    hy = top - r * 1.18
+    for e, body_fill, head_fill in ((o, outline, outline), (0, body, head)):
+        d.rounded_rectangle([x - bw - e, top - e, x + bw + e, base + s], radius=bw * 0.92 + e, fill=body_fill)
+        d.ellipse([x - r - e, hy - r - e, x + r + e, hy + r + e], fill=head_fill)
+
+
+def crowd(d, x0, x1, base, s, n, colour, accent):
+    bodies = [colour, tint(colour, 0.42), accent, shade(colour, 0.3), tint(colour, 0.2)]
+    sizes = [1, 0.84, 1.07, 0.84, 0.97, 0.8]
+    step = (x1 - x0) / max(1, n - 1)
+    for i in sorted(range(n), key=lambda i: (i % 2 == 0, i)):  # the smaller, odd ones stand behind
+        b = bodies[(i * 2) % len(bodies)]
+        person(d, x0 + step * i, base, s * sizes[i % len(sizes)], b, tint(b, 0.45), tint(colour, 0.93))
+
+
+def badge(d, cx, cy, r, colour, motif):
+    for k, t in ((1.58, 0.82), (1.29, 0.7)):
+        d.ellipse([cx - r * k, cy - r * k, cx + r * k, cy + r * k], fill=tint(colour, t))
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=colour)
+    draw_motif(d, motif, cx, cy, r * 0.55, (255, 255, 255), colour)
+
+
+def small_hearts(d, W, H, spots):
+    for fx, fy, k, fill in spots:
+        draw_heart(d, W * fx, H * fy, min(W, H) * k, fill)
+
+
+def hero_art(size, colour, motif, accent=None):
+    """The hero: always cut to a circle, because its frame on the site is one."""
+    accent = accent or accent_for(colour)
+    W = H = size * 3
+    im = backdrop(W, H, tint(colour, 0.9), tint(colour, 0.74))
+    d = ImageDraw.Draw(im)
+    badge(d, W * 0.5, H * 0.33, W * 0.19, colour, motif)
+    soft = tint(colour, 0.4)
+    small_hearts(d, W, H, [(0.2, 0.36, 0.022, accent), (0.8, 0.3, 0.028, accent), (0.14, 0.52, 0.014, soft), (0.86, 0.5, 0.016, soft)])
+    hill(d, W, H, H * 0.72, H * 0.03, 0.6, 0.9, tint(colour, 0.55))
+    crowd(d, W * 0.2, W * 0.8, H * 0.93, W * 0.2, 5, colour, accent)
+    hill(d, W, H, H * 0.9, H * 0.018, 2.6, 0.7, shade(colour, 0.18))
+    return round_hero(im.resize((size, size), Image.LANCZOS))
+
+
+def volunteer_art(w, h, colour, motif, accent=None):
+    accent = accent or accent_for(colour)
+    W, H = w * 2, h * 2
+    im = backdrop(W, H, tint(colour, 0.92), tint(colour, 0.72))
+    d = ImageDraw.Draw(im)
+    badge(d, W * 0.5, H * 0.26, H * 0.155, colour, motif)
+    soft = tint(colour, 0.45)
+    small_hearts(d, W, H, [(0.17, 0.27, 0.03, accent), (0.29, 0.15, 0.02, soft), (0.72, 0.17, 0.026, accent), (0.85, 0.3, 0.02, soft)])
+    hill(d, W, H, H * 0.66, H * 0.05, 0.4, 1.1, tint(colour, 0.58))
+    crowd(d, W * 0.1, W * 0.9, H * 0.95, H * 0.33, 9, colour, accent)
+    hill(d, W, H, H * 0.9, H * 0.02, 2.4, 1.1, shade(colour, 0.18))
+    return im.resize((w, h), Image.LANCZOS)
+
+
+def support_art(w, h, colour, accent=None):
+    accent = accent or accent_for(colour)
+    W, H = w * 3, h * 3
+    im = backdrop(W, H, tint(colour, 0.9), tint(colour, 0.72))
+    d = ImageDraw.Draw(im)
+    cx, cy = W * 0.5, H * 0.42
+    for r, t in ((0.40, 0.84), (0.32, 0.72)):
+        d.ellipse([cx - H * r, cy - H * r, cx + H * r, cy + H * r], fill=tint(colour, t))
+    hill(d, W, H, H * 0.74, H * 0.04, 0.4, 1, tint(colour, 0.58))
+    draw_heart(d, cx, cy, H * 0.25, accent)
+    draw_heart(d, cx, cy - H * 0.004, H * 0.13, (255, 255, 255))
+    soft = tint(colour, 0.45)
+    small_hearts(d, W, H, [(0.18, 0.3, 0.04, soft), (0.82, 0.26, 0.05, soft), (0.1, 0.5, 0.025, accent), (0.9, 0.5, 0.03, accent)])
+    crowd(d, W * 0.1, W * 0.34, H * 0.97, H * 0.25, 3, colour, accent)
+    crowd(d, W * 0.66, W * 0.9, H * 0.97, H * 0.25, 3, colour, accent)
+    hill(d, W, H, H * 0.92, H * 0.02, 2.4, 1, shade(colour, 0.18))
+    return im.resize((w, h), Image.LANCZOS)
+
+
 TARGETS = {
     'Images/logo.webp': lambda c, n, i, m: logo(c, n, i),
-    'Images/figma-hero-img.webp': lambda c, n, i, m: round_hero(scene(890, 890, c, m)),
-    'Images/Volunteer-with-Us.webp': lambda c, n, i, m: scene(1083, 607, c, m),
-    'Images/support-free-for-charity.webp': lambda c, n, i, m: scene(578, 386, c, m),
+    'Images/figma-hero-img.webp': lambda c, n, i, m: hero_art(890, c, m),
+    'Images/Volunteer-with-Us.webp': lambda c, n, i, m: volunteer_art(1083, 607, c, m),
+    'Images/support-free-for-charity.webp': lambda c, n, i, m: support_art(578, 386, c),
     'Images/og-image.png': lambda c, n, i, m: scene(1200, 630, c, m, title=n),
     'icon.png': lambda c, n, i, m: monogram(32, c, i),
     'apple-icon.png': lambda c, n, i, m: monogram(180, c, i, transparent=False),
@@ -437,6 +567,7 @@ def main(argv=None):
     ap.add_argument('--color', default='')
     ap.add_argument('--mission', default='')
     ap.add_argument('--initials', default='')
+    ap.add_argument('--short-name', default='', help='the name the charity goes by; used for the logo wordmark')
     ap.add_argument('--mark', default='', help="PNG of the site's own header mark (scripts/capture-header-mark.mjs); icons are made from it")
     ap.add_argument('--manifest', default=os.path.join(PLACEHOLDER_DIR, 'manifest.json'))
     ap.add_argument('--force', action='store_true', help='replace even files the charity changed')
@@ -468,7 +599,8 @@ def main(argv=None):
             im = mark_logo(mark, colour)
             used.add('logo')
         else:
-            im = make(colour, a.name, initials, motif)
+            label = a.short_name.strip() if rel == 'Images/logo.webp' and a.short_name.strip() else a.name
+            im = make(colour, label, initials, motif)
         if rel.endswith('.ico'):
             im.save(path, sizes=[(16, 16), (32, 32), (48, 48)])
         elif rel.endswith('.webp'):

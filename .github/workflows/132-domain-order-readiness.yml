@@ -1,0 +1,130 @@
+name: '132. Domain - Is the Site Ready for an Order? (Read-only) [GH]'
+run-name: >-
+  CHECK ONLY, changes nothing: is the site for ${{ inputs.domain }} ready for FFC to buy its domain
+
+# Says whether a charity's site is ready for FFC to buy its domain, and lists what is missing on the
+# run's page with how to fix each thing.
+#
+# Clarke, 2027-01-01, after a domain was bought for a site that was not ready: "we
+# never buy a domain name for a site that does not have a charity-specific maintainer added with at
+# least write permissions", then "add that check to a domain order and note the failure back on the
+# run if they don't have it. Same with other missing items."
+#
+# Two ways in:
+#   * 113 and 231 call it BEFORE their job that waits for approval, so nobody is asked to approve an
+#     order that is going to be refused. The order needs this job to succeed.
+#   * From the Actions tab, to see where a site stands before anybody orders. No approval needed.
+#
+# What stops an order and what only warns: config/domain-order-readiness.json.
+# What it looks at and how: scripts/domain-order-readiness.py.
+
+on:
+  workflow_dispatch:
+    inputs:
+      domain:
+        description: 'Domain the charity wants (e.g., example.org)'
+        required: true
+        type: string
+      site_repo:
+        description: "The site's repository, if it isn't FFC-EX-<domain>"
+        required: false
+        type: string
+        default: ''
+
+  workflow_call:
+    inputs:
+      domain:
+        description: 'Domain the charity wants (e.g., example.org)'
+        required: true
+        type: string
+      site_repo:
+        description: "The site's repository, if it isn't FFC-EX-<domain>"
+        required: false
+        type: string
+        default: ''
+      report_only:
+        description: 'Say what is missing without failing (for a run that orders nothing).'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  # For the Azure login below. A caller's job has to grant it too.
+  id-token: write
+
+jobs:
+  check:
+    name: Is the site ready for its own domain? (no approval)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: github-prod-read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Azure login (OIDC, read lane)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ vars.READ_ALL_FFC_AZURE_KV_CLIENT_ID }}
+          tenant-id: ${{ vars.READ_ALL_FFC_AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      # The READ PAT (the one 702/726/754 use). Listing who has access to another repository
+      # is the one thing here that github.token cannot do.
+      - name: Load the read-only GitHub PAT from Key Vault
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="$(az keyvault secret show \
+            --vault-name kv-ffc-admin-prod-cbm \
+            --name read-all-cbm-ffc-copilot-mcp-github-pat \
+            --query value -o tsv)"
+          if [ -z "$token" ]; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat came back empty from Key Vault - check the reader identity's role on kv-ffc-admin-prod-cbm."
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          # Liveness, not just presence (#1102): a revoked-but-present PAT clears
+          # the emptiness check and fails later inside a script naming the wrong
+          # subsystem. Probe by status code only; the token never reaches output.
+          # A 200 proves the token AUTHENTICATES. It proves nothing about SCOPE --
+          # this read PAT answers 200 here whatever it may read, so a green probe
+          # is not a licence to assume every later read will work.
+          hdrs="$(mktemp)"
+          code="$(curl -sS -o /dev/null -D "$hdrs" -w '%{http_code}' \
+            -H "Authorization: Bearer $token" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/user || true)"
+          remaining="$(awk 'tolower($1) == "x-ratelimit-remaining:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          retry_after="$(awk 'tolower($1) == "retry-after:" { gsub(/\r/, "", $2); print $2 }' "$hdrs" | tail -n 1)"
+          rm -f "$hdrs"
+          if [ "$code" = "403" ] && { [ "$remaining" = "0" ] || [ -n "$retry_after" ]; }; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat returned 403 from GET /user with x-ratelimit-remaining='$remaining' retry-after='$retry_after' -- that is a rate limit, not a credential fault. The token is live: do not remint it, re-run once the window resets."
+            exit 1
+          fi
+          if [ "$code" = "401" ] || [ "$code" = "403" ]; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat returned $code from GET /user: the token is revoked, expired, or its access was removed -- it is not missing, and it is not throttled (the rate-limit headers were checked first). Key Vault returned a value. Remedy is a new version of the secret in kv-ffc-admin-prod-cbm, not a role change."
+            exit 1
+          fi
+          if [ "$code" != "200" ]; then
+            echo "::error::read-all-cbm-ffc-copilot-mcp-github-pat could not be verified: GET /user answered $code (000 means the request never completed). Refusing to continue with an unverified credential rather than failing later inside a script."
+            exit 1
+          fi
+          d="READPAT_EOF_${RANDOM}${RANDOM}"
+          {
+            echo "READ_GH_TOKEN<<${d}"
+            echo "$token"
+            echo "${d}"
+          } >> "$GITHUB_ENV"
+
+      - name: Look at the site and who can work on it
+        shell: bash
+        env:
+          GH_TOKEN: ${{ env.READ_GH_TOKEN }}
+          IN_DOMAIN: ${{ inputs.domain }}
+          IN_SITE_REPO: ${{ inputs.site_repo }}
+          IN_REPORT_ONLY: ${{ inputs.report_only || false }}
+        run: |
+          python3 scripts/domain-order-readiness.py \
+            "--domain=$IN_DOMAIN" "--repo=$IN_SITE_REPO" "--report-only=$IN_REPORT_ONLY"

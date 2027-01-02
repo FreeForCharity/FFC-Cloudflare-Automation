@@ -22,6 +22,10 @@ run-name: >-
 #   * no_email defaults to true so a first live run cannot surprise a charity
 #     with an unexpected order confirmation. Turn it off deliberately.
 #
+# A `register` order also needs the charity's site to be ready for its own domain. Workflow 132 checks
+# that first, before the approval, and the run stops there when something is missing. A transfer moves
+# a domain the charity already has, so it isn't checked.
+#
 # Find client_id with 221 (Application Search) or 219 (Application Detail).
 # Confirm the registrar situation first with 123 (Inbound Transfer Preflight).
 
@@ -80,6 +84,11 @@ on:
         required: false
         type: boolean
         default: true
+      site_repo:
+        description: "register only: the site's repository, if it isn't FFC-EX-<domain>"
+        required: false
+        type: string
+        default: ''
       issue_number:
         description: 'Optional: issue number to comment the result back to'
         required: false
@@ -97,7 +106,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  readiness:
+    if: inputs.order_type == 'register'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/132-domain-order-readiness.yml
+    with:
+      domain: ${{ inputs.domain }}
+      site_repo: ${{ inputs.site_repo }}
+
   add_order:
+    needs: [readiness]
+    if: >-
+      !cancelled() && (inputs.order_type == 'transfer' || needs.readiness.result == 'success')
     runs-on: windows-latest
     environment: whmcs-prod
 

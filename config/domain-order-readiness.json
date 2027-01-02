@@ -1,0 +1,30 @@
+{
+  "$comment": "What a charity's site needs before FFC buys its domain. Read by scripts/domain-order-readiness.py (workflow 132, which 113 and 231 call before their approval). 'block' stops the order, 'warn' lets it go on and says so on the run's page. Change a word here to change the rule. 'site' and 'maintainer' must stay 'block' (Clarke, 2027-01-01: never buy a domain name for a site that does not have a charity-specific maintainer added with at least write permissions).",
+  "items": {
+    "site": "block",
+    "maintainer": "block",
+    "logo": "block",
+    "sections": "block",
+    "email": "block",
+    "ein": "block",
+    "team": "block",
+    "donationUrl": "block",
+    "facebook": "block",
+    "linkedin": "block",
+    "volunteerUrl": "warn",
+    "phone": "warn",
+    "address": "warn",
+    "guidestar": "warn",
+    "photos": "warn"
+  },
+  "ffcPeople": ["clarkemoyer", "Christo6", "Tyler-Carlotto"],
+  "standInCommits": [
+    "^Initial commit$",
+    "^chore: seed ",
+    "^chore: apply footer \\+ leadership content",
+    "^(fix: )?replace Free For Charity's images with the charity's own",
+    "^(fix|feat): fill the site from the .*application",
+    "^fix: replace the square placeholder pictures"
+  ],
+  "realImages": {}
+}

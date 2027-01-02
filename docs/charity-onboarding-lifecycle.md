@@ -86,7 +86,8 @@ Pick the path that matches the domain's origin:
 
 - **New domain (FFC buys it):** file template **01**; **113. Domain - Registrar Search / Check /
   Register** handles availability, purchase, and zone creation. Live registration needs
-  `mode=execute-register` **and** a typed `confirm_domain` match. See
+  `mode=execute-register` **and** a typed `confirm_domain` match, and the charity's site has to be
+  ready first (**132** lists what is missing). See
   [cloudflare-domain-registration.md](cloudflare-domain-registration.md).
 - **Existing domain (transfer in / point NS):** file template **03**, then **102. Domain - Add to
   FFC Cloudflare + WHMCS Nameservers** creates the zone and, unless told not to, repoints the

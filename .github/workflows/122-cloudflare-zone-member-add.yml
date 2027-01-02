@@ -49,6 +49,22 @@ jobs:
       contents: read
       id-token: write
     steps:
+      # This repository is public and so are its run logs, and every step's log
+      # header prints its env: values. Mask the invitee's address before any step
+      # maps it into env:. Read it from the event payload so the value never
+      # appears in this step's own header or command line.
+      - name: Mask invitee address
+        shell: pwsh
+        run: |
+          $ev = Get-Content -Raw -LiteralPath $env:GITHUB_EVENT_PATH | ConvertFrom-Json
+          $addr = "$($ev.inputs.email)".Trim()
+          if ($addr) {
+            Write-Output "::add-mask::$addr"
+            $lower = $addr.ToLowerInvariant()
+            if ($lower -cne $addr) { Write-Output "::add-mask::$lower" }
+          }
+          Write-Output 'Invitee address masked for this job.'
+
       - uses: actions/checkout@v7.0.1
 
       - uses: ./.github/actions/cloudflare-tokens-from-kv
@@ -103,6 +119,22 @@ jobs:
       contents: read
       id-token: write
     steps:
+      # This repository is public and so are its run logs, and every step's log
+      # header prints its env: values. Mask the invitee's address before any step
+      # maps it into env:. Read it from the event payload so the value never
+      # appears in this step's own header or command line.
+      - name: Mask invitee address
+        shell: pwsh
+        run: |
+          $ev = Get-Content -Raw -LiteralPath $env:GITHUB_EVENT_PATH | ConvertFrom-Json
+          $addr = "$($ev.inputs.email)".Trim()
+          if ($addr) {
+            Write-Output "::add-mask::$addr"
+            $lower = $addr.ToLowerInvariant()
+            if ($lower -cne $addr) { Write-Output "::add-mask::$lower" }
+          }
+          Write-Output 'Invitee address masked for this job.'
+
       - uses: actions/checkout@v7.0.1
 
       - uses: ./.github/actions/cloudflare-tokens-from-kv

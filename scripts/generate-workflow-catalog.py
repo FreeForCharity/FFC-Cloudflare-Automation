@@ -28,7 +28,7 @@ CATEGORIES = {
     "3": ("Microsoft (M365 / Azure / Graph)", "MS"),
     "4": ("Zeffy", "ZEFFY"),
     "5": ("Google", "GOOGLE"),
-    "6": ("WPMUDEV", "WPMUDEV"),
+    "6": ("Hosting (WPMUDEV / Hostinger)", "HOSTING"),
     "7": ("GitHub (Website + Repo)", "GH"),
     "8": ("Candid (GuideStar)", "CANDID"),
     "9": ("Reserved", "-"),

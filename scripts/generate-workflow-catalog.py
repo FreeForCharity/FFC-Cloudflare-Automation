@@ -9,6 +9,37 @@ Parses every .github/workflows/*.yml plus docs/workflow-safety-and-approvals.md 
 
 Run from the repo root:  python3 scripts/generate-workflow-catalog.py
 CI treats a dirty regeneration as a failure (run with --check).
+
+WHAT THE `inputs` FIELD IS FOR, AND WHAT IT DOES NOT PROVE (#1805)
+    Each row carries the workflow's declared `workflow_dispatch` /
+    `workflow_call` input names. The point is NOT that the catalog needs the
+    list -- it is that the safety doc's `guard` prose names inputs ("refuses
+    live sites unless `force=true`"), and that sentence can go stale the moment
+    a workflow moves a refusal onto a different input. #1796 did exactly that:
+    it moved 702's sibling-domain scan off `force` and onto a new
+    `force_sibling`, and two operator-facing files went on saying `force=true`
+    through five green reviews. The run's own `::error::` ended up telling the
+    operator the published doc was wrong.
+
+    With the names in the catalog, any add, remove or rename fails `--check`
+    until the catalog is regenerated -- and the regeneration diff lands in the
+    same file, a few lines from the `guard` text, in the same PR that changed
+    the behaviour. That is the whole mechanism: it puts the prose in front of
+    the person who just changed what it describes.
+
+    SO BE PRECISE ABOUT THE LIMIT: a green `--check` means "nobody added or
+    removed an input since the catalog was written". It does NOT mean the
+    safety doc describes the workflow, and it cannot. The guard sentence is
+    prose about which input gates which refusal, and nothing here reads the
+    conditions that produce a refusal. Do not read a passing `--check` as
+    verification of the `guard` column.
+
+    A NAME-EXISTENCE CHECK WAS TRIED AND DOES NOT WORK -- do not rebuild it.
+    #1805 measured it: extracting every `name=value` token from all 126 `guard`
+    cells and checking each name against the workflow's declared inputs
+    returned 0 mismatches, including on #1796's own pre-fix tree. `force` was
+    still a declared input; it had simply stopped gating the refusal the
+    sentence attributed to it. The failure was in the reassuring direction.
 """
 import glob
 import json
@@ -44,11 +75,7 @@ def trigger_names(doc) -> list[str]:
     normalise here; anything else yields [] rather than raising, because a
     catalog row is not the right place to fail a whole regeneration.
     """
-    block = None
-    for key in ("on", True):
-        if isinstance(doc, dict) and key in doc:
-            block = doc[key]
-            break
+    block = trigger_block(doc)
     if isinstance(block, str):
         return [block]
     if isinstance(block, list):
@@ -56,6 +83,111 @@ def trigger_names(doc) -> list[str]:
     if isinstance(block, dict):
         return [str(k) for k in block]
     return []
+
+
+def trigger_block(doc):
+    """The `on:` mapping from a parsed workflow document, or None.
+
+    Split out of `trigger_names` so the inputs reader below cannot drift from
+    it on the YAML-1.1 detail: `on:` is the boolean True, so a reader that
+    checks only the string key sees no triggers and no inputs at all.
+    """
+    for key in ("on", True):
+        if isinstance(doc, dict) and key in doc:
+            return doc[key]
+    return None
+
+
+# The two triggers that can carry an `inputs:` mapping. `workflow_call` is in
+# the list deliberately: a reusable workflow's inputs are how another workflow
+# reaches it, and 729 is a `Writes (live default)` workflow on `github-prod`
+# that is a `workflow_call` target (#1084). Omitting it would leave the inputs
+# of exactly the workflows whose guard prose matters most untracked.
+INPUT_BEARING_TRIGGERS = ("workflow_dispatch", "workflow_call")
+
+
+def input_names(doc) -> list[str]:
+    """Sorted union of declared `workflow_dispatch` / `workflow_call` input names.
+
+    Read from the PARSED document, never by text match -- #1084 is the standing
+    reason this generator needs PyYAML at all: a regex over the raw `on:` block
+    stops at the first blank line and under-reports silently.
+
+    Every shape that is not a mapping yields [] rather than raising: `on: push`,
+    `on: [workflow_dispatch]` and a bare `workflow_dispatch:` (which parses to
+    None) all declare the trigger with no inputs, and a document that failed to
+    parse must not have inputs invented for it.
+    """
+    block = trigger_block(doc)
+    if not isinstance(block, dict):
+        return []
+    names: set[str] = set()
+    for trigger in INPUT_BEARING_TRIGGERS:
+        cfg = block.get(trigger)
+        if not isinstance(cfg, dict):
+            continue
+        inputs = cfg.get("inputs")
+        if isinstance(inputs, dict):
+            names.update(str(k) for k in inputs)
+    return sorted(names)
+
+
+def input_drift(cat, old_js) -> list[str]:
+    """Per-workflow input differences between a fresh build and the committed catalog.
+
+    Returns one human-readable line per workflow whose declared inputs no
+    longer match the catalog's, naming the added and removed names (#1805).
+
+    This is strictly a better MESSAGE than the generic "catalog out of date",
+    not an extra detection: any input change also makes the JSON dirty, so the
+    dirty-file check already fails. What it adds is the diagnosis -- "702
+    added force_sibling" rather than "docs/workflow-catalog.json differs" --
+    because the action a reader has to take is to re-read that workflow's guard
+    sentence, and the generic message does not prompt that.
+    """
+    try:
+        old = json.loads(old_js) if old_js else None
+    except json.JSONDecodeError:
+        # A catalog that will not parse is the dirty-file check's business;
+        # reporting every workflow as drifted here would bury that.
+        return []
+    if not isinstance(old, dict):
+        return []
+    old_rows = {}
+    for row in old.get("workflows", []):
+        if isinstance(row, dict) and "file" in row:
+            old_rows[row["file"]] = row
+    if not old_rows:
+        return []
+    # One line, not 138. Before the first regeneration after #1805 no row has
+    # an `inputs` key, and reporting each one as "added everything" would be
+    # technically true and completely unreadable.
+    if not any("inputs" in row for row in old_rows.values()):
+        return [
+            f"{OUT_JSON} predates input tracking (#1805): no row carries an `inputs` "
+            f"key. Regenerate once; the per-workflow comparison takes over after that."
+        ]
+    findings = []
+    for w in cat["workflows"]:
+        prev = old_rows.get(w["file"])
+        if prev is None:
+            # A workflow with no committed row at all is a new (or renamed)
+            # file. The dirty-file check reports it; calling every input of it
+            # "added" would be noise on top of that.
+            continue
+        was = sorted(str(x) for x in (prev.get("inputs") or []))
+        now = list(w["inputs"])
+        if was == now:
+            continue
+        added = [n for n in now if n not in was]
+        removed = [n for n in was if n not in now]
+        parts = []
+        if added:
+            parts.append("added " + ", ".join(added))
+        if removed:
+            parts.append("removed " + ", ".join(removed))
+        findings.append(f"{w['file']} (workflow {w['number']}): {'; '.join(parts)}")
+    return findings
 
 
 def parse_safety_table():
@@ -123,6 +255,10 @@ def parse_workflow(path):
         "apis": apis,
         "file": path.replace("\\", "/").split("/")[-1],
         "triggers": sorted(set(triggers)),
+        # Declared dispatch/call input NAMES. Not for the public page's benefit
+        # -- this is the field that makes an input change collide with the
+        # `guard` prose a few lines away in the same file (#1805).
+        "inputs": input_names(doc),
         "environments": envs,
         "description": desc,
     }
@@ -229,6 +365,20 @@ def main():
         old_js = ""
 
     if check:
+        # Reported BEFORE the dirty-file list, and named per workflow. An input
+        # change always makes the JSON dirty too, so this never fires alone --
+        # it is the specific diagnosis in front of the generic one, because
+        # "702 added force_sibling" tells the author to re-read 702's guard
+        # sentence and "docs/workflow-catalog.json differs" does not (#1805).
+        drift = input_drift(cat, old_js)
+        if drift:
+            print(
+                "Workflow inputs changed (#1805). Re-read each of these workflows' `guard` "
+                "cell in docs/workflow-safety-and-approvals.md -- if a refusal now gates on a "
+                "different input, that sentence is stale, and regenerating alone will not fix it:"
+            )
+            for d in drift:
+                print("  -", d)
         dirty = []
         if old_js != js:
             dirty.append(OUT_JSON)
@@ -238,6 +388,10 @@ def main():
             print("Catalog out of date; regenerate with scripts/generate-workflow-catalog.py:")
             for d in dirty:
                 print("  -", d)
+            return 1
+        if drift:
+            # Unreachable while any input change dirties the JSON, kept so the
+            # exit code can never disagree with a finding that was printed.
             return 1
         print(f"Catalog up to date ({len(cat['workflows'])} workflows).")
         return 0

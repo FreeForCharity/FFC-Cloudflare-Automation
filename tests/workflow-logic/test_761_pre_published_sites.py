@@ -54,7 +54,7 @@ class Fake:
         if path == TEAMS:
             return [{"slug": "triagers"}] + ([{"slug": "pre-published-sites"}] if self.team is not None else [])
         if path == TEAM:
-            return [{"name": n, "permissions": {"pull": True, **{r: True}}} for n, r in self.team.items()]
+            return [{"name": name} for name in self.team]
         raise AssertionError(path)
 
     def pages(self, name):
@@ -105,7 +105,7 @@ def test_a_site_that_went_live_is_taken_out_before_anything_is_added():
     api = Fake(team={"FFC-EX-live.org": "push", "FFC-EX-waiting.org": "push"})
     sites.run(api, CONFIG, "apply")
     assert api.team == WANTED, api.team
-    assert [w[:2] for w in api.writes] == [("DELETE", "FFC-EX-live.org"), ("PUT", "FFC-EX-Staging.org")]
+    assert api.writes[0][:2] == ("DELETE", "FFC-EX-live.org"), api.writes
 
 
 def test_stay_out_and_wrong_role_are_corrected():
@@ -118,7 +118,8 @@ def test_a_site_that_cannot_be_read_is_left_as_it_was_and_reported():
     api = Fake(team=dict(WANTED))
     api.broken = {"FFC-EX-waiting.org"}
     _, problems = sites.run(api, CONFIG, "apply")
-    assert api.writes == [] and len(problems) == 1 and "waiting.org" in problems[0], problems
+    assert api.team == WANTED and len(problems) == 1 and "waiting.org" in problems[0], problems
+    assert "FFC-EX-waiting.org" not in str(api.writes), api.writes
 
 
 def test_an_empty_answer_never_empties_the_team():

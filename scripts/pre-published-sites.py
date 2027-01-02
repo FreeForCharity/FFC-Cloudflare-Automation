@@ -40,7 +40,6 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 ORG = "FreeForCharity"
 CONFIG = pathlib.Path(__file__).resolve().parents[1] / "config" / "pre-published-sites.json"
 REPO = re.compile(r"FFC-EX-[A-Za-z0-9.-]+\Z")
-ROLES = ("admin", "maintain", "push", "triage", "pull")
 
 
 class Blocked(Exception):
@@ -150,28 +149,24 @@ def classify(api, config):
 
 
 def read_team(api, config):
-    """The team's repositories as {name: role}, or None when there is no such team yet."""
+    """The names of the team's repositories, or None when there is no such team yet."""
     slug = config["team_slug"]
     # A 404 on one team can also mean "may not look", so the whole list decides.
     if slug not in {team.get("slug") for team in api.list(f"/orgs/{ORG}/teams")}:
         return None
-    team = {}
-    for repo in api.list(f"/orgs/{ORG}/teams/{slug}/repos"):
-        granted = repo.get("permissions") or {}
-        team[repo["name"]] = next((role for role in ROLES if granted.get(role)), "none")
-    return team
+    return {repo["name"] for repo in api.list(f"/orgs/{ORG}/teams/{slug}/repos")}
 
 
 def plan(waiting, unreadable, team):
     """(add, remove). A site we could not read is neither added nor removed."""
     unknown = {name for name, _ in unreadable}
-    team = team or {}
-    add = [name for name in waiting if team.get(name) != "push"]
-    remove = sorted(set(team) - set(waiting) - unknown, key=str.casefold)
+    team = team or set()
+    add = [name for name in waiting if name not in team]
+    remove = sorted(team - set(waiting) - unknown, key=str.casefold)
     return add, remove
 
 
-def apply(api, config, add, remove, team):
+def apply(api, config, waiting, remove, team):
     slug = config["team_slug"]
     if team is None:
         api.call(
@@ -187,7 +182,9 @@ def apply(api, config, add, remove, team):
     # Live sites go out first, so a run that stops halfway has done the part that matters most.
     for name in remove:
         api.call("DELETE", f"/orgs/{ORG}/teams/{slug}/repos/{ORG}/{name}", expected=(204,))
-    for name in add:
+    # Every site, not only the new ones: it is the same call, and it puts a role that somebody
+    # changed by hand back to Write.
+    for name in waiting:
         api.call(
             "PUT",
             f"/orgs/{ORG}/teams/{slug}/repos/{ORG}/{name}",
@@ -232,7 +229,7 @@ def run(api, config, mode):
     team = read_team(api, config)
     add, remove = plan(waiting, unreadable, team)
     if mode == "apply":
-        apply(api, config, add, remove, team)
+        apply(api, config, waiting, remove, team)
         left = plan(waiting, unreadable, read_team(api, config))
         if left != ([], []):
             raise Blocked(f"the team still differs from the list after the run: {left}")

@@ -121,10 +121,19 @@ jobs:
           }
           $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
+      - name: Encrypt whmcs_domain_order_url_verify (client data; public repo)
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            artifacts/whmcs/domain_order_url_verify.csv
+          output: artifacts/encrypted/whmcs_domain_order_url_verify.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'true'
+
       - name: Upload verification report artifact
         uses: actions/upload-artifact@v7
         with:
           name: whmcs_domain_order_url_verify
           retention-days: 7
-          path: artifacts/whmcs/domain_order_url_verify.csv
+          path: artifacts/encrypted/whmcs_domain_order_url_verify.ffcenc
           if-no-files-found: warn

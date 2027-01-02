@@ -158,7 +158,7 @@ jobs:
           name: whmcs_fraud_review
           path: artifacts/whmcs/fraud_review.csv
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 7
 
   # Daily rolling tracking issue (issue #813 item 2). Only on the scheduled run — a manual dispatch
   # stays a pure review (artifact + step summary) and never mutates the tracking issue. Mirrors the

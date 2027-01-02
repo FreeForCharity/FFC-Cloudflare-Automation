@@ -88,7 +88,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from wf_extract import child_env, find_step, load_workflow  # noqa: E402
+from wf_extract import child_env, find_step, load_workflow, upload_source_paths  # noqa: E402
 from wf_report import harden_report_streams  # noqa: E402
 
 _GUARD_PATH = (
@@ -572,7 +572,8 @@ def test_output_file_fails_closed_because_the_artifact_step_shares_the_input():
     consumers, so the test asserts the second consumer still exists.
     """
     artifact = find_step(_workflow(), JOB, ARTIFACT_STEP)
-    path = str((artifact.get("with") or {}).get("path", ""))
+    # Encrypted uploads (#1919): follow the input to the encrypt step's paths:.
+    path = upload_source_paths(_workflow()["jobs"][JOB]["steps"], artifact)
     assert "inputs.output_file" in path, (
         f"the {ARTIFACT_STEP!r} step no longer consumes output_file directly "
         f"(path: {path!r}). That was the whole reason the reconcile step fails "

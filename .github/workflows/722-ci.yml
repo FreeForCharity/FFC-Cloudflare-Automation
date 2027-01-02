@@ -331,6 +331,16 @@ jobs:
           python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --quiet pyyaml
           python3 scripts/check-workflow-artifact-path-input-guards.py
 
+      - name: Validate client-data artifacts are uploaded encrypted
+        shell: bash
+        run: |
+          # This repo is public: anyone signed in can download a run artifact.
+          # Every WHMCS (2xx) / Zeffy (4xx) upload must be an .ffcenc bundle
+          # from .github/actions/encrypt-artifact kept at most 7 days, or be
+          # allowlisted with the reason it holds no client data (#1919).
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --quiet pyyaml
+          python3 scripts/check-artifact-encryption.py
+
       - name: Validate text-mode subprocess calls pin an encoding
         shell: bash
         run: |

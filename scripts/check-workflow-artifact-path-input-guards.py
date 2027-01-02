@@ -226,6 +226,10 @@ MEASURED_UPLOAD_ARTIFACT_REFS: dict = {
 }
 
 
+# The composite action that encrypts a client-data artifact before upload.
+ENCRYPT_ARTIFACT_ACTION = "./.github/actions/encrypt-artifact"
+
+
 class WorkflowUnreadable(Exception):
     pass
 
@@ -317,6 +321,26 @@ def collect_job(name: str, job: dict) -> Job:
     job_env = job.get("env")
     if isinstance(job_env, dict):
         out.env_map.update({k: v for k, v in job_env.items() if isinstance(v, str)})
+    # Client-data artifacts are encrypted before upload (#1919): the
+    # `encrypt-artifact` action reads the newline-delimited pattern list in its
+    # `paths:` input and the upload ships only the single `.ffcenc` it writes.
+    # So the selector a free-text input reaches is the encrypt step's `paths:`,
+    # and it is judged exactly like an upload `path:`. Its glob grammar
+    # (Python `glob`, recursive `**`) is a subset of the measured
+    # `@actions/glob` options, so every guard class stays sufficient. The ref
+    # recorded is the upload's that ships the bundle.
+    encrypted: dict = {}
+    for step in job.get("steps") or []:
+        if not isinstance(step, dict):
+            continue
+        if step.get("uses") != ENCRYPT_ARTIFACT_ACTION:
+            continue
+        with_block = step.get("with")
+        if isinstance(with_block, dict):
+            output = with_block.get("output")
+            paths = with_block.get("paths")
+            if isinstance(output, str) and isinstance(paths, str):
+                encrypted[output.strip()] = (step.get("name") or "encrypt", paths)
     for step in job.get("steps") or []:
         if not isinstance(step, dict):
             continue
@@ -339,6 +363,9 @@ def collect_job(name: str, job: dict) -> Job:
                     # version's bundled globber (#1380 AC2). An unpinned
                     # `uses:` yields "", which `unmeasured_refs` reports.
                     ref = uses.split("@", 1)[1].strip() if "@" in uses else ""
+                    if path.strip() in encrypted:
+                        enc_name, enc_paths = encrypted[path.strip()]
+                        out.uploads.append((enc_name, enc_paths, ref))
                     out.uploads.append((step.get("name") or uses, path, ref))
     return out
 

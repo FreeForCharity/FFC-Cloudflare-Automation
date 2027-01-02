@@ -150,10 +150,19 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Failed to upsert tracking issue (exit $LASTEXITCODE)." }
           }
 
+      - name: Encrypt whmcs_orders_triage (client data; public repo)
+        uses: ./.github/actions/encrypt-artifact
+        with:
+          paths: |
+            artifacts/whmcs/orders_*.csv
+          output: artifacts/encrypted/whmcs_orders_triage.ffcenc
+          public-key: ${{ vars.FFC_ARTIFACT_PUBLIC_KEY }}
+          allow-empty: 'true'
+
       - name: Upload orders CSV artifact
         uses: actions/upload-artifact@v7
         with:
           name: whmcs_orders_triage
           retention-days: 7
-          path: artifacts/whmcs/orders_*.csv
+          path: artifacts/encrypted/whmcs_orders_triage.ffcenc
           if-no-files-found: warn

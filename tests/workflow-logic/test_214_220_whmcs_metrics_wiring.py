@@ -87,7 +87,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from wf_extract import child_env, find_step, load_workflow  # noqa: E402
+from wf_extract import child_env, find_step, load_workflow, upload_source_paths  # noqa: E402
 from wf_report import harden_report_streams  # noqa: E402
 
 _SCRIPTS = pathlib.Path(__file__).resolve().parents[2] / "scripts"
@@ -296,7 +296,9 @@ def _upload_path(lane: Lane) -> str:
     with_block = matches[0].get("with") or {}
     path = with_block.get("path")
     assert isinstance(path, str), f"{lane.workflow}'s upload step has no path: ({path!r})"
-    return path
+    # Encrypted uploads (#1919): the raw input now reaches the encrypt step's
+    # `paths:` (same glob grammar); the upload only ships the `.ffcenc` bundle.
+    return upload_source_paths(steps, matches[0]).strip()
 
 
 def _declared_inputs(lane: Lane) -> dict:

@@ -70,7 +70,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from wf_extract import child_env, find_step, load_workflow, pwsh_invocation  # noqa: E402
+from wf_extract import child_env, find_step, load_workflow, pwsh_invocation, upload_source_paths  # noqa: E402
 from wf_report import harden_report_streams  # noqa: E402
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -550,7 +550,8 @@ def test_the_artifact_uploads_still_take_the_input_directly():
         for step in job["steps"]:
             if not str(step.get("uses", "")).startswith("actions/upload-artifact"):
                 continue
-            path = str((step.get("with") or {}).get("path", ""))
+            # Encrypted uploads (#1919): follow the input to the encrypt step.
+            path = upload_source_paths(job["steps"], step)
             for name in UPLOAD_PATH_INPUTS:
                 if f"inputs.{name}" in path:
                     seen.add(name)

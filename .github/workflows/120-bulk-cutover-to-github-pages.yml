@@ -122,14 +122,13 @@ jobs:
           node scripts/cutover-guard.mjs "${args[@]}"
 
   # ---------------------------------------------------------------------------
-  # JOB 1: Verify/remove the pre-deployment team association before any live switch,
-  # including DNS-only repairs. Then flip public/CNAME unless skip_cname=true.
-  # Reuse the existing github-prod reviewer gate and writer credential.
+  # JOB 1: Flip public/CNAME in each FFC-EX repo (uses github-prod env's CBM_TOKEN).
+  # Skipped entirely if skip_cname=true.
   # ---------------------------------------------------------------------------
   cname-flip:
-    name: 2. Remove pre-deployment team access and set the domain name
+    name: 2. Put the domain name in the site's repository
     needs: [ready-check]
-    if: ${{ inputs.skip_cname != true || (inputs.dry_run != true && inputs.skip_dns != true) }}
+    if: ${{ inputs.skip_cname != true }}
     runs-on: windows-latest
     timeout-minutes: 30
     environment: github-prod
@@ -208,18 +207,7 @@ jobs:
             echo "$token"
             echo "${d}"
           } >> "$GITHUB_ENV"
-      - name: Revoke pre-deployment team repository access (live runs only)
-        if: ${{ inputs.dry_run != true }}
-        shell: bash
-        env:
-          IN_DOMAINS: ${{ inputs.domains }}
-          IN_DRY_RUN: ${{ inputs.dry_run }}
-        run: |
-          set -u -eo pipefail
-          : "$IN_DOMAINS" "$IN_DRY_RUN"
-          python scripts/predeployment-cutover-gate.py --apply
       - name: Flip public/CNAME (skip DNS in this job)
-        if: ${{ inputs.skip_cname != true }}
         shell: pwsh
         # `domains` is free text, and an interpolated expression is substituted into
         # the script TEXT before pwsh parses it -- so the value is source code, not
@@ -255,8 +243,7 @@ jobs:
     needs: [ready-check, cname-flip]
     if:
       ${{ always() && needs.ready-check.result == 'success' && inputs.skip_dns != true &&
-      (needs.cname-flip.result == 'success' || (inputs.dry_run == true &&
-      needs.cname-flip.result == 'skipped')) }}
+      (needs.cname-flip.result == 'success' || needs.cname-flip.result == 'skipped') }}
     runs-on: windows-latest
     timeout-minutes: 30
     environment: cloudflare-prod-write
@@ -430,6 +417,43 @@ jobs:
             echo "$token"
             echo "${d}"
           } >> "$GITHUB_ENV"
+      # New volunteers start in the GitHub team `pre-published-sites`, with Write on every site that
+      # is not live yet (#2190). This is the moment a site stops being one, so it leaves the team
+      # here, just before its domain is connected. In this job because it runs on every live switch,
+      # DNS-only repairs included, and needs no approval of its own.
+      #
+      # A failure only warns. DNS has already moved, so stopping here would leave visitors on a
+      # GitHub 404, and workflow 761 checks every day for a live site that is still in the team.
+      - name: Take the site out of the pre-published group
+        shell: bash
+        env:
+          IN_DOMAINS: ${{ inputs.domains }}
+        run: |
+          set -uo pipefail
+          domains_input="$IN_DOMAINS"
+          if [ -z "$domains_input" ]; then
+            domains_input=$(jq -r '.domains | join(",")' config/ffc-ex-cutover-domains.json)
+          fi
+          # The PAT this job already holds reaches repositories, not the organization's teams.
+          # This is the one 754 and 761 manage teams with. It stays inside this step.
+          team_token=$(az keyvault secret show --vault-name kv-ffc-admin-prod-cbm --name wr-all-cbm-github-pat --query value -o tsv) || team_token=""
+          if [ -z "$team_token" ]; then
+            echo "::warning::Could not load the credential for teams, so nothing was taken out of the pre-published group. Run workflow 761 with dry_run=false."
+            exit 0
+          fi
+          echo "::add-mask::$team_token"
+          for d in $(echo "$domains_input" | tr ',' ' '); do
+            path="orgs/FreeForCharity/teams/pre-published-sites/repos/FreeForCharity/FFC-EX-${d}"
+            # `gh` writes its error body to stdout, so the exit code decides (L02).
+            if answer=$(GH_TOKEN="$team_token" gh api -X DELETE "$path" 2>&1); then
+              echo "$d: not in the pre-published group any more"
+            elif printf '%s' "$answer" | grep -q 'HTTP 404'; then
+              echo "$d: was not in the pre-published group"
+            else
+              echo "::warning::$d may still be in the pre-published group, where new volunteers can change it. Run workflow 761 with dry_run=false."
+            fi
+          done
+
       - name: Bind Pages custom domain + cert kick (post-DNS)
         shell: bash
         # `domains` via env, not interpolation -- see the cname-flip job above. In a bash

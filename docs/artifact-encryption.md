@@ -10,6 +10,12 @@ short time:
 - `.github/actions/encrypt-artifact` bundles the files into one `.ffcenc` envelope and deletes the
   plaintext. The upload step that follows ships only that envelope.
 - Encrypted artifacts are kept **7 days at most**. The 208 and 213 exports are kept **1 day**.
+- The 7-day ceiling applies to the encrypted lane only, and `scripts/check-artifact-encryption.py`
+  enforces it. Allowlisted plaintext uploads fall under a separate, looser ceiling of 30 days (90
+  for the one entry in `LONG_RETENTION_OK`), which
+  `tests/workflow-logic/test_whmcs_artifact_retention.py` enforces. So today the readable phase 2
+  plans (14 days) are kept longer than the encrypted bundles. Moving them into the encrypted lane,
+  or lowering their retention, closes that gap.
 - With no public key configured, the encrypt step **fails** and nothing readable is uploaded.
 - `scripts/check-artifact-encryption.py` runs in CI (722). Every WHMCS (2xx) and Zeffy (4xx) upload
   must be encrypted, or be listed in its `PLAINTEXT_OK` table with the reason it holds no client

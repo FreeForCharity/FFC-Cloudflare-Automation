@@ -1,0 +1,961 @@
+{
+  "read_at": "2026-12-16",
+  "source": "workflow 241 mode export (read-only), runs 49722657889 and 49722901950",
+  "note": "sha256 is the add-on's hash of the live subject and message. The drift check compares these hashes with a fresh export.",
+  "templates": [
+    {
+      "id": 1,
+      "type": "product",
+      "name": "Hosting Account Welcome Email",
+      "subject": "Free For Charity Hosting - New DirectAdmin Panel Account Information",
+      "disabled": 0,
+      "sha256": "5679b90506a29d9e6a97a1258c076580a257658687f19ea4df10be7a1c3cabff",
+      "file": "tmpl_1_hosting_account_welcome_email.html"
+    },
+    {
+      "id": 3,
+      "type": "domain",
+      "name": "Domain Registration Confirmation",
+      "subject": "Domain Registration Confirmation",
+      "disabled": 0,
+      "sha256": "0ec9b181103a392531ff5173644de3b1991b259b3f54a4da9419033617ea387d",
+      "file": null
+    },
+    {
+      "id": 4,
+      "type": "product",
+      "name": "Reseller Account Welcome Email",
+      "subject": "Reseller Account Information",
+      "disabled": 0,
+      "sha256": "cc7c402bfe38e6e74b9d65942ce66120eee8eff7209be98dbd096960d2f03d49",
+      "file": null
+    },
+    {
+      "id": 7,
+      "type": "support",
+      "name": "Support Ticket Opened",
+      "subject": "New Support Ticket Opened",
+      "disabled": 0,
+      "sha256": "50c4dd983d1469803dd2f24690cf0ad0689f7a47ac6faaa0878c778a92aa3fa6",
+      "file": "tmpl_7_support_ticket_opened.html"
+    },
+    {
+      "id": 8,
+      "type": "support",
+      "name": "Support Ticket Reply",
+      "subject": "Support Ticket Response",
+      "disabled": 0,
+      "sha256": "ef26733b038779493c070c11a19004ff1442d93b68eb191a41360d5258642722",
+      "file": "tmpl_8_support_ticket_reply.html"
+    },
+    {
+      "id": 9,
+      "type": "general",
+      "name": "Client Signup Email",
+      "subject": "Welcome to Free For Charity and FFCHosting.org",
+      "disabled": 0,
+      "sha256": "bcd2f6b0690b0d9f906a831639528c68a0f240a6a60554e95a58c7dc7ac62c5d",
+      "file": "tmpl_9_client_signup_email.html"
+    },
+    {
+      "id": 10,
+      "type": "product",
+      "name": "Service Suspension Notification",
+      "subject": "Service Suspension Notification",
+      "disabled": 0,
+      "sha256": "4933893bb41c1c096b69e0484f99ee0041da95f20a7dc5cafa35024713529f80",
+      "file": null
+    },
+    {
+      "id": 13,
+      "type": "invoice",
+      "name": "Invoice Payment Confirmation",
+      "subject": "Invoice Payment Confirmation",
+      "disabled": 0,
+      "sha256": "7364c70913ea0590e1ae19d837ee240585ecc4939335465b5e62e22e1753f16d",
+      "file": null
+    },
+    {
+      "id": 14,
+      "type": "invoice",
+      "name": "Invoice Created",
+      "subject": "Customer Invoice",
+      "disabled": 0,
+      "sha256": "72c0c9323f4e05c9f6cc1baba48e88165c96adc050d628af1bb4ff2519b29e56",
+      "file": null
+    },
+    {
+      "id": 15,
+      "type": "invoice",
+      "name": "Invoice Payment Reminder",
+      "subject": "Invoice Payment Reminder",
+      "disabled": 0,
+      "sha256": "4423cfc722c40375ddfcbd8eaf527db21a1627eaf1f3abc58090b483b77b01c4",
+      "file": null
+    },
+    {
+      "id": 16,
+      "type": "general",
+      "name": "Order Confirmation",
+      "subject": "Order Confirmation",
+      "disabled": 0,
+      "sha256": "1d4ba6591b36400a9e923050fa834440909d3d423f208e7e66aa97b04284d069",
+      "file": "tmpl_16_order_confirmation.html"
+    },
+    {
+      "id": 17,
+      "type": "product",
+      "name": "Dedicated/VPS Server Welcome Email",
+      "subject": "New Dedicated Server Information",
+      "disabled": 0,
+      "sha256": "14704183ac65fa975c158e920e852b8bec2c792a492c8ef3747b6bc00a9d7a11",
+      "file": null
+    },
+    {
+      "id": 18,
+      "type": "product",
+      "name": "Other Product/Service Welcome Email",
+      "subject": "Free For Charity New Product Information",
+      "disabled": 0,
+      "sha256": "775d509aceb89d0b0a48fd895e758f19bb43980c012d2a59e6f89e142f79b842",
+      "file": "tmpl_18_other_product_service_welcome_email.html"
+    },
+    {
+      "id": 19,
+      "type": "invoice",
+      "name": "Credit Card Payment Confirmation",
+      "subject": "Credit Card Payment Confirmation",
+      "disabled": 0,
+      "sha256": "e20764f801e8abaf83f407cbc1afd10cb705cabc7e7a0205458ee3bcd1b33ce4",
+      "file": null
+    },
+    {
+      "id": 20,
+      "type": "invoice",
+      "name": "Credit Card Payment Failed",
+      "subject": "Invoice Payment Failed",
+      "disabled": 0,
+      "sha256": "e26362d04b36d18945ea2ae9036ed5a3137006e0070c3e7525abf666b60bf874",
+      "file": null
+    },
+    {
+      "id": 21,
+      "type": "invoice",
+      "name": "Credit Card Invoice Created",
+      "subject": "Customer Invoice",
+      "disabled": 0,
+      "sha256": "641858e21c864539ae5a11c5f59fa4a1f113a22272c968d12d85a2d20f15de22",
+      "file": null
+    },
+    {
+      "id": 22,
+      "type": "affiliate",
+      "name": "Affiliate Monthly Referrals Report",
+      "subject": "Affiliate Monthly Referrals Report",
+      "disabled": 0,
+      "sha256": "2d47f4916a12a275e703ff4fbea019585948da02d4a8c5f1e8bb68aec401c71d",
+      "file": null
+    },
+    {
+      "id": 23,
+      "type": "support",
+      "name": "Support Ticket Opened by Admin",
+      "subject": "{$ticket_subject}",
+      "disabled": 0,
+      "sha256": "062c6d807439fc5fe8645d26a0052c840adcbd25d0bc3852851da1312778c142",
+      "file": "tmpl_23_support_ticket_opened_by_admin.html"
+    },
+    {
+      "id": 24,
+      "type": "invoice",
+      "name": "First Invoice Overdue Notice",
+      "subject": "First Invoice Overdue Notice",
+      "disabled": 0,
+      "sha256": "1fdada9b8c8eeb6cd89b3301a306edfa8d80c3b792e332295d7c2ee2f174cbda",
+      "file": null
+    },
+    {
+      "id": 25,
+      "type": "product",
+      "name": "SHOUTcast Welcome Email",
+      "subject": "SHOUTcast New Account Information",
+      "disabled": 0,
+      "sha256": "8a2e5f3a9f66dc71f9f7b24ba9ae8b570345123cddd0354650183d8cd8841892",
+      "file": null
+    },
+    {
+      "id": 26,
+      "type": "invoice",
+      "name": "Second Invoice Overdue Notice",
+      "subject": "Second Invoice Overdue Notice",
+      "disabled": 0,
+      "sha256": "ae71e89cd3448174fd21bfedf2175eed3bf04a34a0a10d13e64ecc1a39b49bf0",
+      "file": null
+    },
+    {
+      "id": 27,
+      "type": "invoice",
+      "name": "Third Invoice Overdue Notice",
+      "subject": "Third Invoice Overdue Notice",
+      "disabled": 0,
+      "sha256": "ee9df8fc5e00198f827c825a94192276acd1ab89c6854052754eff7ed2b79b6f",
+      "file": null
+    },
+    {
+      "id": 28,
+      "type": "domain",
+      "name": "Domain Transfer Initiated",
+      "subject": "Domain Transfer Initiated",
+      "disabled": 0,
+      "sha256": "41569f47922cc361eb39fbb83cbd3222dcf0e741362a049536025f9f495fba64",
+      "file": null
+    },
+    {
+      "id": 29,
+      "type": "domain",
+      "name": "Domain Renewal Confirmation",
+      "subject": "Domain Renewal Confirmation",
+      "disabled": 0,
+      "sha256": "2a51c72bdf8af05e60a24344edbc845b980a3f0da2c8cf433efed74395f6d215",
+      "file": null
+    },
+    {
+      "id": 30,
+      "type": "domain",
+      "name": "Upcoming Domain Renewal Notice",
+      "subject": "Upcoming Domain Renewal Notice",
+      "disabled": 0,
+      "sha256": "14f24c63cb5225c6c3e7d0049ee787842f4c35a30b5847908eb0c2b23e9ce0b1",
+      "file": null
+    },
+    {
+      "id": 31,
+      "type": "support",
+      "name": "Clients Only Bounce Message",
+      "subject": "Support Ticket Not Opened",
+      "disabled": 0,
+      "sha256": "e0227a3bef71c6d12f8243454bbd172cca8d2ffbc7a5ba7088cf90963e4a897a",
+      "file": "tmpl_31_clients_only_bounce_message.html"
+    },
+    {
+      "id": 32,
+      "type": "general",
+      "name": "Credit Card Expiring Soon",
+      "subject": "Credit Card Expiring Soon",
+      "disabled": 0,
+      "sha256": "4861f67269d9e1b94ff9fbc8d928a84b9a546baeb82ee7739f5f6bcf111dc96f",
+      "file": null
+    },
+    {
+      "id": 33,
+      "type": "support",
+      "name": "Support Ticket Auto Close Notification",
+      "subject": "Support Ticket Resolved",
+      "disabled": 0,
+      "sha256": "489bf8be0aa3baaf98b418584397ae1697f6921c214fe85ba6f28b603c33c05b",
+      "file": "tmpl_33_support_ticket_auto_close_notification.html"
+    },
+    {
+      "id": 34,
+      "type": "invoice",
+      "name": "Credit Card Payment Due",
+      "subject": "Invoice Payment Due",
+      "disabled": 0,
+      "sha256": "dbb9218bc6c94585a65373f624e51ce875891216d480dc6d489bfab3283efb6b",
+      "file": null
+    },
+    {
+      "id": 35,
+      "type": "product",
+      "name": "Cancellation Request Confirmation",
+      "subject": "Cancellation Request Confirmation",
+      "disabled": 0,
+      "sha256": "77adf795d9651edc090fae2de73db35aa3f5c63503719322d03bde7d8eff0d0b",
+      "file": "tmpl_35_cancellation_request_confirmation.html"
+    },
+    {
+      "id": 36,
+      "type": "general",
+      "name": "Quote Delivery with PDF",
+      "subject": "Quote #{$quote_number} - {$quote_subject}",
+      "disabled": 0,
+      "sha256": "446d7d5df7fbf02ad21952b46a52f42c4a843b781a042886bd715bf014505cad",
+      "file": null
+    },
+    {
+      "id": 39,
+      "type": "admin",
+      "name": "Automatic Setup Failed",
+      "subject": "WHMCS Automatic Setup Failed",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 40,
+      "type": "admin",
+      "name": "Automatic Setup Successful",
+      "subject": "WHMCS Automatic Setup Successful",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 41,
+      "type": "admin",
+      "name": "Domain Renewal Failed",
+      "subject": "WHMCS Automatic Domain Renewal Failed",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 42,
+      "type": "admin",
+      "name": "Domain Renewal Successful",
+      "subject": "WHMCS Automatic Domain Renewal Successful",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 43,
+      "type": "admin",
+      "name": "New Order Notification",
+      "subject": "WHMCS New Order Notification",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 44,
+      "type": "admin",
+      "name": "Service Unsuspension Failed",
+      "subject": "WHMCS Service Unsuspension Failed",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 45,
+      "type": "admin",
+      "name": "Service Unsuspension Successful",
+      "subject": "WHMCS Service Unsuspension Successful",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 48,
+      "type": "admin",
+      "name": "Escalation Rule Notification",
+      "subject": "[Ticket ID: {$ticket_tid}] Escalation Rule Notification",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 50,
+      "type": "invoice",
+      "name": "Invoice Refund Confirmation",
+      "subject": "Invoice Refund Confirmation",
+      "disabled": 0,
+      "sha256": "7e54a2be54af54dde14ae4e1438e7eb7206bf8b5ab0f6e777ef3b69ad5b6ae91",
+      "file": null
+    },
+    {
+      "id": 51,
+      "type": "admin",
+      "name": "New Cancellation Request",
+      "subject": "New Cancellation Request",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 53,
+      "type": "domain",
+      "name": "Domain Transfer Failed",
+      "subject": "Domain Transfer Failed: {$domain_name}",
+      "disabled": 0,
+      "sha256": "eb75656403b9514fe4491ffa161e9e2dc4716cab77a60b732fab85edd09cbf2b",
+      "file": null
+    },
+    {
+      "id": 54,
+      "type": "general",
+      "name": "Quote Accepted",
+      "subject": "Quote #{$quote_number} Accepted - {$quote_subject}",
+      "disabled": 0,
+      "sha256": "7ca53949a2f411b34d70b0c28a39e8ada7050e29b967e899384a9873d6a225d4",
+      "file": null
+    },
+    {
+      "id": 55,
+      "type": "admin",
+      "name": "Quote Accepted Notification",
+      "subject": "Quote #{$quote_number} Accepted - {$quote_subject}",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 57,
+      "type": "support",
+      "name": "Support Ticket Feedback Request",
+      "subject": "Your Feedback is Requested for Ticket #{$ticket_id}",
+      "disabled": 0,
+      "sha256": "c9eb577e07953ac4a30b2c50d110c10ddecd9d60237f4909afa2b7b059c4654a",
+      "file": "tmpl_57_support_ticket_feedback_request.html"
+    },
+    {
+      "id": 58,
+      "type": "support",
+      "name": "Replies Only Bounce Message",
+      "subject": "Online Submission Required",
+      "disabled": 0,
+      "sha256": "f959b72789c6d4e03b65c0bdbf0851fa81df3802768d8b7fe269d7a163320f49",
+      "file": "tmpl_58_replies_only_bounce_message.html"
+    },
+    {
+      "id": 59,
+      "type": "general",
+      "name": "Unsubscribe Confirmation",
+      "subject": "Unsubscribe Confirmation",
+      "disabled": 0,
+      "sha256": "6ef646185d2bc41c56ef6627543f4e636ec9f99d781feaec0ddfb55a3de309b9",
+      "file": null
+    },
+    {
+      "id": 60,
+      "type": "domain",
+      "name": "Domain Transfer Completed",
+      "subject": "Transfer Completed for {$domain_name}",
+      "disabled": 0,
+      "sha256": "3d6b2b7683140b672ddca4f222c92cd63822135d3df2a6c276c446f8a1c3f11b",
+      "file": null
+    },
+    {
+      "id": 61,
+      "type": "support",
+      "name": "Closed Ticket Bounce Message",
+      "subject": "Closed Ticket Bounce Message",
+      "disabled": 0,
+      "sha256": "c157e834d6b496023c51e347ab640a50685d74d3aac770047653f5abd15bd430",
+      "file": "tmpl_61_closed_ticket_bounce_message.html"
+    },
+    {
+      "id": 62,
+      "type": "domain",
+      "name": "Expired Domain Notice",
+      "subject": "Expired Domain Notice",
+      "disabled": 0,
+      "sha256": "96069919e038294fb4999e006374d3e7737f1dc2e414cdece37ed75abdc93d1d",
+      "file": null
+    },
+    {
+      "id": 63,
+      "type": "product",
+      "name": "Service Unsuspension Notification",
+      "subject": "Service Unsuspension Notification",
+      "disabled": 0,
+      "sha256": "05678de356de8ca7ad040f1a0fad00fcbe37ad073eb9c13cd39f2a9159d020f2",
+      "file": null
+    },
+    {
+      "id": 64,
+      "type": "admin",
+      "name": "Manual Upgrade Required",
+      "subject": "Manual Upgrade Required",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 66,
+      "type": "product",
+      "name": "SSL Certificate Configuration Required",
+      "subject": "SSL Certificate Configuration Required",
+      "disabled": 0,
+      "sha256": "8405c3139b03ccc3ad84d100018b67496adbc6775ca920070ee9d96064c4abfd",
+      "file": null
+    },
+    {
+      "id": 68,
+      "type": "admin",
+      "name": "Support Ticket Change Notification",
+      "subject": "[Ticket ID: {$ticket_tid}] {$ticket_subject}",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 69,
+      "type": "admin",
+      "name": "Admin Password Reset Validation",
+      "subject": "WHMCS Password Reset",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 70,
+      "type": "admin",
+      "name": "Admin Password Reset Confirmation",
+      "subject": "WHMCS Password Reset Confirmation",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 71,
+      "type": "invoice",
+      "name": "Direct Debit Payment Failed",
+      "subject": "Direct Debit Payment Failed",
+      "disabled": 0,
+      "sha256": "19bd7a8870714ba0b7f39b368834cf132ef702e0a565c77c3dd449c6c00ac4dd",
+      "file": null
+    },
+    {
+      "id": 72,
+      "type": "invoice",
+      "name": "Direct Debit Payment Confirmation",
+      "subject": "Direct Debit Payment Confirmation",
+      "disabled": 0,
+      "sha256": "e18167cb38fbb5faec3df2fa070fa73de5e5c0ab458467de39cd4cb444fb4b89",
+      "file": null
+    },
+    {
+      "id": 73,
+      "type": "invoice",
+      "name": "Direct Debit Payment Pending",
+      "subject": "Direct Debit Payment Pending",
+      "disabled": 0,
+      "sha256": "8d6e705d076d1108ec203bf27b9cf7fb94bc84b491c8f33e0d5d77fa6c1c2f3a",
+      "file": null
+    },
+    {
+      "id": 74,
+      "type": "invoice",
+      "name": "Credit Card Payment Pending",
+      "subject": "Invoice Payment Pending",
+      "disabled": 0,
+      "sha256": "9d699ec8f2fa99d28177b21476af73c29b5440acd581b491eb27274ba8b29b88",
+      "file": null
+    },
+    {
+      "id": 75,
+      "type": "admin",
+      "name": "Payment Reversed Notification",
+      "subject": "Payment Reversed Notification",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 76,
+      "type": "product",
+      "name": "SpamExperts Welcome Email",
+      "subject": "Welcome to Spam Free Email",
+      "disabled": 0,
+      "sha256": "ccb83d24e18d266c15556e34f7db41c05e4a37be6394bf09033135e480d84ed4",
+      "file": null
+    },
+    {
+      "id": 77,
+      "type": "product",
+      "name": "Weebly Welcome Email",
+      "subject": "Welcome to your Beautiful Website",
+      "disabled": 0,
+      "sha256": "45ff1f6928da2643e09cb4112e8bc9c610bb95739b594849cbecf642ac8ce09a",
+      "file": null
+    },
+    {
+      "id": 78,
+      "type": "product",
+      "name": "Upgrade Order Cancelled",
+      "subject": "Pending Upgrade Order Cancelled",
+      "disabled": 0,
+      "sha256": "10545c69366dd6f13ff7fb95cd1f4aae4ce35bf77faae04c57995e169ab1a116",
+      "file": null
+    },
+    {
+      "id": 79,
+      "type": "notification",
+      "name": "Default Notification Message",
+      "subject": "Notification Message",
+      "disabled": 0,
+      "sha256": "2d86dfe3adf6b170239ab9d32a36bc94f4f3852535679efb46fa1a17054786ca",
+      "file": null
+    },
+    {
+      "id": 80,
+      "type": "admin",
+      "name": "Mention Notification",
+      "subject": "{$mention_admin_name} mentioned you in a {$mention_entity}",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 81,
+      "type": "product",
+      "name": "SiteLock Welcome Email",
+      "subject": "Getting Started with SiteLock",
+      "disabled": 0,
+      "sha256": "58d5364b42be5e7ca70cd7055e59656b267f7e197e3082ad87201aa2b79f926b",
+      "file": null
+    },
+    {
+      "id": 82,
+      "type": "invoice",
+      "name": "Invoice Modified",
+      "subject": "Invoice #{$invoice_num} Updated",
+      "disabled": 0,
+      "sha256": "b9fe56a2cf9ecb6af4066f1f01404241af4998be0c9cd6e715d3ab84d1a96aab",
+      "file": null
+    },
+    {
+      "id": 83,
+      "type": "admin",
+      "name": "Service Renewal Failed",
+      "subject": "WHMCS Service Renewal Failed",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 84,
+      "type": "product",
+      "name": "CodeGuard Welcome Email",
+      "subject": "Welcome to Website Protection",
+      "disabled": 0,
+      "sha256": "e1e7955361dd5a3bf9f84c70aa968389592c8514fe7071be3d0b1febc66ba595",
+      "file": null
+    },
+    {
+      "id": 85,
+      "type": "product",
+      "name": "Location Management Welcome Email",
+      "subject": "",
+      "disabled": 1,
+      "sha256": "6eb99880c6305f259c9a06de3d4d09ce2353ca433eec319f4ccec41060e8a0a5",
+      "file": null
+    },
+    {
+      "id": 86,
+      "type": "product",
+      "name": "SiteLock VPN Welcome Email",
+      "subject": "Getting Started with SiteLock VPN",
+      "disabled": 0,
+      "sha256": "949637f4637e21ccd2647e4abbd4bf2cc5970cab47eae6636fdb74c351d07599",
+      "file": null
+    },
+    {
+      "id": 87,
+      "type": "product",
+      "name": "Marketgoo Welcome Email",
+      "subject": "Getting Started with Marketgoo",
+      "disabled": 0,
+      "sha256": "199f21ee121b0ca74c66b75a7fe9015c7a4e55c6d0ad453f8ef1c6acff92e25b",
+      "file": null
+    },
+    {
+      "id": 88,
+      "type": "user",
+      "name": "Email Address Verification",
+      "subject": "Email Address Verification",
+      "disabled": 0,
+      "sha256": "e24e0045b0a4637b2708df67a010ccac7c0c1a4c9d864889bdbef9ad3be8c64c",
+      "file": null
+    },
+    {
+      "id": 89,
+      "type": "user",
+      "name": "Password Reset Validation",
+      "subject": "Reset your password",
+      "disabled": 0,
+      "sha256": "ad1c1af7b0d189911e9bf731a6cb91b9e15a8c90f85f28cee282f095b87e8aa2",
+      "file": null
+    },
+    {
+      "id": 90,
+      "type": "user",
+      "name": "Password Reset Confirmation",
+      "subject": "Your password has been reset.",
+      "disabled": 0,
+      "sha256": "c1bd23f5b097588ab42839b48addb6eb638a28a13d7bd02ec5ecbf5982423d1a",
+      "file": null
+    },
+    {
+      "id": 91,
+      "type": "invite",
+      "name": "Account Access Invitation",
+      "subject": "{if $invite_sent_by_admin}An agent of {$company_name} has sent you an invite{else}{$invite_sender_name} has invited you to their account{/if}",
+      "disabled": 0,
+      "sha256": "d5023694e0094a737233c926c23eebefaf82ee9c70f1d9239ac11e7b082fca16",
+      "file": null
+    },
+    {
+      "id": 92,
+      "type": "product",
+      "name": "Open-Xchange Welcome Email",
+      "subject": "Your new professional email",
+      "disabled": 0,
+      "sha256": "42a8fe9598bd14c5b143d4f90912df91e25e999fb5f42276a3ec8d75475bc387",
+      "file": null
+    },
+    {
+      "id": 93,
+      "type": "product",
+      "name": "Your Domain Name With Email Setup Package Details (Free For Charity)",
+      "subject": "Your Domain Name With Email Setup Package Details (Free For Charity Receipt) ",
+      "disabled": 0,
+      "sha256": "a8becfdea6ffa1c2cb607d8d486cb8e4c8facefaba1f67945896bd85d503d827",
+      "file": "tmpl_93_your_domain_name_with_email_setup_packag.html"
+    },
+    {
+      "id": 96,
+      "type": "product",
+      "name": "Site Builder Welcome Email",
+      "subject": "Welcome to Your New Website Builder",
+      "disabled": 0,
+      "sha256": "d8d350e1abf3a7a73833bb87cc1187de51a54f7fca6dbb7096b0d54bbe314cf7",
+      "file": null
+    },
+    {
+      "id": 97,
+      "type": "user",
+      "name": "User Identity Verification",
+      "subject": "Identity Verification Required",
+      "disabled": 0,
+      "sha256": "3297e36d0255c48ad364a0d06ae5ec33d173c4c8a4ba24e50d45b8de944e964b",
+      "file": null
+    },
+    {
+      "id": 98,
+      "type": "domain",
+      "name": "Upcoming Free Domain Renewal Notice",
+      "subject": "Upcoming Domain Renewal Notice",
+      "disabled": 0,
+      "sha256": "c322a0754ae695bb1c659e46b3f76d31e66d8fc57b210f0e8fe7162df7c75093",
+      "file": null
+    },
+    {
+      "id": 99,
+      "type": "product",
+      "name": "WP Toolkit Welcome Email",
+      "subject": "{$service_product_name}",
+      "disabled": 0,
+      "sha256": "54ca0551ecdc3606cee2bed4b14db9c9d22efaa03b217cd22c098f11309e3dad",
+      "file": null
+    },
+    {
+      "id": 100,
+      "type": "product",
+      "name": "WordPress Installation Welcome Email",
+      "subject": "Welcome to WordPress",
+      "disabled": 0,
+      "sha256": "95f6d4c2c5aeff2a5d0535e6740fac8fde8d7d2cf302f0cf20f872c72346b760",
+      "file": null
+    },
+    {
+      "id": 103,
+      "type": "product",
+      "name": "FFC-WHMCS Hosting Welcome E-Mail",
+      "subject": "Welcome to Free For Charity Hosting - WPMUDEV Managed WordPress Hosting ",
+      "disabled": 0,
+      "sha256": "042083e55cfb494251f04467f59432a9e22fc3eba3735cd7847b87f1676c8955",
+      "file": "tmpl_103_ffc_whmcs_hosting_welcome_e_mail.html"
+    },
+    {
+      "id": 104,
+      "type": "product",
+      "name": "SSL Certificate Reissue Due",
+      "subject": "[Action Required] Your SSL certificate is due for reissuance",
+      "disabled": 0,
+      "sha256": "7e72199cbeb1b971d96b58feda9952eb0edcea523b8e62cfb415496f1f2a915d",
+      "file": null
+    },
+    {
+      "id": 105,
+      "type": "product",
+      "name": "SSL Certificate Validation Manual Intervention",
+      "subject": "[Action Required] SSL Certificate Validation",
+      "disabled": 0,
+      "sha256": "80d0de681729bf459d153a43ef81205ff7f7917400654253622ef86e9758e246",
+      "file": null
+    },
+    {
+      "id": 106,
+      "type": "product",
+      "name": "SSL Certificate Installed",
+      "subject": "Your website is now secured with SSL!",
+      "disabled": 0,
+      "sha256": "7f5453de04bbafdb49a92efd51df164a4176085e93b3c8a68111ac2a710f2e09",
+      "file": null
+    },
+    {
+      "id": 107,
+      "type": "product",
+      "name": "SSL Certificate Issued",
+      "subject": "Your SSL certificate is now ready for installation!",
+      "disabled": 0,
+      "sha256": "f3a8fd60b6007ce1c8f5ce091b49029b8f71b8a8fd72a92ddeac57593383370f",
+      "file": null
+    },
+    {
+      "id": 109,
+      "type": "product",
+      "name": "NordVPN Welcome Email",
+      "subject": "Getting Started with NordVPN",
+      "disabled": 0,
+      "sha256": "4d96ae37ff4b0d344caff4d65b133aca4f479992fdc47d67d681c9f6d7e17564",
+      "file": null
+    },
+    {
+      "id": 110,
+      "type": "product",
+      "name": "XOVI NOW Welcome Email",
+      "subject": "Get Started with XOVI NOW",
+      "disabled": 0,
+      "sha256": "38015d6a3f29238415e8bd116b62d022c567f2aef4b0bf8e40e551ede18a83eb",
+      "file": null
+    },
+    {
+      "id": 111,
+      "type": "product",
+      "name": "360 Monitoring Welcome Email",
+      "subject": "Welcome to 360 Monitoring. Get started with monitoring now!",
+      "disabled": 0,
+      "sha256": "b5154edadc7cbf855ada2a36e29d4a853fb8d74c0a408083bb57b2db5958b462",
+      "file": null
+    },
+    {
+      "id": 112,
+      "type": "product",
+      "name": "Sitejet Builder Welcome Email",
+      "subject": "Welcome to Sitejet Builder, Your Professional Website Builder",
+      "disabled": 0,
+      "sha256": "0e8cb3f096769d36f2c913b5a0e4187f0b0f50fdad365af155e8bd28a19be197",
+      "file": null
+    },
+    {
+      "id": 113,
+      "type": "general",
+      "name": "FCCHosting.org/hub moving to freeforcharity.org/hub",
+      "subject": "Important Update -- FCCHosting.org/hub is moved to freeforcharity.org/hub",
+      "disabled": 1,
+      "sha256": "d8f5e3ed154ef1e4ee06a3a991fe542999c2f78bbc438c38b91693cb16ffc024",
+      "file": "tmpl_113_fcchosting_org_hub_moving_to_freeforchar.html"
+    },
+    {
+      "id": 114,
+      "type": "general",
+      "name": "Pre-501c3 Welcome Email",
+      "subject": "Welcome to Free For Charity - We are excited to Help your Pre-501c3 Charity",
+      "disabled": 0,
+      "sha256": "c1a55116944510043fe7b322aeb9ad12e1743ac8cb9d639e04f3ab9c1989b1b0",
+      "file": "tmpl_114_pre_501c3_welcome_email.html"
+    },
+    {
+      "id": 115,
+      "type": "product",
+      "name": "Pre-501c3 On-Boarding Welcome Email",
+      "subject": "Welcome to Free For Charity - We are excited to Help your Pre-501c3 Charity",
+      "disabled": 0,
+      "sha256": "851c0432d74dc1adbdd668206a830f3aa5e3478f3f8d68bab6bc7eb11163f069",
+      "file": "tmpl_115_new.html"
+    },
+    {
+      "id": 116,
+      "type": "product",
+      "name": "FFC - 501c3 On-Boarding Welcome Email",
+      "subject": "Welcome to Free For Charity - We are excited to Help your 501c3 Charity",
+      "disabled": 0,
+      "sha256": "8856c1dbb66cadba9dff74d729e1213d8aa8d4358aaf1848578e29ac08e5671d",
+      "file": "tmpl_116_new.html"
+    },
+    {
+      "id": 117,
+      "type": "admin_invite",
+      "name": "Admin Invitation",
+      "subject": "You've been invited to use WHMCS",
+      "disabled": 0,
+      "sha256": "42d295a5afa4b12b0ba85fa293f8e5b6b0afcb09f1622910a0d29385cccba99d",
+      "file": null
+    },
+    {
+      "id": 118,
+      "type": "general",
+      "name": "OCONUS Cancelled Order",
+      "subject": "Order Cancelled -- At this time, Free for charity only supports United states-based non-profits.",
+      "disabled": 0,
+      "sha256": "5679da06961120c1cd4a48b9b1271723c826f50cee4d5b8ed81e6a4b827777f0",
+      "file": "tmpl_118_oconus_cancelled_order.html"
+    },
+    {
+      "id": 119,
+      "type": "product",
+      "name": "FFC - Domain in Cloudflare (next: website)",
+      "subject": "Your domain is set up in Cloudflare — your next step",
+      "disabled": 0,
+      "sha256": "b16ad49ca16fbd7b18134c5416e288b7a1811859d4e63d5b2ea3b74e64012ac4",
+      "file": "tmpl_119_ffc_domain_in_cloudflare_next_website.html"
+    },
+    {
+      "id": 120,
+      "type": "product",
+      "name": "FFC - Microsoft 365 Email Setup",
+      "subject": "Setting up your Microsoft 365 nonprofit email",
+      "disabled": 0,
+      "sha256": "758d43c915b67430268e7ab58b8a7b927038712e27707719687eb9e3a82047d0",
+      "file": "tmpl_120_ffc_microsoft_365_email_setup.html"
+    },
+    {
+      "id": 121,
+      "type": "product",
+      "name": "FFC - Google Workspace Email Setup",
+      "subject": "Setting up your Google Workspace nonprofit email",
+      "disabled": 0,
+      "sha256": "2a3b556540605d0d90cf318cf48faf9066040047b640cc01dc1303a4637096dc",
+      "file": "tmpl_121_ffc_google_workspace_email_setup.html"
+    },
+    {
+      "id": 122,
+      "type": "product",
+      "name": "FFC - Website on GitHub Pages (next: email)",
+      "subject": "Your Free For Charity website is on its way",
+      "disabled": 0,
+      "sha256": "5f7820a1441a6530f96dfdb5547b0dda0027cde621eb1375227527f90a41541a",
+      "file": "tmpl_122_ffc_website_on_github_pages_next_email.html"
+    },
+    {
+      "id": 123,
+      "type": "general",
+      "name": "FFC - Application Re-file / Duplicate Cleanup",
+      "subject": "About your Free For Charity application — a quick re-file needed",
+      "disabled": 0,
+      "sha256": "331f6bb2a914585fa2e595e743c03dfa2d81217f15ab9551cc74b8a90702cf4f",
+      "file": "123_application_refile.html"
+    },
+    {
+      "id": 124,
+      "type": "admin",
+      "name": "MarketConnect Account Registration Success",
+      "subject": "Your MarketConnect account is ready. Start reselling today.",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    },
+    {
+      "id": 125,
+      "type": "admin",
+      "name": "MarketConnect Account Registration Fallback",
+      "subject": "We could not set up your MarketConnect account automatically.",
+      "disabled": 0,
+      "sha256": null,
+      "file": null
+    }
+  ]
+}

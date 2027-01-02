@@ -131,6 +131,52 @@ def test_plan_previews_and_writes_nothing():
     assert "onlineimpacts.org" in after["data"]["record"]["description"], after
 
 
+def test_export_reads_bodies_and_writes_nothing():
+    with server() as url:
+        ok, data = CLIENT.export_templates(client(url), {9})
+        after = client(url).call("template.get", {"id": 9})
+    assert ok, data
+    t = {x["id"]: x for x in data["templates"]}[9]
+    assert t["message"] == "<p>Contact Online Impacts</p>" and len(t["sha256"]) == 64, t
+    assert after["data"]["sha256"] == t["sha256"], after
+
+
+def test_export_withholds_discount_codes():
+    body = ("<p>Use coupon code <strong>FFC2026FREE</strong> at checkout.</p>"
+            "<p>Your code: ffcfree99 (discount applied)</p><p>Use the discount code from this email.</p>"
+            "<p>Text Clarke at 520-222-8104.</p>")
+    out, n = CLIENT.withhold_codes(body)
+    assert "FFC2026FREE" not in out and "ffcfree99" not in out and n >= 2, out
+    assert "Use the discount code from this email." in out and "520-222-8104" in out, out
+
+
+def test_export_withholds_codes_in_links_and_mixed_case():
+    body = ('<p>Order here: <a href="https://example.org/cart.php?a=add&pid=39&promocode=Charity2026">cart</a></p>'
+            "<p>Enter coupon Charity2026 at checkout, then text 520-222-8104.</p>")
+    out, n = CLIENT.withhold_codes(body)
+    assert "Charity2026" not in out and n >= 2, out
+    assert "pid=39" in out and "520-222-8104" in out, out
+
+
+def test_export_drops_the_live_hash_when_a_code_is_withheld():
+    """The live hash covers the code; next to the masked body it would confirm a guess."""
+    class Stub:
+        def call(self, action, params=None):
+            if action == "template.list":
+                return {"result": "success", "data": {"rows": [
+                    {"id": 5, "type": "general", "name": "Welcome", "subject": "Coupon FFC2026FREE inside"},
+                    {"id": 6, "type": "general", "name": "Plain", "subject": "Hello"}]}}
+            body = {5: "<p>Use coupon code FFC2026FREE at checkout.</p>", 6: "<p>Hi</p>"}[params["id"]]
+            return {"result": "success", "data": {"sha256": "a" * 64, "record": {
+                "custom": "1", "subject": {5: "Coupon FFC2026FREE inside", 6: "Hello"}[params["id"]],
+                "message": body}}}
+    ok, data = CLIENT.export_templates(Stub(), set())
+    t = {x["id"]: x for x in data["templates"]}
+    assert ok and "FFC2026FREE" not in json.dumps(data), data
+    assert "sha256" not in t[5] and len(t[5]["sha256_masked"]) == 64 and t[5]["codes_withheld"] >= 1, t[5]
+    assert t[6]["sha256"] == "a" * 64 and "sha256_masked" not in t[6], t[6]
+
+
 def test_apply_writes_then_rerun_is_already_applied():
     with server() as url, tempfile.TemporaryDirectory() as d:
         changes = CLIENT.load_changes(changes_file(d, TOS))
@@ -271,6 +317,7 @@ NEEDS_PHP = {
     "test_pinned_hash_from_an_old_plan_stops_apply",
     "test_apply_stops_at_the_first_error",
     "test_revert_from_a_changes_file_restores_the_record",
+    "test_export_reads_bodies_and_writes_nothing",
 }
 
 if __name__ == "__main__":

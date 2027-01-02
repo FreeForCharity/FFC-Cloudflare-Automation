@@ -417,6 +417,43 @@ jobs:
             echo "$token"
             echo "${d}"
           } >> "$GITHUB_ENV"
+      # New volunteers start in the GitHub team `pre-published-sites`, with Write on every site that
+      # is not live yet (#2190). This is the moment a site stops being one, so it leaves the team
+      # here, just before its domain is connected. In this job because it runs on every live switch,
+      # DNS-only repairs included, and needs no approval of its own.
+      #
+      # A failure only warns. DNS has already moved, so stopping here would leave visitors on a
+      # GitHub 404, and workflow 761 checks every day for a live site that is still in the team.
+      - name: Take the site out of the pre-published group
+        shell: bash
+        env:
+          IN_DOMAINS: ${{ inputs.domains }}
+        run: |
+          set -uo pipefail
+          domains_input="$IN_DOMAINS"
+          if [ -z "$domains_input" ]; then
+            domains_input=$(jq -r '.domains | join(",")' config/ffc-ex-cutover-domains.json)
+          fi
+          # The PAT this job already holds reaches repositories, not the organization's teams.
+          # This is the one 754 and 761 manage teams with. It stays inside this step.
+          team_token=$(az keyvault secret show --vault-name kv-ffc-admin-prod-cbm --name wr-all-cbm-github-pat --query value -o tsv) || team_token=""
+          if [ -z "$team_token" ]; then
+            echo "::warning::Could not load the credential for teams, so nothing was taken out of the pre-published group. Run workflow 761 with dry_run=false."
+            exit 0
+          fi
+          echo "::add-mask::$team_token"
+          for d in $(echo "$domains_input" | tr ',' ' '); do
+            path="orgs/FreeForCharity/teams/pre-published-sites/repos/FreeForCharity/FFC-EX-${d}"
+            # `gh` writes its error body to stdout, so the exit code decides (L02).
+            if answer=$(GH_TOKEN="$team_token" gh api -X DELETE "$path" 2>&1); then
+              echo "$d: not in the pre-published group any more"
+            elif printf '%s' "$answer" | grep -q 'HTTP 404'; then
+              echo "$d: was not in the pre-published group"
+            else
+              echo "::warning::$d may still be in the pre-published group, where new volunteers can change it. Run workflow 761 with dry_run=false."
+            fi
+          done
+
       - name: Bind Pages custom domain + cert kick (post-DNS)
         shell: bash
         # `domains` via env, not interpolation -- see the cname-flip job above. In a bash

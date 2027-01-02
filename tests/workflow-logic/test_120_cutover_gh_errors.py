@@ -1,4 +1,4 @@
-"""Unit tests for 120's three post-cutover bash steps (run with a fake gh).
+"""Unit tests for 120's post-cutover bash steps (run with a fake gh).
 
 Regression anchor: ledger L02 / #854 / #889 — `gh` writes its error body to
 STDOUT, so `gh … 2>/dev/null || echo <default>` captures the error text *with*
@@ -54,6 +54,7 @@ DOMAIN_CONSUMERS = (
     ("ready-check", "Write the plan and refuse an unsafe switch"),
     ("cname-flip", "Flip public/CNAME"),
     ("dns-flip", "Flip Cloudflare apex DNS"),
+    (JOB, "Take the site out of the pre-published group"),
     (JOB, "Bind Pages custom domain"),
     (JOB, "Dispatch Post-Deploy Smoke Test"),
     (JOB, "Enforce HTTPS on each Pages site"),

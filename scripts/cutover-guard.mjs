@@ -370,7 +370,7 @@ export function plan(domains, opts) {
   if (!skipDns && !dryRun)
     steps.push([
       4,
-      `Connect the domain to the site on GitHub, ask for its HTTPS certificate, turn HTTPS on and test the live site`,
+      `Take the site out of the group new volunteers start in, connect the domain to the site on GitHub, ask for its HTTPS certificate, turn HTTPS on and test the live site`,
       'github-prod',
       'DNS has already moved, so after a first switch visitors see a GitHub 404 until this step runs',
     ]);
